@@ -3624,7 +3624,22 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
     if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode();
     collapseExpandedMarkerGroups();
     const currentGroup = marker.autoClusterData;
-    const focusTarget = autoMarkerGroupFocusTarget(currentGroup, state.map.getZoom());
+    const mapRect = els.mapCanvas.getBoundingClientRect();
+    const screenPoints = flattenAutoGroupEntities(currentGroup)
+      .flatMap((member) => member.manualCollection && Array.isArray(member.recordItems)
+        ? member.recordItems
+        : [member],
+      )
+      .filter(hasCoordinates)
+      .map((item) => getLatLngScreenPoint(new google.maps.LatLng(
+        Number(item.coordinates.lat),
+        Number(item.coordinates.lng),
+      )));
+    const focusTarget = autoMarkerGroupFocusTarget(currentGroup, state.map.getZoom(), {
+      screenPoints,
+      viewportWidth: mapRect.width,
+      viewportHeight: mapRect.height,
+    });
     if (!focusTarget) return;
     animateMarkerToFocus({ coordinates: focusTarget.coordinates }, {
       targetScreenPoint: getMapCenterScreenPoint(),
@@ -8176,7 +8191,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=246", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=247", { updateViaCache: "none" });
   }
 }
 

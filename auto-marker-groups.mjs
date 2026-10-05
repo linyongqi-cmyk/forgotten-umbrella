@@ -13,16 +13,47 @@ export function sanitizeAutoMarkerClusterMaxZoom(value) {
     : DEFAULT_AUTO_MARKER_CLUSTER_MAX_ZOOM;
 }
 
-export function autoMarkerGroupFocusTarget(group, currentZoom) {
+export function autoMarkerGroupFocusTarget(group, currentZoom, {
+  screenPoints = [],
+  viewportWidth = 0,
+  viewportHeight = 0,
+  fillRatio = 0.6,
+} = {}) {
   const lat = Number(group?.coordinates?.lat);
   const lng = Number(group?.coordinates?.lng);
   const zoom = Number(group?.nextZoom);
   const startZoom = Number(currentZoom);
   if (![lat, lng, zoom, startZoom].every(Number.isFinite)) return null;
+  const fitZoom = autoMarkerGroupFitZoom(screenPoints, viewportWidth, viewportHeight, startZoom, fillRatio);
   return {
     coordinates: { lat, lng },
-    targetZoom: Math.min(18, Math.max(startZoom, zoom)),
+    targetZoom: Math.min(18, Math.max(startZoom, zoom, fitZoom ?? startZoom)),
   };
+}
+
+function autoMarkerGroupFitZoom(screenPoints, viewportWidth, viewportHeight, currentZoom, fillRatio) {
+  const width = Number(viewportWidth);
+  const height = Number(viewportHeight);
+  const fill = Number(fillRatio);
+  const points = Array.isArray(screenPoints)
+    ? screenPoints.filter((point) => Number.isFinite(Number(point?.x)) && Number.isFinite(Number(point?.y)))
+    : [];
+  if (points.length < 2 || ![width, height, fill].every(Number.isFinite) || width <= 0 || height <= 0 || fill <= 0) {
+    return null;
+  }
+
+  const xs = points.map((point) => Number(point.x));
+  const ys = points.map((point) => Number(point.y));
+  const spanX = Math.max(...xs) - Math.min(...xs);
+  const spanY = Math.max(...ys) - Math.min(...ys);
+  const scaleFactors = [];
+  if (spanX > 0) scaleFactors.push((width * fill) / spanX);
+  if (spanY > 0) scaleFactors.push((height * fill) / spanY);
+  if (!scaleFactors.length) return null;
+
+  const scale = Math.min(...scaleFactors);
+  if (!Number.isFinite(scale) || scale <= 0) return null;
+  return currentZoom + Math.log2(scale);
 }
 
 function collectRegionLabels(item, areaLevel, labels) {
