@@ -94,8 +94,7 @@ export function autoClusterMarkerItems(items = [], projectPoint = () => null, {
     : zoomLevel < CITY_DETAIL_ZOOM
       ? 1
       : 2;
-  const areaBuckets = new Map();
-  const spatialCandidates = [];
+  const candidates = [];
 
   for (const item of items) {
     if (!item || (item.markerGroupId && !item.manualCollection)) continue;
@@ -107,48 +106,24 @@ export function autoClusterMarkerItems(items = [], projectPoint = () => null, {
       continue;
     }
     if (!Number.isFinite(point?.x) || !Number.isFinite(point?.y)) continue;
-
-    const levels = Array.isArray(item.locationLevels)
-      ? item.locationLevels.map((level) => String(level || "").trim()).filter(Boolean)
-      : [];
-    const regionLevels = levels.slice(0, areaLevel + 1);
-    if (regionLevels.length === areaLevel + 1) {
-      const regionKey = regionLevels.map((part) => part.toLocaleLowerCase()).join("|");
-      if (!areaBuckets.has(regionKey)) areaBuckets.set(regionKey, []);
-      areaBuckets.get(regionKey).push({ item, point });
-    } else {
-      spatialCandidates.push({ item, point });
-    }
+    candidates.push({ item, point });
   }
 
-  const areaGroups = [];
-  for (const [regionKey, bucket] of areaBuckets) {
-    if (bucket.length < 2) {
-      spatialCandidates.push(...bucket);
-      continue;
-    }
-    areaGroups.push(makeAutoGroup(bucket, {
-      id: `area:${areaLevel}:${regionKey}`,
-      areaLevel,
-      nextZoom: Math.min(threshold, areaLevel === 0 ? PREFECTURE_DETAIL_ZOOM : areaLevel === 1 ? CITY_DETAIL_ZOOM : threshold),
-    }));
-  }
-
-  const collisionGroups = clusterNearby([
-    ...spatialCandidates,
-    ...areaGroups.map((item) => ({ item, point: item.point })),
-  ], radius, threshold);
-  const mergedEntries = new Set(collisionGroups.flatMap((group) => group.members));
-  return [
-    ...areaGroups.filter((item) => !mergedEntries.has(item)),
-    ...collisionGroups,
-  ];
+  return clusterNearby(candidates, radius, zoomLevel, areaLevel);
 }
 
-function clusterNearby(candidates, radius, maxZoom) {
+function clusterNearby(candidates, radius, zoomLevel, areaLevel) {
   if (candidates.length < 2) return [];
   const maxDistance = Math.max(1, Number.isFinite(Number(radius)) ? Number(radius) : 64);
+  const maxGroupSpan = maxDistance * 2;
+  const maxGroupSpanSquared = maxGroupSpan * maxGroupSpan;
   const parent = candidates.map((_, index) => index);
+  const bounds = candidates.map(({ point }) => ({
+    minX: point.x,
+    maxX: point.x,
+    minY: point.y,
+    maxY: point.y,
+  }));
   const rootOf = (index) => {
     let root = index;
     while (parent[root] !== root) root = parent[root];
@@ -160,16 +135,37 @@ function clusterNearby(candidates, radius, maxZoom) {
     return root;
   };
 
+  const nearbyPairs = [];
   for (let left = 0; left < candidates.length; left += 1) {
     for (let right = left + 1; right < candidates.length; right += 1) {
       const dx = candidates[left].point.x - candidates[right].point.x;
       const dy = candidates[left].point.y - candidates[right].point.y;
       if (dx * dx + dy * dy <= maxDistance * maxDistance) {
-        const leftRoot = rootOf(left);
-        const rightRoot = rootOf(right);
-        if (leftRoot !== rightRoot) parent[rightRoot] = leftRoot;
+        nearbyPairs.push({ left, right, distanceSquared: dx * dx + dy * dy });
       }
     }
+  }
+  nearbyPairs.sort((a, b) => a.distanceSquared - b.distanceSquared || a.left - b.left || a.right - b.right);
+
+  for (const { left, right } of nearbyPairs) {
+    const leftRoot = rootOf(left);
+    const rightRoot = rootOf(right);
+    if (leftRoot === rightRoot) continue;
+
+    const leftBounds = bounds[leftRoot];
+    const rightBounds = bounds[rightRoot];
+    const combined = {
+      minX: Math.min(leftBounds.minX, rightBounds.minX),
+      maxX: Math.max(leftBounds.maxX, rightBounds.maxX),
+      minY: Math.min(leftBounds.minY, rightBounds.minY),
+      maxY: Math.max(leftBounds.maxY, rightBounds.maxY),
+    };
+    const spanX = combined.maxX - combined.minX;
+    const spanY = combined.maxY - combined.minY;
+    if (spanX * spanX + spanY * spanY > maxGroupSpanSquared) continue;
+
+    parent[rightRoot] = leftRoot;
+    bounds[leftRoot] = combined;
   }
 
   const components = new Map();
@@ -182,8 +178,8 @@ function clusterNearby(candidates, radius, maxZoom) {
     .filter((component) => component.length > 1)
     .map((component) => makeAutoGroup(component, {
       id: "nearby",
-      areaLevel: null,
-      nextZoom: maxZoom,
+      areaLevel,
+      nextZoom: zoomLevel,
     }));
 }
 
