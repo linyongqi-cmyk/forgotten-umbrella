@@ -213,7 +213,7 @@
       }
     }
   },
-  "autoMarkerClusterMaxZoom": 14,
+  "autoMarkerClusterMaxZoom": 15,
   "markerGroups": {
     "kyoto-chocozap-umbrellas": {
       "focusZoom": 20,
