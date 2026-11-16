@@ -4,7 +4,7 @@
   // 旧 umbrellas.json 中的顺序。当前用于稳定输出顺序，平时不需要手改。
   "sourceIndex": 67,
   // 手动填写的展示地址。
-  "locationText": "shrubbery near the bicycle parking lot of L-Court Tendai, Tendai, Inage Ward, Chiba",
+  "locationText": "Shrubbery near the L-Court Tendai bicycle parking area, Inage Ward, Chiba",
   // 地址层级。按从大到小填写，例如 ["Tokyo", "Shibuya"]。
   "locationLevels": [
     "Chiba",

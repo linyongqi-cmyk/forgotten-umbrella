@@ -2841,7 +2841,7 @@
       "lat": 35.622908764686684,
       "lng": 140.10359166999996
     },
-    "locationText": "bench at Nishi-Chiba Station North Exit bus stop Lane 2, Nishi-Chiba Station, Chuo Ward, Chiba",
+    "locationText": "Bench at Lane 2 bus stop, Nishi-Chiba Station North Exit, Chuo Ward, Chiba",
     "title": {
       "ja": "",
       "en": ""
@@ -3184,7 +3184,7 @@
       "lat": 35.62983611000001,
       "lng": 140.12312222000003
     },
-    "locationText": "roadway outside Chiba City Tsuga Junior High School, Sakusabecho, Inage Ward, Chiba",
+    "locationText": "Road outside Chiba City Tsuga Junior High School, Inage Ward, Chiba",
     "title": "",
     "displayId": "",
     "umbrellaType": "",
@@ -5690,7 +5690,7 @@
       "lat": 35.6368670797717,
       "lng": 140.1294430169703
     },
-    "locationText": "grassy area outside Mitsuwadai Prefectural Housing, Mitsuwadai, Wakaba Ward, Chiba",
+    "locationText": "Grassy area by Mitsuwadai Prefectural Housing, Wakaba Ward, Chiba",
     "title": "",
     "displayId": "",
     "umbrellaType": "",
@@ -6753,7 +6753,7 @@
       "lat": 35.62311635207217,
       "lng": 140.10612509380636
     },
-    "locationText": "sidewalk outside the construction site, Chiba University Nishi-Chiba Campus, Inage Ward, Chiba",
+    "locationText": "Sidewalk by the construction site at Chiba University Nishi-Chiba Campus, Inage Ward, Chiba",
     "title": "",
     "displayId": "",
     "umbrellaType": "",
@@ -8496,7 +8496,7 @@
       "lat": 34.940572653518224,
       "lng": 135.74497926605468
     },
-    "locationText": "near the traffic signal in front of Joshin Fushimi, Shimotoba Kitanokuchi-cho, Fushimi Ward, Kyoto",
+    "locationText": "Near Joshin Fushimi, Fushimi Ward, Kyoto",
     "title": {
       "ja": "拾えない脱落",
       "en": "The Irretrievable Drop"
@@ -8942,6 +8942,10 @@
         "file": "IMG_2030.jpeg"
       },
       {
+        "type": "photo",
+        "file": "IMG_2531.jpeg"
+      },
+      {
         "type": "text",
         "text": {
           "ja": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
@@ -9299,6 +9303,20 @@
         "role": "supplement",
         "title": "",
         "photoTime": "2026-10-07T16:08:11+09:00",
+        "story": "",
+        "crop": null,
+        "weather": null,
+        "showWeather": true
+      },
+      {
+        "id": "IMG_2531",
+        "file": "IMG_2531.jpeg",
+        "src": "filebox/records/drop(behavior)/IMG_8618/IMG_2531.web.webp",
+        "thumb": "filebox/records/drop(behavior)/IMG_8618/IMG_2531.thumb.webp",
+        "original": "filebox/records/drop(behavior)/IMG_8618/IMG_2531.jpeg",
+        "role": "supplement",
+        "title": "",
+        "photoTime": "2026-11-09T18:12:36+09:00",
         "story": "",
         "crop": null,
         "weather": null,
@@ -10730,7 +10748,7 @@
       "lat": 35.73576559210121,
       "lng": 139.70633811556465
     },
-    "locationText": "bicycle parking area, in front of Toshima City Ikebukuro Library, Ikebukuro, Toshima City, Tokyo",
+    "locationText": "Bicycle parking in front of Toshima City Ikebukuro Library, Toshima City, Tokyo",
     "title": {
       "ja": "不自然な場所",
       "en": "Displaced Placement"
@@ -11435,7 +11453,7 @@
       "lat": 35.73042209896426,
       "lng": 139.7126772447949
     },
-    "locationText": "traffic signal, Ikebukuro Station East Exit (North), Ikebukuro, Toshima City, Tokyo",
+    "locationText": "Traffic signal at Ikebukuro Station East Exit (North), Toshima City, Tokyo",
     "title": {
       "ja": "",
       "en": ""
@@ -12790,7 +12808,7 @@
       "lng": 140.10475278
     },
     "locationCoordinates": null,
-    "locationText": "elevated railway underpass parking area, 200 m toward Chiba Station from Nishi-Chiba Station, Matsunami, Chuo Ward, Chiba",
+    "locationText": "Parking area under the elevated tracks near Nishi-Chiba Station, Matsunami, Chuo Ward, Chiba",
     "title": {
       "ja": "黒から白へ",
       "en": "From Black to White"
@@ -16836,7 +16854,7 @@
       "lat": 35.646208840321975,
       "lng": 140.11739232398648
     },
-    "locationText": "fence of the Athletics Stadium, Chiba Prefectural General Sports Center, Tendaicho, Inage Ward, Chiba",
+    "locationText": "Athletics Stadium fence, Chiba Prefectural General Sports Center, Inage Ward, Chiba",
     "title": {
       "ja": "証明不能な連結 1",
       "en": "The Unverifiable Connection 1"
@@ -17202,7 +17220,7 @@
       "lng": 140.11715833
     },
     "locationCoordinates": null,
-    "locationText": "fence of the Athletics Stadium, Chiba Prefectural General Sports Center, Tendaicho, Inage Ward, Chiba",
+    "locationText": "Athletics Stadium fence, Chiba Prefectural General Sports Center, Inage Ward, Chiba",
     "title": {
       "ja": "証明不能な連結 2",
       "en": "The Unverifiable Connection 2"
@@ -17571,7 +17589,7 @@
       "lat": 35.63119204542977,
       "lng": 140.11431007665215
     },
-    "locationText": "shrubbery near the bicycle parking lot of L-Court Tendai, Tendai, Inage Ward, Chiba",
+    "locationText": "Shrubbery near the L-Court Tendai bicycle parking area, Inage Ward, Chiba",
     "title": {
       "ja": "忘れられた傘ではない",
       "en": "Not a Forgotten umbrella"
@@ -18292,7 +18310,7 @@
       "lat": 35.73307867561078,
       "lng": 139.70704721999996
     },
-    "locationText": "parking lot, 175 m west of the intersection of Tokiwa-dori and Theater Street, Ikebukuro, Toshima City, Tokyo",
+    "locationText": "Parking lot near the Tokiwa-dori and Theater Street intersection, Ikebukuro, Toshima City, Tokyo",
     "title": "",
     "displayId": "",
     "umbrellaType": "",
@@ -18628,7 +18646,7 @@
       "lng": 140.10345556
     },
     "locationCoordinates": null,
-    "locationText": "payment machine at Nishi-Chiba Station North Exit bicycle parking lot, Nishi-Chiba Station, Chuo Ward, Chiba",
+    "locationText": "Payment machine at Nishi-Chiba Station North Exit bicycle parking area, Chuo Ward, Chiba",
     "title": {
       "ja": "",
       "en": ""
@@ -19344,7 +19362,7 @@
       "lat": 35.61287477576295,
       "lng": 140.1147909006148
     },
-    "locationText": "Chiba Station Chiba Park Exit underground pedestrian tunnel, Benten, Chuo Ward, Chiba",
+    "locationText": "Underground passage at Chiba Station Chiba Park Exit, Chuo Ward, Chiba",
     "title": "",
     "displayId": "",
     "umbrellaType": "",
@@ -20733,7 +20751,7 @@
       "lat": 35.64141995430269,
       "lng": 140.1292450378603
     },
-    "locationText": "350 m along Chiba Urban Monorail Line 2, from Dobutsu-Koen Station toward Mitsuwadai, Genkicho, Wakaba Ward, Chiba",
+    "locationText": "Along Chiba Urban Monorail Line 2 near Dobutsu-Koen Station, Wakaba Ward, Chiba",
     "title": {
       "ja": "",
       "en": ""
@@ -25692,7 +25710,7 @@
     "submissionTime": "2026/04/23",
     "submitterNote": "",
     "remarks": "",
-    "locationApprox": true,
+    "locationApprox": false,
     "timeApprox": true,
     "blurApprox": false,
     "approxZoom": null,
@@ -26248,7 +26266,7 @@
     "submissionTime": "2026/04/23",
     "submitterNote": "",
     "remarks": "",
-    "locationApprox": true,
+    "locationApprox": false,
     "timeApprox": true,
     "blurApprox": false,
     "approxZoom": null,
@@ -27215,7 +27233,7 @@
       "lat": 35.62521536786192,
       "lng": 140.10113590677668
     },
-    "locationText": "under the railway bridge near Nishi-Chiba Station (Chuo-Sobu Line), Chuo Ward, Chiba",
+    "locationText": "Under the railway bridge near Nishi-Chiba Station, Chuo Ward, Chiba",
     "title": {
       "ja": "",
       "en": ""
@@ -32070,7 +32088,7 @@
       "lat": 34.989232465982205,
       "lng": 135.79237038130825
     },
-    "locationText": "pedestrian path in front of the northeast entrance beside Higashiyama Tunnel, Yamashina Ward, Kyoto",
+    "locationText": "Pedestrian path near Higashiyama Tunnel, Yamashina Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -32796,7 +32814,7 @@
       "lat": 34.985275030862425,
       "lng": 135.76448486871723
     },
-    "locationText": "south side of the underground pedestrian passage beside the Kyoto City University of Arts campus, Shimogyo Ward, Kyoto",
+    "locationText": "South side of the underground passage near KCUA, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -35074,7 +35092,7 @@
       "lat": 34.978783059712,
       "lng": 135.76122566898135
     },
-    "locationText": "a parking lot about 100 m south of the Oishibashi intersection, Minami Ward, Kyoto",
+    "locationText": "Parking lot near the Oishibashi intersection, Minami Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -36504,7 +36522,7 @@
       "lat": 34.98707385607814,
       "lng": 135.76366459453055
     },
-    "locationText": "the lawn in front of Building C, Kyoto City University of Arts, Shimogyo Ward, Kyoto",
+    "locationText": "Lawn in front of Building C, KCUA, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -37559,7 +37577,7 @@
       "lat": 34.9854147589993,
       "lng": 135.76417480017977
     },
-    "locationText": "a pedestrian tunnel under the Tokaido Shinkansen tracks on the Tokyo-bound side of Kyoto Station, Shimogyo Ward, Kyoto",
+    "locationText": "Pedestrian tunnel under the Tokaido Shinkansen tracks at Kyoto Station, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -37939,7 +37957,7 @@
       "lat": 34.984233333333336,
       "lng": 135.75866666666667
     },
-    "locationText": "coin lockers in front of the Hachijo West Exit of Kyoto Station, Shimogyo Ward, Kyoto",
+    "locationText": "Coin lockers at Kyoto Station Hachijo West Exit, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -38291,7 +38309,7 @@
       "lat": 34.99240709500445,
       "lng": 135.76405506049971
     },
-    "locationText": "a Times parking lot at the intersection northeast of Shoseien, Shimogyo Ward, Kyoto",
+    "locationText": "Times parking lot near Shoseien, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -39330,7 +39348,7 @@
       "lat": 34.98615378385703,
       "lng": 135.764360055142
     },
-    "locationText": "north side of the underground pedestrian passage beside the Kyoto City University of Arts campus, Shimogyo Ward, Kyoto",
+    "locationText": "North side of the underground passage near KCUA, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -39692,7 +39710,7 @@
       "lat": 34.9648738057479,
       "lng": 135.75271466025703
     },
-    "locationText": "parking area under the elevated tracks at Kamitobaguchi Station on the Kintetsu Kyoto Line, Fushimi Ward, Kyoto",
+    "locationText": "Parking area under the elevated tracks at Kamitobaguchi Station, Fushimi Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -40730,7 +40748,7 @@
       "lat": 34.957772635289544,
       "lng": 135.76098005507586
     },
-    "locationText": "50 m north of the signal at the intersection of National Route 24 and National Route 68, Fushimi Ward, Kyoto",
+    "locationText": "Near the Route 24 and Route 68 intersection, Fushimi Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -41480,7 +41498,7 @@
       "lat": 34.98620780348437,
       "lng": 135.7644476848798
     },
-    "locationText": "the sidewalk beside the north side of the underground pedestrian passage next to the Kyoto City University of Arts, Shimogyo Ward, Kyoto",
+    "locationText": "Sidewalk beside the north side of the underground passage near KCUA, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -41966,7 +41984,7 @@
       "lat": 35.61079223476975,
       "lng": 140.1149141662229
     },
-    "locationText": "the women's restroom on the second floor of Yodobashi Chiba at Chiba Station, Chuo Ward, Chiba",
+    "locationText": "Women's restroom on the second floor of Yodobashi Chiba, Chuo Ward, Chiba",
     "title": {
       "ja": "",
       "en": ""
@@ -42094,7 +42112,7 @@
       "lat": 34.43486033722689,
       "lng": 135.24415885116278
     },
-    "locationText": "near check-in counters B and C, international departures floor, Terminal 1, Kansai International Airport, Izumisano City, Osaka",
+    "locationText": "Near counters B and C, Terminal 1 international departures, Kansai International Airport, Izumisano City, Osaka",
     "title": {
       "ja": "",
       "en": ""
@@ -42909,7 +42927,7 @@
       "lat": 34.99515518706805,
       "lng": 135.768172346507
     },
-    "locationText": "beside the road in front of Exit 1 of Kiyomizu-Gojo Station, Higashiyama Ward, Kyoto",
+    "locationText": "Roadside near Exit 1 of Kiyomizu-Gojo Station, Higashiyama Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -45779,7 +45797,7 @@
       "lat": 34.985680799809636,
       "lng": 135.76437824656165
     },
-    "locationText": "south side of the underground pedestrian passage beside the Kyoto City University of Arts campus, Shimogyo Ward, Kyoto",
+    "locationText": "South side of the underground passage near KCUA, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -46112,7 +46130,7 @@
       "lat": 35.00946111111111,
       "lng": 135.78379722222223
     },
-    "locationText": "public phone booth about 100 m east of the Sanjo-Jingumichi traffic light, Higashiyama Ward, Kyoto",
+    "locationText": "Public phone booth near Sanjo-Jingumichi, Higashiyama Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -48946,7 +48964,7 @@
       "lat": 35.051827777777774,
       "lng": 135.7666777777778
     },
-    "locationText": "bicycle parking about 20 m north of Exit 2, Kitayama Station (Karasuma Line), Kita Ward, Kyoto",
+    "locationText": "Bicycle parking near Exit 2 of Kitayama Station (Karasuma Line), Kita Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -50361,7 +50379,7 @@
       "lat": 35.01696666666667,
       "lng": 135.7025
     },
-    "locationText": "parking lot by the railway crossing on the east side of Uzumasa Station (JR San'in Main Line), Ukyo Ward, Kyoto",
+    "locationText": "Parking lot by the railway crossing near Uzumasa Station, Ukyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -51574,7 +51592,7 @@
       "lat": 35.003479519980694,
       "lng": 135.7492370715115
     },
-    "locationText": "public phone booth at the southeast corner of the Shijo Omiya intersection, Shimogyo Ward, Kyoto",
+    "locationText": "Public phone booth at the Shijo-Omiya intersection, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -51936,7 +51954,7 @@
       "lat": 34.9817552757657,
       "lng": 135.7643498105588
     },
-    "locationText": "flower bed at the southeast corner of the National Route 24 and Toji-michi intersection, Shimogyo Ward, Kyoto",
+    "locationText": "Flower bed at the Route 24 and Toji-michi intersection, Shimogyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -52641,7 +52659,7 @@
       "lat": 35.00750695825441,
       "lng": 135.77042160228189
     },
-    "locationText": "Yamazaki Bridge between Nishikiyamachi-dori and Kiyamachi-dori, Nakagyo Ward, Kyoto",
+    "locationText": "Yamazaki Bridge, Nakagyo Ward, Kyoto",
     "title": {
       "ja": "",
       "en": ""
@@ -56655,6 +56673,1365 @@
       "Kyoto",
       "Kyoto City",
       "Sakyo Ward"
+    ]
+  },
+  {
+    "id": "IMG_4882",
+    "image": "filebox/records/submission(pending)/IMG_4882/IMG_4882.web.webp",
+    "imageOriginal": "filebox/records/submission(pending)/IMG_4882/IMG_4882.jpg",
+    "photoTime": "2026-11-06T10:28:16+09:00",
+    "time": "",
+    "photoCoordinates": null,
+    "locationCoordinates": {
+      "lat": 34.98754768960998,
+      "lng": 135.7678802659259
+    },
+    "locationText": "Beside Shiokoji Bridge bus stop, Higashiyama Ward, Kyoto",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "oipuun",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "",
+    "umbrellaUnits": [],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-11T02:23:19.734Z",
+      "lat": 35.03066864992729,
+      "lon": 135.80612737380613,
+      "referenceTime": "2026-11-06T10:28:16+09:00",
+      "hourly": [
+        {
+          "time": "2026-11-05T10:00",
+          "code": 0,
+          "temp": 18.2
+        },
+        {
+          "time": "2026-11-05T11:00",
+          "code": 0,
+          "temp": 20
+        },
+        {
+          "time": "2026-11-05T12:00",
+          "code": 0,
+          "temp": 21
+        },
+        {
+          "time": "2026-11-05T13:00",
+          "code": 1,
+          "temp": 21.8
+        },
+        {
+          "time": "2026-11-05T14:00",
+          "code": 2,
+          "temp": 22.6
+        },
+        {
+          "time": "2026-11-05T15:00",
+          "code": 2,
+          "temp": 22.5
+        },
+        {
+          "time": "2026-11-05T16:00",
+          "code": 3,
+          "temp": 21.1
+        },
+        {
+          "time": "2026-11-05T17:00",
+          "code": 53,
+          "temp": 18.4
+        },
+        {
+          "time": "2026-11-05T18:00",
+          "code": 55,
+          "temp": 17.1
+        },
+        {
+          "time": "2026-11-05T19:00",
+          "code": 51,
+          "temp": 17.1
+        },
+        {
+          "time": "2026-11-05T20:00",
+          "code": 1,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-05T21:00",
+          "code": 2,
+          "temp": 17.1
+        },
+        {
+          "time": "2026-11-05T22:00",
+          "code": 53,
+          "temp": 16.5
+        },
+        {
+          "time": "2026-11-05T23:00",
+          "code": 53,
+          "temp": 15.9
+        },
+        {
+          "time": "2026-11-06T00:00",
+          "code": 2,
+          "temp": 15.7
+        },
+        {
+          "time": "2026-11-06T01:00",
+          "code": 2,
+          "temp": 16
+        },
+        {
+          "time": "2026-11-06T02:00",
+          "code": 0,
+          "temp": 15.8
+        },
+        {
+          "time": "2026-11-06T03:00",
+          "code": 0,
+          "temp": 16.1
+        },
+        {
+          "time": "2026-11-06T04:00",
+          "code": 2,
+          "temp": 15.7
+        },
+        {
+          "time": "2026-11-06T05:00",
+          "code": 3,
+          "temp": 15
+        },
+        {
+          "time": "2026-11-06T06:00",
+          "code": 3,
+          "temp": 14.6
+        },
+        {
+          "time": "2026-11-06T07:00",
+          "code": 1,
+          "temp": 14.5
+        },
+        {
+          "time": "2026-11-06T08:00",
+          "code": 0,
+          "temp": 15.6
+        },
+        {
+          "time": "2026-11-06T09:00",
+          "code": 0,
+          "temp": 18
+        },
+        {
+          "time": "2026-11-06T10:00",
+          "code": 0,
+          "temp": 19
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "contributed",
+    "submitter": "oipuun",
+    "submissionChannel": "",
+    "submissionTime": "2026/11/06",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "pending",
+    "category": "submission",
+    "thumb": "filebox/records/submission(pending)/IMG_4882/IMG_4882.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_4882",
+        "file": "IMG_4882.jpg",
+        "src": "filebox/records/submission(pending)/IMG_4882/IMG_4882.web.webp",
+        "thumb": "filebox/records/submission(pending)/IMG_4882/IMG_4882.thumb.webp",
+        "original": "filebox/records/submission(pending)/IMG_4882/IMG_4882.jpg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-11T02:23:19.734Z",
+          "lat": 35.03066864992729,
+          "lon": 135.80612737380613,
+          "referenceTime": "2026-11-06T10:28:16+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-05T10:00",
+              "code": 0,
+              "temp": 18.2
+            },
+            {
+              "time": "2026-11-05T11:00",
+              "code": 0,
+              "temp": 20
+            },
+            {
+              "time": "2026-11-05T12:00",
+              "code": 0,
+              "temp": 21
+            },
+            {
+              "time": "2026-11-05T13:00",
+              "code": 1,
+              "temp": 21.8
+            },
+            {
+              "time": "2026-11-05T14:00",
+              "code": 2,
+              "temp": 22.6
+            },
+            {
+              "time": "2026-11-05T15:00",
+              "code": 2,
+              "temp": 22.5
+            },
+            {
+              "time": "2026-11-05T16:00",
+              "code": 3,
+              "temp": 21.1
+            },
+            {
+              "time": "2026-11-05T17:00",
+              "code": 53,
+              "temp": 18.4
+            },
+            {
+              "time": "2026-11-05T18:00",
+              "code": 55,
+              "temp": 17.1
+            },
+            {
+              "time": "2026-11-05T19:00",
+              "code": 51,
+              "temp": 17.1
+            },
+            {
+              "time": "2026-11-05T20:00",
+              "code": 1,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-05T21:00",
+              "code": 2,
+              "temp": 17.1
+            },
+            {
+              "time": "2026-11-05T22:00",
+              "code": 53,
+              "temp": 16.5
+            },
+            {
+              "time": "2026-11-05T23:00",
+              "code": 53,
+              "temp": 15.9
+            },
+            {
+              "time": "2026-11-06T00:00",
+              "code": 2,
+              "temp": 15.7
+            },
+            {
+              "time": "2026-11-06T01:00",
+              "code": 2,
+              "temp": 16
+            },
+            {
+              "time": "2026-11-06T02:00",
+              "code": 0,
+              "temp": 15.8
+            },
+            {
+              "time": "2026-11-06T03:00",
+              "code": 0,
+              "temp": 16.1
+            },
+            {
+              "time": "2026-11-06T04:00",
+              "code": 2,
+              "temp": 15.7
+            },
+            {
+              "time": "2026-11-06T05:00",
+              "code": 3,
+              "temp": 15
+            },
+            {
+              "time": "2026-11-06T06:00",
+              "code": 3,
+              "temp": 14.6
+            },
+            {
+              "time": "2026-11-06T07:00",
+              "code": 1,
+              "temp": 14.5
+            },
+            {
+              "time": "2026-11-06T08:00",
+              "code": 0,
+              "temp": 15.6
+            },
+            {
+              "time": "2026-11-06T09:00",
+              "code": 0,
+              "temp": 18
+            },
+            {
+              "time": "2026-11-06T10:00",
+              "code": 0,
+              "temp": 19
+            }
+          ]
+        },
+        "showWeather": false
+      }
+    ],
+    "locationLevels": [
+      "Kyoto",
+      "Kyoto City",
+      "Higashiyama Ward"
+    ]
+  },
+  {
+    "id": "IMG_2309",
+    "image": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.web.webp",
+    "imageOriginal": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.jpeg",
+    "photoTime": "2026-10-29T11:32:42+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 34.98723611111111,
+      "lng": 135.76795833333335
+    },
+    "locationCoordinates": {
+      "lat": 34.98725897110841,
+      "lng": 135.76809905926783
+    },
+    "locationText": "Beside Shiokoji Bridge bus stop, Higashiyama Ward, Kyoto",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "1",
+    "umbrellaUnits": [
+      {
+        "color": "transparent",
+        "colorDetail": "",
+        "kind": "long umbrella",
+        "status": [
+          "fastened"
+        ],
+        "statusOther": ""
+      }
+    ],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-11T02:58:21.689Z",
+      "lat": 34.98723611111111,
+      "lon": 135.76795833333335,
+      "referenceTime": "2026-10-29T11:32:42+09:00",
+      "hourly": [
+        {
+          "time": "2026-10-28T11:00",
+          "code": 1,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-10-28T12:00",
+          "code": 0,
+          "temp": 16.5
+        },
+        {
+          "time": "2026-10-28T13:00",
+          "code": 1,
+          "temp": 16.1
+        },
+        {
+          "time": "2026-10-28T14:00",
+          "code": 1,
+          "temp": 15.5
+        },
+        {
+          "time": "2026-10-28T15:00",
+          "code": 3,
+          "temp": 15.5
+        },
+        {
+          "time": "2026-10-28T16:00",
+          "code": 0,
+          "temp": 14.4
+        },
+        {
+          "time": "2026-10-28T17:00",
+          "code": 1,
+          "temp": 13.5
+        },
+        {
+          "time": "2026-10-28T18:00",
+          "code": 0,
+          "temp": 12.5
+        },
+        {
+          "time": "2026-10-28T19:00",
+          "code": 0,
+          "temp": 11.8
+        },
+        {
+          "time": "2026-10-28T20:00",
+          "code": 0,
+          "temp": 11.4
+        },
+        {
+          "time": "2026-10-28T21:00",
+          "code": 0,
+          "temp": 11.9
+        },
+        {
+          "time": "2026-10-28T22:00",
+          "code": 0,
+          "temp": 10.8
+        },
+        {
+          "time": "2026-10-28T23:00",
+          "code": 0,
+          "temp": 10.2
+        },
+        {
+          "time": "2026-10-29T00:00",
+          "code": 0,
+          "temp": 9.6
+        },
+        {
+          "time": "2026-10-29T01:00",
+          "code": 0,
+          "temp": 9.1
+        },
+        {
+          "time": "2026-10-29T02:00",
+          "code": 0,
+          "temp": 8.6
+        },
+        {
+          "time": "2026-10-29T03:00",
+          "code": 0,
+          "temp": 8.7
+        },
+        {
+          "time": "2026-10-29T04:00",
+          "code": 0,
+          "temp": 7.8
+        },
+        {
+          "time": "2026-10-29T05:00",
+          "code": 0,
+          "temp": 7.4
+        },
+        {
+          "time": "2026-10-29T06:00",
+          "code": 0,
+          "temp": 6.9
+        },
+        {
+          "time": "2026-10-29T07:00",
+          "code": 0,
+          "temp": 7.7
+        },
+        {
+          "time": "2026-10-29T08:00",
+          "code": 0,
+          "temp": 10.6
+        },
+        {
+          "time": "2026-10-29T09:00",
+          "code": 1,
+          "temp": 12.5
+        },
+        {
+          "time": "2026-10-29T10:00",
+          "code": 0,
+          "temp": 14.6
+        },
+        {
+          "time": "2026-10-29T11:00",
+          "code": 2,
+          "temp": 16.4
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "own",
+    "submitter": "",
+    "submissionChannel": "",
+    "submissionTime": "",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "behavior",
+    "category": "drop",
+    "thumb": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_2309",
+        "file": "IMG_2309.jpeg",
+        "src": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.web.webp",
+        "thumb": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.thumb.webp",
+        "original": "filebox/records/drop(behavior)/IMG_2309/IMG_2309.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-11T02:58:21.689Z",
+          "lat": 34.98723611111111,
+          "lon": 135.76795833333335,
+          "referenceTime": "2026-10-29T11:32:42+09:00",
+          "hourly": [
+            {
+              "time": "2026-10-28T11:00",
+              "code": 1,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-10-28T12:00",
+              "code": 0,
+              "temp": 16.5
+            },
+            {
+              "time": "2026-10-28T13:00",
+              "code": 1,
+              "temp": 16.1
+            },
+            {
+              "time": "2026-10-28T14:00",
+              "code": 1,
+              "temp": 15.5
+            },
+            {
+              "time": "2026-10-28T15:00",
+              "code": 3,
+              "temp": 15.5
+            },
+            {
+              "time": "2026-10-28T16:00",
+              "code": 0,
+              "temp": 14.4
+            },
+            {
+              "time": "2026-10-28T17:00",
+              "code": 1,
+              "temp": 13.5
+            },
+            {
+              "time": "2026-10-28T18:00",
+              "code": 0,
+              "temp": 12.5
+            },
+            {
+              "time": "2026-10-28T19:00",
+              "code": 0,
+              "temp": 11.8
+            },
+            {
+              "time": "2026-10-28T20:00",
+              "code": 0,
+              "temp": 11.4
+            },
+            {
+              "time": "2026-10-28T21:00",
+              "code": 0,
+              "temp": 11.9
+            },
+            {
+              "time": "2026-10-28T22:00",
+              "code": 0,
+              "temp": 10.8
+            },
+            {
+              "time": "2026-10-28T23:00",
+              "code": 0,
+              "temp": 10.2
+            },
+            {
+              "time": "2026-10-29T00:00",
+              "code": 0,
+              "temp": 9.6
+            },
+            {
+              "time": "2026-10-29T01:00",
+              "code": 0,
+              "temp": 9.1
+            },
+            {
+              "time": "2026-10-29T02:00",
+              "code": 0,
+              "temp": 8.6
+            },
+            {
+              "time": "2026-10-29T03:00",
+              "code": 0,
+              "temp": 8.7
+            },
+            {
+              "time": "2026-10-29T04:00",
+              "code": 0,
+              "temp": 7.8
+            },
+            {
+              "time": "2026-10-29T05:00",
+              "code": 0,
+              "temp": 7.4
+            },
+            {
+              "time": "2026-10-29T06:00",
+              "code": 0,
+              "temp": 6.9
+            },
+            {
+              "time": "2026-10-29T07:00",
+              "code": 0,
+              "temp": 7.7
+            },
+            {
+              "time": "2026-10-29T08:00",
+              "code": 0,
+              "temp": 10.6
+            },
+            {
+              "time": "2026-10-29T09:00",
+              "code": 1,
+              "temp": 12.5
+            },
+            {
+              "time": "2026-10-29T10:00",
+              "code": 0,
+              "temp": 14.6
+            },
+            {
+              "time": "2026-10-29T11:00",
+              "code": 2,
+              "temp": 16.4
+            }
+          ]
+        },
+        "showWeather": true
+      }
+    ],
+    "locationLevels": [
+      "Kyoto",
+      "Kyoto City",
+      "Higashiyama Ward"
+    ]
+  },
+  {
+    "id": "IMG_2403",
+    "image": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.web.webp",
+    "imageOriginal": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.jpeg",
+    "photoTime": "2026-11-02T20:52:35+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 34.981975,
+      "lng": 135.75625555555555
+    },
+    "locationCoordinates": {
+      "lat": 34.981975,
+      "lng": 135.75625555555555
+    },
+    "locationText": "Toji-michi, Minami Ward, Kyoto",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "1",
+    "umbrellaUnits": [
+      {
+        "color": "colored",
+        "colorDetail": "blue",
+        "kind": "folding",
+        "status": [
+          "unfastened"
+        ],
+        "statusOther": ""
+      }
+    ],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-11T03:00:33.973Z",
+      "lat": 34.981975,
+      "lon": 135.75625555555555,
+      "referenceTime": "2026-11-02T20:52:35+09:00",
+      "hourly": [
+        {
+          "time": "2026-11-01T20:00",
+          "code": 0,
+          "temp": 13.9
+        },
+        {
+          "time": "2026-11-01T21:00",
+          "code": 0,
+          "temp": 13.6
+        },
+        {
+          "time": "2026-11-01T22:00",
+          "code": 2,
+          "temp": 13.5
+        },
+        {
+          "time": "2026-11-01T23:00",
+          "code": 1,
+          "temp": 13.2
+        },
+        {
+          "time": "2026-11-02T00:00",
+          "code": 1,
+          "temp": 12.9
+        },
+        {
+          "time": "2026-11-02T01:00",
+          "code": 1,
+          "temp": 12.7
+        },
+        {
+          "time": "2026-11-02T02:00",
+          "code": 1,
+          "temp": 12.5
+        },
+        {
+          "time": "2026-11-02T03:00",
+          "code": 2,
+          "temp": 12.8
+        },
+        {
+          "time": "2026-11-02T04:00",
+          "code": 3,
+          "temp": 12.5
+        },
+        {
+          "time": "2026-11-02T05:00",
+          "code": 3,
+          "temp": 12.9
+        },
+        {
+          "time": "2026-11-02T06:00",
+          "code": 51,
+          "temp": 13.6
+        },
+        {
+          "time": "2026-11-02T07:00",
+          "code": 53,
+          "temp": 13.7
+        },
+        {
+          "time": "2026-11-02T08:00",
+          "code": 61,
+          "temp": 13.9
+        },
+        {
+          "time": "2026-11-02T09:00",
+          "code": 61,
+          "temp": 14.4
+        },
+        {
+          "time": "2026-11-02T10:00",
+          "code": 53,
+          "temp": 14.7
+        },
+        {
+          "time": "2026-11-02T11:00",
+          "code": 51,
+          "temp": 15.1
+        },
+        {
+          "time": "2026-11-02T12:00",
+          "code": 53,
+          "temp": 15.3
+        },
+        {
+          "time": "2026-11-02T13:00",
+          "code": 53,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-02T14:00",
+          "code": 53,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-02T15:00",
+          "code": 51,
+          "temp": 16.8
+        },
+        {
+          "time": "2026-11-02T16:00",
+          "code": 51,
+          "temp": 17.4
+        },
+        {
+          "time": "2026-11-02T17:00",
+          "code": 0,
+          "temp": 15.9
+        },
+        {
+          "time": "2026-11-02T18:00",
+          "code": 0,
+          "temp": 14.8
+        },
+        {
+          "time": "2026-11-02T19:00",
+          "code": 0,
+          "temp": 15.1
+        },
+        {
+          "time": "2026-11-02T20:00",
+          "code": 0,
+          "temp": 14.4
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "own",
+    "submitter": "",
+    "submissionChannel": "",
+    "submissionTime": "",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "behavior",
+    "category": "drop",
+    "thumb": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_2403",
+        "file": "IMG_2403.jpeg",
+        "src": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.web.webp",
+        "thumb": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.thumb.webp",
+        "original": "filebox/records/drop(behavior)/IMG_2403/IMG_2403.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-11T03:00:33.973Z",
+          "lat": 34.981975,
+          "lon": 135.75625555555555,
+          "referenceTime": "2026-11-02T20:52:35+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-01T20:00",
+              "code": 0,
+              "temp": 13.9
+            },
+            {
+              "time": "2026-11-01T21:00",
+              "code": 0,
+              "temp": 13.6
+            },
+            {
+              "time": "2026-11-01T22:00",
+              "code": 2,
+              "temp": 13.5
+            },
+            {
+              "time": "2026-11-01T23:00",
+              "code": 1,
+              "temp": 13.2
+            },
+            {
+              "time": "2026-11-02T00:00",
+              "code": 1,
+              "temp": 12.9
+            },
+            {
+              "time": "2026-11-02T01:00",
+              "code": 1,
+              "temp": 12.7
+            },
+            {
+              "time": "2026-11-02T02:00",
+              "code": 1,
+              "temp": 12.5
+            },
+            {
+              "time": "2026-11-02T03:00",
+              "code": 2,
+              "temp": 12.8
+            },
+            {
+              "time": "2026-11-02T04:00",
+              "code": 3,
+              "temp": 12.5
+            },
+            {
+              "time": "2026-11-02T05:00",
+              "code": 3,
+              "temp": 12.9
+            },
+            {
+              "time": "2026-11-02T06:00",
+              "code": 51,
+              "temp": 13.6
+            },
+            {
+              "time": "2026-11-02T07:00",
+              "code": 53,
+              "temp": 13.7
+            },
+            {
+              "time": "2026-11-02T08:00",
+              "code": 61,
+              "temp": 13.9
+            },
+            {
+              "time": "2026-11-02T09:00",
+              "code": 61,
+              "temp": 14.4
+            },
+            {
+              "time": "2026-11-02T10:00",
+              "code": 53,
+              "temp": 14.7
+            },
+            {
+              "time": "2026-11-02T11:00",
+              "code": 51,
+              "temp": 15.1
+            },
+            {
+              "time": "2026-11-02T12:00",
+              "code": 53,
+              "temp": 15.3
+            },
+            {
+              "time": "2026-11-02T13:00",
+              "code": 53,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-02T14:00",
+              "code": 53,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-02T15:00",
+              "code": 51,
+              "temp": 16.8
+            },
+            {
+              "time": "2026-11-02T16:00",
+              "code": 51,
+              "temp": 17.4
+            },
+            {
+              "time": "2026-11-02T17:00",
+              "code": 0,
+              "temp": 15.9
+            },
+            {
+              "time": "2026-11-02T18:00",
+              "code": 0,
+              "temp": 14.8
+            },
+            {
+              "time": "2026-11-02T19:00",
+              "code": 0,
+              "temp": 15.1
+            },
+            {
+              "time": "2026-11-02T20:00",
+              "code": 0,
+              "temp": 14.4
+            }
+          ]
+        },
+        "showWeather": true
+      }
+    ],
+    "locationLevels": [
+      "Kyoto",
+      "Kyoto City",
+      "Minami Ward"
+    ]
+  },
+  {
+    "id": "IMG_2230",
+    "image": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.web.webp",
+    "imageOriginal": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.jpeg",
+    "photoTime": "2026-10-20T16:58:23+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 35.006211111111114,
+      "lng": 135.77589444444445
+    },
+    "locationCoordinates": {
+      "lat": 35.006211111111114,
+      "lng": 135.77589444444445
+    },
+    "locationText": "shinmonzenn-dori, Higashiyama Ward, Kyoto",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "1",
+    "umbrellaUnits": [
+      {
+        "color": "transparent",
+        "colorDetail": "",
+        "kind": "long umbrella",
+        "status": [
+          "unfastened"
+        ],
+        "statusOther": ""
+      }
+    ],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-11T03:06:09.994Z",
+      "lat": 35.006211111111114,
+      "lon": 135.77589444444445,
+      "referenceTime": "2026-10-20T16:58:23+09:00",
+      "hourly": [
+        {
+          "time": "2026-10-19T16:00",
+          "code": 3,
+          "temp": 27
+        },
+        {
+          "time": "2026-10-19T17:00",
+          "code": 3,
+          "temp": 25.2
+        },
+        {
+          "time": "2026-10-19T18:00",
+          "code": 53,
+          "temp": 23.9
+        },
+        {
+          "time": "2026-10-19T19:00",
+          "code": 61,
+          "temp": 22.9
+        },
+        {
+          "time": "2026-10-19T20:00",
+          "code": 61,
+          "temp": 22.3
+        },
+        {
+          "time": "2026-10-19T21:00",
+          "code": 63,
+          "temp": 22.2
+        },
+        {
+          "time": "2026-10-19T22:00",
+          "code": 63,
+          "temp": 21.3
+        },
+        {
+          "time": "2026-10-19T23:00",
+          "code": 61,
+          "temp": 21.3
+        },
+        {
+          "time": "2026-10-20T00:00",
+          "code": 51,
+          "temp": 21.2
+        },
+        {
+          "time": "2026-10-20T01:00",
+          "code": 51,
+          "temp": 21
+        },
+        {
+          "time": "2026-10-20T02:00",
+          "code": 3,
+          "temp": 20.6
+        },
+        {
+          "time": "2026-10-20T03:00",
+          "code": 3,
+          "temp": 20.8
+        },
+        {
+          "time": "2026-10-20T04:00",
+          "code": 3,
+          "temp": 20.7
+        },
+        {
+          "time": "2026-10-20T05:00",
+          "code": 3,
+          "temp": 20.8
+        },
+        {
+          "time": "2026-10-20T06:00",
+          "code": 3,
+          "temp": 21
+        },
+        {
+          "time": "2026-10-20T07:00",
+          "code": 3,
+          "temp": 21.1
+        },
+        {
+          "time": "2026-10-20T08:00",
+          "code": 51,
+          "temp": 21.8
+        },
+        {
+          "time": "2026-10-20T09:00",
+          "code": 51,
+          "temp": 23.8
+        },
+        {
+          "time": "2026-10-20T10:00",
+          "code": 51,
+          "temp": 24.4
+        },
+        {
+          "time": "2026-10-20T11:00",
+          "code": 53,
+          "temp": 25.2
+        },
+        {
+          "time": "2026-10-20T12:00",
+          "code": 51,
+          "temp": 25.8
+        },
+        {
+          "time": "2026-10-20T13:00",
+          "code": 51,
+          "temp": 26
+        },
+        {
+          "time": "2026-10-20T14:00",
+          "code": 51,
+          "temp": 26
+        },
+        {
+          "time": "2026-10-20T15:00",
+          "code": 51,
+          "temp": 26.2
+        },
+        {
+          "time": "2026-10-20T16:00",
+          "code": 51,
+          "temp": 25.9
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "own",
+    "submitter": "",
+    "submissionChannel": "",
+    "submissionTime": "",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "affordance",
+    "category": "corner",
+    "thumb": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_2230",
+        "file": "IMG_2230.jpeg",
+        "src": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.web.webp",
+        "thumb": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.thumb.webp",
+        "original": "filebox/records/corner(affordance)/IMG_2230/IMG_2230.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-11T03:06:09.994Z",
+          "lat": 35.006211111111114,
+          "lon": 135.77589444444445,
+          "referenceTime": "2026-10-20T16:58:23+09:00",
+          "hourly": [
+            {
+              "time": "2026-10-19T16:00",
+              "code": 3,
+              "temp": 27
+            },
+            {
+              "time": "2026-10-19T17:00",
+              "code": 3,
+              "temp": 25.2
+            },
+            {
+              "time": "2026-10-19T18:00",
+              "code": 53,
+              "temp": 23.9
+            },
+            {
+              "time": "2026-10-19T19:00",
+              "code": 61,
+              "temp": 22.9
+            },
+            {
+              "time": "2026-10-19T20:00",
+              "code": 61,
+              "temp": 22.3
+            },
+            {
+              "time": "2026-10-19T21:00",
+              "code": 63,
+              "temp": 22.2
+            },
+            {
+              "time": "2026-10-19T22:00",
+              "code": 63,
+              "temp": 21.3
+            },
+            {
+              "time": "2026-10-19T23:00",
+              "code": 61,
+              "temp": 21.3
+            },
+            {
+              "time": "2026-10-20T00:00",
+              "code": 51,
+              "temp": 21.2
+            },
+            {
+              "time": "2026-10-20T01:00",
+              "code": 51,
+              "temp": 21
+            },
+            {
+              "time": "2026-10-20T02:00",
+              "code": 3,
+              "temp": 20.6
+            },
+            {
+              "time": "2026-10-20T03:00",
+              "code": 3,
+              "temp": 20.8
+            },
+            {
+              "time": "2026-10-20T04:00",
+              "code": 3,
+              "temp": 20.7
+            },
+            {
+              "time": "2026-10-20T05:00",
+              "code": 3,
+              "temp": 20.8
+            },
+            {
+              "time": "2026-10-20T06:00",
+              "code": 3,
+              "temp": 21
+            },
+            {
+              "time": "2026-10-20T07:00",
+              "code": 3,
+              "temp": 21.1
+            },
+            {
+              "time": "2026-10-20T08:00",
+              "code": 51,
+              "temp": 21.8
+            },
+            {
+              "time": "2026-10-20T09:00",
+              "code": 51,
+              "temp": 23.8
+            },
+            {
+              "time": "2026-10-20T10:00",
+              "code": 51,
+              "temp": 24.4
+            },
+            {
+              "time": "2026-10-20T11:00",
+              "code": 53,
+              "temp": 25.2
+            },
+            {
+              "time": "2026-10-20T12:00",
+              "code": 51,
+              "temp": 25.8
+            },
+            {
+              "time": "2026-10-20T13:00",
+              "code": 51,
+              "temp": 26
+            },
+            {
+              "time": "2026-10-20T14:00",
+              "code": 51,
+              "temp": 26
+            },
+            {
+              "time": "2026-10-20T15:00",
+              "code": 51,
+              "temp": 26.2
+            },
+            {
+              "time": "2026-10-20T16:00",
+              "code": 51,
+              "temp": 25.9
+            }
+          ]
+        },
+        "showWeather": true
+      }
+    ],
+    "locationLevels": [
+      "Kyoto",
+      "Kyoto City",
+      "Higashiyama Ward"
     ]
   }
 ]
