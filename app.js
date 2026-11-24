@@ -1167,7 +1167,9 @@ function bindEvents() {
   // per-category 自動/表示/淡化/隠す cycle + zoom threshold, for both maps.
   els.mapLayersToggle?.addEventListener("click", () => {
     closeMobileMapMenus();
-    state.mapLayersOpen = !state.mapLayersOpen;
+    const next = !state.mapLayersOpen;
+    if (next) closeOtherWorkbenchTools("map-layers");
+    state.mapLayersOpen = next;
     syncMapLayers();
   });
   // 用户 T7: pick a category's visibility from a row of 4 single-select buttons
@@ -1227,7 +1229,9 @@ function bindEvents() {
   // already open the sliders tune the real focus overlay in place.
   els.blurAdjustToggle?.addEventListener("click", () => {
     closeMobileMapMenus();
-    state.blurAdjustOpen = !state.blurAdjustOpen;
+    const next = !state.blurAdjustOpen;
+    if (next) closeOtherWorkbenchTools("blur-adjust");
+    state.blurAdjustOpen = next;
     if (!state.blurAdjustOpen) {
       stopBlurPreview();
     }
@@ -1704,6 +1708,18 @@ function bindEvents() {
   );
 
   document.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s" && IS_LOCAL && state.editingId) {
+      event.preventDefault();
+      if (editor.dirty) {
+        saveEditor();
+      } else {
+        showEditorToast("当前没有未保存的修改");
+      }
+      return;
+    }
     if (event.key !== "Escape") {
       return;
     }
@@ -1825,6 +1841,9 @@ function syncMapLayers() {
     return;
   }
   els.mapLayersPanel.hidden = !state.mapLayersOpen;
+  if (editor.mapLayersDrawer) {
+    editor.mapLayersDrawer.hidden = !state.mapLayersOpen;
+  }
   if (!state.mapLayersOpen || !state.mapCategoryState) {
     return;
   }
@@ -2077,6 +2096,9 @@ function syncBlurAdjust() {
   }
   if (els.blurAdjustPanel) {
     els.blurAdjustPanel.hidden = !state.blurAdjustOpen;
+  }
+  if (editor.blurAdjustDrawer) {
+    editor.blurAdjustDrawer.hidden = !state.blurAdjustOpen;
   }
   if (state.blurAdjustOpen) {
     if (!els.mapView?.classList.contains("is-focus-mode") && !state.blurPreviewKind) {
@@ -8191,7 +8213,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=248", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=253", { updateViaCache: "none" });
   }
 }
 
@@ -8297,7 +8319,6 @@ function setupEditor() {
       <div class="editor-group-picker" id="editor-group-picker" hidden>
         <select id="editor-group-select" aria-label="选择集合"></select>
         <input id="editor-group-name" type="text" maxlength="80" placeholder="给新集合起名" aria-label="新集合名称" hidden />
-        <p class="editor-group-picker-hint">最近的集合排在前面。勾选“加入集合”后，点下方“保存”生效。</p>
       </div>
       <button type="button" class="editor-hide-record" title="隐藏此标点（从地图/档案/统计/列表移除，数据保留，可在「已隐藏」面板恢复）" aria-label="隐藏此标点">${EDITOR_ICON_HIDE}</button>
       <button type="button" class="editor-close" aria-label="close">×</button>
@@ -8760,13 +8781,70 @@ function setupEditor() {
   editor.scaleReadout = scale;
   editor.updateScale = () => {
     if (state.map && editor.scaleReadout) {
-      editor.scaleReadout.textContent = `z ${state.map.getZoom()}`;
+      const z = state.map.getZoom();
+      const zText = Number.isFinite(z)
+        ? Math.abs(z - Math.round(z)) < 0.05
+          ? String(Math.round(z))
+          : z.toFixed(1)
+        : "";
+      editor.scaleReadout.textContent = zText ? `z ${zText}` : "";
     }
   };
   if (state.map && window.google?.maps) {
     editor.updateScale();
     google.maps.event.addListener(state.map, "zoom_changed", editor.updateScale);
     google.maps.event.addListener(state.map, "idle", editor.updateScale);
+  }
+}
+
+function wrapPanelAsWorkbenchDrawer(panelEl, title, onClose) {
+  if (!panelEl) return null;
+  const overlay = document.createElement("div");
+  overlay.className = "texts-editor-overlay workbench-drawer-overlay";
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="texts-editor workbench-drawer" role="dialog" aria-label="${escapeHtml(title)}">
+      <header class="texts-editor-head">
+        <strong>${escapeHtml(title)}</strong>
+        <button type="button" class="texts-editor-close" aria-label="close">×</button>
+      </header>
+      <div class="texts-editor-body workbench-drawer-body"></div>
+    </div>`;
+  overlay.querySelector(".workbench-drawer-body").appendChild(panelEl);
+  overlay.querySelector(".texts-editor-close").addEventListener("click", onClose);
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+function closeOtherWorkbenchTools(keep) {
+  state.workbenchOpen = false;
+  syncEditorWorkbench();
+  if (keep !== "map-layers" && state.mapLayersOpen) {
+    state.mapLayersOpen = false;
+    syncMapLayers();
+  }
+  if (keep !== "blur-adjust" && state.blurAdjustOpen) {
+    state.blurAdjustOpen = false;
+    stopBlurPreview();
+    syncBlurAdjust();
+  }
+  if (keep !== "inbox" && inboxState.modal && !inboxState.modal.hidden) {
+    closeInbox();
+  }
+  if (keep !== "hidden" && hiddenState.modal && !hiddenState.modal.hidden) {
+    closeHiddenPanel();
+  }
+  if (keep !== "texts" && textsEditor.overlay && !textsEditor.overlay.hidden) {
+    textsEditor.overlay.hidden = true;
+  }
+  if (keep !== "theme" && themeEditor.overlay && !themeEditor.overlay.hidden) {
+    applyTheme(THEME);
+    themeEditor.overlay.hidden = true;
+  }
+  if (keep !== "marker" && markerEditor.overlay && !markerEditor.overlay.hidden) {
+    markerEditor.draft = sanitizeMarkerSettings(markerEditor.original || MARKER_SETTINGS);
+    applyMarkerDraft();
+    markerEditor.overlay.hidden = true;
   }
 }
 
@@ -8796,6 +8874,16 @@ function setupEditorWorkbench() {
     },
   ];
 
+  editor.mapLayersDrawer = wrapPanelAsWorkbenchDrawer(els.mapLayersPanel, "地图图层", () => {
+    state.mapLayersOpen = false;
+    syncMapLayers();
+  });
+  editor.blurAdjustDrawer = wrapPanelAsWorkbenchDrawer(els.blurAdjustPanel, "聚焦模糊度", () => {
+    state.blurAdjustOpen = false;
+    stopBlurPreview();
+    syncBlurAdjust();
+  });
+
   editor.workbench.innerHTML = groups.map((group) =>
     `<section class="editor-workbench-section"><h2>${group.title}</h2><div class="editor-workbench-grid"></div></section>`,
   ).join("");
@@ -8806,8 +8894,11 @@ function setupEditorWorkbench() {
       const control = document.querySelector(selector);
       if (!control) return;
       const action = document.createElement("div");
-      action.className = `editor-workbench-action${control.classList.contains("map-filter") ? " has-panel" : ""}`;
-      action.appendChild(control);
+      action.className = "editor-workbench-action";
+      const btn = control.matches("#map-layers, #blur-adjust")
+        ? control.querySelector("button") || control
+        : control;
+      action.appendChild(btn);
       const info = document.createElement("span");
       info.className = "editor-workbench-action-info";
       const label = document.createElement("span");
@@ -8820,19 +8911,16 @@ function setupEditorWorkbench() {
         info.appendChild(mode);
       }
       action.appendChild(info);
-      if (control.matches("#map-layers, #blur-adjust")) {
-        const panel = control.querySelector(".map-filter-panel");
-        if (panel) action.appendChild(panel);
-      }
+      action.addEventListener("click", (event) => {
+        if (!event.target.closest("button")) {
+          btn.click();
+        }
+      });
       grid.appendChild(action);
-      if (["#marker-settings-toggle", "#theme-toggle", "#texts-toggle"].includes(selector)) {
-        control.addEventListener("click", () => {
-          state.workbenchOpen = false;
-          syncEditorWorkbench();
-        });
-      }
     });
   });
+  syncMapLayers();
+  syncBlurAdjust();
   syncEditorWorkbench();
 }
 
@@ -9344,13 +9432,15 @@ function renderFlow() {
       // 用户 #8: show the current crop on the thumbnail (image files only; video crop
       // isn't offered). The crop button (⤢) floats on the thumbnail's bottom-left.
       const isImg = !isVideoFile(item.file);
-      // 用户 2.2/2.4：每张图（主图/补充/细节，插图除外）都有「获取天气」按钮 +「显示天气」勾选框。
       const hasWeather = Boolean(item.weather && item.weather.hourly && item.weather.hourly.length);
       const weatherControls = isIllustration || isVideoFile(item.file)
         ? ""
         : `<div class="editor-media-weather">
-            <button type="button" class="editor-media-weather-btn${hasWeather ? " has-weather" : ""}" data-fact="weather" title="${hasWeather ? "已获取，点可重抓（先保存后抓）" : "按坐标+这张图时间抓取天气（会先保存）"}">☁ ${hasWeather ? "天气 ✓" : "获取天气"}</button>
-            <label class="editor-media-weather-show"><input type="checkbox" class="editor-media-weather-toggle"${item.showWeather ? " checked" : ""} /> 显示天气</label>
+            <label class="editor-media-weather-show">
+              <input type="checkbox" class="editor-media-weather-toggle"${item.showWeather ? " checked" : ""} />
+              <span>显示天气</span>
+              ${hasWeather ? `<span class="editor-weather-done">已获取</span>` : ""}
+            </label>
           </div>`;
       const c = item.crop;
       const thumbCropStyle = isImg && c
@@ -9360,25 +9450,26 @@ function renderFlow() {
         ? `<video src="${escapeHtml(item.src || "")}" muted preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>`
         : `<img src="${escapeHtml(item.thumb || item.src || "")}" alt="" loading="lazy" style="${thumbCropStyle}" />`;
       const cropBtn = isImg
-        ? `<button type="button" class="editor-media-crop${c ? " is-active" : ""}" data-fact="crop" title="裁剪（不改原文件）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>`
+        ? `<button type="button" class="editor-media-crop editor-media-action-btn${c ? " is-active" : ""}" data-fact="crop" title="裁剪（不改原文件）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>裁剪</span></button>`
         : "";
+      const settingsOpen = Boolean(item._settingsOpen);
+      const settingsBtn = `<button type="button" class="editor-media-settings-btn${settingsOpen ? " is-active" : ""}" data-fact="toggle-settings" title="图片设置" aria-expanded="${settingsOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>`;
       if (isPrimary) {
-        // 封面 badge sits to the LEFT of the filename (not under the thumbnail),
-        // so the row doesn't get needlessly tall (item 7).
         row.innerHTML = `
           <div class="editor-media-thumb">
             ${mediaPreview}
-            ${cropBtn}
           </div>
           <div class="editor-media-controls">
             <div class="editor-media-top">
               <span class="editor-media-badge">封面</span>
               <span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>
+              ${cropBtn ? `<div class="editor-media-toolbar">${settingsBtn}</div>` : ""}
             </div>
+            ${cropBtn ? `<div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>${cropBtn}</div>` : ""}
             ${weatherControls}
           </div>`;
       } else {
-        const roleSelect = `<select class="editor-flow-role">
+        const roleSelect = `<select class="editor-flow-role" aria-label="图片类型">
             ${Object.entries(MEDIA_ROLE_LABELS)
               .map(([value, label]) => `<option value="${value}" ${item.role === value ? "selected" : ""}>${label}</option>`)
               .join("")}
@@ -9386,19 +9477,24 @@ function renderFlow() {
         row.innerHTML = `
           <div class="editor-media-thumb">
             ${mediaPreview}
-            <button type="button" class="editor-media-del" data-fact="del-photo" title="删除图片">✕</button>
-            ${cropBtn}
-            ${roleSelect}
           </div>
           <div class="editor-media-controls">
-            ${showFile ? `<div class="editor-media-top"><span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span></div>` : ""}
+            <div class="editor-media-top">
+              ${showFile ? `<span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>` : ""}
+              <div class="editor-media-toolbar">
+                ${settingsBtn}
+                ${moveButtons}
+                <button type="button" class="editor-media-del" data-fact="del-photo" title="删除图片">✕</button>
+              </div>
+            </div>
+            <div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>
+              ${roleSelect}
+              <button type="button" class="editor-media-action-btn" data-fact="primary" title="设为封面">★ 设为封面</button>
+              ${cropBtn}
+            </div>
             ${showTitle ? `<label class="editor-media-field">标题<input class="editor-flow-title" value="${escapeHtml(item.title || "")}" placeholder="默认则空白" /></label>` : ""}
             ${showTime ? `<label class="editor-media-field">时间<input class="editor-flow-time" value="${escapeHtml(item.timeOverride || "")}" placeholder="${escapeHtml(item.photoTime || "默认用照片EXIF")}" /></label>` : ""}
             ${weatherControls}
-          </div>
-          <div class="editor-block-buttons editor-block-buttons-vertical">
-            <button type="button" data-fact="primary" title="设为封面">★</button>
-            ${moveButtons}
           </div>`;
         row.querySelector(".editor-flow-role")?.addEventListener("change", (event) => {
           item.role = event.target.value;
@@ -9413,11 +9509,14 @@ function renderFlow() {
       }
     }
 
-    // 「显示天气」勾选框（每张图各自一个）——切换即改这张图的 showWeather，标脏 + 刷新预览。
+    // 「显示天气」勾选框（每张图各自一个）——勾选时若尚未获取天气，自动触发抓取。
     row.querySelector(".editor-media-weather-toggle")?.addEventListener("change", (event) => {
       item.showWeather = event.target.checked;
       markEditorDirty();
       renderEditorPreview();
+      if (item.showWeather && !(item.weather && item.weather.hourly && item.weather.hourly.length)) {
+        fetchWeatherForMedia(item.id);
+      }
     });
 
     row.querySelectorAll("[data-fact]").forEach((btn) => {
@@ -9455,6 +9554,9 @@ function onFlowAction(action, index) {
     afterFlowEdit();
   } else if (action === "del-photo") {
     deleteMediaFile(item.file);
+  } else if (action === "toggle-settings") {
+    item._settingsOpen = !item._settingsOpen;
+    renderFlow();
   } else if (action === "crop") {
     openCropModal(index);
   } else if (action === "weather") {
@@ -9494,7 +9596,6 @@ function openCropModal(index) {
       </div>
       <div class="crop-ratios">${CROP_ASPECT_OPTIONS.map(([v, l]) => `<button type="button" data-aspect="${v}">${l}</button>`).join("")}</div>
       <label class="crop-zoom-row">缩放<input type="range" class="crop-zoom" min="1" max="4" step="0.01" value="${draft.scale}"></label>
-      <p class="crop-hint">拖动图片调整位置；「自由」比例可拖右下角把手改裁剪框大小。裁剪只影响网站显示，不改本地文件，可随时「还原原图」。</p>
       <div class="crop-actions">
         <button type="button" class="crop-reset">还原原图</button>
         <button type="button" class="crop-cancel">取消</button>
@@ -10054,6 +10155,7 @@ function textToParas(text) {
 }
 
 function openTextsEditor() {
+  closeOtherWorkbenchTools("texts");
   if (!textsEditor.overlay) {
     buildTextsEditor();
   }
@@ -10105,7 +10207,6 @@ function buildTextsEditor() {
         <strong>文案編集 — 类型说明文 / 统计页说明文</strong>
         <button type="button" class="texts-editor-close" aria-label="close">×</button>
       </header>
-      <p class="texts-editor-hint">只能修改现有文案；多个段落之间用一个空行分隔。保存后写入 data/texts.json，线上看到的也会更新。</p>
       <div class="texts-editor-body">
         <section class="texts-page-group">
           <h2>统计页面</h2>
@@ -10327,6 +10428,7 @@ function setupThemeEditor() {
 }
 
 function openThemeEditor() {
+  closeOtherWorkbenchTools("theme");
   if (!themeEditor.overlay) {
     buildThemeEditor();
   }
@@ -10379,7 +10481,6 @@ function buildThemeEditor() {
         <strong>视觉设定 — 图标 / 详情正文 / 手势</strong>
         <button type="button" class="texts-editor-close" aria-label="close">×</button>
       </header>
-      <p class="texts-editor-hint">拖动即实时预览，数值显示「当前/默认」。保存后写入 data/theme.json，线上看到的也会更新。「手势」组在此桌面调、保存后到手机端看效果。</p>
       <div class="texts-editor-body theme-editor-body">${groupsHtml}</div>
       <footer class="texts-editor-actions">
         <button type="button" class="texts-editor-save theme-editor-save">保存</button>
@@ -10492,6 +10593,7 @@ function setupMarkerEditor() {
 }
 
 function openMarkerEditor() {
+  closeOtherWorkbenchTools("marker");
   if (!markerEditor.overlay) {
     buildMarkerEditor();
   }
@@ -10532,7 +10634,6 @@ function buildMarkerEditor() {
         <strong>标点设定</strong>
         <button type="button" class="texts-editor-close" aria-label="close">×</button>
       </header>
-      <p class="texts-editor-hint">支持简单 SVG：path / circle / rect / ellipse / polygon / polyline / line。建议 viewBox 为正方形 24×24，图形主体占 18～22px。上传后正式地图尺寸仍固定为 v192 的 40px，hover 45px，不跟 SVG 原始尺寸变化。</p>
       <div class="texts-editor-body marker-editor-body"></div>
       <footer class="texts-editor-actions">
         <button type="button" class="texts-editor-save marker-editor-save">保存</button>
@@ -11297,6 +11398,8 @@ function openEditor(id) {
   renderFlow();
   updateCoordReadout(raw);
   renderEditorPreview();
+  if (editor.preview) editor.preview.scrollTop = 0;
+  if (editor.body) editor.body.scrollTop = 0;
   editor.preview?.classList.add("is-open");
   editor.root.classList.add("is-open");
   // Lets the Archive page reserve space for the side panels (see #15) so cards
@@ -11305,12 +11408,24 @@ function openEditor(id) {
   syncEditHistory(); // 用户 T4: history panel appears with the drawer + preview
   // Freshly opened = no unsaved edits yet (item 13).
   editor.dirty = false;
+  syncEditorDirtyState();
+}
+
+function syncEditorDirtyState() {
+  const dirty = Boolean(editor.dirty && state.editingId);
+  editor.root?.classList.toggle("is-dirty", dirty);
+  const saveButton = editor.root?.querySelector(".editor-save");
+  if (saveButton && !saveButton.disabled) {
+    saveButton.textContent = dirty ? "保存更改" : "保存";
+    saveButton.title = "保存 (⌘S / Ctrl+S)";
+  }
 }
 
 // Mark the open editor as having unsaved changes (item 13) and refresh the live
 // left-side preview (item 10).
 function markEditorDirty() {
   editor.dirty = true;
+  syncEditorDirtyState();
 }
 
 function onEditorInput() {
@@ -11318,6 +11433,7 @@ function onEditorInput() {
     return;
   }
   editor.dirty = true;
+  syncEditorDirtyState();
   renderEditorPreview();
 }
 
@@ -11338,6 +11454,7 @@ function closeEditor({ force = false } = {}) {
   state.editingId = null;
   editor.groupEditorId = null;
   editor.dirty = false;
+  syncEditorDirtyState();
   editor.groupEditorPanel && (editor.groupEditorPanel.hidden = true);
   editor.body && (editor.body.hidden = false);
   editor.headChecks && (editor.headChecks.hidden = false);
@@ -11549,7 +11666,7 @@ async function saveEditor() {
     showEditorToast(`保存失败：${error.message}`, true);
   } finally {
     saveButton.disabled = false;
-    saveButton.textContent = "保存";
+    syncEditorDirtyState();
   }
 }
 
@@ -11787,6 +11904,7 @@ function buildInboxModal() {
 }
 
 function openInbox() {
+  closeOtherWorkbenchTools("inbox");
   if (!inboxState.modal) {
     buildInboxModal();
   }
@@ -11841,6 +11959,7 @@ function buildHiddenModal() {
 }
 
 function openHiddenPanel() {
+  closeOtherWorkbenchTools("hidden");
   if (!hiddenState.modal) {
     buildHiddenModal();
   }
@@ -12529,6 +12648,8 @@ function showEditorToast(message, isError = false) {
   if (!toast) {
     toast = document.createElement("div");
     toast.className = "editor-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
     document.body.appendChild(toast);
   }
   toast.textContent = message;
