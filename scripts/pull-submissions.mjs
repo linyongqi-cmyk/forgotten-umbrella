@@ -5,7 +5,7 @@
 //   node scripts/pull-submissions.mjs --dry-run  只看会导入哪些，不写文件
 //   node scripts/pull-submissions.mjs --sheet=ID 临时用别的表格
 //
-// 说明见「投稿导入-使用说明.md」。日常也可以改用编辑器里的「收件箱」按钮（图形界面）。
+// 说明见「docs/投稿导入-使用说明.md」。日常也可以改用编辑器里的「收件箱」按钮（图形界面）。
 
 import {
   loadConfig,

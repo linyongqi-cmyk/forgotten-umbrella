@@ -50,7 +50,7 @@ function suspectChinese(s) {
 // ---- 一贯性检查（全局，读术语表）--------------------------------------------
 const MACRON = /[āīūēōĀĪŪĒŌ]/;
 const TOKYO_WARD = /Ward,\s*Tokyo\b/;
-const GLOSSARY = "翻译对照表.md";
+const GLOSSARY = "docs/翻译对照表.md";
 
 // 读术语表「## 禁止变体」那张表：`| 正确 | 禁止变体（逗号分隔） |`
 function loadForbiddenVariants() {

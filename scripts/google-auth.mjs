@@ -6,7 +6,7 @@
 //
 // 需要你先放好一个文件：scripts/google-credentials.json
 //   —— 从 Google Cloud 控制台下载的「OAuth 客户端（桌面应用）」密钥。
-//   （怎么拿见「投稿导入-使用说明.md」的阶段 0。）
+//   （怎么拿见「docs/投稿导入-使用说明.md」的阶段 0。）
 //
 // 这里只申请「只读」权限：读表格、读云端硬盘文件。脚本永远不会改/删你的
 // Google 里的任何东西。
@@ -122,7 +122,7 @@ async function runConsentFlow(clientId, clientSecret) {
 export async function getAuthorizedClient() {
   if (!(await pathExists(CREDENTIALS_PATH))) {
     throw new Error(
-      `缺少 scripts/google-credentials.json。请先按「投稿导入-使用说明.md」的阶段 0 从 Google Cloud 下载 OAuth 客户端密钥，改名成 google-credentials.json 放进 scripts/ 文件夹。`,
+      `缺少 scripts/google-credentials.json。请先按「docs/投稿导入-使用说明.md」的阶段 0 从 Google Cloud 下载 OAuth 客户端密钥，改名成 google-credentials.json 放进 scripts/ 文件夹。`,
     );
   }
   const creds = readInstalledCreds(JSON.parse(await fs.readFile(CREDENTIALS_PATH, "utf8")));
