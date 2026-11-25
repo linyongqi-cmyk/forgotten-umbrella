@@ -10027,7 +10027,6 @@ body:not(.editor-open) .editor-history-toggle {
   height: 14px;
 }
 
-div[aria-label="标点设定"] > footer,
 div[aria-label="文案編集"] > footer {
   position: absolute !important;
   top: 10px !important;
@@ -10063,62 +10062,20 @@ button[aria-label="关闭"],
   cursor: pointer !important;
 }
 
-/* 关闭按钮 × 几何居中；视觉设定保存/恢复默认移至右上角并隐藏底部关闭按钮 */
-button[aria-label="关闭"],
-.editor-inbox-close,
-.editor-hidden-close,
-.texts-editor-close,
-.marker-editor-close,
-.theme-editor-close,
-.workbench-drawer-close {
-  display: grid !important;
-  place-items: center !important;
-  padding-bottom: 1px !important;
-  line-height: 1 !important;
+/* 关闭按钮统一使用内联 SVG 几何居中 */
+button[aria-label="关闭"] > svg,
+.editor-inbox-close > svg,
+.editor-hidden-close > svg,
+.texts-editor-close > svg,
+.marker-editor-close > svg,
+.theme-editor-close > svg,
+.workbench-drawer-close > svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
 }
 
-div[aria-label="视觉设定"] > footer {
-  position: absolute !important;
-  top: 10px !important;
-  right: 48px !important;
-  bottom: auto !important;
-  border: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  display: flex !important;
-  gap: 6px !important;
-}
-
-div[aria-label="视觉设定"] > footer > button:last-child {
-  display: none !important;
-}
-
-/* 关闭按钮使用纯 SVG 几何居中，彻底告别字符基线偏移；footer 操作按钮统一为 28px 圆形图标按钮 */
-button[aria-label="关闭"],
-.editor-inbox-close,
-.editor-hidden-close,
-.texts-editor-close,
-.marker-editor-close,
-.theme-editor-close,
-.workbench-drawer-close {
-  font-size: 0 !important;
-  position: relative;
-}
-
-button[aria-label="关闭"]::before,
-.editor-inbox-close::before,
-.editor-hidden-close::before,
-.texts-editor-close::before,
-.marker-editor-close::before,
-.theme-editor-close::before,
-.workbench-drawer-close::before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23202020' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-div[aria-label="标点设定"] > footer > button,
 div[aria-label="视觉设定"] > footer > button,
 div[aria-label="文案編集"] > footer > button {
   display: inline-flex !important;
@@ -10134,7 +10091,6 @@ div[aria-label="文案編集"] > footer > button {
   cursor: pointer !important;
 }
 
-div[aria-label="标点设定"] > footer > button:first-child,
 div[aria-label="视觉设定"] > footer > button:first-child,
 div[aria-label="文案編集"] > footer > button:first-child {
   background: #202020 !important;
@@ -10142,9 +10098,20 @@ div[aria-label="文案編集"] > footer > button:first-child {
   color: #ffffff !important;
 }
 
-div[aria-label="标点设定"] > footer > button svg,
 div[aria-label="视觉设定"] > footer > button svg,
 div[aria-label="文案編集"] > footer > button svg {
   width: 14px !important;
   height: 14px !important;
 }
+
+/* 标点设定面板重建 v254 */
+.marker-panel-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;background:#fbfbfa;border-bottom:1px solid #e4e4e1;flex:none}
+.marker-panel-head strong{font-size:14px;font-weight:600}
+.marker-panel-actions{display:flex;align-items:center;gap:6px;flex:none}
+.marker-panel-actions>button{flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:1px solid #d5d5d2!important;border-radius:50%!important;background:#fff!important;color:#202020!important;cursor:pointer}
+.marker-panel-actions>.marker-editor-save{background:#202020!important;border-color:#202020!important;color:#fff!important}
+.marker-panel-actions>button>svg{width:14px!important;height:14px!important;flex:none;display:block}
+.marker-editor-overlay>header.marker-panel-head{width:100%!important}
+.marker-editor-overlay svg{flex-shrink:0}
+.marker-editor-overlay>header.marker-panel-head{pointer-events:auto!important;color:#202020!important;background:#fbfbfa!important}
+.marker-editor-overlay>header.marker-panel-head strong{color:#202020!important}

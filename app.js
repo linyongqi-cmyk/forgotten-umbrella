@@ -8211,7 +8211,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=285", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=291", { updateViaCache: "none" });
   }
 }
 
@@ -8357,7 +8357,7 @@ function setupEditor() {
         <input id="editor-group-name" type="text" maxlength="80" placeholder="给新集合起名" aria-label="新集合名称" hidden />
       </div>
       <button type="button" class="editor-hide-record" title="隐藏此标点（从地图/档案/统计/列表移除，数据保留，可在「已隐藏」面板恢复）" aria-label="隐藏此标点">${EDITOR_ICON_HIDE}</button>
-      <button type="button" class="editor-close" aria-label="close">×</button>
+      <button type="button" class="editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </header>
     <div class="editor-body">
       <div class="editor-col editor-col-left"></div>
@@ -8368,8 +8368,8 @@ function setupEditor() {
       <p>此处的聚焦与模糊参数只影响当前集合。地图上的集合标点可直接拖动调整位置；参数与位置自动保存，完成后会显示提示。</p>
     </section>
     <footer class="editor-actions">
-      <button type="button" class="editor-save" aria-label="保存" title="保存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
-      <button type="button" class="editor-cancel" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <button type="button" class="editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+      <button type="button" class="editor-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       <button type="button" class="editor-delete-record" title="删除此标点" aria-label="删除此标点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
     </footer>`;
   document.body.appendChild(drawer);
@@ -8860,7 +8860,7 @@ function wrapPanelAsWorkbenchDrawer(panelEl, title, onClose) {
     <div class="texts-editor workbench-drawer" role="dialog" aria-label="${escapeHtml(title)}">
       <header class="texts-editor-head">
         <strong>${escapeHtml(title)}</strong>
-        <button type="button" class="texts-editor-close" aria-label="close">×</button>
+        <button type="button" class="texts-editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="texts-editor-body workbench-drawer-body"></div>
     </div>`;
@@ -9685,7 +9685,7 @@ function openCropModal(index) {
       <div class="crop-actions">
         <button type="button" class="crop-reset">还原原图</button>
         <button type="button" class="crop-cancel">取消</button>
-        <button type="button" class="crop-save" aria-label="保存" title="保存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
+        <button type="button" class="crop-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -10313,7 +10313,7 @@ function buildTextsEditor() {
     <div class="texts-editor" role="dialog" aria-label="文案編集">
       <header class="texts-editor-head">
         <strong>文案</strong>
-        <button type="button" class="texts-editor-close" aria-label="close">×</button>
+        <button type="button" class="texts-editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="texts-editor-body">
         <section class="texts-page-group">
@@ -10360,8 +10360,8 @@ function buildTextsEditor() {
         </section>
       </div>
       <footer class="texts-editor-actions">
-        <button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
-        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </footer>
     </div>`;
 
@@ -10587,13 +10587,13 @@ function buildThemeEditor() {
     <div class="texts-editor theme-editor" role="dialog" aria-label="视觉设定">
       <header class="texts-editor-head">
         <strong>视觉设定</strong>
-        <button type="button" class="texts-editor-close" aria-label="close">×</button>
+        <button type="button" class="texts-editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </header>
       <div class="texts-editor-body theme-editor-body">${groupsHtml}</div>
       <footer class="texts-editor-actions">
-        <button type="button" class="texts-editor-save theme-editor-save" aria-label="保存" title="保存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
+        <button type="button" class="texts-editor-save theme-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
         <button type="button" class="texts-editor-reset theme-editor-reset" aria-label="恢复默认" title="恢复默认"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </footer>
     </div>`;
 
@@ -10730,29 +10730,26 @@ function buildMarkerEditor() {
   overlay.className = "texts-editor-overlay marker-editor-overlay";
   overlay.hidden = true;
   overlay.innerHTML = `
+    <header class="marker-panel-head">
+      <strong>标点设定</strong>
+      <div class="marker-panel-actions">
+        <button type="button" class="marker-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+        <button type="button" class="marker-panel-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+    </header>
     <section class="marker-preview-window" role="dialog" aria-label="标点样式实时预览">
       <div class="marker-preview-head">
         <h3>实时预览</h3>
-
       </div>
       <div class="marker-preview-table-wrap" data-marker-preview></div>
     </section>
     <div class="texts-editor marker-editor" role="dialog" aria-label="标点设定">
-      <header class="texts-editor-head">
-        <strong>标点设定</strong>
-        <button type="button" class="texts-editor-close" aria-label="close">×</button>
-      </header>
       <div class="texts-editor-body marker-editor-body"></div>
-      <footer class="texts-editor-actions">
-        <button type="button" class="texts-editor-save marker-editor-save" aria-label="保存" title="保存"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
-        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </footer>
     </div>`;
   document.body.appendChild(overlay);
   markerEditor.overlay = overlay;
   markerEditor.previewWindow = overlay.querySelector(".marker-preview-window");
-  overlay.querySelector(".texts-editor-close").addEventListener("click", closeMarkerEditor);
-  overlay.querySelector(".texts-editor-cancel").addEventListener("click", closeMarkerEditor);
+  overlay.querySelector(".marker-panel-close").addEventListener("click", closeMarkerEditor);
   overlay.querySelector(".marker-editor-save").addEventListener("click", saveMarkerEditor);
   overlay.addEventListener("input", handleMarkerEditorInput);
   overlay.addEventListener("change", handleMarkerEditorChange);
@@ -10796,7 +10793,7 @@ function renderMarkerEditorBody() {
   const body = markerEditor.overlay.querySelector(".marker-editor-body");
   body.innerHTML = `
     <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>统一调整（线宽、透明度、图案）</h3></summary>
+      <summary><h3>统一调整</h3></summary>
       <div class="marker-editor-section-head">
         <label class="marker-upload-btn">更换统一 SVG<input type="file" accept=".svg,image/svg+xml" data-marker-svg-upload="global" /></label>
       </div>
@@ -10806,14 +10803,14 @@ function renderMarkerEditorBody() {
       </div>
     </details>
     <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>按类型调整</h3><span>5 类标点及集合标点的图案与颜色</span></summary>
+      <summary><h3>按类型调整</h3></summary>
       <div class="marker-category-stack">
         ${markerGroupStyleEditor(draft)}
         ${MARKER_CATEGORIES.map((cat) => markerCategoryEditor(cat, draft)).join("")}
       </div>
     </details>
     <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>按状态调整</h3><span>各状态的比例、中心点与外环</span></summary>
+      <summary><h3>按状态调整</h3></summary>
       <div class="marker-state-stack">
         ${MARKER_STATE_KEYS.map((stateKey) => markerStateEditor(stateKey, draft)).join("")}
       </div>
@@ -11998,7 +11995,7 @@ function buildInboxModal() {
         <strong>投稿收件箱</strong>
         <div class="editor-inbox-head-actions">
           <button type="button" class="editor-inbox-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
-          <button type="button" class="editor-inbox-close" aria-label="关闭">×</button>
+          <button type="button" class="editor-inbox-close" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </header>
       <div class="editor-inbox-body">
@@ -12049,7 +12046,7 @@ function buildHiddenModal() {
         <strong>已隐藏的标点</strong>
         <div class="editor-inbox-head-actions">
           <button type="button" class="editor-hidden-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
-          <button type="button" class="editor-hidden-close" aria-label="关闭">×</button>
+          <button type="button" class="editor-hidden-close" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </header>
       <div class="editor-hidden-body">
@@ -12316,7 +12313,7 @@ async function renderInboxPhotos(sub, container, onMainCoords) {
       const hasGps = gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng);
       const parts = [];
       const inlineIco = (inner) =>
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em">${inner}</svg>`;
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em">${inner}</svg>`;
       if (exif.dateTime) {
         parts.push(`${inlineIco('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')} ${escapeHtml(exif.dateTime)}`);
       }
