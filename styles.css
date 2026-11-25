@@ -9720,3 +9720,35 @@ body.editor-open .editor-workbench {
   left: 50% !important;
   transform: translateX(-50%) !important;
 }
+
+/* 去掉随机按钮胶囊背景、欢迎页隐藏编辑按钮、未打开预览时彻底隐藏、圆角容器裁剪、缩小删除图标 */
+.topbar-left .map-fab,
+.topbar-left .map-layer-btn,
+.topbar-left .topbar-pill-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body:not(.is-entered) .editor-toolbar {
+  display: none !important;
+}
+
+aside.editor-preview:not(.is-open) {
+  transform: translateX(calc(-100% - 40px)) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.editor-drawer,
+.editor-history,
+.editor-preview {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  border: 1px solid #dddddd !important;
+}
+
+button[aria-label="删除此标点"] svg {
+  width: 15px !important;
+  height: 15px !important;
+}
