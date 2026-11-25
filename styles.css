@@ -4564,7 +4564,7 @@ body.edit-mode .card-edit {
    (item 11). column-reverse puts the edit toggle (first child) at the bottom. */
 .editor-toolbar {
   position: fixed;
-  right: 33px;
+  right: 40px;
   bottom: 102px;
   z-index: 1400;
   display: flex;
@@ -4626,8 +4626,8 @@ body.editor-toolbar > .editor-add svg {
 .editor-hidden-btn {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 1px solid #d5d5d2;
   border-radius: 50%;
