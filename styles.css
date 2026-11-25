@@ -7677,15 +7677,13 @@ body:not(.edit-mode) .editor-hidden-btn {
   color: #990000;
 }
 
-.editor-row select {
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid rgba(31, 45, 45, 0.25);
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
-  color: #1f2d2d;
-  box-sizing: border-box;
+.editor-row select,
+.editor-drawer select,
+.texts-editor select,
+.editor-inbox-card select,
+.editor-create-card select,
+.editor-group-picker select {
+  border-radius: 0;
 }
 
 .editor-hint {
