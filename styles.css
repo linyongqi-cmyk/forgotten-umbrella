@@ -9817,3 +9817,22 @@ body:not(.editor-open) .editor-drawer {
   border-radius: 16px !important;
   overflow: hidden !important;
 }
+
+/* 所有弹出面板统一使用与顶部栏（46px 高半圆）一致的 23px 圆角半径 */
+.side-panel,
+.map-filter-panel,
+.editor-drawer,
+.editor-history,
+.editor-preview,
+.editor-workbench,
+.editor-inbox-card,
+.editor-hidden-card,
+.editor-create-card,
+.marker-editor-card,
+.theme-editor-card,
+.texts-editor-card,
+#map-layers-panel,
+#blur-adjust-panel,
+.dlg-modal-card {
+  border-radius: 23px !important;
+}
