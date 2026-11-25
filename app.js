@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=259", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=260", { updateViaCache: "none" });
   }
 }
 
@@ -8631,7 +8631,7 @@ function setupEditor() {
 
   const unitsRow = document.createElement("div");
   unitsRow.className = "editor-row";
-  unitsRow.innerHTML = `<span>颜色 / 种类</span><div class="editor-units"></div>`;
+  unitsRow.innerHTML = `<span>每把伞属性</span><div class="editor-units"></div>`;
   editor.unitsWrap = unitsRow.querySelector(".editor-units");
   umbBody.appendChild(unitsRow);
 
@@ -9784,6 +9784,16 @@ function syncUnitsToCount() {
   });
 }
 
+function formatUnitSummary(unit, index) {
+  const parts = [`第 ${index + 1} 把`];
+  if (unit.color) parts.push(unit.color);
+  if (unit.kind) parts.push(unit.kind);
+  if (Array.isArray(unit.status) && unit.status.length) {
+    parts.push(unit.status.join(", "));
+  }
+  return parts.join(" · ");
+}
+
 function renderEditorUnits() {
   const wrap = editor.unitsWrap;
   if (!wrap) {
@@ -9796,34 +9806,74 @@ function renderEditorUnits() {
     return;
   }
   if (value === "unknown") {
-    wrap.innerHTML = `<p class="editor-hint">数量未知，暂不可填写颜色/种类</p>`;
+    wrap.innerHTML = `<p class="editor-hint">数量未知，暂不可填写属性</p>`;
     return;
   }
-  editor.unitsDraft.forEach((unit) => {
-    const row = document.createElement("div");
-    row.className = "editor-unit";
+  editor.unitsDraft.forEach((unit, index) => {
+    if (!Array.isArray(unit.status)) {
+      unit.status = [];
+    }
+    const card = document.createElement("details");
+    card.className = "editor-unit-card";
+    if (index === 0) {
+      card.open = true;
+    }
     const needDetail = COLOR_NEEDS_DETAIL.has(unit.color);
-    row.innerHTML = `
-      <select class="unit-color">
-        <option value="">颜色（未填）</option>
-        ${UMBRELLA_COLOR_OPTIONS.map((o) => `<option value="${o.value}" ${unit.color === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
-      </select>
-      <select class="unit-kind">
-        <option value="">种类（未填）</option>
-        ${UMBRELLA_KIND_OPTIONS.map((o) => `<option value="${o.value}" ${unit.kind === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
-      </select>
-      <input class="unit-detail" placeholder="颜色说明（如 blue）" value="${escapeHtml(unit.colorDetail || "")}" ${needDetail ? "" : "hidden"} />`;
-    row.querySelector(".unit-color").addEventListener("change", (event) => {
+    const otherOn = unit.status.includes("other");
+    card.innerHTML = `
+      <summary class="editor-unit-summary">
+        <span class="editor-unit-summary-text">${escapeHtml(formatUnitSummary(unit, index))}</span>
+      </summary>
+      <div class="editor-unit-body">
+        <div class="editor-unit">
+          <select class="unit-color">
+            <option value="">颜色（未填）</option>
+            ${UMBRELLA_COLOR_OPTIONS.map((o) => `<option value="${o.value}" ${unit.color === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
+          </select>
+          <select class="unit-kind">
+            <option value="">种类（未填）</option>
+            ${UMBRELLA_KIND_OPTIONS.map((o) => `<option value="${o.value}" ${unit.kind === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
+          </select>
+          <input class="unit-detail" placeholder="颜色说明（如 blue）" value="${escapeHtml(unit.colorDetail || "")}" ${needDetail ? "" : "hidden"} />
+        </div>
+        <div class="editor-unit-status-block">
+          <div class="editor-unit-sublabel">状态</div>
+          <div class="editor-status">
+            ${UMBRELLA_STATUS_OPTIONS.map(
+              (o) =>
+                `<label class="editor-status-item"><span>${o.value}</span><input type="checkbox" value="${o.value}" ${unit.status.includes(o.value) ? "checked" : ""} ${otherOn && o.value !== "other" ? "disabled" : ""} /></label>`,
+            ).join("")}
+          </div>
+          <input class="editor-status-other" placeholder="other 的说明" value="${escapeHtml(unit.statusOther || "")}" ${otherOn ? "" : "hidden"} />
+        </div>
+      </div>`;
+    const summaryText = card.querySelector(".editor-unit-summary-text");
+    const updateSummary = () => {
+      summaryText.textContent = formatUnitSummary(unit, index);
+    };
+    const detailInput = card.querySelector(".unit-detail");
+    card.querySelector(".unit-color").addEventListener("change", (event) => {
       unit.color = event.target.value;
-      renderEditorUnits();
+      detailInput.hidden = !COLOR_NEEDS_DETAIL.has(unit.color);
+      updateSummary();
     });
-    row.querySelector(".unit-kind").addEventListener("change", (event) => {
+    card.querySelector(".unit-kind").addEventListener("change", (event) => {
       unit.kind = event.target.value;
+      updateSummary();
     });
-    row.querySelector(".unit-detail").addEventListener("input", (event) => {
+    detailInput.addEventListener("input", (event) => {
       unit.colorDetail = event.target.value;
     });
-    wrap.appendChild(row);
+    const statusWrap = card.querySelector(".editor-status");
+    const otherInput = card.querySelector(".editor-status-other");
+    statusWrap.addEventListener("change", (event) => {
+      onUnitStatusChange(unit, event, statusWrap, otherInput);
+      updateSummary();
+    });
+    otherInput.addEventListener("input", (event) => {
+      unit.statusOther = event.target.value;
+    });
+    wrap.appendChild(card);
   });
 }
 
@@ -9841,47 +9891,13 @@ function collectUnitsForSave() {
   }));
 }
 
-// One status group per umbrella (driven by the count), each a multi-select
-// where "other" is exclusive + free text.
+// 状态已合并进每把伞的折叠卡片（renderEditorUnits），此处保留空函数兼容既有调用。
 function renderEditorStatuses() {
-  const wrap = editor.statusesWrap;
-  if (!wrap) {
-    return;
+  if (editor.statusesWrap) {
+    const row = editor.statusesWrap.closest(".editor-row");
+    if (row) row.hidden = true;
+    editor.statusesWrap.innerHTML = "";
   }
-  wrap.innerHTML = "";
-  const value = getEditorCountValue();
-  if (value === "") {
-    wrap.innerHTML = `<p class="editor-hint">先选择数量</p>`;
-    return;
-  }
-  if (value === "unknown") {
-    wrap.innerHTML = `<p class="editor-hint">数量未知，暂不可填写状态</p>`;
-    return;
-  }
-  editor.unitsDraft.forEach((unit, index) => {
-    if (!Array.isArray(unit.status)) {
-      unit.status = [];
-    }
-    const otherOn = unit.status.includes("other");
-    const group = document.createElement("div");
-    group.className = "editor-status-group";
-    group.innerHTML = `
-      <div class="editor-status-glabel">第 ${index + 1} 把</div>
-      <div class="editor-status">
-        ${UMBRELLA_STATUS_OPTIONS.map(
-          (o) =>
-            `<label class="editor-status-item"><span>${o.value}</span><input type="checkbox" value="${o.value}" ${unit.status.includes(o.value) ? "checked" : ""} ${otherOn && o.value !== "other" ? "disabled" : ""} /></label>`,
-        ).join("")}
-      </div>
-      <input class="editor-status-other" placeholder="other 的说明" value="${escapeHtml(unit.statusOther || "")}" ${otherOn ? "" : "hidden"} />`;
-    const statusWrap = group.querySelector(".editor-status");
-    const otherInput = group.querySelector(".editor-status-other");
-    statusWrap.addEventListener("change", (event) => onUnitStatusChange(unit, event, statusWrap, otherInput));
-    otherInput.addEventListener("input", (event) => {
-      unit.statusOther = event.target.value;
-    });
-    wrap.appendChild(group);
-  });
 }
 
 function onUnitStatusChange(unit, event, statusWrap, otherInput) {
