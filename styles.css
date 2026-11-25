@@ -9945,7 +9945,9 @@ body.editor-open .editor-workbench {
 /* 统一所有工作台抽屉/收件箱/已隐藏标点为左侧 23px 圆角面板；标点预览与设定合并；编辑工具栏放回顶部栏 */
 .workbench-drawer,
 div[aria-label="投稿收件箱"],
-div[aria-label="已隐藏的标点"] {
+div[aria-label="已隐藏的标点"],
+div[aria-label="视觉设定"],
+div[aria-label="文案編集"] {
   position: fixed !important;
   top: 70px !important;
   bottom: 16px !important;
