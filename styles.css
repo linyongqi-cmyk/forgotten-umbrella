@@ -363,15 +363,21 @@ body.is-entered .welcome-screen {
 }
 
 .topbar .tab,
-.topbar .language-toggle {
-  color: #666662;
-  text-shadow: none;
+.topbar .language-toggle,
+.topbar .view-tabs {
+  color: #000000 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+.topbar svg {
+  filter: none !important;
 }
 
 .topbar .tab:hover,
 .topbar .tab.is-active,
 .topbar .language-toggle:hover {
-  color: #202020;
+  color: #000000 !important;
 }
 
 .view-tabs {
