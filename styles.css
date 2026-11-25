@@ -9752,3 +9752,44 @@ button[aria-label="删除此标点"] svg {
   width: 15px !important;
   height: 15px !important;
 }
+
+/* 隐藏未调出的编辑面板、去掉随机/最近胶囊与编辑工具栏大背景、统一编辑按钮尺寸、列表按钮自适应宽度 */
+.editor-drawer[hidden] {
+  display: none !important;
+}
+
+.topbar-left .map-fab,
+.topbar-left .map-fab:hover,
+.topbar-left .map-layer-btn,
+.topbar-left .map-layer-btn:hover {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.topbar-left .panel-toggle-left {
+  width: auto !important;
+  padding: 0 8px !important;
+}
+
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  top: 20px !important;
+}
+
+body.is-local .editor-toolbar > button {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+}
+
+body.is-local .editor-toolbar > button svg {
+  width: 16px !important;
+  height: 16px !important;
+}

@@ -310,6 +310,7 @@ const I18N = {
   welcomeTapHint: { ja: "どこでもタップして地図へ", en: "Tap anywhere to enter the map" },
   // 任务4：地图中下方两个按钮的文字（随机跳转 / 回到最近的标点）。
   randomMarker: { ja: "ランダム", en: "Random" },
+  listLabel: { ja: "リスト", en: "List" },
   mapTypeLabel: { ja: "地図", en: "Map" },
   mapFilterLabel: { ja: "絞り込み", en: "Filter" },
   nearestMarker: { ja: "最寄りへ", en: "Nearest" },
@@ -8210,7 +8211,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=274", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=275", { updateViaCache: "none" });
   }
 }
 
