@@ -7684,6 +7684,58 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-create-card select,
 .editor-group-picker select {
   border-radius: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+}
+
+.editor-umbrella-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-umbrella-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #c8c8c4;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  color: #666662;
+  background: #fbfbfa;
+  cursor: help;
+  user-select: none;
+}
+
+.editor-umbrella-tooltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 260px;
+  padding: 8px 10px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+.editor-umbrella-help:hover .editor-umbrella-tooltip {
+  display: block;
 }
 
 .editor-count-wrap {

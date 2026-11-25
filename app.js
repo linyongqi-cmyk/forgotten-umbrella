@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=258", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=259", { updateViaCache: "none" });
   }
 }
 
@@ -8586,7 +8586,7 @@ function setupEditor() {
   const umbSection = document.createElement("div");
   umbSection.className = "editor-row editor-umbrella-section";
   umbSection.innerHTML = `
-    <label class="editor-umbrella-toggle"><span>伞的属性</span><input type="checkbox" class="editor-umbrella-check" /></label>
+    <label class="editor-umbrella-toggle"><span class="editor-umbrella-title-wrap"><span>伞的属性</span><span class="editor-umbrella-help" aria-label="中英对照">?<span class="editor-umbrella-tooltip" role="tooltip"><b>颜色</b>：transparent 透明 / translucent 半透明 / colored 彩色 / patterned 花纹 / other 其他 / unknown 未知<br><b>种类</b>：long umbrella 长柄伞 / folding 折叠伞 / unknown 未知<br><b>状态</b>：fastened 收拢 / unfastened 张开 / broken 损坏 / worn 磨损 / deteriorated 老化 / unknown 未知 / other 其他</span></span></span><input type="checkbox" class="editor-umbrella-check" /></label>
     <div class="editor-umbrella-body"></div>`;
   body.appendChild(umbSection);
   editor.umbrellaCheck = umbSection.querySelector(".editor-umbrella-check");
@@ -9806,11 +9806,11 @@ function renderEditorUnits() {
     row.innerHTML = `
       <select class="unit-color">
         <option value="">颜色（未填）</option>
-        ${UMBRELLA_COLOR_OPTIONS.map((o) => `<option value="${o.value}" ${unit.color === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
+        ${UMBRELLA_COLOR_OPTIONS.map((o) => `<option value="${o.value}" ${unit.color === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
       </select>
       <select class="unit-kind">
         <option value="">种类（未填）</option>
-        ${UMBRELLA_KIND_OPTIONS.map((o) => `<option value="${o.value}" ${unit.kind === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
+        ${UMBRELLA_KIND_OPTIONS.map((o) => `<option value="${o.value}" ${unit.kind === o.value ? "selected" : ""}>${o.value}</option>`).join("")}
       </select>
       <input class="unit-detail" placeholder="颜色说明（如 blue）" value="${escapeHtml(unit.colorDetail || "")}" ${needDetail ? "" : "hidden"} />`;
     row.querySelector(".unit-color").addEventListener("change", (event) => {
@@ -9870,7 +9870,7 @@ function renderEditorStatuses() {
       <div class="editor-status">
         ${UMBRELLA_STATUS_OPTIONS.map(
           (o) =>
-            `<label class="editor-status-item"><span>${o.label}</span><input type="checkbox" value="${o.value}" ${unit.status.includes(o.value) ? "checked" : ""} ${otherOn && o.value !== "other" ? "disabled" : ""} /></label>`,
+            `<label class="editor-status-item"><span>${o.value}</span><input type="checkbox" value="${o.value}" ${unit.status.includes(o.value) ? "checked" : ""} ${otherOn && o.value !== "other" ? "disabled" : ""} /></label>`,
         ).join("")}
       </div>
       <input class="editor-status-other" placeholder="other 的说明" value="${escapeHtml(unit.statusOther || "")}" ${otherOn ? "" : "hidden"} />`;
