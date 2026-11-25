@@ -366,6 +366,8 @@ body.is-entered .welcome-screen {
 .topbar .language-toggle,
 .topbar .view-tabs {
   color: #000000 !important;
+  font-size: 13px;
+  font-weight: 300;
   text-shadow: none !important;
   filter: none !important;
 }
