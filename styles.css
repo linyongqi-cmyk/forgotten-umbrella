@@ -9992,3 +9992,50 @@ body.edit-mode .editor-workbench,
 body.editor-open .editor-workbench {
   top: 66px !important;
 }
+
+/* 未打开详细编辑面板时不显示修改记录按钮；消除抽屉尺寸闪烁；统一图标按钮；保存/关闭移至右上角 */
+body:not(.editor-open) .editor-history-toggle {
+  display: none !important;
+}
+
+.workbench-drawer,
+.editor-inbox-overlay,
+.editor-hidden-overlay,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay {
+  transition: none !important;
+  animation: none !important;
+}
+
+.editor-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #d5d5d2;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #202020;
+  cursor: pointer;
+}
+
+.editor-icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+div[aria-label="标点设定"] > footer,
+div[aria-label="文案編集"] > footer {
+  position: absolute !important;
+  top: 10px !important;
+  right: 14px !important;
+  bottom: auto !important;
+  border: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  gap: 6px !important;
+}

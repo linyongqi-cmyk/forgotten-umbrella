@@ -8211,7 +8211,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=281", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=282", { updateViaCache: "none" });
   }
 }
 
@@ -10733,7 +10733,7 @@ function buildMarkerEditor() {
     <section class="marker-preview-window" role="dialog" aria-label="标点样式实时预览">
       <div class="marker-preview-head">
         <h3>实时预览</h3>
-        <span>修改后立即更新</span>
+
       </div>
       <div class="marker-preview-table-wrap" data-marker-preview></div>
     </section>
@@ -11997,7 +11997,7 @@ function buildInboxModal() {
       <header class="editor-inbox-head">
         <strong>投稿收件箱</strong>
         <div class="editor-inbox-head-actions">
-          <button type="button" class="editor-inbox-refresh">刷新</button>
+          <button type="button" class="editor-inbox-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
           <button type="button" class="editor-inbox-close" aria-label="关闭">×</button>
         </div>
       </header>
@@ -12048,7 +12048,7 @@ function buildHiddenModal() {
       <header class="editor-inbox-head">
         <strong>已隐藏的标点</strong>
         <div class="editor-inbox-head-actions">
-          <button type="button" class="editor-hidden-refresh">刷新</button>
+          <button type="button" class="editor-hidden-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
           <button type="button" class="editor-hidden-close" aria-label="关闭">×</button>
         </div>
       </header>
