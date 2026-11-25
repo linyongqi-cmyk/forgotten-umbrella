@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=260", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=261", { updateViaCache: "none" });
   }
 }
 
@@ -8393,7 +8393,7 @@ function setupEditor() {
   const sourceRow = document.createElement("div");
   sourceRow.className = "editor-row";
   sourceRow.innerHTML = `
-    <span>来源 Source</span>
+    <span>来源</span>
     <div class="editor-source">
       <label><span>自己拍的</span><input type="radio" name="editor-source" value="own" checked /></label>
       <label><span>投稿的伞</span><input type="radio" name="editor-source" value="contributed" /></label>
@@ -8405,7 +8405,7 @@ function setupEditor() {
   // umbrellas don't take part in the type classification (item 6).
   const catRow = document.createElement("label");
   catRow.className = "editor-row editor-type-row";
-  catRow.innerHTML = `<span>类型 / type（改这里会移动文件夹）</span>`;
+  catRow.innerHTML = `<span>类型（改这里会移动文件夹）</span>`;
   editor.category = document.createElement("select");
   catRow.appendChild(editor.category);
   body.appendChild(catRow);
@@ -8417,7 +8417,7 @@ function setupEditor() {
   titleRow.className = "editor-row editor-title-row";
   titleRow.hidden = true;
   titleRow.innerHTML = `
-    <span>标题 Title（日本語 / English）</span>
+    <span>标题（日本語 / English）</span>
     <input class="editor-title-ja" placeholder="日本語タイトル（默认空白）" />
     <input class="editor-title-en" placeholder="English title（可留空，英文系统会回退日文）" />`;
   body.appendChild(titleRow);
@@ -8469,7 +8469,7 @@ function setupEditor() {
   const coordRow = document.createElement("div");
   coordRow.className = "editor-row";
   coordRow.innerHTML = `
-    <span>坐标 Coordinates（在地图上拖动标记可调整）</span>
+    <span>坐标（在地图上拖动标记可调整）</span>
     <div class="editor-coord"><code class="editor-coord-readout">—</code>
       <button type="button" class="editor-coord-place">放到地图上</button>
       <button type="button" class="editor-coord-reset">恢复用照片坐标</button>
@@ -8482,7 +8482,7 @@ function setupEditor() {
   const locRow = document.createElement("div");
   locRow.className = "editor-row";
   locRow.innerHTML = `
-    <span>显示地址 Location</span>
+    <span>显示地址</span>
     <div class="editor-field-approx">
       <textarea class="editor-loc-input" rows="1"></textarea>
       <label class="editor-mini-check" title="地点只是大概（详情页地点前加「约」）"><span>大概</span><input type="checkbox" class="editor-loc-approx" /></label>
@@ -8495,7 +8495,7 @@ function setupEditor() {
   const levelsRow = document.createElement("div");
   levelsRow.className = "editor-row editor-levels-row";
   levelsRow.innerHTML = `
-    <span>地址层级 Address levels（japan 默认不展示）</span>
+    <span>地址层级（japan 默认不展示）</span>
     <select class="lvl1">
       <option value="japan">日本 Japan</option>
       <option value="other">其他 Other（手填）</option>
@@ -8540,7 +8540,7 @@ function setupEditor() {
   const timeRow = document.createElement("div");
   timeRow.className = "editor-row";
   timeRow.innerHTML = `
-    <span>拍摄时间(覆盖) Time</span>
+    <span>拍摄时间(覆盖)</span>
     <div class="editor-field-approx">
       <input class="editor-time-input" />
       <label class="editor-mini-check" title="时间只是大概（详情页时间前加「约」）"><span>大概</span><input type="checkbox" class="editor-time-approx" /></label>
@@ -8655,7 +8655,7 @@ function setupEditor() {
   const contentRow = document.createElement("div");
   contentRow.className = "editor-row editor-content-row";
   contentRow.innerHTML = `
-    <span>内容 Content（图片与段落一起排序，★ 设为封面）</span>
+    <span>内容（图片与段落一起排序，★ 设为封面）</span>
     <div class="editor-flow"></div>
     <div class="editor-flow-actions">
       <button type="button" class="editor-add-para">＋ 加段落</button>
@@ -8954,14 +8954,14 @@ function buildCreateDialog() {
     <div class="editor-create-card" role="dialog" aria-label="新增标点">
       <strong>新增标点</strong>
       <div class="editor-row">
-        <span>来源 Source</span>
+        <span>来源</span>
         <div class="editor-source">
           <label><span>自己拍的</span><input type="radio" name="editor-create-source" value="own" checked /></label>
           <label><span>投稿的伞</span><input type="radio" name="editor-create-source" value="contributed" /></label>
         </div>
       </div>
       <div class="editor-row editor-create-type-row">
-        <span>类型 / type</span>
+        <span>类型</span>
         <select class="editor-create-type"></select>
       </div>
       <div class="editor-create-actions">
@@ -9295,13 +9295,18 @@ function buildFlow(raw) {
 }
 
 function renderFlowTextBlock(item, row, moveButtons) {
-  // Paragraph — bilingual auto-height textareas; a ▾/▸ button folds long ones.
+  if (item.collapsed === undefined) {
+    item.collapsed = true;
+  }
   const collapsed = item.collapsed ? " is-collapsed" : "";
   const foldGlyph = item.collapsed ? "▸" : "▾";
+  const readonlyAttr = item.collapsed ? " readonly" : "";
+  const moreLabel = item.collapsed ? "more" : "收起";
   row.innerHTML = `
     <div class="editor-block-langs">
-      <textarea class="editor-block-text-ja${collapsed}" placeholder="段落（日本語）">${escapeHtml(item.textJa || "")}</textarea>
-      <textarea class="editor-block-text-en${collapsed}" placeholder="Paragraph (English)">${escapeHtml(item.textEn || "")}</textarea>
+      <textarea class="editor-block-text-ja${collapsed}" placeholder="段落（日本語）"${readonlyAttr}>${escapeHtml(item.textJa || "")}</textarea>
+      <textarea class="editor-block-text-en${collapsed}" placeholder="Paragraph (English)"${readonlyAttr}>${escapeHtml(item.textEn || "")}</textarea>
+      <button type="button" class="editor-text-more-btn" data-fact="fold-text">${moreLabel}</button>
     </div>
     <div class="editor-block-buttons editor-block-buttons-vertical">
       <button type="button" data-fact="fold-text" title="折叠/展开">${foldGlyph}</button>
@@ -9815,9 +9820,6 @@ function renderEditorUnits() {
     }
     const card = document.createElement("details");
     card.className = "editor-unit-card";
-    if (index === 0) {
-      card.open = true;
-    }
     const needDetail = COLOR_NEEDS_DETAIL.has(unit.color);
     const otherOn = unit.status.includes("other");
     card.innerHTML = `

@@ -4836,8 +4836,10 @@ body.view-map .editor-workbench-action .map-layer-btn svg,
 }
 
 body.editor-open .editor-workbench {
+  top: 64px;
+  bottom: auto;
   right: auto;
-  left: 50%;
+  left: calc(var(--preview-w) + (100vw - var(--preview-w) - var(--editor-w)) / 2);
   transform: translateX(-50%);
 }
 
@@ -7792,6 +7794,33 @@ body:not(.edit-mode) .editor-hidden-btn {
   font-size: 11px;
   color: #777772;
   margin-bottom: 4px;
+}
+
+.editor-unit-card .editor-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.editor-unit-card .editor-unit select,
+.editor-unit-card .editor-unit input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.editor-unit-card .editor-unit .unit-detail {
+  grid-column: 1 / -1;
+}
+
+.editor-text-more-btn {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #444440;
+  font-size: 11px;
+  cursor: pointer;
 }
 
 .editor-count-wrap {
