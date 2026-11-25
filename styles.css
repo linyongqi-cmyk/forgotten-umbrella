@@ -367,6 +367,17 @@ body.is-entered .welcome-screen {
   text-shadow: none !important;
 }
 
+body.is-local:not(.edit-mode) .topbar .view-tabs {
+  padding-right: 46px;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar {
+  top: 21px;
+  bottom: auto;
+  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  z-index: 65;
+}
+
 .topbar .view-tabs {
   width: auto;
   padding-right: 10px;
@@ -402,12 +413,34 @@ body.is-entered .welcome-screen {
   left: 0;
 }
 
+body.is-local:not(.edit-mode) .topbar .view-tabs {
+  padding-right: 46px;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar {
+  top: 21px;
+  bottom: auto;
+  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  z-index: 65;
+}
+
 .topbar .view-tabs {
   width: auto;
 }
 
 .topbar .tab,
 .topbar .language-toggle,
+body.is-local:not(.edit-mode) .topbar .view-tabs {
+  padding-right: 46px;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar {
+  top: 21px;
+  bottom: auto;
+  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  z-index: 65;
+}
+
 .topbar .view-tabs {
   color: #000000 !important;
   font-size: 13px;
@@ -643,21 +676,22 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 .side-panel {
   position: fixed;
-  left: 24px;
-  top: 50%;
-  bottom: auto;
+  left: clamp(16px, 3vw, 28px);
+  top: 70px;
+  bottom: 16px;
   z-index: 12;
   width: min(400px, calc(100vw - 64px));
-  height: min(720px, calc(100vh - 144px));
+  height: auto;
   overflow: auto;
   padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  box-shadow: var(--shadow);
-  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 16px;
+  background: rgba(251, 251, 250, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+  transform: translateY(0);
   transition: transform 260ms ease, opacity 260ms ease;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -840,11 +874,12 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   gap: 2px;
   padding: 8px;
   border-radius: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  background: rgba(251, 251, 250, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  color-scheme: light;
 }
 
 .map-filter-panel[hidden] {

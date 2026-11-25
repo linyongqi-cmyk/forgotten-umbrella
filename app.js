@@ -2996,6 +2996,16 @@ function syncMapTypeButton() {
   if (els.mapTypeToggle) {
     // 一个按钮循环三态；图标中间显示当前地图编号（1/2/3），tooltip 说下一张。
     const num = mapTypeNumber();
+    const currentName =
+      num === 1
+        ? { ja: "衛星", en: "Satellite" }
+        : num === 2
+          ? { ja: "衛星+文字", en: "Hybrid" }
+          : { ja: "地図", en: "Map" };
+    const labelEl = els.mapTypeToggle.querySelector(".map-type-label");
+    if (labelEl) {
+      labelEl.textContent = currentName[lang] || currentName.ja;
+    }
     const nextHint =
       num === 1
         ? { ja: "衛星2（文字）へ", en: "To satellite 2 (labels)" }
@@ -8200,7 +8210,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=270", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=271", { updateViaCache: "none" });
   }
 }
 
@@ -8251,6 +8261,7 @@ function setupEditor() {
   // only — no text. 文案 + 新增 only appear once edit mode is on (CSS).
   const toolbar = document.createElement("div");
   toolbar.className = "editor-toolbar";
+  document.body.classList.add("is-local");
   document.body.appendChild(toolbar);
   editor.toolbar = toolbar;
 
