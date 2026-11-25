@@ -7823,6 +7823,143 @@ body:not(.edit-mode) .editor-hidden-btn {
   cursor: pointer;
 }
 
+.editor-dlg-summary-card {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #e2e2df;
+  background: #ffffff;
+}
+
+.editor-dlg-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.editor-dlg-open-btn {
+  padding: 3px 10px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.editor-dlg-summary-preview {
+  font-size: 11px;
+  color: #666662;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlg-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 20, 20, 0.35);
+  padding: 20px;
+}
+
+.dlg-modal-card {
+  width: min(640px, 94vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.dlg-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e4e4e1;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dlg-modal-head-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dlg-modal-add,
+.dlg-modal-done {
+  padding: 4px 12px;
+  border: 1px solid #d5d5d2;
+  background: #ffffff;
+  color: #202020;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dlg-modal-done {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.dlg-modal-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+}
+
+.dlg-modal-line {
+  padding: 10px;
+  border: 1px solid #e2e2df;
+  background: #ffffff;
+  display: grid;
+  gap: 8px;
+}
+
+.dlg-modal-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dlg-modal-line-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.dlg-modal-line-actions button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.dlg-modal-line-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dlg-modal-line-inputs textarea {
+  min-height: 64px;
+  padding: 6px 8px;
+  border: 1px solid #d8d8d5;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
 .editor-count-wrap {
   display: flex;
   gap: 8px;

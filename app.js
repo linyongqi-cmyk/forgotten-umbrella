@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=261", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=262", { updateViaCache: "none" });
   }
 }
 
@@ -9321,91 +9321,118 @@ function renderFlowTextBlock(item, row, moveButtons) {
   });
 }
 
-function renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit) {
-  // Dialogue (item 9): a list of lines, each = speaker selector (投稿者/編者)
-  // + a bilingual ja/en body. Lines can be added/removed; renders specially
-  // on the detail page (renderDialogueLines).
-  if (!Array.isArray(item.lines) || !item.lines.length) {
-    item.lines = [{ speaker: "sender", ja: "", en: "" }];
-  }
-  const speakerSelect = (sp) => `
-    <select class="editor-dlg-speaker">
-      <option value="sender" ${sp === "sender" ? "selected" : ""}>投稿者</option>
-      <option value="editor" ${sp === "editor" ? "selected" : ""}>編者</option>
-      <option value="none" ${sp === "none" ? "selected" : ""}>—（旁白）</option>
-    </select>`;
-  const linesHtml = item.lines
-    .map(
-      (ln, li) => `
-    <div class="editor-dlg-line" data-li="${li}">
-      <div class="editor-dlg-line-tools">
-        ${item.lines.length > 1 ? `<button type="button" class="editor-dlg-del" data-li="${li}" title="删除这句">✕</button>` : ""}
-        <button type="button" class="editor-dlg-up" data-li="${li}" title="上移这句" ${li === 0 ? "disabled" : ""}>↑</button>
-        <button type="button" class="editor-dlg-down" data-li="${li}" title="下移这句" ${li === item.lines.length - 1 ? "disabled" : ""}>↓</button>
+function openDialogueModal(item, afterFlowEdit) {
+  const overlay = document.createElement("div");
+  overlay.className = "dlg-modal";
+  const renderLines = () => {
+    const body = overlay.querySelector(".dlg-modal-body");
+    if (!body) return;
+    body.innerHTML = item.lines
+      .map(
+        (ln, li) => `
+      <div class="dlg-modal-line" data-li="${li}">
+        <div class="dlg-modal-line-head">
+          <select class="editor-dlg-speaker">
+            <option value="sender" ${ln.speaker === "sender" ? "selected" : ""}>投稿者</option>
+            <option value="editor" ${ln.speaker === "editor" ? "selected" : ""}>編者</option>
+            <option value="none" ${ln.speaker === "none" ? "selected" : ""}>—（旁白）</option>
+          </select>
+          <div class="dlg-modal-line-actions">
+            <button type="button" class="dlg-line-up" title="上移" ${li === 0 ? "disabled" : ""}>↑</button>
+            <button type="button" class="dlg-line-down" title="下移" ${li === item.lines.length - 1 ? "disabled" : ""}>↓</button>
+            ${item.lines.length > 1 ? `<button type="button" class="dlg-line-del" title="删除">✕</button>` : ""}
+          </div>
+        </div>
+        <div class="dlg-modal-line-inputs">
+          <textarea class="editor-dlg-ja" placeholder="日本語">${escapeHtml(ln.ja || "")}</textarea>
+          <textarea class="editor-dlg-en" placeholder="English">${escapeHtml(ln.en || "")}</textarea>
+        </div>
+      </div>`,
+      )
+      .join("");
+    body.querySelectorAll(".dlg-modal-line").forEach((lineEl, li) => {
+      const ln = item.lines[li];
+      lineEl.querySelector(".editor-dlg-speaker").addEventListener("change", (e) => {
+        ln.speaker = e.target.value;
+      });
+      lineEl.querySelector(".editor-dlg-ja").addEventListener("input", (e) => {
+        ln.ja = e.target.value;
+      });
+      lineEl.querySelector(".editor-dlg-en").addEventListener("input", (e) => {
+        ln.en = e.target.value;
+      });
+      lineEl.querySelector(".dlg-line-up")?.addEventListener("click", () => {
+        if (li > 0) {
+          [item.lines[li - 1], item.lines[li]] = [item.lines[li], item.lines[li - 1]];
+          renderLines();
+        }
+      });
+      lineEl.querySelector(".dlg-line-down")?.addEventListener("click", () => {
+        if (li < item.lines.length - 1) {
+          [item.lines[li + 1], item.lines[li]] = [item.lines[li], item.lines[li + 1]];
+          renderLines();
+        }
+      });
+      lineEl.querySelector(".dlg-line-del")?.addEventListener("click", () => {
+        if (item.lines.length > 1) {
+          item.lines.splice(li, 1);
+          renderLines();
+        }
+      });
+    });
+  };
+  overlay.innerHTML = `
+    <div class="dlg-modal-card" role="dialog" aria-label="编辑对话">
+      <div class="dlg-modal-head">
+        <span>编辑对话（共 ${item.lines.length} 句）</span>
+        <div class="dlg-modal-head-actions">
+          <button type="button" class="dlg-modal-add">＋ 添加一句</button>
+          <button type="button" class="dlg-modal-done">完成</button>
+        </div>
       </div>
-      <div class="editor-dlg-line-head">
-        ${speakerSelect(ln.speaker)}
-      </div>
-      <textarea class="editor-dlg-ja" placeholder="日本語">${escapeHtml(ln.ja || "")}</textarea>
-      <textarea class="editor-dlg-en" placeholder="English">${escapeHtml(ln.en || "")}</textarea>
-    </div>`,
-    )
-    .join("");
-  // 用户 #6: the 「对话」 tag sits on TOP (above the lines), not down the left
-  // side. 用户 #5: a ▾/▸ fold button (like paragraphs) collapses the whole block.
-  const dlgFoldGlyph = item.collapsed ? "▸" : "▾";
-  row.innerHTML = `
-    <div class="editor-dlg-col">
-      <span class="editor-block-tag">对话</span>
-      <div class="editor-dlg${item.collapsed ? " is-collapsed" : ""}">
-        ${linesHtml}
-        <button type="button" class="editor-dlg-add">＋ 添加一句</button>
-        ${item.collapsed ? `<div class="editor-dlg-folded">（已折叠 ${item.lines.length} 句）</div>` : ""}
-      </div>
-    </div>
-    <div class="editor-block-buttons editor-block-buttons-vertical">
-      <button type="button" data-fact="fold-text" title="折叠/展开">${dlgFoldGlyph}</button>
-      ${moveButtons}
-      <button type="button" data-fact="del-text" title="删除整段">✕</button>
+      <div class="dlg-modal-body"></div>
     </div>`;
-  row.querySelectorAll(".editor-dlg-line").forEach((lineEl, li) => {
-    const ln = item.lines[li];
-    lineEl.querySelector(".editor-dlg-speaker").addEventListener("change", (event) => {
-      ln.speaker = event.target.value;
-    });
-    lineEl.querySelector(".editor-dlg-ja").addEventListener("input", (event) => {
-      ln.ja = event.target.value;
-    });
-    lineEl.querySelector(".editor-dlg-en").addEventListener("input", (event) => {
-      ln.en = event.target.value;
-    });
-    lineEl.querySelector(".editor-dlg-del")?.addEventListener("click", () => {
-      if (item.lines.length > 1) {
-        item.lines.splice(li, 1);
-        afterFlowEdit();
-      }
-    });
-    // 用户 #4: reorder a single line up/down (was append-only).
-    lineEl.querySelector(".editor-dlg-up")?.addEventListener("click", () => {
-      if (li > 0) {
-        [item.lines[li - 1], item.lines[li]] = [item.lines[li], item.lines[li - 1]];
-        afterFlowEdit();
-      }
-    });
-    lineEl.querySelector(".editor-dlg-down")?.addEventListener("click", () => {
-      if (li < item.lines.length - 1) {
-        [item.lines[li + 1], item.lines[li]] = [item.lines[li], item.lines[li + 1]];
-        afterFlowEdit();
-      }
-    });
-  });
-  row.querySelector(".editor-dlg-add").addEventListener("click", () => {
-    // New line follows the previous one's speaker, alternating 投稿者↔編者
-    // (item 9). A "none" marker line defaults the next back to 投稿者.
+  document.body.appendChild(overlay);
+  renderLines();
+  const close = () => {
+    overlay.remove();
+    afterFlowEdit();
+  };
+  overlay.querySelector(".dlg-modal-add").addEventListener("click", () => {
     const lastReal = [...item.lines].reverse().find((l) => l.speaker !== "none");
     const next = lastReal && lastReal.speaker === "sender" ? "editor" : "sender";
     item.lines.push({ speaker: next, ja: "", en: "" });
-    afterFlowEdit();
+    overlay.querySelector(".dlg-modal-head span").textContent = `编辑对话（共 ${item.lines.length} 句）`;
+    renderLines();
+  });
+  overlay.querySelector(".dlg-modal-done").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) close();
+  });
+}
+
+function renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit) {
+  if (!Array.isArray(item.lines) || !item.lines.length) {
+    item.lines = [{ speaker: "sender", ja: "", en: "" }];
+  }
+  const preview = item.lines
+    .slice(0, 2)
+    .map((ln) => `${ln.speaker === "editor" ? "編者" : ln.speaker === "sender" ? "投稿者" : "旁白"}: ${(ln.ja || ln.en || "（空白）").slice(0, 28)}`)
+    .join(" / ");
+  row.innerHTML = `
+    <div class="editor-dlg-summary-card">
+      <div class="editor-dlg-summary-head">
+        <span class="editor-block-tag">对话 · ${item.lines.length} 句</span>
+        <button type="button" class="editor-dlg-open-btn">编辑对话</button>
+      </div>
+      <div class="editor-dlg-summary-preview">${escapeHtml(preview)}</div>
+    </div>
+    <div class="editor-block-buttons editor-block-buttons-vertical">
+      ${moveButtons}
+      <button type="button" data-fact="del-text" title="删除整段">✕</button>
+    </div>`;
+  row.querySelector(".editor-dlg-open-btn").addEventListener("click", () => {
+    openDialogueModal(item, afterFlowEdit);
   });
 }
 
