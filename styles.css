@@ -9666,3 +9666,57 @@ body.view-map .topbar .language-toggle,
   padding: 0 !important;
   justify-content: center;
 }
+
+/* 顶部栏左侧按钮去胶囊边框、筛选面板同步 0.72 毛玻璃、编辑面板不挡顶部栏且工具栏固定居中 */
+.topbar-left .topbar-pill-btn {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+  font-weight: 300 !important;
+  color: #000000 !important;
+}
+
+.topbar-left .map-filter-panel,
+.map-filter-panel {
+  background: rgba(251, 251, 250, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+}
+
+.editor-drawer {
+  top: 70px !important;
+  bottom: 16px !important;
+  right: clamp(16px, 3vw, 28px) !important;
+  height: auto !important;
+  border-radius: 16px !important;
+}
+
+.editor-preview,
+.editor-history {
+  top: 70px !important;
+  bottom: 16px !important;
+  left: clamp(16px, 3vw, 28px) !important;
+  height: auto !important;
+  border-radius: 16px !important;
+}
+
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  top: 14px !important;
+  bottom: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+body.edit-mode .editor-workbench,
+body.editor-open .editor-workbench {
+  top: 66px !important;
+  bottom: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
