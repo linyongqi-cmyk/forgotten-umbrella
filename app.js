@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=262", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=263", { updateViaCache: "none" });
   }
 }
 
@@ -8262,6 +8262,21 @@ function setupEditor() {
   toggle.addEventListener("click", toggleEditMode);
   toolbar.appendChild(toggle);
   editor.toggle = toggle;
+
+  const previewToggle = document.createElement("button");
+  previewToggle.type = "button";
+  previewToggle.className = "editor-preview-toggle";
+  previewToggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  previewToggle.title = "预览";
+  previewToggle.setAttribute("aria-label", "预览");
+  previewToggle.addEventListener("click", () => {
+    const open = !editor.preview?.classList.contains("is-open");
+    editor.preview?.classList.toggle("is-open", open);
+    document.body.classList.toggle("editor-preview-open", open);
+    previewToggle.classList.toggle("is-active", open);
+  });
+  toolbar.appendChild(previewToggle);
+  editor.previewToggle = previewToggle;
 
   const workbenchToggle = document.createElement("button");
   workbenchToggle.type = "button";
@@ -11463,7 +11478,9 @@ function openEditor(id) {
   renderEditorPreview();
   if (editor.preview) editor.preview.scrollTop = 0;
   if (editor.body) editor.body.scrollTop = 0;
-  editor.preview?.classList.add("is-open");
+  editor.preview?.classList.remove("is-open");
+  document.body.classList.remove("editor-preview-open");
+  editor.previewToggle?.classList.remove("is-active");
   editor.root.classList.add("is-open");
   // Lets the Archive page reserve space for the side panels (see #15) so cards
   // stay visible and clickable instead of being hidden under them.

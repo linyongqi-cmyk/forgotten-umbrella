@@ -4593,6 +4593,7 @@ body.editor-open .editor-toolbar {
 }
 
 body.editor-open .editor-toolbar > .editor-toggle,
+body.editor-open .editor-toolbar > .editor-preview-toggle,
 body.editor-open .editor-toolbar > .editor-workbench-toggle,
 body.editor-open .editor-toolbar > .editor-add {
   width: 36px;
@@ -4602,10 +4603,20 @@ body.editor-open .editor-toolbar > .editor-add {
 }
 
 body.editor-open .editor-toolbar > .editor-toggle svg,
+body.editor-open .editor-toolbar > .editor-preview-toggle svg,
 body.editor-open .editor-toolbar > .editor-workbench-toggle svg,
 body.editor-toolbar > .editor-add svg {
   width: 18px;
   height: 18px;
+}
+
+body:not(.editor-open) .editor-preview-toggle {
+  display: none;
+}
+
+body.editor-open:not(.editor-preview-open) .editor-toolbar,
+body.editor-open:not(.editor-preview-open) .editor-workbench {
+  left: calc((100vw - var(--editor-w)) / 2);
 }
 
 /* The whole local editor UI is always light mode (用户要求). */
@@ -4619,6 +4630,7 @@ body.editor-toolbar > .editor-add svg {
 
 /* Circular toolbar buttons (用户要求恢复圆形). */
 .editor-toggle,
+.editor-preview-toggle,
 .editor-workbench-toggle,
 .texts-toggle,
 .editor-add,
@@ -4660,6 +4672,7 @@ body.editor-toolbar > .editor-add svg {
 }
 
 .editor-toggle svg,
+.editor-preview-toggle svg,
 .editor-workbench-toggle svg,
 .texts-toggle svg,
 .editor-add svg,
@@ -4676,6 +4689,7 @@ body.editor-toolbar > .editor-add svg {
 }
 
 .editor-toggle.is-active,
+.editor-preview-toggle.is-active,
 .editor-workbench-toggle.is-active {
   background: #202020;
   border-color: #202020;
