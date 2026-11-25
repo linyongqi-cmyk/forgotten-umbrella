@@ -310,6 +310,8 @@ const I18N = {
   welcomeTapHint: { ja: "どこでもタップして地図へ", en: "Tap anywhere to enter the map" },
   // 任务4：地图中下方两个按钮的文字（随机跳转 / 回到最近的标点）。
   randomMarker: { ja: "ランダム", en: "Random" },
+  mapTypeLabel: { ja: "地図", en: "Map" },
+  mapFilterLabel: { ja: "絞り込み", en: "Filter" },
   nearestMarker: { ja: "最寄りへ", en: "Nearest" },
   // 任务6：档案页合并后的统计标签文字。后缀 Fieldwork/Contributed 写全（用户要求），
   // 沿用旧「Archive ( Fieldwork / Contributed )」标题里英文 scope 词的惯例。
@@ -8198,7 +8200,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=268", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=269", { updateViaCache: "none" });
   }
 }
 
