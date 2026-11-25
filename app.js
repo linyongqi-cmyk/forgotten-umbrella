@@ -8211,7 +8211,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=283", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=284", { updateViaCache: "none" });
   }
 }
 
@@ -10586,7 +10586,7 @@ function buildThemeEditor() {
   overlay.innerHTML = `
     <div class="texts-editor theme-editor" role="dialog" aria-label="视觉设定">
       <header class="texts-editor-head">
-        <strong>视觉设定 — 图标 / 详情正文 / 手势</strong>
+        <strong>视觉设定</strong>
         <button type="button" class="texts-editor-close" aria-label="close">×</button>
       </header>
       <div class="texts-editor-body theme-editor-body">${groupsHtml}</div>

@@ -10062,3 +10062,33 @@ button[aria-label="关闭"],
   line-height: 1 !important;
   cursor: pointer !important;
 }
+
+/* 关闭按钮 × 几何居中；视觉设定保存/恢复默认移至右上角并隐藏底部关闭按钮 */
+button[aria-label="关闭"],
+.editor-inbox-close,
+.editor-hidden-close,
+.texts-editor-close,
+.marker-editor-close,
+.theme-editor-close,
+.workbench-drawer-close {
+  display: grid !important;
+  place-items: center !important;
+  padding-bottom: 1px !important;
+  line-height: 1 !important;
+}
+
+div[aria-label="视觉设定"] > footer {
+  position: absolute !important;
+  top: 10px !important;
+  right: 48px !important;
+  bottom: auto !important;
+  border: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  display: flex !important;
+  gap: 6px !important;
+}
+
+div[aria-label="视觉设定"] > footer > button:last-child {
+  display: none !important;
+}
