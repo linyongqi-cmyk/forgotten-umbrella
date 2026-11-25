@@ -9,7 +9,7 @@
     <title>忘れられた傘 | 都市の片隅の地図</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/icons/favicon.svg?v=159" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=265" />
+    <link rel="stylesheet" href="styles.css?v=266" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
@@ -52,6 +52,22 @@
 
     <div class="app-shell">
       <header class="topbar" aria-label="top navigation">
+        <div class="topbar-left" id="topbar-left">
+          <button id="map-type-toggle" class="map-layer-btn map-type-btn" type="button" aria-label="switch map" title="switch map">
+            <span class="map-type-ico" aria-hidden="true"></span>
+          </button>
+          <div class="map-filter" id="map-filter">
+            <button id="map-filter-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="filter markers" title="filter markers">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12.248 21.969a1 1 0 0 1-.849-.17C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0c0 .42-.039.841-.112 1.262" />
+                <path d="m22 22-1.88-1.88" />
+                <circle cx="12" cy="10" r="3" />
+                <circle cx="18" cy="18" r="3" />
+              </svg>
+            </button>
+            <div class="map-filter-panel" id="map-filter-panel" hidden></div>
+          </div>
+        </div>
         <button
           class="nav-toggle"
           id="nav-toggle"
@@ -145,22 +161,6 @@
           </button>
 
           <div class="map-layer-tools" id="map-layer-tools">
-            <button id="map-type-toggle" class="map-layer-btn map-type-btn" type="button" aria-label="switch map" title="switch map">
-              <span class="map-type-ico" aria-hidden="true"></span>
-            </button>
-
-            <div class="map-filter" id="map-filter">
-              <button id="map-filter-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="filter markers" title="filter markers">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M12.248 21.969a1 1 0 0 1-.849-.17C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0c0 .42-.039.841-.112 1.262" />
-                  <path d="m22 22-1.88-1.88" />
-                  <circle cx="12" cy="10" r="3" />
-                  <circle cx="18" cy="18" r="3" />
-                </svg>
-              </button>
-              <div class="map-filter-panel" id="map-filter-panel" hidden></div>
-            </div>
-
             <div class="map-filter" id="map-layers">
               <button id="map-layers-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="map labels" title="map labels">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -374,6 +374,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=265" type="module"></script>
+    <script src="app.js?v=266" type="module"></script>
   </body>
 </html>

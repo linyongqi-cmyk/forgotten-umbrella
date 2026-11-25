@@ -322,15 +322,56 @@ body.is-entered .welcome-screen {
 
 .topbar {
   position: fixed;
-  top: 22px;
-  right: clamp(18px, 4vw, 42px);
-  left: clamp(18px, 4vw, 42px);
-  /* Above the detail blur (z 30) so the nav stays sharp + clickable while a
-     detail page is open (#4). */
-  z-index: 50;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 52px;
+  padding: 0 clamp(18px, 4vw, 42px);
+  z-index: 60;
   display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-bottom: 1px solid #e6e6e3;
+  color-scheme: light;
+  pointer-events: auto;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-left .map-layer-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e0e0dc;
+  background: #fbfbfa;
+  color: #202020;
+  box-shadow: none;
+}
+
+.topbar-left .map-filter-panel {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+}
+
+.topbar .view-tabs {
+  width: auto;
+}
+
+.topbar .tab,
+.topbar .language-toggle {
+  color: #666662;
+  text-shadow: none;
+}
+
+.topbar .tab:hover,
+.topbar .tab.is-active,
+.topbar .language-toggle:hover {
+  color: #202020;
 }
 
 .view-tabs {
