@@ -1678,6 +1678,7 @@ const ESCAPE_ACTION_HANDLERS = {
       renderContributedArchive();
       return;
     }
+  });
   bindArchiveCardActions(els.archiveContent);
   bindArchiveCardActions(els.contributedContent);
 
