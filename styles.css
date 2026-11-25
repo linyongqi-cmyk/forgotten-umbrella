@@ -10115,3 +10115,6 @@ div[aria-label="文案編集"] > footer > button svg {
 .marker-editor-overlay svg{flex-shrink:0}
 .marker-editor-overlay>header.marker-panel-head{pointer-events:auto!important;color:#202020!important;background:#fbfbfa!important}
 .marker-editor-overlay>header.marker-panel-head strong{color:#202020!important}
+.texts-editor-head.marker-panel-head{position:sticky;top:0;z-index:3;pointer-events:auto}
+.marker-panel-actions>.texts-editor-save{background:#202020!important;border-color:#202020!important;color:#fff!important}
+.marker-panel-actions>.texts-editor-close{border-radius:50%!important}
