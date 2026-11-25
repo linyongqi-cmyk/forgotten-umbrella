@@ -10039,3 +10039,26 @@ div[aria-label="文案編集"] > footer {
   display: flex !important;
   gap: 6px !important;
 }
+
+/* 全站关闭按钮统一为与刷新按钮一致的 28px 圆形白底细边框样式 */
+button[aria-label="关闭"],
+.editor-inbox-close,
+.editor-hidden-close,
+.texts-editor-close,
+.marker-editor-close,
+.theme-editor-close,
+.workbench-drawer-close {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: 1px solid #d5d5d2 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #202020 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
