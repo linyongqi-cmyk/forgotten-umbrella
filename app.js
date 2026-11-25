@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=263", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=264", { updateViaCache: "none" });
   }
 }
 
@@ -8277,6 +8277,19 @@ function setupEditor() {
   });
   toolbar.appendChild(previewToggle);
   editor.previewToggle = previewToggle;
+
+  const historyToggle = document.createElement("button");
+  historyToggle.type = "button";
+  historyToggle.className = "editor-history-toggle";
+  historyToggle.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>`;
+  historyToggle.title = "修改记录";
+  historyToggle.setAttribute("aria-label", "修改记录");
+  historyToggle.addEventListener("click", () => {
+    state.historyOpen = !state.historyOpen;
+    syncEditHistory();
+  });
+  toolbar.appendChild(historyToggle);
+  editor.historyToggle = historyToggle;
 
   const workbenchToggle = document.createElement("button");
   workbenchToggle.type = "button";
@@ -12614,8 +12627,9 @@ function syncEditHistory() {
   // 用户 v122 T4: the 修改记录 panel is bound to the editor drawer + preview — it only
   // shows while a record is open (editingId), and hides the moment the drawer closes,
   // so the three appear/disappear as one unit (no more orphaned history panel).
-  const show = Boolean(state.editMode && state.editingId);
+  const show = Boolean(state.editMode && state.editingId && state.historyOpen);
   editor.history.hidden = !show;
+  editor.historyToggle?.classList.toggle("is-active", show);
   if (!show) {
     return;
   }
