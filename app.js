@@ -403,7 +403,7 @@ function renderLegend() {
 
 // Shared umbrella-attribute option sets (used by both the editor and the public
 // display so the wording always matches). Labels are bilingual to help picking.
-const UMBRELLA_COUNT_OPTIONS = ["1", "2", "3", "4", "5", "unknown"];
+const UMBRELLA_COUNT_OPTIONS = ["1", "2", "more", "unknown"];
 const COUNT_WORDS = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five" };
 const UMBRELLA_COLOR_OPTIONS = [
   { value: "transparent", label: "transparent 透明" },
@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=257", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=258", { updateViaCache: "none" });
   }
 }
 
@@ -8603,12 +8603,30 @@ function setupEditor() {
   editor.count.innerHTML = UMBRELLA_COUNT_OPTIONS.map(
     (value) => `<option value="${value}">${value}</option>`,
   ).join("");
-  editor.count.addEventListener("change", () => {
+  editor.countCustom = document.createElement("input");
+  editor.countCustom.type = "number";
+  editor.countCustom.className = "editor-count-custom";
+  editor.countCustom.min = "3";
+  editor.countCustom.max = "99";
+  editor.countCustom.step = "1";
+  editor.countCustom.placeholder = "输入数量";
+  editor.countCustom.hidden = true;
+  const onCountChanged = () => {
+    const isMore = editor.count.value === "more";
+    editor.countCustom.hidden = !isMore;
+    if (isMore && (!editor.countCustom.value || Number(editor.countCustom.value) < 3)) {
+      editor.countCustom.value = "3";
+    }
     syncUnitsToCount();
     renderEditorUnits();
     renderEditorStatuses();
-  });
-  countRow.appendChild(editor.count);
+  };
+  editor.count.addEventListener("change", onCountChanged);
+  editor.countCustom.addEventListener("input", onCountChanged);
+  const countControlWrap = document.createElement("div");
+  countControlWrap.className = "editor-count-wrap";
+  countControlWrap.append(editor.count, editor.countCustom);
+  countRow.appendChild(countControlWrap);
   umbBody.appendChild(countRow);
 
   const unitsRow = document.createElement("div");
@@ -9734,10 +9752,19 @@ function afterFlowEdit() {
   renderEditorPreview();
 }
 
-// Make the units draft length match the chosen count (1-5). Blank/"unknown"
+function getEditorCountValue() {
+  const value = editor.count?.value || "";
+  if (value === "more") {
+    const n = parseInt(editor.countCustom?.value, 10);
+    return String(Number.isFinite(n) && n >= 3 ? Math.min(n, 99) : 3);
+  }
+  return value;
+}
+
+// Make the units draft length match the chosen count (1-99). Blank/"unknown"
 // leaves it untouched (rendering handles the disabled state).
 function syncUnitsToCount() {
-  const n = Number(editor.count.value);
+  const n = Number(getEditorCountValue());
   if (!Number.isInteger(n) || n < 1) {
     return;
   }
@@ -9763,7 +9790,7 @@ function renderEditorUnits() {
     return;
   }
   wrap.innerHTML = "";
-  const value = editor.count.value;
+  const value = getEditorCountValue();
   if (value === "") {
     wrap.innerHTML = `<p class="editor-hint">先选择数量</p>`;
     return;
@@ -9801,7 +9828,7 @@ function renderEditorUnits() {
 }
 
 function collectUnitsForSave() {
-  const n = Number(editor.count.value);
+  const n = Number(getEditorCountValue());
   if (!Number.isInteger(n) || n < 1) {
     return [];
   }
@@ -9822,7 +9849,7 @@ function renderEditorStatuses() {
     return;
   }
   wrap.innerHTML = "";
-  const value = editor.count.value;
+  const value = getEditorCountValue();
   if (value === "") {
     wrap.innerHTML = `<p class="editor-hint">先选择数量</p>`;
     return;
@@ -11362,7 +11389,13 @@ function openEditor(id) {
   hydrateLevels(raw);
 
   // Count + per-umbrella units (colour/kind + status), default 1 when not set.
-  editor.count.value = raw.umbrellaCount || "1";
+  const rawCount = String(raw.umbrellaCount || "1");
+  const isCustomCount = /^\d+$/.test(rawCount) && Number(rawCount) >= 3;
+  editor.count.value = isCustomCount ? "more" : rawCount;
+  if (editor.countCustom) {
+    editor.countCustom.hidden = !isCustomCount;
+    editor.countCustom.value = isCustomCount ? rawCount : "";
+  }
   editor.unitsDraft = (Array.isArray(raw.umbrellaUnits) ? raw.umbrellaUnits : []).map((unit) => ({
     color: unit.color || "",
     colorDetail: unit.colorDetail || "",
@@ -11584,7 +11617,7 @@ async function saveEditor() {
   // Umbrella details only saved when the section is enabled; otherwise cleared
   // (so contributed umbrellas without details don't show object/state).
   if (editor.umbrellaCheck.checked) {
-    payload.umbrellaCount = editor.count.value;
+    payload.umbrellaCount = getEditorCountValue();
     payload.umbrellaUnits = collectUnitsForSave();
   } else {
     payload.umbrellaCount = "";

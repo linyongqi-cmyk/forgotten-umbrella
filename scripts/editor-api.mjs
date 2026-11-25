@@ -90,15 +90,20 @@ const KIND_VALUES = new Set(["folding", "long umbrella", "unknown", ""]);
 const STATUS_VALUES = new Set(["fastened", "unfastened", "broken", "worn", "deteriorated", "unknown", "other"]);
 
 function sanitizeCount(value) {
-  const text = String(value ?? "");
-  return COUNT_VALUES.has(text) ? text : "";
+  const text = String(value ?? "").trim();
+  if (COUNT_VALUES.has(text)) return text;
+  if (/^\d+$/.test(text)) {
+    const n = Number(text);
+    if (n >= 1 && n <= 99) return String(n);
+  }
+  return "";
 }
 
 function sanitizeUnits(value) {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.slice(0, 5).map((unit) => ({
+  return value.slice(0, 99).map((unit) => ({
     color: COLOR_VALUES.has(unit?.color) ? unit.color : "",
     colorDetail: typeof unit?.colorDetail === "string" ? unit.colorDetail : "",
     kind: KIND_VALUES.has(unit?.kind) ? unit.kind : "",

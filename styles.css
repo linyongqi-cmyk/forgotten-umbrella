@@ -7683,6 +7683,22 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-inbox-card select,
 .editor-create-card select,
 .editor-group-picker select {
+  border-radius: 0 !important;
+}
+
+.editor-count-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-count-wrap select {
+  flex: 1;
+}
+
+.editor-count-custom {
+  width: 84px;
+  padding: 6px 8px;
   border-radius: 0;
 }
 
