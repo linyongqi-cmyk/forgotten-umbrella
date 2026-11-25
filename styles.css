@@ -9911,3 +9911,33 @@ body:not(.editor-open) .editor-drawer {
     transform: translateX(0);
   }
 }
+
+/* 实机验证修复：编辑工具栏在 edit-mode 下放到顶部栏下方避免遮挡导航；图层/模糊度面板回到抽屉内部不遮挡标题 */
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  top: 66px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+body.edit-mode .editor-workbench,
+body.editor-open .editor-workbench {
+  top: 112px !important;
+}
+
+#map-layers-panel,
+#blur-adjust-panel {
+  position: static !important;
+  top: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 !important;
+  animation: none !important;
+}
