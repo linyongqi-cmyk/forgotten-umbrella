@@ -9941,3 +9941,52 @@ body.editor-open .editor-workbench {
   border-radius: 0 !important;
   animation: none !important;
 }
+
+/* 统一所有工作台抽屉/收件箱/已隐藏标点为左侧 23px 圆角面板；标点预览与设定合并；编辑工具栏放回顶部栏 */
+.workbench-drawer,
+div[aria-label="投稿收件箱"],
+div[aria-label="已隐藏的标点"] {
+  position: fixed !important;
+  top: 70px !important;
+  bottom: 16px !important;
+  left: clamp(16px, 3vw, 28px) !important;
+  right: auto !important;
+  width: var(--preview-w) !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  border-radius: 23px !important;
+  overflow: hidden !important;
+  border: 1px solid #dddddd !important;
+}
+
+.marker-editor-overlay {
+  background: #fbfbfa !important;
+  border: 1px solid #dddddd !important;
+  border-radius: 23px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.marker-editor-overlay > section,
+.marker-editor-overlay > div {
+  width: 100% !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: auto !important;
+}
+
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  top: 20px !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+body.edit-mode .editor-workbench,
+body.editor-open .editor-workbench {
+  top: 66px !important;
+}
