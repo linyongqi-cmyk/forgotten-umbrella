@@ -9793,3 +9793,27 @@ body.is-local .editor-toolbar > button svg {
   width: 16px !important;
   height: 16px !important;
 }
+
+/* 统一列表文字大小、未打开记录时不显示编辑面板、工作台及所有子弹窗统一 16px 圆角弹出式 */
+.topbar-left .panel-toggle-left,
+.topbar-left .panel-toggle-left .topbar-btn-label {
+  font-size: 13px !important;
+  font-weight: 300 !important;
+}
+
+body:not(.editor-open) .editor-drawer {
+  display: none !important;
+}
+
+.editor-workbench,
+.editor-inbox-card,
+.editor-hidden-card,
+.editor-create-card,
+.marker-editor-card,
+.theme-editor-card,
+.texts-editor-card,
+#map-layers-panel,
+#blur-adjust-panel {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
