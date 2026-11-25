@@ -9836,3 +9836,78 @@ body:not(.editor-open) .editor-drawer {
 .dlg-modal-card {
   border-radius: 23px !important;
 }
+
+/* 工作台 7 个子面板统一为与左侧预览一致的大小、位置、23px 圆角，从屏幕左侧弹出 */
+.editor-inbox-overlay,
+.editor-hidden-overlay,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay {
+  position: fixed !important;
+  top: 70px !important;
+  bottom: 16px !important;
+  left: clamp(16px, 3vw, 28px) !important;
+  right: auto !important;
+  width: var(--preview-w) !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  z-index: 1295 !important;
+  animation: slideInLeftPanel 0.22s ease !important;
+}
+
+.editor-inbox-overlay[hidden],
+.editor-hidden-overlay[hidden],
+.marker-editor-overlay[hidden],
+.theme-editor-overlay[hidden],
+.texts-editor-overlay[hidden] {
+  display: none !important;
+}
+
+.editor-inbox-card,
+.editor-hidden-card,
+.marker-editor-card,
+.theme-editor-card,
+.texts-editor-card {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 23px !important;
+  overflow: hidden !important;
+}
+
+#map-layers-panel,
+#blur-adjust-panel {
+  position: fixed !important;
+  top: 70px !important;
+  bottom: 16px !important;
+  left: clamp(16px, 3vw, 28px) !important;
+  right: auto !important;
+  width: var(--preview-w) !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  border-radius: 23px !important;
+  overflow-y: auto !important;
+  z-index: 1295 !important;
+  animation: slideInLeftPanel 0.22s ease !important;
+}
+
+@keyframes slideInLeftPanel {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
