@@ -4617,8 +4617,8 @@ body:not(.edit-mode) .editor-history-toggle {
   display: none;
 }
 
-body.editor-open:not(.editor-preview-open) .editor-toolbar,
-body.editor-open:not(.editor-preview-open) .editor-workbench {
+body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-toolbar,
+body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-workbench {
   left: calc((100vw - var(--editor-w)) / 2);
 }
 
@@ -8825,7 +8825,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 /* 用户 T4 (v122): the preview / history split is a draggable divider — its Y is
    --preview-split (default 40vh). Preview takes the top, history the rest. */
 .editor-preview {
-  height: var(--preview-split, 40vh);
+  height: 100vh;
 }
 
 .editor-preview.is-open {
@@ -8840,7 +8840,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-history {
   position: fixed;
   left: 0;
-  top: var(--preview-split, 40vh);
+  top: 0;
   bottom: 0;
   width: var(--preview-w);
   box-sizing: border-box;

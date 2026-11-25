@@ -8198,7 +8198,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=264", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=265", { updateViaCache: "none" });
   }
 }
 
@@ -8271,6 +8271,10 @@ function setupEditor() {
   previewToggle.setAttribute("aria-label", "预览");
   previewToggle.addEventListener("click", () => {
     const open = !editor.preview?.classList.contains("is-open");
+    if (open && state.historyOpen) {
+      state.historyOpen = false;
+      syncEditHistory();
+    }
     editor.preview?.classList.toggle("is-open", open);
     document.body.classList.toggle("editor-preview-open", open);
     previewToggle.classList.toggle("is-active", open);
@@ -8286,6 +8290,11 @@ function setupEditor() {
   historyToggle.setAttribute("aria-label", "修改记录");
   historyToggle.addEventListener("click", () => {
     state.historyOpen = !state.historyOpen;
+    if (state.historyOpen && editor.preview?.classList.contains("is-open")) {
+      editor.preview.classList.remove("is-open");
+      document.body.classList.remove("editor-preview-open");
+      editor.previewToggle?.classList.remove("is-active");
+    }
     syncEditHistory();
   });
   toolbar.appendChild(historyToggle);
@@ -12629,6 +12638,7 @@ function syncEditHistory() {
   // so the three appear/disappear as one unit (no more orphaned history panel).
   const show = Boolean(state.editMode && state.editingId && state.historyOpen);
   editor.history.hidden = !show;
+  document.body.classList.toggle("editor-history-open", show);
   editor.historyToggle?.classList.toggle("is-active", show);
   if (!show) {
     return;
