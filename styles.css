@@ -326,13 +326,15 @@ body.is-entered .welcome-screen {
   right: clamp(16px, 3vw, 28px);
   left: clamp(16px, 3vw, 28px);
   height: 46px;
-  padding: 0 14px;
+  padding: 0 7px;
   z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fbfbfa;
-  border: 1px solid #dddddd;
+  background: rgba(251, 251, 250, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   color-scheme: light;
@@ -342,7 +344,32 @@ body.is-entered .welcome-screen {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.topbar-left .map-toolbar {
+  position: static;
+  width: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.topbar-left .locate-ico {
+  stroke: #202020;
+  filter: none;
+}
+
+.topbar-left .map-reset-btn,
+.topbar-left .map-reset-btn #result-count {
+  color: #202020 !important;
+  text-shadow: none !important;
+}
+
+.topbar .view-tabs {
+  width: auto;
+  padding-right: 10px;
 }
 
 .topbar-left .topbar-pill-btn {

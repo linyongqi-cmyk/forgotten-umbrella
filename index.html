@@ -9,7 +9,7 @@
     <title>忘れられた傘 | 都市の片隅の地図</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/icons/favicon.svg?v=159" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=269" />
+    <link rel="stylesheet" href="styles.css?v=270" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
@@ -53,6 +53,38 @@
     <div class="app-shell">
       <header class="topbar" aria-label="top navigation">
         <div class="topbar-left" id="topbar-left">
+          <button
+            id="toggle-list"
+            class="panel-toggle panel-toggle-left topbar-pill-btn"
+            type="button"
+            aria-label="expand location list"
+            aria-controls="list-panel"
+            aria-expanded="false"
+            title="expand location list"
+          >
+            <span aria-hidden="true">
+              <svg class="panel-ico panel-ico-desktop panel-ico-open" viewBox="0 0 24 24" focusable="false">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M9 3v18" />
+                <path d="m14 9 3 3-3 3" />
+              </svg>
+              <svg class="panel-ico panel-ico-desktop panel-ico-close" viewBox="0 0 24 24" focusable="false">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M9 3v18" />
+                <path d="m16 15-3-3 3-3" />
+              </svg>
+              <svg class="panel-ico panel-ico-mobile panel-ico-open" viewBox="0 0 24 24" focusable="false">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M3 15h18" />
+                <path d="m9 10 3-3 3 3" />
+              </svg>
+              <svg class="panel-ico panel-ico-mobile panel-ico-close" viewBox="0 0 24 24" focusable="false">
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M3 15h18" />
+                <path d="m15 8-3 3-3-3" />
+              </svg>
+            </span>
+          </button>
           <button id="map-type-toggle" class="map-layer-btn map-type-btn topbar-pill-btn" type="button" aria-label="switch map" title="switch map">
             <span class="map-type-ico" aria-hidden="true"></span>
             <span class="topbar-btn-label" data-i18n="mapTypeLabel"></span>
@@ -85,6 +117,16 @@
             </svg>
             <span data-i18n="nearestMarker"></span>
           </button>
+          <div class="map-toolbar" id="map-toolbar">
+            <button id="locate-me" class="map-locate-btn topbar-pill-btn" type="button" aria-label="go to my location" title="go to my location">
+              <svg class="locate-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" />
+              </svg>
+            </button>
+            <button id="reset-map" class="map-reset-btn topbar-pill-btn" type="button" aria-label="show all items" title="show all items">
+              <span id="result-count"></span>
+            </button>
+          </div>
         </div>
         <button
           class="nav-toggle"
@@ -142,42 +184,6 @@
             </div>
           </section>
 
-          <button
-            id="toggle-list"
-            class="panel-toggle panel-toggle-left"
-            type="button"
-            aria-label="expand location list"
-            aria-controls="list-panel"
-            aria-expanded="false"
-            title="expand location list"
-          >
-            <span aria-hidden="true">
-              <!-- 收起时=open 图标（桌面 panel-left-open / 手机 panel-bottom-open）；
-                   展开后=close 图标（桌面 panel-left-close / 手机 panel-bottom-close）。
-                   桌面/手机按屏宽切、open/close 按 aria-expanded 切，都在 CSS 里控制（用户 item10）。 -->
-              <svg class="panel-ico panel-ico-desktop panel-ico-open" viewBox="0 0 24 24" focusable="false">
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M9 3v18" />
-                <path d="m14 9 3 3-3 3" />
-              </svg>
-              <svg class="panel-ico panel-ico-desktop panel-ico-close" viewBox="0 0 24 24" focusable="false">
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M9 3v18" />
-                <path d="m16 15-3-3 3-3" />
-              </svg>
-              <svg class="panel-ico panel-ico-mobile panel-ico-open" viewBox="0 0 24 24" focusable="false">
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M3 15h18" />
-                <path d="m9 10 3-3 3 3" />
-              </svg>
-              <svg class="panel-ico panel-ico-mobile panel-ico-close" viewBox="0 0 24 24" focusable="false">
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M3 15h18" />
-                <path d="m15 8-3 3-3-3" />
-              </svg>
-            </span>
-          </button>
-
           <div class="map-layer-tools" id="map-layer-tools">
             <div class="map-filter" id="map-layers">
               <button id="map-layers-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="map labels" title="map labels">
@@ -232,22 +238,6 @@
             <div class="archive-list" id="archive-list" aria-live="polite"></div>
           </aside>
 
-          <!-- 右下角：定位按钮(navigation，去当前位置)在上、139item 计数(show all items)在下。
-               定位按钮原来在左上横幅，按用户 item4 整个移到这里，不是新增装饰图标。 -->
-          <div class="map-toolbar" id="map-toolbar">
-            <button id="locate-me" class="map-locate-btn" type="button" aria-label="go to my location" title="go to my location">
-              <svg class="locate-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <polygon points="3 11 22 2 13 21 11 13 3 11" />
-              </svg>
-            </button>
-            <button id="reset-map" class="map-reset-btn" type="button" aria-label="show all items" title="show all items">
-              <span id="result-count"></span>
-            </button>
-          </div>
-
-          <!-- 任务4：地图中下方按钮组。随机=随机跳到一个标点（map-pin 右下角改成「?」）；
-               nearest=只有当前画面里一个标点都没有时才出现，一键把最近的标点带回视野。
-               图标 stroke-width 绑 var(--icon-stroke) 以跟随「视觉设定」。 -->
           <div class="focus-blur" id="focus-blur" aria-hidden="true"></div>
           <div class="focus-approx-label" id="focus-approx-label" aria-hidden="true" hidden></div>
           <div class="focus-gesture-tip" id="focus-gesture-tip" aria-hidden="true" hidden>
@@ -373,6 +363,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=269" type="module"></script>
+    <script src="app.js?v=270" type="module"></script>
   </body>
 </html>
