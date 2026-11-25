@@ -1053,44 +1053,32 @@ function initWelcomeTitleLayout() {
   });
 }
 
-function bindEvents() {
-  els.enterSite?.addEventListener("click", enterSite);
-  // Default landing view is the map (see #map-view.is-active in markup).
-  document.body.classList.add("view-map");
-  initWelcomeCrosshair();
-  syncPanelToggleLabels();
-  syncArchiveControls();
-  syncListControls(filteredUmbrellas());
-  syncSearchBox();
+function closeNavMenu() {
+  if (!els.topbar?.classList.contains("is-nav-open")) return;
+  els.topbar.classList.remove("is-nav-open");
+  els.navToggle?.setAttribute("aria-expanded", "false");
+}
 
-  // 手机汉堡菜单：开/关顶栏 view-tabs 面板（桌面 .nav-toggle 不显示，这段等于没用）。
-  const closeNavMenu = () => {
-    if (!els.topbar?.classList.contains("is-nav-open")) {
-      return;
-    }
-    els.topbar.classList.remove("is-nav-open");
-    els.navToggle?.setAttribute("aria-expanded", "false");
-  };
-  const closeMarkerFilterMenu = () => {
-    if (!state.markerFilterOpen) {
-      return;
-    }
-    state.markerFilterOpen = false;
-    syncMarkerFilter();
-  };
-  const closeMobileMapMenus = () => {
-    closeNavMenu();
-    closeMarkerFilterMenu();
-  };
+function closeMarkerFilterMenu() {
+  if (!state.markerFilterOpen) return;
+  state.markerFilterOpen = false;
+  syncMarkerFilter();
+}
+
+function closeMobileMapMenus() {
+  closeNavMenu();
+  closeMarkerFilterMenu();
+}
+
+function bindNavigationEvents() {
   els.navToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = !els.topbar.classList.contains("is-nav-open");
-    if (open) {
-      closeMarkerFilterMenu();
-    }
+    if (open) closeMarkerFilterMenu();
     els.topbar.classList.toggle("is-nav-open", open);
     els.navToggle.setAttribute("aria-expanded", String(open));
   });
+
   // 点菜单外面收起（选了 tab / 语言由各自的 click 收起）。
   document.addEventListener("click", (event) => {
     if (els.topbar?.classList.contains("is-nav-open") && !els.topbar.contains(event.target)) {
@@ -1100,14 +1088,13 @@ function bindEvents() {
       closeMarkerFilterMenu();
     }
   });
+
   els.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       // 选了入口就收起汉堡菜单（Submit 会开新标签，也一样收起）。
       closeNavMenu();
       const view = tab.dataset.view;
-      if (!view) {
-        return;
-      }
+      if (!view) return;
 
       // Submit 不是一个页面：直接新标签打开 Google 表单，不切换当前视图（用户 4）。
       if (view === "submit") {
@@ -1140,6 +1127,31 @@ function bindEvents() {
       render();
     });
   });
+
+  // v155: 语言按钮点一下就在 ja↔en 之间循环切换（只有两种语言，等于 toggle）。
+  els.languageToggle?.addEventListener("click", () => {
+    state.lang = state.lang === "ja" ? "en" : "ja";
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, state.lang);
+    } catch {
+      /* ignore storage errors */
+    }
+    applyLanguage();
+    syncLanguageMenu();
+  });
+}
+
+function bindEvents() {
+  els.enterSite?.addEventListener("click", enterSite);
+  // Default landing view is the map (see #map-view.is-active in markup).
+  document.body.classList.add("view-map");
+  initWelcomeCrosshair();
+  syncPanelToggleLabels();
+  syncArchiveControls();
+  syncListControls(filteredUmbrellas());
+  syncSearchBox();
+
+  bindNavigationEvents();
 
   // Map marker filter (item 6/15/16): one button expands a panel of 4 colour
   // toggles that show/hide each marker category on the map.
@@ -1572,9 +1584,8 @@ function bindEvents() {
     }
   });
 
-  // Archive card: the ✎ button opens the same editor drawer in place (no jump
-  // to the map); double-clicking a card jumps to its spot on the map.
-  els.archiveContent?.addEventListener("click", (event) => {
+function bindArchiveCardActions(container) {
+  container?.addEventListener("click", (event) => {
     const editButton = event.target.closest?.("[data-card-edit]");
     if (editButton) {
       event.stopPropagation();
@@ -1584,12 +1595,10 @@ function bindEvents() {
       }
       return;
     }
-    if (handleMobileArchiveCardClick(event)) {
-      return;
-    }
+    handleMobileArchiveCardClick(event);
   });
 
-  els.archiveContent?.addEventListener("dblclick", (event) => {
+  container?.addEventListener("dblclick", (event) => {
     const card = event.target.closest?.(".photo-card");
     if (card?.dataset.id) {
       jumpToMapLocation(card.dataset.id);
@@ -1601,6 +1610,38 @@ function bindEvents() {
       jumpToMapLocation(idCell.dataset.overviewId);
     }
   });
+}
+
+const ESCAPE_ACTION_HANDLERS = {
+  "close-image": () => closeExpandedImage(true),
+  "close-nav-menu": () => closeNavMenu(),
+  "close-inbox": () => closeInbox(),
+  "close-hidden": () => closeHiddenPanel(),
+  "close-create": () => closeCreateDialog(),
+  "close-marker-editor": () => closeMarkerEditor(),
+  "close-theme-editor": () => closeThemeEditor(),
+  "close-texts-editor": () => closeTextsEditor(),
+  "close-blur-adjust": () => {
+    state.blurAdjustOpen = false;
+    stopBlurPreview();
+    syncBlurAdjust();
+  },
+  "close-map-layers": () => {
+    state.mapLayersOpen = false;
+    syncMapLayers();
+  },
+  "close-group-picker": () => {
+    editor.groupPickerCollapsed = true;
+    syncEditorMarkerGroupControl();
+  },
+  "close-workbench": () => {
+    state.workbenchOpen = false;
+    syncEditorWorkbench();
+  },
+  "close-record-editor": () => closeEditor(),
+  "leave-edit-mode": () => toggleEditMode(),
+  "close-focus-mode": () => closeFocusMode({ resetZoom: true }),
+};
 
   // Contributed Archive (item 3): toolbar switches grid sort mode / stats; the
   // overview headers sort (contributor = reset to default); ✎ opens the editor;
@@ -1637,42 +1678,8 @@ function bindEvents() {
       renderContributedArchive();
       return;
     }
-    const editBtn = event.target.closest?.("[data-card-edit]");
-    if (editBtn) {
-      event.stopPropagation();
-      const card = editBtn.closest(".photo-card");
-      if (card?.dataset.id && IS_LOCAL && typeof editor !== "undefined" && editor.root) {
-        openEditor(card.dataset.id);
-      }
-      return;
-    }
-    if (handleMobileArchiveCardClick(event)) {
-      return;
-    }
-  });
-  els.contributedContent?.addEventListener("dblclick", (event) => {
-    const card = event.target.closest?.(".photo-card");
-    if (card?.dataset.id) {
-      jumpToMapLocation(card.dataset.id);
-      return;
-    }
-    const idCell = event.target.closest?.("[data-overview-id]");
-    if (idCell?.dataset.overviewId) {
-      jumpToMapLocation(idCell.dataset.overviewId);
-    }
-  });
-
-  // v155: 语言按钮点一下就在 ja↔en 之间循环切换（只有两种语言，等于 toggle）。
-  els.languageToggle?.addEventListener("click", () => {
-    state.lang = state.lang === "ja" ? "en" : "ja";
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, state.lang);
-    } catch {
-      /* ignore storage errors */
-    }
-    applyLanguage();
-    syncLanguageMenu();
-  });
+  bindArchiveCardActions(els.archiveContent);
+  bindArchiveCardActions(els.contributedContent);
 
   // Close an open overview filter dropdown when clicking outside of it (item 6).
   document.addEventListener("click", (event) => {
@@ -1740,30 +1747,7 @@ function bindEvents() {
       editMode: IS_LOCAL && state.editMode,
       focusMode: els.mapView.classList.contains("is-focus-mode"),
     });
-    if (action === "close-image") closeExpandedImage(true);
-    else if (action === "close-nav-menu") closeNavMenu();
-    else if (action === "close-inbox") closeInbox();
-    else if (action === "close-hidden") closeHiddenPanel();
-    else if (action === "close-create") closeCreateDialog();
-    else if (action === "close-marker-editor") closeMarkerEditor();
-    else if (action === "close-theme-editor") closeThemeEditor();
-    else if (action === "close-texts-editor") closeTextsEditor();
-    else if (action === "close-blur-adjust") {
-      state.blurAdjustOpen = false;
-      stopBlurPreview();
-      syncBlurAdjust();
-    } else if (action === "close-map-layers") {
-      state.mapLayersOpen = false;
-      syncMapLayers();
-    } else if (action === "close-group-picker") {
-      editor.groupPickerCollapsed = true;
-      syncEditorMarkerGroupControl();
-    } else if (action === "close-workbench") {
-      state.workbenchOpen = false;
-      syncEditorWorkbench();
-    } else if (action === "close-record-editor") closeEditor();
-    else if (action === "leave-edit-mode") toggleEditMode();
-    else if (action === "close-focus-mode") closeFocusMode({ resetZoom: true });
+    ESCAPE_ACTION_HANDLERS[action]?.();
 
     // ESC also closes the expanded map sidebar list (item 17).
     if (action === "none" && els.mapView && !els.mapView.classList.contains("is-list-collapsed")) {
@@ -8213,7 +8197,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=253", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=254", { updateViaCache: "none" });
   }
 }
 
@@ -9291,6 +9275,198 @@ function buildFlow(raw) {
   editor.flow = flow;
 }
 
+function renderFlowTextBlock(item, row, moveButtons) {
+  // Paragraph — bilingual auto-height textareas; a ▾/▸ button folds long ones.
+  const collapsed = item.collapsed ? " is-collapsed" : "";
+  const foldGlyph = item.collapsed ? "▸" : "▾";
+  row.innerHTML = `
+    <div class="editor-block-langs">
+      <textarea class="editor-block-text-ja${collapsed}" placeholder="段落（日本語）">${escapeHtml(item.textJa || "")}</textarea>
+      <textarea class="editor-block-text-en${collapsed}" placeholder="Paragraph (English)">${escapeHtml(item.textEn || "")}</textarea>
+    </div>
+    <div class="editor-block-buttons editor-block-buttons-vertical">
+      <button type="button" data-fact="fold-text" title="折叠/展开">${foldGlyph}</button>
+      ${moveButtons}
+      <button type="button" data-fact="del-text" title="删除">✕</button>
+    </div>`;
+  row.querySelector(".editor-block-text-ja").addEventListener("input", (event) => {
+    item.textJa = event.target.value;
+  });
+  row.querySelector(".editor-block-text-en").addEventListener("input", (event) => {
+    item.textEn = event.target.value;
+  });
+}
+
+function renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit) {
+  // Dialogue (item 9): a list of lines, each = speaker selector (投稿者/編者)
+  // + a bilingual ja/en body. Lines can be added/removed; renders specially
+  // on the detail page (renderDialogueLines).
+  if (!Array.isArray(item.lines) || !item.lines.length) {
+    item.lines = [{ speaker: "sender", ja: "", en: "" }];
+  }
+  const speakerSelect = (sp) => `
+    <select class="editor-dlg-speaker">
+      <option value="sender" ${sp === "sender" ? "selected" : ""}>投稿者</option>
+      <option value="editor" ${sp === "editor" ? "selected" : ""}>編者</option>
+      <option value="none" ${sp === "none" ? "selected" : ""}>—（旁白）</option>
+    </select>`;
+  const linesHtml = item.lines
+    .map(
+      (ln, li) => `
+    <div class="editor-dlg-line" data-li="${li}">
+      <div class="editor-dlg-line-tools">
+        ${item.lines.length > 1 ? `<button type="button" class="editor-dlg-del" data-li="${li}" title="删除这句">✕</button>` : ""}
+        <button type="button" class="editor-dlg-up" data-li="${li}" title="上移这句" ${li === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" class="editor-dlg-down" data-li="${li}" title="下移这句" ${li === item.lines.length - 1 ? "disabled" : ""}>↓</button>
+      </div>
+      <div class="editor-dlg-line-head">
+        ${speakerSelect(ln.speaker)}
+      </div>
+      <textarea class="editor-dlg-ja" placeholder="日本語">${escapeHtml(ln.ja || "")}</textarea>
+      <textarea class="editor-dlg-en" placeholder="English">${escapeHtml(ln.en || "")}</textarea>
+    </div>`,
+    )
+    .join("");
+  // 用户 #6: the 「对话」 tag sits on TOP (above the lines), not down the left
+  // side. 用户 #5: a ▾/▸ fold button (like paragraphs) collapses the whole block.
+  const dlgFoldGlyph = item.collapsed ? "▸" : "▾";
+  row.innerHTML = `
+    <div class="editor-dlg-col">
+      <span class="editor-block-tag">对话</span>
+      <div class="editor-dlg${item.collapsed ? " is-collapsed" : ""}">
+        ${linesHtml}
+        <button type="button" class="editor-dlg-add">＋ 添加一句</button>
+        ${item.collapsed ? `<div class="editor-dlg-folded">（已折叠 ${item.lines.length} 句）</div>` : ""}
+      </div>
+    </div>
+    <div class="editor-block-buttons editor-block-buttons-vertical">
+      <button type="button" data-fact="fold-text" title="折叠/展开">${dlgFoldGlyph}</button>
+      ${moveButtons}
+      <button type="button" data-fact="del-text" title="删除整段">✕</button>
+    </div>`;
+  row.querySelectorAll(".editor-dlg-line").forEach((lineEl, li) => {
+    const ln = item.lines[li];
+    lineEl.querySelector(".editor-dlg-speaker").addEventListener("change", (event) => {
+      ln.speaker = event.target.value;
+    });
+    lineEl.querySelector(".editor-dlg-ja").addEventListener("input", (event) => {
+      ln.ja = event.target.value;
+    });
+    lineEl.querySelector(".editor-dlg-en").addEventListener("input", (event) => {
+      ln.en = event.target.value;
+    });
+    lineEl.querySelector(".editor-dlg-del")?.addEventListener("click", () => {
+      if (item.lines.length > 1) {
+        item.lines.splice(li, 1);
+        afterFlowEdit();
+      }
+    });
+    // 用户 #4: reorder a single line up/down (was append-only).
+    lineEl.querySelector(".editor-dlg-up")?.addEventListener("click", () => {
+      if (li > 0) {
+        [item.lines[li - 1], item.lines[li]] = [item.lines[li], item.lines[li - 1]];
+        afterFlowEdit();
+      }
+    });
+    lineEl.querySelector(".editor-dlg-down")?.addEventListener("click", () => {
+      if (li < item.lines.length - 1) {
+        [item.lines[li + 1], item.lines[li]] = [item.lines[li], item.lines[li + 1]];
+        afterFlowEdit();
+      }
+    });
+  });
+  row.querySelector(".editor-dlg-add").addEventListener("click", () => {
+    // New line follows the previous one's speaker, alternating 投稿者↔編者
+    // (item 9). A "none" marker line defaults the next back to 投稿者.
+    const lastReal = [...item.lines].reverse().find((l) => l.speaker !== "none");
+    const next = lastReal && lastReal.speaker === "sender" ? "editor" : "sender";
+    item.lines.push({ speaker: next, ja: "", en: "" });
+    afterFlowEdit();
+  });
+}
+
+function renderFlowMediaBlock(item, row, moveButtons) {
+  const isPrimary = item.role === "primary";
+  const isIllustration = item.role === "illustration";
+  const showFile = !isIllustration;
+  const showTitle = !isPrimary && !isIllustration;
+  const showTime = item.role === "supplement";
+  const isImg = !isVideoFile(item.file);
+  const hasWeather = Boolean(item.weather && item.weather.hourly && item.weather.hourly.length);
+  const weatherControls = isIllustration || isVideoFile(item.file)
+    ? ""
+    : `<div class="editor-media-weather">
+        <label class="editor-media-weather-show">
+          <input type="checkbox" class="editor-media-weather-toggle"${item.showWeather ? " checked" : ""} />
+          <span>显示天气</span>
+          ${hasWeather ? `<span class="editor-weather-done">已获取</span>` : ""}
+        </label>
+      </div>`;
+  const c = item.crop;
+  const thumbCropStyle = isImg && c
+    ? `object-position:${c.posX ?? 50}% ${c.posY ?? 50}%;transform:scale(${c.scale ?? 1});transform-origin:${c.posX ?? 50}% ${c.posY ?? 50}%;`
+    : "";
+  const mediaPreview = isVideoFile(item.file)
+    ? `<video src="${escapeHtml(item.src || "")}" muted preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>`
+    : `<img src="${escapeHtml(item.thumb || item.src || "")}" alt="" loading="lazy" style="${thumbCropStyle}" />`;
+  const cropBtn = isImg
+    ? `<button type="button" class="editor-media-crop editor-media-action-btn${c ? " is-active" : ""}" data-fact="crop" title="裁剪（不改原文件）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>裁剪</span></button>`
+    : "";
+  const settingsOpen = Boolean(item._settingsOpen);
+  const settingsBtn = `<button type="button" class="editor-media-settings-btn${settingsOpen ? " is-active" : ""}" data-fact="toggle-settings" title="图片设置" aria-expanded="${settingsOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>`;
+
+  if (isPrimary) {
+    row.innerHTML = `
+      <div class="editor-media-thumb">${mediaPreview}</div>
+      <div class="editor-media-controls">
+        <div class="editor-media-top">
+          <span class="editor-media-badge">封面</span>
+          <span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>
+          ${cropBtn ? `<div class="editor-media-toolbar">${settingsBtn}</div>` : ""}
+        </div>
+        ${cropBtn ? `<div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>${cropBtn}</div>` : ""}
+        ${weatherControls}
+      </div>`;
+    return;
+  }
+
+  const roleSelect = `<select class="editor-flow-role" aria-label="图片类型">
+      ${Object.entries(MEDIA_ROLE_LABELS)
+        .map(([value, label]) => `<option value="${value}" ${item.role === value ? "selected" : ""}>${label}</option>`)
+        .join("")}
+    </select>`;
+  row.innerHTML = `
+    <div class="editor-media-thumb">${mediaPreview}</div>
+    <div class="editor-media-controls">
+      <div class="editor-media-top">
+        ${showFile ? `<span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>` : ""}
+        <div class="editor-media-toolbar">
+          ${settingsBtn}
+          ${moveButtons}
+          <button type="button" class="editor-media-del" data-fact="del-photo" title="删除图片">✕</button>
+        </div>
+      </div>
+      <div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>
+        ${roleSelect}
+        <button type="button" class="editor-media-action-btn" data-fact="primary" title="设为封面">★ 设为封面</button>
+        ${cropBtn}
+      </div>
+      ${showTitle ? `<label class="editor-media-field">标题<input class="editor-flow-title" value="${escapeHtml(item.title || "")}" placeholder="默认则空白" /></label>` : ""}
+      ${showTime ? `<label class="editor-media-field">时间<input class="editor-flow-time" value="${escapeHtml(item.timeOverride || "")}" placeholder="${escapeHtml(item.photoTime || "默认用照片EXIF")}" /></label>` : ""}
+      ${weatherControls}
+    </div>`;
+  row.querySelector(".editor-flow-role")?.addEventListener("change", (event) => {
+    item.role = event.target.value;
+    renderFlow();
+  });
+  row.querySelector(".editor-flow-title")?.addEventListener("input", (event) => {
+    item.title = event.target.value;
+  });
+  row.querySelector(".editor-flow-time")?.addEventListener("input", (event) => {
+    item.timeOverride = event.target.value;
+  });
+}
+
 function renderFlow() {
   const wrap = editor.flowList;
   if (!wrap) {
@@ -9310,203 +9486,11 @@ function renderFlow() {
       <button type="button" data-fact="down" title="下移" ${index === flow.length - 1 ? "disabled" : ""}>↓</button>`;
 
     if (item.kind === "text") {
-      // Paragraph — bilingual auto-height textareas; a ▾/▸ button folds long ones.
-      const collapsed = item.collapsed ? " is-collapsed" : "";
-      const foldGlyph = item.collapsed ? "▸" : "▾";
-      row.innerHTML = `
-        <div class="editor-block-langs">
-          <textarea class="editor-block-text-ja${collapsed}" placeholder="段落（日本語）">${escapeHtml(item.textJa || "")}</textarea>
-          <textarea class="editor-block-text-en${collapsed}" placeholder="Paragraph (English)">${escapeHtml(item.textEn || "")}</textarea>
-        </div>
-        <div class="editor-block-buttons editor-block-buttons-vertical">
-          <button type="button" data-fact="fold-text" title="折叠/展开">${foldGlyph}</button>
-          ${moveButtons}
-          <button type="button" data-fact="del-text" title="删除">✕</button>
-        </div>`;
-      row.querySelector(".editor-block-text-ja").addEventListener("input", (event) => {
-        item.textJa = event.target.value;
-      });
-      row.querySelector(".editor-block-text-en").addEventListener("input", (event) => {
-        item.textEn = event.target.value;
-      });
+      renderFlowTextBlock(item, row, moveButtons);
     } else if (item.kind === "dialogue") {
-      // Dialogue (item 9): a list of lines, each = speaker selector (投稿者/編者)
-      // + a bilingual ja/en body. Lines can be added/removed; renders specially
-      // on the detail page (renderDialogueLines).
-      if (!Array.isArray(item.lines) || !item.lines.length) {
-        item.lines = [{ speaker: "sender", ja: "", en: "" }];
-      }
-      const speakerSelect = (sp) => `
-        <select class="editor-dlg-speaker">
-          <option value="sender" ${sp === "sender" ? "selected" : ""}>投稿者</option>
-          <option value="editor" ${sp === "editor" ? "selected" : ""}>編者</option>
-          <option value="none" ${sp === "none" ? "selected" : ""}>—（旁白）</option>
-        </select>`;
-      const linesHtml = item.lines
-        .map(
-          (ln, li) => `
-        <div class="editor-dlg-line" data-li="${li}">
-          <div class="editor-dlg-line-tools">
-            ${item.lines.length > 1 ? `<button type="button" class="editor-dlg-del" data-li="${li}" title="删除这句">✕</button>` : ""}
-            <button type="button" class="editor-dlg-up" data-li="${li}" title="上移这句" ${li === 0 ? "disabled" : ""}>↑</button>
-            <button type="button" class="editor-dlg-down" data-li="${li}" title="下移这句" ${li === item.lines.length - 1 ? "disabled" : ""}>↓</button>
-          </div>
-          <div class="editor-dlg-line-head">
-            ${speakerSelect(ln.speaker)}
-          </div>
-          <textarea class="editor-dlg-ja" placeholder="日本語">${escapeHtml(ln.ja || "")}</textarea>
-          <textarea class="editor-dlg-en" placeholder="English">${escapeHtml(ln.en || "")}</textarea>
-        </div>`,
-        )
-        .join("");
-      // 用户 #6: the 「对话」 tag sits on TOP (above the lines), not down the left
-      // side. 用户 #5: a ▾/▸ fold button (like paragraphs) collapses the whole block.
-      const dlgFoldGlyph = item.collapsed ? "▸" : "▾";
-      row.innerHTML = `
-        <div class="editor-dlg-col">
-          <span class="editor-block-tag">对话</span>
-          <div class="editor-dlg${item.collapsed ? " is-collapsed" : ""}">
-            ${linesHtml}
-            <button type="button" class="editor-dlg-add">＋ 添加一句</button>
-            ${item.collapsed ? `<div class="editor-dlg-folded">（已折叠 ${item.lines.length} 句）</div>` : ""}
-          </div>
-        </div>
-        <div class="editor-block-buttons editor-block-buttons-vertical">
-          <button type="button" data-fact="fold-text" title="折叠/展开">${dlgFoldGlyph}</button>
-          ${moveButtons}
-          <button type="button" data-fact="del-text" title="删除整段">✕</button>
-        </div>`;
-      row.querySelectorAll(".editor-dlg-line").forEach((lineEl, li) => {
-        const ln = item.lines[li];
-        lineEl.querySelector(".editor-dlg-speaker").addEventListener("change", (event) => {
-          ln.speaker = event.target.value;
-        });
-        lineEl.querySelector(".editor-dlg-ja").addEventListener("input", (event) => {
-          ln.ja = event.target.value;
-        });
-        lineEl.querySelector(".editor-dlg-en").addEventListener("input", (event) => {
-          ln.en = event.target.value;
-        });
-        lineEl.querySelector(".editor-dlg-del")?.addEventListener("click", () => {
-          if (item.lines.length > 1) {
-            item.lines.splice(li, 1);
-            afterFlowEdit();
-          }
-        });
-        // 用户 #4: reorder a single line up/down (was append-only).
-        lineEl.querySelector(".editor-dlg-up")?.addEventListener("click", () => {
-          if (li > 0) {
-            [item.lines[li - 1], item.lines[li]] = [item.lines[li], item.lines[li - 1]];
-            afterFlowEdit();
-          }
-        });
-        lineEl.querySelector(".editor-dlg-down")?.addEventListener("click", () => {
-          if (li < item.lines.length - 1) {
-            [item.lines[li + 1], item.lines[li]] = [item.lines[li], item.lines[li + 1]];
-            afterFlowEdit();
-          }
-        });
-      });
-      row.querySelector(".editor-dlg-add").addEventListener("click", () => {
-        // New line follows the previous one's speaker, alternating 投稿者↔編者
-        // (item 9). A "none" marker line defaults the next back to 投稿者.
-        const lastReal = [...item.lines].reverse().find((l) => l.speaker !== "none");
-        const next = lastReal && lastReal.speaker === "sender" ? "editor" : "sender";
-        item.lines.push({ speaker: next, ja: "", en: "" });
-        afterFlowEdit();
-      });
+      renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit);
     } else {
-      // Photo block. Cover (primary): just thumbnail + 封面 badge + filename, no
-      // edit fields and no action buttons (item 5). Other roles get a round
-      // delete button floating on the thumbnail (item 6), a role dropdown the
-      // same width as the thumbnail (item 7), and role-driven title/time fields
-      // (item 8): 补充 shows title+time, 细节 shows title only, 插图 shows nothing.
-      const isPrimary = item.role === "primary";
-      const isIllustration = item.role === "illustration";
-      const showFile = !isIllustration;
-      const showTitle = !isPrimary && !isIllustration;
-      const showTime = item.role === "supplement";
-      // 用户 #8 (fig5): a bare <video> thumbnail shows the browser's picture-in-picture
-      // / play overlay on hover, which covered the crop/delete buttons. disable PiP +
-      // remote playback, and CSS makes the thumbnail video non-interactive.
-      // 用户 #8: show the current crop on the thumbnail (image files only; video crop
-      // isn't offered). The crop button (⤢) floats on the thumbnail's bottom-left.
-      const isImg = !isVideoFile(item.file);
-      const hasWeather = Boolean(item.weather && item.weather.hourly && item.weather.hourly.length);
-      const weatherControls = isIllustration || isVideoFile(item.file)
-        ? ""
-        : `<div class="editor-media-weather">
-            <label class="editor-media-weather-show">
-              <input type="checkbox" class="editor-media-weather-toggle"${item.showWeather ? " checked" : ""} />
-              <span>显示天气</span>
-              ${hasWeather ? `<span class="editor-weather-done">已获取</span>` : ""}
-            </label>
-          </div>`;
-      const c = item.crop;
-      const thumbCropStyle = isImg && c
-        ? `object-position:${c.posX ?? 50}% ${c.posY ?? 50}%;transform:scale(${c.scale ?? 1});transform-origin:${c.posX ?? 50}% ${c.posY ?? 50}%;`
-        : "";
-      const mediaPreview = isVideoFile(item.file)
-        ? `<video src="${escapeHtml(item.src || "")}" muted preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>`
-        : `<img src="${escapeHtml(item.thumb || item.src || "")}" alt="" loading="lazy" style="${thumbCropStyle}" />`;
-      const cropBtn = isImg
-        ? `<button type="button" class="editor-media-crop editor-media-action-btn${c ? " is-active" : ""}" data-fact="crop" title="裁剪（不改原文件）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>裁剪</span></button>`
-        : "";
-      const settingsOpen = Boolean(item._settingsOpen);
-      const settingsBtn = `<button type="button" class="editor-media-settings-btn${settingsOpen ? " is-active" : ""}" data-fact="toggle-settings" title="图片设置" aria-expanded="${settingsOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>`;
-      if (isPrimary) {
-        row.innerHTML = `
-          <div class="editor-media-thumb">
-            ${mediaPreview}
-          </div>
-          <div class="editor-media-controls">
-            <div class="editor-media-top">
-              <span class="editor-media-badge">封面</span>
-              <span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>
-              ${cropBtn ? `<div class="editor-media-toolbar">${settingsBtn}</div>` : ""}
-            </div>
-            ${cropBtn ? `<div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>${cropBtn}</div>` : ""}
-            ${weatherControls}
-          </div>`;
-      } else {
-        const roleSelect = `<select class="editor-flow-role" aria-label="图片类型">
-            ${Object.entries(MEDIA_ROLE_LABELS)
-              .map(([value, label]) => `<option value="${value}" ${item.role === value ? "selected" : ""}>${label}</option>`)
-              .join("")}
-          </select>`;
-        row.innerHTML = `
-          <div class="editor-media-thumb">
-            ${mediaPreview}
-          </div>
-          <div class="editor-media-controls">
-            <div class="editor-media-top">
-              ${showFile ? `<span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>` : ""}
-              <div class="editor-media-toolbar">
-                ${settingsBtn}
-                ${moveButtons}
-                <button type="button" class="editor-media-del" data-fact="del-photo" title="删除图片">✕</button>
-              </div>
-            </div>
-            <div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>
-              ${roleSelect}
-              <button type="button" class="editor-media-action-btn" data-fact="primary" title="设为封面">★ 设为封面</button>
-              ${cropBtn}
-            </div>
-            ${showTitle ? `<label class="editor-media-field">标题<input class="editor-flow-title" value="${escapeHtml(item.title || "")}" placeholder="默认则空白" /></label>` : ""}
-            ${showTime ? `<label class="editor-media-field">时间<input class="editor-flow-time" value="${escapeHtml(item.timeOverride || "")}" placeholder="${escapeHtml(item.photoTime || "默认用照片EXIF")}" /></label>` : ""}
-            ${weatherControls}
-          </div>`;
-        row.querySelector(".editor-flow-role")?.addEventListener("change", (event) => {
-          item.role = event.target.value;
-          renderFlow();
-        });
-        row.querySelector(".editor-flow-title")?.addEventListener("input", (event) => {
-          item.title = event.target.value;
-        });
-        row.querySelector(".editor-flow-time")?.addEventListener("input", (event) => {
-          item.timeOverride = event.target.value;
-        });
-      }
+      renderFlowMediaBlock(item, row, moveButtons);
     }
 
     // 「显示天气」勾选框（每张图各自一个）——勾选时若尚未获取天气，自动触发抓取。
