@@ -368,14 +368,52 @@ body.is-entered .welcome-screen {
 }
 
 body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 46px;
+  padding-right: 10px;
 }
 
 body.is-local:not(.edit-mode) .editor-toolbar {
   top: 21px;
   bottom: auto;
-  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 65;
+}
+
+body.edit-mode .editor-toolbar {
+  right: auto;
+  bottom: auto;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: row;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid #dddddd;
+  background: #fbfbfa;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  z-index: 1400;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-preview-toggle,
+body.edit-mode .editor-toolbar > .editor-history-toggle,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle,
+body.edit-mode .editor-toolbar > .editor-add {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle svg,
+body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
+body.edit-mode .editor-toolbar > .editor-history-toggle svg,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle svg,
+body.edit-mode .editor-toolbar > .editor-add svg {
+  width: 18px;
+  height: 18px;
 }
 
 .topbar .view-tabs {
@@ -414,14 +452,52 @@ body.is-local:not(.edit-mode) .editor-toolbar {
 }
 
 body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 46px;
+  padding-right: 10px;
 }
 
 body.is-local:not(.edit-mode) .editor-toolbar {
   top: 21px;
   bottom: auto;
-  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 65;
+}
+
+body.edit-mode .editor-toolbar {
+  right: auto;
+  bottom: auto;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: row;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid #dddddd;
+  background: #fbfbfa;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  z-index: 1400;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-preview-toggle,
+body.edit-mode .editor-toolbar > .editor-history-toggle,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle,
+body.edit-mode .editor-toolbar > .editor-add {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle svg,
+body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
+body.edit-mode .editor-toolbar > .editor-history-toggle svg,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle svg,
+body.edit-mode .editor-toolbar > .editor-add svg {
+  width: 18px;
+  height: 18px;
 }
 
 .topbar .view-tabs {
@@ -431,14 +507,52 @@ body.is-local:not(.edit-mode) .editor-toolbar {
 .topbar .tab,
 .topbar .language-toggle,
 body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 46px;
+  padding-right: 10px;
 }
 
 body.is-local:not(.edit-mode) .editor-toolbar {
   top: 21px;
   bottom: auto;
-  right: calc(clamp(16px, 3vw, 28px) + 7px);
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 65;
+}
+
+body.edit-mode .editor-toolbar {
+  right: auto;
+  bottom: auto;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: row;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid #dddddd;
+  background: #fbfbfa;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  z-index: 1400;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-preview-toggle,
+body.edit-mode .editor-toolbar > .editor-history-toggle,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle,
+body.edit-mode .editor-toolbar > .editor-add {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+body.edit-mode .editor-toolbar > .editor-toggle svg,
+body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
+body.edit-mode .editor-toolbar > .editor-history-toggle svg,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle svg,
+body.edit-mode .editor-toolbar > .editor-add svg {
+  width: 18px;
+  height: 18px;
 }
 
 .topbar .view-tabs {
@@ -9530,4 +9644,25 @@ label {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* 确保顶部栏在地图页无文字阴影，且展开列表按钮乖乖待在顶部栏胶囊内 */
+body.view-map .topbar .tab,
+body.view-map .topbar .language-toggle,
+.topbar .tab,
+.topbar .language-toggle {
+  color: #000000 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+.topbar-left .panel-toggle-left {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  justify-content: center;
 }
