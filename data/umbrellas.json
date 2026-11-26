@@ -8930,6 +8930,13 @@
     "story": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
     "blocks": [
       {
+        "type": "text",
+        "text": {
+          "ja": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
+          "en": "This is the bicycle parking area of Yodobashi, one of the largest department stores near Kyoto Station. So many people come here to shop, and just as many things get left behind. That is why the attendant has set up a simple “lost-and-found spot” beside the payment machine, and almost every day there are different lost items in it. Umbrellas, of course, are no exception."
+        }
+      },
+      {
         "type": "photo",
         "file": "IMG_0147.jpeg"
       },
@@ -8944,13 +8951,6 @@
       {
         "type": "photo",
         "file": "IMG_2531.jpeg"
-      },
-      {
-        "type": "text",
-        "text": {
-          "ja": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
-          "en": "This is the bicycle parking area of Yodobashi, one of the largest department stores near Kyoto Station. So many people come here to shop, and just as many things get left behind. That is why the attendant has set up a simple “lost-and-found spot” beside the payment machine, and almost every day there are different lost items in it. Umbrellas, of course, are no exception."
-        }
       }
     ],
     "editFlag": "",
@@ -9291,7 +9291,20 @@
         "photoTime": "2026-09-23T19:11:28+09:00",
         "story": "",
         "crop": null,
-        "weather": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-25T06:16:08.630Z",
+          "lat": 34.98840278,
+          "lon": 135.75891111,
+          "referenceTime": "2026-09-23T19:11:28+09:00",
+          "hourly": [
+            {
+              "time": "2026-09-23T19:00",
+              "code": 51,
+              "temp": 23.3
+            }
+          ]
+        },
         "showWeather": true
       },
       {
@@ -9305,7 +9318,20 @@
         "photoTime": "2026-10-07T16:08:11+09:00",
         "story": "",
         "crop": null,
-        "weather": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-25T06:16:11.858Z",
+          "lat": 34.98840278,
+          "lon": 135.75891111,
+          "referenceTime": "2026-10-07T16:08:11+09:00",
+          "hourly": [
+            {
+              "time": "2026-10-07T16:00",
+              "code": 0,
+              "temp": 20.6
+            }
+          ]
+        },
         "showWeather": true
       },
       {
@@ -9319,7 +9345,20 @@
         "photoTime": "2026-11-09T18:12:36+09:00",
         "story": "",
         "crop": null,
-        "weather": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-25T06:16:13.904Z",
+          "lat": 34.98840278,
+          "lon": 135.75891111,
+          "referenceTime": "2026-11-09T18:12:36+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-09T18:00",
+              "code": 51,
+              "temp": 12.2
+            }
+          ]
+        },
         "showWeather": true
       }
     ],

@@ -9,10 +9,15 @@
   --paper: transparent;
   /* 毛玻璃底色（用户 item6：更透明）。透明度降到 0.55/0.5，靠强模糊撑起可读性。 */
   --panel: light-dark(rgba(255, 255, 255, 0.55), rgba(16, 18, 18, 0.5));
-  --panel-solid: light-dark(#fbfaf5, #111514);
+  --panel-solid: light-dark(#e6e7dd, #141515);
   /* 全站弹窗统一毛玻璃强度（用户 item6/7）：模糊更强、饱和度略提，一处改全站生效。 */
   --glass-blur: 26px;
   --glass-sat: 1.4;
+  /* 顶部栏 / 筛选气泡 / 悬浮提示胶囊共用毛玻璃变量（随浅/深色主题自动切换） */
+  --capsule-glass-bg: light-dark(rgba(251, 251, 250, 0.72), rgba(24, 26, 26, 0.78));
+  --capsule-glass-filter: blur(18px) saturate(160%);
+  --capsule-glass-border: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14));
+  --capsule-glass-shadow: light-dark(0 4px 16px rgba(0, 0, 0, 0.08), 0 6px 20px rgba(0, 0, 0, 0.36));
   --line: light-dark(rgba(24, 35, 34, 0.14), rgba(244, 241, 234, 0.16));
   --accent: #c54f35;
   --accent-dark: #863521;
@@ -331,12 +336,12 @@ body.is-entered .welcome-screen {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(251, 251, 250, 0.72);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
   border-radius: 999px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--capsule-glass-shadow);
   color-scheme: light;
   pointer-events: auto;
 }
@@ -1648,25 +1653,23 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   position: fixed;
   left: 50%;
   top: 50%;
-  z-index: 9;
+  z-index: 65;
   /* fixed + left:50% 会把收缩宽度限制在右半屏，导致提前换行；用 max-content 按内容定宽，
      再靠 transform 居中，max-width 才真正生效。 */
   width: max-content;
   max-width: min(88vw, 480px);
   /* 文字左右两端到胶囊边缘各留约 36px。 */
-  padding: 10px 36px;
+  padding: 10px 28px;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  /* 和 random 按钮(.map-fab)一致：地图区强制深色 color-scheme 会让 --panel 取深色玻璃、
-     看着发黑；这里固定浅色 color-scheme，得到同款浅色毛玻璃胶囊。 */
+  border: 1px solid var(--capsule-glass-border);
   color-scheme: light;
-  background: var(--panel);
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-  box-shadow: var(--shadow);
-  color: var(--ink);
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: var(--capsule-glass-shadow);
+  color: #1d1d1c;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
   text-align: center;
   white-space: pre-line;
   opacity: 0;
@@ -1856,7 +1859,8 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 /* 模糊地址 (blur-approx) = same overlay, vaguer settings: bigger radius, a white
    wash, and a non-zero centre veil so the exact spot stays hazy. */
-.workspace.is-focus-mode.is-blur-approx .focus-blur {
+.workspace.is-focus-mode.is-blur-approx .focus-blur,
+.workspace.is-blur-preview.is-blur-approx .focus-blur {
   --fb-blur: var(--fb-blur-a, 7px);
   --fb-radius: var(--fb-radius-a, 200px);
   --fb-feather: var(--fb-feather-a, 60px);
@@ -1871,7 +1875,8 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   .focus-blur {
     --fb-radius: calc(var(--fb-radius-n, 138px) * 0.664);
   }
-  .workspace.is-focus-mode.is-blur-approx .focus-blur {
+  .workspace.is-focus-mode.is-blur-approx .focus-blur,
+  .workspace.is-blur-preview.is-blur-approx .focus-blur {
     --fb-radius: calc(var(--fb-radius-a, 200px) * 0.664);
   }
 }
@@ -2851,11 +2856,14 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   transform: translateY(-2px);
 }
 
-/* #15: while editing from Archive, push the cards out from under the fixed
-   preview (left) and editor drawer (right) so every card stays clickable. */
+/* #15: while editing from Archive, only reserve right-side space for the fixed
+   editor drawer; left-side panels are collapsible overlays and should not squeeze Archive. */
+body.edit-mode .archive-view {
+  padding-bottom: 100px;
+}
+
 body.editor-open .archive-view {
-  padding-left: calc(var(--preview-w) + 36px);
-  padding-right: calc(var(--editor-w) + 36px);
+  padding-right: 420px;
 }
 
 .section-heading {
@@ -3439,31 +3447,6 @@ body.editor-open .archive-view {
 }
 
 /* Edit button (top-right) — only visible in local edit mode. */
-.card-edit {
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  z-index: 4;
-  display: none;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 8px;
-  background: rgba(17, 21, 20, 0.62);
-  color: #fff;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-body.edit-mode .card-edit {
-  display: grid;
-  place-items: center;
-}
-
-.card-edit:hover {
-  background: var(--teal);
-}
-
 .archive-group {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -5156,6 +5139,36 @@ body:not(.edit-mode) .marker-settings-toggle {
   border-bottom: 1px solid #dddddd;
 }
 
+.texts-page-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--local-edit-line-soft, #ebebea);
+}
+
+.texts-page-tab {
+  padding: 4px 10px;
+  border: 1px solid #d5d5d2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #555555;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.texts-page-tab.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.texts-page-group[hidden] {
+  display: none;
+}
+
 .texts-editor-close {
   display: grid;
   place-items: center;
@@ -5208,10 +5221,11 @@ body:not(.edit-mode) .marker-settings-toggle {
 }
 
 .texts-section {
-  border: 1px solid #e2e2de;
-  border-radius: 2px;
-  background: #ffffff;
-  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #e4e4e1;
+  border-radius: 0;
+  background: transparent;
+  padding: 2px 0 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -5225,16 +5239,19 @@ body:not(.edit-mode) .marker-settings-toggle {
 }
 
 .texts-section legend {
+  width: 100%;
   font-weight: 500;
   font-size: 13px;
-  padding: 0 6px;
+  padding: 0;
   background: var(--local-edit-panel, #fbfbfa);
 }
 
 .texts-section-toggle {
-  display: inline-flex;
+  width: 100%;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
   padding: 0;
   border: 0;
   color: var(--ink, #141a19);
@@ -5245,6 +5262,8 @@ body:not(.edit-mode) .marker-settings-toggle {
 }
 
 .texts-section-toggle svg {
+  order: 2;
+  margin-left: auto;
   width: 15px;
   height: 15px;
   fill: none;
@@ -5987,6 +6006,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   background: rgba(32, 32, 32, 0.82);
   border-bottom-left-radius: 2px;
   pointer-events: none;
+  user-select: none;
 }
 
 body.edit-mode .map-stage {
@@ -6687,11 +6707,17 @@ body.edit-mode .map-stage {
   bottom: 76px;
   z-index: 1400;
   transform: translateX(-50%) translateY(12px);
-  padding: 9px 16px;
-  border-radius: 2px;
-  background: #202020;
-  color: #ffffff;
-  font-size: 12px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--capsule-glass-border);
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: var(--capsule-glass-shadow);
+  color: #1d1d1c;
+  color-scheme: light;
+  font-size: 12.5px;
+  font-weight: 500;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;
@@ -6703,7 +6729,9 @@ body.edit-mode .map-stage {
 }
 
 .editor-toast.is-error {
-  background: #990000;
+  background: rgba(254, 242, 242, 0.85);
+  border-color: rgba(252, 165, 165, 0.65);
+  color: #b91c1c;
 }
 
 body:not(.edit-mode) .editor-add {
@@ -9072,6 +9100,9 @@ body:not(.edit-mode) .editor-hidden-btn {
 
 .editor-preview.is-open {
   transform: translateX(0);
+  pointer-events: auto !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
 }
 
 .editor-preview::-webkit-scrollbar {
@@ -9094,10 +9125,17 @@ body:not(.edit-mode) .editor-hidden-btn {
   box-shadow: none;
   z-index: 1289;
   color: var(--local-edit-ink, #202020);
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
 }
 
-.editor-history[hidden] {
-  display: none;
+.editor-history.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 
 /* 用户 T4 (v122): drag handles to resize the panels like desktop windows. They only
@@ -9313,6 +9351,7 @@ body.editor-open .panel-resizer {
   font-size: 18px;
   font-weight: 600;
   margin: 0;
+  color: var(--local-edit-ink, #202020);
 }
 
 .editor-preview .item-detail,
@@ -9656,25 +9695,44 @@ body.view-map .topbar .language-toggle,
   filter: none !important;
 }
 
+/* ============================================================================
+   顶部栏、悬浮圆角面板、编辑工具栏与工作台 7 个左侧滑出子面板统一规范
+   ============================================================================ */
+
+/* 1. 顶部栏左侧按钮与筛选浮层 */
 .topbar-left .panel-toggle-left {
   position: static !important;
   top: auto !important;
   left: auto !important;
   transform: none !important;
-  width: 32px !important;
+  width: auto !important;
   height: 32px !important;
-  padding: 0 !important;
+  padding: 0 8px !important;
   justify-content: center;
 }
 
-/* 顶部栏左侧按钮去胶囊边框、筛选面板同步 0.72 毛玻璃、编辑面板不挡顶部栏且工具栏固定居中 */
+.topbar-left .panel-toggle-left,
+.topbar-left .panel-toggle-left .topbar-btn-label,
 .topbar-left .topbar-pill-btn {
-  border: 0 !important;
-  background: transparent !important;
-  padding: 0 8px !important;
   font-size: 13px !important;
   font-weight: 300 !important;
+}
+
+.topbar-left .topbar-pill-btn {
+  padding: 0 8px !important;
   color: #000000 !important;
+}
+
+.topbar-left .map-fab,
+.topbar-left .map-fab:hover,
+.topbar-left .map-layer-btn,
+.topbar-left .map-layer-btn:hover,
+.topbar-left .topbar-pill-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .topbar-left .map-filter-panel,
@@ -9686,50 +9744,40 @@ body.view-map .topbar .language-toggle,
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
 }
 
-.editor-drawer {
+/* 2. 全站悬浮面板统一 23px 圆角与定位 */
+.side-panel,
+.map-filter-panel,
+.editor-drawer,
+.editor-history,
+.editor-preview,
+.editor-workbench,
+.editor-create-card,
+.dlg-modal-card {
+  border-radius: 23px !important;
+}
+
+.editor-drawer,
+.editor-history,
+.editor-preview {
   top: 70px !important;
   bottom: 16px !important;
-  right: clamp(16px, 3vw, 28px) !important;
   height: auto !important;
-  border-radius: 16px !important;
+  overflow: hidden !important;
+  border: 1px solid #dddddd !important;
+}
+
+.editor-drawer {
+  right: clamp(16px, 3vw, 28px) !important;
 }
 
 .editor-preview,
 .editor-history {
-  top: 70px !important;
-  bottom: 16px !important;
   left: clamp(16px, 3vw, 28px) !important;
-  height: auto !important;
-  border-radius: 16px !important;
 }
 
-body.edit-mode .editor-toolbar,
-body.editor-open .editor-toolbar {
-  top: 14px !important;
-  bottom: auto !important;
-  right: auto !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-
-body.edit-mode .editor-workbench,
-body.editor-open .editor-workbench {
-  top: 66px !important;
-  bottom: auto !important;
-  right: auto !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-
-/* 去掉随机按钮胶囊背景、欢迎页隐藏编辑按钮、未打开预览时彻底隐藏、圆角容器裁剪、缩小删除图标 */
-.topbar-left .map-fab,
-.topbar-left .map-layer-btn,
-.topbar-left .topbar-pill-btn {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
+.editor-drawer[hidden],
+body:not(.editor-open) .editor-drawer,
+body:not(.editor-open) .editor-history-toggle,
 body:not(.is-entered) .editor-toolbar {
   display: none !important;
 }
@@ -9740,47 +9788,18 @@ aside.editor-preview:not(.is-open) {
   pointer-events: none !important;
 }
 
-.editor-drawer,
-.editor-history,
-.editor-preview {
-  border-radius: 16px !important;
-  overflow: hidden !important;
-  border: 1px solid #dddddd !important;
-}
-
-button[aria-label="删除此标点"] svg {
-  width: 15px !important;
-  height: 15px !important;
-}
-
-/* 隐藏未调出的编辑面板、去掉随机/最近胶囊与编辑工具栏大背景、统一编辑按钮尺寸、列表按钮自适应宽度 */
-.editor-drawer[hidden] {
-  display: none !important;
-}
-
-.topbar-left .map-fab,
-.topbar-left .map-fab:hover,
-.topbar-left .map-layer-btn,
-.topbar-left .map-layer-btn:hover {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.topbar-left .panel-toggle-left {
-  width: auto !important;
-  padding: 0 8px !important;
-}
-
+/* 3. 编辑工具栏与工作台定位 */
 body.edit-mode .editor-toolbar,
 body.editor-open .editor-toolbar {
+  top: 20px !important;
+  bottom: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   padding: 0 !important;
-  top: 20px !important;
 }
 
 body.is-local .editor-toolbar > button {
@@ -9794,138 +9813,22 @@ body.is-local .editor-toolbar > button svg {
   height: 16px !important;
 }
 
-/* 统一列表文字大小、未打开记录时不显示编辑面板、工作台及所有子弹窗统一 16px 圆角弹出式 */
-.topbar-left .panel-toggle-left,
-.topbar-left .panel-toggle-left .topbar-btn-label {
-  font-size: 13px !important;
-  font-weight: 300 !important;
-}
-
-body:not(.editor-open) .editor-drawer {
-  display: none !important;
-}
-
-.editor-workbench,
-.editor-inbox-card,
-.editor-hidden-card,
-.editor-create-card,
-.marker-editor-card,
-.theme-editor-card,
-.texts-editor-card,
-#map-layers-panel,
-#blur-adjust-panel {
-  border-radius: 16px !important;
-  overflow: hidden !important;
-}
-
-/* 所有弹出面板统一使用与顶部栏（46px 高半圆）一致的 23px 圆角半径 */
-.side-panel,
-.map-filter-panel,
-.editor-drawer,
-.editor-history,
-.editor-preview,
-.editor-workbench,
-.editor-inbox-card,
-.editor-hidden-card,
-.editor-create-card,
-.marker-editor-card,
-.theme-editor-card,
-.texts-editor-card,
-#map-layers-panel,
-#blur-adjust-panel,
-.dlg-modal-card {
-  border-radius: 23px !important;
-}
-
-/* 工作台 7 个子面板统一为与左侧预览一致的大小、位置、23px 圆角，从屏幕左侧弹出 */
-.editor-inbox-overlay,
-.editor-hidden-overlay,
-.marker-editor-overlay,
-.theme-editor-overlay,
-.texts-editor-overlay {
-  position: fixed !important;
-  top: 70px !important;
-  bottom: 16px !important;
-  left: clamp(16px, 3vw, 28px) !important;
-  right: auto !important;
-  width: var(--preview-w) !important;
-  height: auto !important;
-  padding: 0 !important;
-  background: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  z-index: 1295 !important;
-  animation: slideInLeftPanel 0.22s ease !important;
-}
-
-.editor-inbox-overlay[hidden],
-.editor-hidden-overlay[hidden],
-.marker-editor-overlay[hidden],
-.theme-editor-overlay[hidden],
-.texts-editor-overlay[hidden] {
-  display: none !important;
-}
-
-.editor-inbox-card,
-.editor-hidden-card,
-.marker-editor-card,
-.theme-editor-card,
-.texts-editor-card {
-  width: 100% !important;
-  max-width: none !important;
-  height: 100% !important;
-  max-height: none !important;
-  margin: 0 !important;
-  border-radius: 23px !important;
-  overflow: hidden !important;
-}
-
-#map-layers-panel,
-#blur-adjust-panel {
-  position: fixed !important;
-  top: 70px !important;
-  bottom: 16px !important;
-  left: clamp(16px, 3vw, 28px) !important;
-  right: auto !important;
-  width: var(--preview-w) !important;
-  max-width: none !important;
-  height: auto !important;
-  max-height: none !important;
-  border-radius: 23px !important;
-  overflow-y: auto !important;
-  z-index: 1295 !important;
-  animation: slideInLeftPanel 0.22s ease !important;
-}
-
-@keyframes slideInLeftPanel {
-  from {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-/* 实机验证修复：编辑工具栏在 edit-mode 下放到顶部栏下方避免遮挡导航；图层/模糊度面板回到抽屉内部不遮挡标题 */
-body.edit-mode .editor-toolbar,
-body.editor-open .editor-toolbar {
-  top: 66px !important;
-  bottom: auto !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-
 body.edit-mode .editor-workbench,
 body.editor-open .editor-workbench {
-  top: 112px !important;
+  top: 66px !important;
+  bottom: auto !important;
+  right: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  overflow: hidden !important;
 }
 
+button[aria-label="删除此标点"] svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* 4. 图层/模糊度内嵌内容区重置（由外层抽屉承载定位与滚动） */
 #map-layers-panel,
 #blur-adjust-panel {
   position: static !important;
@@ -9933,6 +9836,10 @@ body.editor-open .editor-workbench {
   bottom: auto !important;
   left: auto !important;
   width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -9942,89 +9849,130 @@ body.editor-open .editor-workbench {
   animation: none !important;
 }
 
-/* 统一所有工作台抽屉/收件箱/已隐藏标点为左侧 23px 圆角面板；标点预览与设定合并；编辑工具栏放回顶部栏 */
-.workbench-drawer,
-div[aria-label="投稿收件箱"],
-div[aria-label="已隐藏的标点"],
-div[aria-label="视觉设定"],
-div[aria-label="文案編集"] {
-  position: fixed !important;
-  top: 70px !important;
-  bottom: 16px !important;
-  left: clamp(16px, 3vw, 28px) !important;
-  right: auto !important;
-  width: var(--preview-w) !important;
-  max-width: none !important;
-  height: auto !important;
-  max-height: none !important;
-  border-radius: 23px !important;
-  overflow: hidden !important;
-  border: 1px solid #dddddd !important;
+#map-layers-panel .map-layer-segs {
+  flex: 0 0 auto;
 }
 
-.marker-editor-overlay {
-  background: #fbfbfa !important;
-  border: 1px solid #dddddd !important;
-  border-radius: 23px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+#map-layers-panel .map-layer-seg {
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 4px 12px;
 }
 
-.marker-editor-overlay > section,
-.marker-editor-overlay > div {
-  width: 100% !important;
-  max-width: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  height: auto !important;
+#map-layers-panel .map-layer-zoom {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 68px;
+  padding: 4px 8px;
 }
 
-body.edit-mode .editor-toolbar,
-body.editor-open .editor-toolbar {
-  top: 20px !important;
-  bottom: auto !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
+/* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
+.editor-icon-btn,
+button[aria-label="关闭"],
+.editor-inbox-close,
+.editor-hidden-close,
+.texts-editor-close,
+.marker-editor-close,
+.theme-editor-close,
+.workbench-drawer-close,
+.marker-panel-actions > button,
+.workbench-drawer-actions > button,
+div[aria-label="视觉设定"] > header > div > button,
+div[aria-label="视觉设定"] > footer > button,
+div[aria-label="文案編集"] > footer > button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: 1px solid #d5d5d2 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #202020 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
 }
 
-body.edit-mode .editor-workbench,
-body.editor-open .editor-workbench {
-  top: 66px !important;
+.editor-icon-btn svg,
+button[aria-label="关闭"] > svg,
+.editor-inbox-close > svg,
+.editor-hidden-close > svg,
+.texts-editor-close > svg,
+.marker-editor-close > svg,
+.theme-editor-close > svg,
+.workbench-drawer-close > svg,
+.marker-panel-actions > button > svg,
+.workbench-drawer-actions > button > svg,
+div[aria-label="视觉设定"] > header > div > button svg,
+div[aria-label="视觉设定"] > footer > button svg,
+div[aria-label="文案編集"] > footer > button svg {
+  width: 14px !important;
+  height: 14px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
 }
 
-/* 未打开详细编辑面板时不显示修改记录按钮；消除抽屉尺寸闪烁；统一图标按钮；保存/关闭移至右上角 */
-body:not(.editor-open) .editor-history-toggle {
-  display: none !important;
+.marker-panel-actions > .marker-editor-save,
+.marker-panel-actions > .texts-editor-save,
+div[aria-label="视觉设定"] > header > div > button:first-child,
+div[aria-label="视觉设定"] > footer > button:first-child,
+div[aria-label="文案編集"] > footer > button:first-child {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
 }
 
-.workbench-drawer,
-.editor-inbox-overlay,
-.editor-hidden-overlay,
-.marker-editor-overlay,
-.theme-editor-overlay,
-.texts-editor-overlay {
-  transition: none !important;
-  animation: none !important;
-}
-
-.editor-icon-btn {
-  display: inline-flex;
+.marker-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid #d5d5d2;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #202020;
-  cursor: pointer;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 12px 18px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #e4e4e1;
+  flex: none;
 }
 
-.editor-icon-btn svg {
-  width: 14px;
-  height: 14px;
+.marker-panel-head strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.marker-panel-actions,
+.workbench-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.marker-editor-overlay > header.marker-panel-head {
+  width: 100% !important;
+  pointer-events: auto !important;
+  color: #202020 !important;
+  background: #fbfbfa !important;
+}
+
+.marker-editor-overlay > header.marker-panel-head strong {
+  color: #202020 !important;
+}
+
+.marker-editor-overlay svg {
+  flex-shrink: 0;
+}
+
+.texts-editor-head.marker-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  pointer-events: auto;
 }
 
 div[aria-label="文案編集"] > footer {
@@ -10039,82 +9987,3874 @@ div[aria-label="文案編集"] > footer {
   gap: 6px !important;
 }
 
-/* 全站关闭按钮统一为与刷新按钮一致的 28px 圆形白底细边框样式 */
-button[aria-label="关闭"],
-.editor-inbox-close,
-.editor-hidden-close,
-.texts-editor-close,
-.marker-editor-close,
-.theme-editor-close,
-.workbench-drawer-close {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 28px !important;
-  height: 28px !important;
+/* 6. 工作台 7 个子面板统一为与左侧预览/修改记录一致的从左侧滑出弹出式窗口 */
+.editor-inbox-modal,
+.editor-hidden-modal,
+.workbench-drawer-overlay,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay {
+  position: fixed !important;
+  top: 70px !important;
+  bottom: 16px !important;
+  left: clamp(16px, 3vw, 28px) !important;
+  right: auto !important;
+  width: 360px !important;
+  max-width: calc(100vw - 32px) !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0 !important;
   padding: 0 !important;
-  border: 1px solid #d5d5d2 !important;
-  border-radius: 50% !important;
-  background: #ffffff !important;
+  background: var(--local-edit-panel, #fbfbfa) !important;
+  border: 1px solid #dddddd !important;
+  border-radius: 23px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  overflow: hidden !important;
+  z-index: 1295 !important;
+  transform: translateX(0) !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  animation: none !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s !important;
+}
+
+.marker-editor-overlay {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.marker-editor-overlay > section,
+.marker-editor-overlay > div {
+  width: 100% !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: auto !important;
+}
+
+.editor-inbox-modal[hidden],
+.editor-hidden-modal[hidden],
+.workbench-drawer-overlay[hidden],
+.marker-editor-overlay[hidden],
+.theme-editor-overlay[hidden],
+.texts-editor-overlay[hidden] {
+  display: flex !important;
+  transform: translateX(calc(-100% - 40px)) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s !important;
+}
+
+.workbench-drawer,
+.editor-inbox-card,
+.editor-hidden-card,
+div[aria-label="投稿收件箱"],
+div[aria-label="已隐藏的标点"],
+div[aria-label="视觉设定"],
+div[aria-label="文案編集"] {
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 7. 标点设定面板：分段标签页 + 二级类型/状态切换，替代混乱的多层折叠 */
+.marker-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  background: #f0f0ed;
+  border-radius: 10px;
+}
+
+.marker-tab {
+  border: 0;
+  background: transparent;
+  color: #555552;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.marker-tab.is-active {
+  background: #ffffff;
+  color: #202020;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.marker-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.marker-subtab {
+  border: 1px solid #dcdcda;
+  background: #ffffff;
+  color: #555552;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.marker-subtab.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.marker-card-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #e4e4e1;
+  border-radius: 12px;
+}
+
+.marker-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.marker-card-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #202020;
+}
+
+.marker-subpanel details.marker-category-editor > summary,
+.marker-subpanel details.marker-state-editor > summary {
+  display: none;
+}
+
+.marker-subpanel details.marker-category-editor,
+.marker-subpanel details.marker-state-editor {
+  border: 1px solid #e4e4e1;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 12px;
+}
+
+/* 8. 标点样式实时预览：紧凑尺寸 + 黑白背景切换按钮 */
+.marker-editor-overlay .marker-preview-window {
+  padding: 8px 12px 4px !important;
+}
+
+.marker-editor-overlay .marker-preview-table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 10px;
+}
+
+.marker-editor-overlay .marker-preview-table th,
+.marker-editor-overlay .marker-preview-table td {
+  padding: 2px 3px !important;
+  height: 28px !important;
+  min-height: 0 !important;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.marker-editor-overlay .marker-preview-table thead th {
+  height: 26px !important;
+}
+
+.marker-editor-overlay .marker-preview-table tbody th {
+  font-size: 10px;
+  line-height: 1.1;
+  width: 28%;
+}
+
+.marker-editor-overlay .marker-preview-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+}
+
+.marker-preview-group-count {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.marker-editor-overlay .marker-preview-icon svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.marker-preview-table.is-dark-bg tbody td {
+  background: #181818 !important;
+  border-color: #2f2f2f !important;
+}
+
+.marker-preview-bg-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #d5d5d2;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #202020;
+  cursor: pointer;
+}
+
+.marker-preview-bg-toggle.is-dark {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+/* 9. 标点设定三个标签页内部表单统一为单列对齐，彻底消除 360px 抽屉内的重叠 */
+.marker-editor-overlay .marker-editor-grid,
+.marker-editor-overlay .marker-color-grid,
+.marker-editor-overlay .marker-part-grid,
+.marker-editor-overlay .marker-group-part-list,
+.marker-editor-overlay .marker-state-grid,
+.marker-editor-overlay .marker-state-subgrid,
+.marker-editor-overlay .marker-state-controls,
+.marker-editor-overlay .marker-group-style-row,
+.marker-editor-overlay .marker-state-groups {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.marker-editor-overlay .marker-category-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+}
+
+.marker-editor-overlay .marker-state-subsection {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.marker-editor-overlay .marker-range-row {
+  display: grid !important;
+  grid-template-columns: 92px minmax(0, 1fr) 44px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.marker-editor-overlay .marker-range-row > span {
+  font-size: 12px !important;
+  color: #444442 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.marker-editor-overlay .marker-range-row > input[type="range"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.marker-editor-overlay .marker-range-row > output {
+  font-size: 12px !important;
+  text-align: right !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
   color: #202020 !important;
-  font-size: 14px !important;
-  line-height: 1 !important;
+}
+
+.marker-editor-overlay .marker-color-row {
+  display: grid !important;
+  grid-template-columns: 76px 32px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.marker-editor-overlay .marker-color-row > span {
+  font-size: 12px !important;
+  color: #444442 !important;
+  white-space: nowrap !important;
+}
+
+.marker-editor-overlay .marker-color-row > input[type="color"] {
+  width: 32px !important;
+  height: 26px !important;
+  padding: 1px !important;
+  border: 1px solid #d5d5d2 !important;
+  border-radius: 6px !important;
+  background: #ffffff !important;
   cursor: pointer !important;
 }
 
-/* 关闭按钮统一使用内联 SVG 几何居中 */
-button[aria-label="关闭"] > svg,
-.editor-inbox-close > svg,
-.editor-hidden-close > svg,
-.texts-editor-close > svg,
-.marker-editor-close > svg,
-.theme-editor-close > svg,
-.workbench-drawer-close > svg {
+.marker-editor-overlay .marker-color-row > input[type="text"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 26px !important;
+  padding: 0 8px !important;
+  box-sizing: border-box !important;
+  font-size: 12px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.marker-editor-overlay .marker-group-part-list > div,
+.marker-editor-overlay .marker-part-grid > div,
+.marker-editor-overlay .marker-state-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.marker-editor-overlay .marker-category-actions,
+.marker-editor-overlay .marker-state-head {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+}
+
+/* 10. 聚焦模糊度数字输入框 & 工作台扁平化等宽网格 */
+#blur-adjust-panel .blur-adjust-num {
+  width: 60px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #d5d5d2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #202020;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  box-sizing: border-box;
+}
+
+.editor-workbench-flat {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.editor-workbench-flat .editor-workbench-action {
+  grid-column: auto !important;
+}
+
+/* 11. 左侧预览面板呼吸感排版 & 修改记录三色状态标签 */
+.editor-preview {
+  padding: 18px 20px 26px !important;
+}
+
+.editor-preview .editor-preview-cover {
+  margin: 12px 0 16px !important;
+}
+
+.editor-preview .focus-caption-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editor-preview .item-detail {
+  line-height: 1.65 !important;
+  row-gap: 6px !important;
+}
+
+.editor-preview .item-story,
+.editor-preview .focus-dialogue {
+  line-height: 1.75 !important;
+}
+
+.editor-preview .focus-inline-figure,
+.editor-preview .focus-media-block {
+  margin: 6px 0 !important;
+}
+
+.editor-preview .focus-caption-inner svg,
+.editor-preview .weather-strip,
+.editor-preview .weather-strip *,
+.editor-preview .weather-timeline,
+.editor-preview .weather-timeline * {
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+.editor-history-badge {
+  border-radius: 999px !important;
+  padding: 2px 8px !important;
+  font-weight: 600 !important;
+}
+
+.editor-history-badge.is-create {
+  background: #e6f4ea !important;
+  color: #137333 !important;
+  border: 1px solid #ceead6 !important;
+}
+
+.editor-history-badge.is-modify {
+  background: #e8f0fe !important;
+  color: #1967d2 !important;
+  border: 1px solid #d2e3fc !important;
+}
+
+.editor-history-badge.is-delete {
+  background: #fce8e6 !important;
+  color: #c5221f !important;
+  border: 1px solid #fad2cf !important;
+}
+
+/* 12. 第1阶段：左右对称 360px 布局（右侧单列属性 + 左侧预览兼内容区）与右侧视觉减负 */
+.editor-drawer,
+.editor-preview,
+.editor-history {
+  width: 360px !important;
+  max-width: calc(100vw - 32px) !important;
+}
+
+.editor-drawer .editor-body {
+  display: block !important;
+  grid-template-columns: 1fr !important;
+  padding: 12px 14px 20px !important;
+}
+
+.editor-drawer .editor-col-right {
+  display: none !important;
+}
+
+.editor-drawer .editor-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editor-drawer .editor-label-row > span {
+  font-size: 12px;
+  color: #666662;
+}
+
+.editor-drawer .editor-coord {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+}
+
+.editor-drawer .editor-coord-actions {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.editor-drawer .editor-coord-place {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 28px !important;
+  padding: 0 !important;
+}
+
+.editor-drawer .editor-coord-reset {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.editor-drawer .editor-coord-reset:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.editor-drawer .editor-coord-place svg,
+.editor-drawer .editor-coord-reset svg {
+  flex: none;
+  display: block;
+}
+
+.editor-drawer .editor-source {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  background: #f0f0ed !important;
+  border-radius: 10px !important;
+}
+
+.editor-drawer .editor-source > label {
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  padding: 6px 8px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-source > label input[type="radio"] {
+  display: none !important;
+}
+
+.editor-drawer .editor-source > label:has(input:checked) {
+  background: #ffffff !important;
+  color: #202020 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.editor-preview-content-row {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #dddddd;
+}
+
+.editor-preview-content-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555552;
+  margin-bottom: 10px;
+}
+
+.editor-preview .editor-flow-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.editor-preview .editor-flow-actions > button,
+.editor-preview .editor-flow-actions > label {
+  justify-content: center;
+  text-align: center;
+  padding: 6px 4px;
+  font-size: 11px;
+}
+
+/* 13. 第2阶段：左侧预览顶部排序按钮、浮动排序小面板与图片悬停工具条 */
+.editor-preview-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.editor-preview-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #d5d5d2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #202020;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.editor-preview-sort-btn.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.editor-sort-popover {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+}
+
+.editor-sort-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.editor-sort-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.editor-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  background: #f7f7f5;
+  border-radius: 10px;
+}
+
+.editor-sort-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex: none;
+}
+
+.editor-sort-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #e8e8e5;
+  color: #444442;
+  font-size: 10px;
+  font-weight: 600;
+  flex: none;
+}
+
+.editor-sort-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  color: #202020;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-sort-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.editor-sort-btns .editor-icon-btn {
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  height: 24px !important;
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 50% !important;
+}
+
+.editor-sort-btns .editor-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.editor-sort-empty {
+  margin: 6px 0;
+  font-size: 11px;
+  color: #888884;
+  text-align: center;
+}
+
+.editor-preview-media-wrap {
+  position: relative;
+}
+
+.editor-preview-img-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.editor-preview-img-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.editor-preview-media-wrap:hover .editor-preview-img-bar,
+.editor-preview-media-wrap:focus-within .editor-preview-img-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.editor-preview-img-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #202020;
+  color: #ffffff;
+}
+
+.editor-preview-img-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #202020;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.editor-preview-img-btn:hover {
+  background: #ececea;
+}
+
+.editor-preview-img-btn.is-on {
+  background: #202020;
+  color: #ffffff;
+}
+
+.editor-preview-img-btn.is-danger:hover {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+/* 14. 第3阶段：隐藏废弃的面板拉伸条 + 段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
+.panel-resizer {
+  display: none !important;
+}
+
+.editor-preview .editor-preview-content-head,
+.editor-preview .editor-flow {
+  display: none !important;
+}
+
+.editor-preview-content-row {
+  margin-top: 16px;
+  padding-top: 12px;
+}
+
+.editor-preview-editable {
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  cursor: text;
+  transition: background 0.14s ease, outline-color 0.14s ease;
+  outline: 1px dashed transparent;
+}
+
+.editor-preview-editable:hover {
+  background: rgba(32, 32, 32, 0.04);
+  outline-color: #c8c8c4;
+}
+
+.editor-inline-editor {
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #d5d5d2;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-inline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.editor-inline-langs,
+.editor-inline-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editor-inline-lang,
+.editor-inline-btn {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #d5d5d2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #444442;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.editor-inline-lang.is-active,
+.editor-inline-btn.is-done {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.editor-inline-btn.is-danger {
+  color: #c5221f;
+  border-color: #fad2cf;
+}
+
+.editor-inline-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #e0e0dc;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+  background: #fbfbfa;
+  color: #202020;
+}
+
+.editor-inline-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-inline-line {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 22px;
+  gap: 4px;
+  align-items: center;
+}
+
+.editor-inline-speaker,
+.editor-inline-input {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid #e0e0dc;
+  border-radius: 6px;
+  font-size: 11px;
+  background: #fbfbfa;
+  color: #202020;
+  min-width: 0;
+}
+
+.editor-inline-del-line {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #888884;
+  cursor: pointer;
+}
+
+.editor-inline-del-line:hover {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+/* 15. 左侧预览底部常驻操作栏（+段落 / +对话 / +媒体 / 排序）与向上弹出排序小面板 */
+.editor-preview {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+.editor-preview .editor-preview-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  scrollbar-width: none;
+}
+
+.editor-preview .editor-preview-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.editor-preview-dock {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #fbfbfa;
+  border-top: 1px solid #e4e4e1;
+}
+
+.editor-preview-dock .editor-dock-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  border: 1px solid #dcdcda !important;
+  border-radius: 9px !important;
+  background: #ffffff !important;
+  color: #202020 !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.editor-preview-dock .editor-dock-btn span {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+}
+
+.editor-preview-dock .editor-dock-btn:hover {
+  background: #f0f0ed !important;
+  border-color: #c8c8c4 !important;
+}
+
+.editor-preview-dock .editor-dock-btn.is-active {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
+}
+
+.editor-preview-text-group {
+  display: block;
+}
+
+.editor-preview .editor-preview-text-group .item-story {
+  margin: 0 0 0.45em 0 !important;
+}
+
+.editor-preview .editor-preview-text-group .item-story:last-child {
+  margin-bottom: 0 !important;
+}
+
+.editor-preview .editor-preview-cover {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.editor-preview-cover-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.32) 65%, rgba(0, 0, 0, 0) 100%);
+  color: #ffffff !important;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-preview-cover-overlay *,
+.editor-preview-cover-overlay .item-detail,
+.editor-preview-cover-overlay .item-detail dt,
+.editor-preview-cover-overlay .item-detail dd,
+.editor-preview-cover-overlay svg {
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.editor-sort-popover-head {
+  display: none !important;
+}
+
+.editor-preview-dock .editor-dock-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+}
+
+.editor-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.editor-preview .editor-preview-inner figure.focus-photo,
+.editor-preview .editor-preview-inner figure.focus-photo img,
+.editor-preview .editor-sort-thumb {
+  background: #555552 !important;
+  border-radius: 8px;
+}
+
+.editor-preview h3.focus-title {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-size: 14px !important;
+}
+
+.editor-preview .focus-dialogue {
+  background: rgba(0, 0, 0, 0.04) !important;
+  border-left-color: rgba(0, 0, 0, 0.22) !important;
+}
+
+.editor-preview .focus-dialogue,
+.editor-preview .focus-dialogue * {
+  color: #202020 !important;
+}
+
+/* 16. 预览去掉放大镜图标与鼠标样式 + 媒体属性内联卡片 + 裁剪弹窗统一 23px 暖白风格 */
+.editor-preview .focus-photo-zoom,
+.editor-preview .focus-zoom-hint {
+  display: none !important;
+}
+
+.editor-preview .focus-photo,
+.editor-preview .focus-photo img,
+.editor-preview .editor-preview-cover img {
+  cursor: default !important;
+}
+
+.editor-preview-media-meta {
+  margin: 8px 0 12px;
+}
+
+.editor-meta-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #444442;
+}
+
+.editor-meta-inline-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-meta-inline-row input {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #e0e0dc;
+  border-radius: 7px;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.editor-img-bubble-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor-img-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -12px;
+  z-index: 20;
+  width: 196px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #d5d5d2;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+.editor-img-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border-top: 1px solid #d5d5d2;
+  border-left: 1px solid #d5d5d2;
+  transform: rotate(45deg);
+}
+
+.editor-img-bubble::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.editor-img-bubble-wrap.is-enabled:hover .editor-img-bubble,
+.editor-img-bubble-wrap.is-enabled:focus-within .editor-img-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.editor-img-bubble input {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #e0e0dc;
+  border-radius: 6px;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  box-sizing: border-box;
+}
+
+/* 17. 右侧详细编辑面板顶栏极简一行 + 表单顶部可选字段胶囊条 */
+.editor-drawer .editor-head {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 12px 14px 12px 18px !important;
+}
+
+.editor-drawer #editor-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.editor-drawer .editor-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.editor-drawer .editor-flag-btn input {
+  display: none !important;
+}
+
+.editor-drawer .editor-flag-btn:has(input:checked) {
+  background: #b5651d !important;
+  border-color: #b5651d !important;
+  color: #ffffff !important;
+}
+
+.editor-drawer .editor-head-actions .editor-save {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
+}
+
+.editor-drawer .editor-head-actions .editor-delete-record:hover {
+  background: #fce8e6 !important;
+  border-color: #fad2cf !important;
+  color: #c5221f !important;
+}
+
+.editor-drawer .editor-actions {
+  display: none !important;
+}
+
+.editor-optional-pills {
+  position: relative !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-bottom: 12px !important;
+  padding: 0 !important;
+}
+
+.editor-optional-pills .editor-head-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 26px !important;
+  padding: 0 10px !important;
+  border: 1px solid #dcdcda !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: #555552 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+}
+
+.editor-optional-pills .editor-head-check input[type="checkbox"] {
+  display: none !important;
+}
+
+.editor-optional-pills .editor-head-check:has(input:checked) {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
+}
+
+#editor-group-picker-toggle,
+.editor-optional-pills .editor-group-picker-toggle {
+  display: none !important;
+}
+
+.editor-coord-head {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 12px;
+  color: #666662;
+  flex-wrap: wrap;
+}
+
+.editor-coord-head .editor-coord-readout {
+  font-size: 11px;
+  color: #202020;
+}
+
+.editor-pill-bubble-wrap {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor-pill-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: auto;
+  z-index: 30;
+  width: 240px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #d5d5d2;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+.editor-pill-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 36px;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border-top: 1px solid #d5d5d2;
+  border-left: 1px solid #d5d5d2;
+  transform: rotate(45deg);
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="displayid"] .editor-pill-bubble {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="displayid"] .editor-pill-bubble::before {
+  left: 36%;
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="linked"] .editor-pill-bubble {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="linked"] .editor-pill-bubble::before {
+  left: 64%;
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="group"] .editor-pill-bubble {
+  left: auto;
+  right: 0;
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="group"] .editor-pill-bubble::before {
+  left: auto;
+  right: 36px;
+}
+
+.editor-pill-bubble::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.editor-pill-bubble-wrap:has(> .editor-head-check input:checked):hover .editor-pill-bubble,
+.editor-pill-bubble-wrap:has(> .editor-head-check input:checked):focus-within .editor-pill-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.editor-pill-bubble .editor-row > span:first-child {
+  display: none !important;
+}
+
+.editor-pill-bubble .editor-row {
+  margin: 0 !important;
+  gap: 6px !important;
+}
+
+.editor-pill-bubble .editor-group-picker {
+  position: static !important;
+  inset: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.editor-pill-bubble .editor-group-picker[hidden] {
+  display: none !important;
+}
+
+/* 18. 方案 B：右侧详细修改面板统一分组白卡片风（14px 圆角卡片 + 9px 柔和控件 + 胶囊开关） */
+.editor-drawer {
+  background: #f4f4f1 !important;
+}
+
+.editor-drawer .editor-head {
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+}
+
+.editor-drawer .editor-body[hidden],
+.editor-drawer .editor-group-editor[hidden],
+.editor-drawer.is-group-editor .editor-head-checks,
+.editor-drawer.is-group-editor .editor-flag-btn,
+.editor-drawer.is-group-editor .editor-hide-record,
+.editor-drawer.is-group-editor .editor-save {
+  display: none !important;
+}
+
+.editor-drawer .editor-save.is-saving {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.editor-drawer .editor-col-left {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.editor-optional-pills {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  justify-content: stretch !important;
+  width: 100% !important;
+  margin: 0 0 2px 0 !important;
+  gap: 6px !important;
+}
+
+.editor-optional-pills .editor-pill-bubble-wrap {
+  width: 100%;
+}
+
+.editor-optional-pills .editor-head-check {
+  width: 100% !important;
+  padding: 0 4px !important;
+}
+
+.editor-card-group,
+.editor-drawer .editor-umbrella-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  background: #ffffff !important;
+  border: 1px solid #e5e5e1 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+  margin: 0 !important;
+}
+
+.editor-drawer input[type="text"],
+.editor-drawer input[type="number"],
+.editor-drawer input:not([type]),
+.editor-drawer select,
+.editor-drawer textarea,
+.editor-drawer .editor-coord-place,
+.editor-drawer .editor-coord-reset {
+  border-radius: 9px !important;
+  border: 1px solid #dcdcda !important;
+  background: #fbfbfa !important;
+  color: #202020 !important;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.editor-drawer input:focus,
+.editor-drawer select:focus,
+.editor-drawer textarea:focus {
+  border-color: #202020 !important;
+  background: #ffffff !important;
+  outline: none !important;
+}
+
+.editor-drawer .editor-mini-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 20px !important;
+  padding: 0 8px !important;
+  border: 1px solid #dcdcda !important;
+  border-radius: 999px !important;
+  background: #fbfbfa !important;
+  color: #666662 !important;
+  font-size: 10px !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-mini-check input[type="checkbox"] {
+  display: none !important;
+}
+
+.editor-drawer .editor-mini-check:has(input:checked) {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
+}
+
+.editor-drawer .editor-units details,
+.editor-drawer .editor-unit-card {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1px solid #d5d5d2 !important;
+  border-radius: 10px !important;
+  background: #fbfbfa !important;
+}
+
+.editor-drawer .editor-unit-summary {
+  font-size: 12px !important;
+  padding: 8px 10px !important;
+}
+
+.editor-drawer .editor-unit-summary::after,
+.editor-drawer .editor-unit-chevron {
+  font-size: 13px !important;
+  color: #666662 !important;
+  opacity: 1 !important;
+}
+
+.editor-drawer .editor-umbrella-check {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  position: relative !important;
+  width: 32px !important;
+  height: 18px !important;
+  border-radius: 999px !important;
+  background: #d5d5d2 !important;
+  border: 0 !important;
+  cursor: pointer !important;
+  transition: background 0.16s ease !important;
+  flex: none !important;
+}
+
+.editor-drawer .editor-umbrella-check::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important;
+  left: 2px !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+  transition: transform 0.16s ease !important;
+}
+
+.editor-drawer .editor-umbrella-check:checked {
+  background: #202020 !important;
+}
+
+.editor-drawer .editor-umbrella-check:checked::after {
+  transform: translateX(14px) !important;
+}
+
+.editor-preview-cover-overlay {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+}
+
+.editor-meta-field {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #555552;
+}
+
+.editor-meta-field input {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #e0e0dc;
+  border-radius: 7px;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  min-width: 0;
+}
+
+.crop-modal {
+  background: rgba(20, 20, 18, 0.42) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+.crop-modal-inner {
+  background: #fbfbfa !important;
+  border: 1px solid #dddddd !important;
+  border-radius: 23px !important;
+  padding: 16px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16) !important;
+  color: #202020 !important;
+}
+
+.crop-modal-inner .crop-ratios {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+.crop-modal-inner .crop-ratios button {
+  height: 26px !important;
+  padding: 0 10px !important;
+  border: 1px solid #dcdcda !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: #444442 !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+}
+
+.crop-modal-inner .crop-ratios button.is-active {
+  background: #202020 !important;
+  border-color: #202020 !important;
+  color: #ffffff !important;
+}
+
+.crop-modal-inner .crop-actions button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 28px !important;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid #d5d5d2 !important;
+  background: #ffffff !important;
+  color: #202020 !important;
+  cursor: pointer !important;
+}
+
+.crop-modal-inner .crop-actions button svg {
   width: 14px !important;
   height: 14px !important;
   display: block !important;
   flex-shrink: 0 !important;
 }
 
-div[aria-label="视觉设定"] > footer > button,
-div[aria-label="文案編集"] > footer > button {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 28px !important;
-  height: 28px !important;
-  padding: 0 !important;
-  border: 1px solid #d5d5d2 !important;
-  border-radius: 50% !important;
-  background: #ffffff !important;
-  color: #202020 !important;
-  cursor: pointer !important;
-}
-
-div[aria-label="视觉设定"] > footer > button:first-child,
-div[aria-label="文案編集"] > footer > button:first-child {
+.crop-modal-inner .crop-actions button.crop-save,
+.crop-modal-inner .crop-actions button:last-child {
   background: #202020 !important;
   border-color: #202020 !important;
   color: #ffffff !important;
 }
 
-div[aria-label="视觉设定"] > footer > button svg,
-div[aria-label="文案編集"] > footer > button svg {
-  width: 14px !important;
-  height: 14px !important;
+.editor-sort-popover {
+  position: absolute !important;
+  top: auto !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: 58px !important;
+  margin: 0 !important;
+  z-index: 20 !important;
 }
 
-/* 标点设定面板重建 v254 */
-.marker-panel-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px;background:#fbfbfa;border-bottom:1px solid #e4e4e1;flex:none}
-.marker-panel-head strong{font-size:14px;font-weight:600}
-.marker-panel-actions{display:flex;align-items:center;gap:6px;flex:none}
-.marker-panel-actions>button{flex:0 0 28px!important;width:28px!important;height:28px!important;min-width:28px;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:1px solid #d5d5d2!important;border-radius:50%!important;background:#fff!important;color:#202020!important;cursor:pointer}
-.marker-panel-actions>.marker-editor-save{background:#202020!important;border-color:#202020!important;color:#fff!important}
-.marker-panel-actions>button>svg{width:14px!important;height:14px!important;flex:none;display:block}
-.marker-editor-overlay>header.marker-panel-head{width:100%!important}
-.marker-editor-overlay svg{flex-shrink:0}
-.marker-editor-overlay>header.marker-panel-head{pointer-events:auto!important;color:#202020!important;background:#fbfbfa!important}
-.marker-editor-overlay>header.marker-panel-head strong{color:#202020!important}
-.texts-editor-head.marker-panel-head{position:sticky;top:0;z-index:3;pointer-events:auto}
-.marker-panel-actions>.texts-editor-save{background:#202020!important;border-color:#202020!important;color:#fff!important}
-.marker-panel-actions>.texts-editor-close{border-radius:50%!important}
+/* =========================================================
+   13. 集合编辑面板（与标点表单统一的白色卡片风）
+   ========================================================= */
+.editor-drawer .editor-group-editor {
+  padding: 12px 14px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+}
+
+.editor-drawer .editor-group-editor-note {
+  margin: 0 !important;
+  padding: 8px 11px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  border: 1px solid #e7e7e3 !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  color: #70706c !important;
+}
+
+.editor-drawer .editor-group-settings {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.editor-drawer .editor-group-card {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.editor-drawer .editor-group-card-title {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #70706c !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 2px 0 !important;
+}
+
+.editor-drawer .editor-group-name-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-name-row > span {
+  font-size: 11.5px !important;
+  color: #70706c !important;
+}
+
+.editor-drawer .editor-group-name-row > input {
+  width: 100% !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 13px !important;
+  color: #1d1d1c !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.editor-drawer .editor-group-name-row > input:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.editor-drawer .editor-group-zoom-row {
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-zoom-row > span {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+}
+
+.editor-drawer .editor-group-zoom-row > input {
+  width: 100% !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+}
+
+.editor-drawer .editor-group-zoom-row > input:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.editor-drawer .editor-group-range-row {
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) 48px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-range-row > span {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+  white-space: nowrap !important;
+}
+
+.editor-drawer .editor-group-range-row > input[type="range"] {
+  width: 100% !important;
+  accent-color: #1d1d1c !important;
+  cursor: pointer !important;
+}
+
+.editor-drawer .editor-group-range-row > output {
+  font-size: 11.5px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #70706c !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+
+.editor-drawer .editor-group-preview-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-top: 2px !important;
+}
+
+.editor-drawer .editor-group-preview {
+  width: 100% !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #1d1d1c !important;
+  background: #1d1d1c !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.editor-drawer .editor-group-preview:hover {
+  opacity: 0.9 !important;
+}
+
+.editor-drawer .editor-group-preview.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  border-color: #1d1d1c !important;
+}
+
+.editor-drawer .editor-group-settings-hint {
+  font-size: 11px !important;
+  color: #9a9a95 !important;
+  text-align: center !important;
+}
+
+/* =========================================================
+   14. 新增标点弹窗（与标点表单统一的卡片与分段胶囊风）
+   ========================================================= */
+.editor-create-dialog .editor-create-card {
+  width: min(340px, calc(100vw - 32px)) !important;
+  padding: 0 !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+
+.editor-create-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 12px 14px !important;
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #ecece8 !important;
+}
+
+.editor-create-head > strong {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #1d1d1c !important;
+  margin: 0 !important;
+}
+
+.editor-create-body {
+  padding: 14px 16px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+.editor-create-section {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+
+.editor-create-section .editor-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+.editor-create-section .editor-row[hidden] {
+  display: none !important;
+}
+
+.editor-create-section .editor-row > span {
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+}
+
+.editor-create-section .editor-source {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: #f0f0ec !important;
+  border: 1px solid #e6e6e2 !important;
+}
+
+.editor-create-section .editor-source label {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.editor-create-section .editor-source label:has(input:checked) {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.editor-create-section .editor-source input[type="radio"] {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.editor-create-section .editor-create-type {
+  width: 100% !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 13px !important;
+  color: #1d1d1c !important;
+}
+
+.editor-create-section .editor-create-type:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.editor-create-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.editor-create-actions .editor-create-pick {
+  flex: 1 1 auto !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #1d1d1c !important;
+  background: #1d1d1c !important;
+  color: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: opacity 0.15s ease !important;
+}
+
+.editor-create-actions .editor-create-pick:hover {
+  opacity: 0.9 !important;
+}
+
+.editor-create-actions .editor-create-cancel {
+  width: 38px !important;
+  height: 38px !important;
+  flex-shrink: 0 !important;
+  border-radius: 10px !important;
+  border: 1px solid #e2e2de !important;
+  background: #f5f5f2 !important;
+  color: #4a4a47 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.editor-create-actions .editor-create-cancel:hover {
+  background: #eaeae5 !important;
+  color: #1d1d1c !important;
+}
+
+/* =========================================================
+   15. 视觉设定面板（3 分段标签 + 实时预览 + 白色卡片风）
+   ========================================================= */
+.theme-editor {
+  background: #f4f4f1 !important;
+}
+
+.theme-editor .texts-editor-head {
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+}
+
+.theme-tabs-bar {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 10px 14px 0 !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: #eaeae5 !important;
+  border: 1px solid #e2e2dd !important;
+  flex-shrink: 0 !important;
+}
+
+.theme-tab {
+  height: 28px !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.theme-tab.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.theme-editor-body {
+  padding: 10px 14px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  background: #f4f4f1 !important;
+}
+
+.theme-tab-pane {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.theme-tab-pane[hidden] {
+  display: none !important;
+}
+
+.theme-live-preview {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+}
+
+.theme-live-preview-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 8px 12px !important;
+  background: #fafaf8 !important;
+  border-bottom: 1px solid #eeeeea !important;
+  font-size: 11px !important;
+  color: #70706c !important;
+}
+
+.theme-open-sample-btn {
+  height: 22px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid #dcdcd7 !important;
+  background: #ffffff !important;
+  font-size: 11px !important;
+  color: #1d1d1c !important;
+  cursor: pointer !important;
+}
+
+.theme-open-sample-btn:hover {
+  background: #f0f0ec !important;
+}
+
+.theme-sample-cover {
+  background: #4f4f4c !important;
+  color: #ffffff !important;
+  padding: 10px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.theme-sample-id {
+  font-size: var(--detail-id-size, 20px) !important;
+  line-height: var(--detail-id-line, 1.2) !important;
+  font-weight: var(--detail-id-weight, 400) !important;
+}
+
+.theme-sample-overlay {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: var(--detail-overlay-gap, 5px) !important;
+  font-size: var(--detail-overlay-size, 13px) !important;
+  line-height: var(--detail-overlay-line, 1.45) !important;
+  font-weight: var(--detail-overlay-weight, 400) !important;
+  opacity: 0.92 !important;
+}
+
+.theme-sample-body {
+  padding: 10px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: var(--detail-para-gap, 10px) !important;
+  color: #1d1d1c !important;
+}
+
+.theme-sample-para {
+  margin: 0 !important;
+  font-size: var(--detail-para-size, 13px) !important;
+  line-height: var(--detail-para-line, 1.45) !important;
+  font-weight: var(--detail-para-weight, 300) !important;
+}
+
+.theme-sample-dialogue {
+  margin: 0 !important;
+  font-size: var(--detail-dialogue-size, 13px) !important;
+  line-height: var(--detail-dialogue-line, 1.45) !important;
+  font-weight: var(--detail-dialogue-weight, 300) !important;
+  color: #4a4a47 !important;
+}
+
+.theme-sample-icon-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  padding: 16px 12px !important;
+  color: #1d1d1c !important;
+}
+
+.theme-sample-icon-row svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+.theme-editor .theme-group {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.theme-group-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 2px !important;
+}
+
+.theme-group-label {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #70706c !important;
+}
+
+.theme-group-reset {
+  border: none !important;
+  background: transparent !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease !important;
+}
+
+.theme-group-reset.is-modified {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.theme-group-reset:hover {
+  background: #f0f0ec !important;
+  color: #1d1d1c !important;
+}
+
+.theme-editor .theme-group-rows {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.theme-editor .theme-row {
+  display: grid !important;
+  grid-template-columns: 74px minmax(0, 1fr) 68px 22px !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+.theme-editor .theme-row-name {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.theme-editor .theme-row input[type="range"] {
+  width: 100% !important;
+  accent-color: #1d1d1c !important;
+  cursor: pointer !important;
+}
+
+.theme-row-num-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 3px !important;
+}
+
+.theme-row-num {
+  width: 48px !important;
+  height: 24px !important;
+  padding: 0 6px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: #f5f5f2 !important;
+  font-size: 11.5px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+  text-align: right !important;
+  -moz-appearance: textfield !important;
+}
+
+.theme-row-num::-webkit-inner-spin-button,
+.theme-row-num::-webkit-outer-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+.theme-row-num:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.theme-row-unit {
+  font-size: 10.5px !important;
+  color: #8a8a85 !important;
+  width: 16px !important;
+  text-align: left !important;
+  flex-shrink: 0 !important;
+}
+
+.theme-editor .theme-row-reset {
+  width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #70706c !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.theme-editor .theme-row-reset.is-modified {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.theme-editor .theme-row-reset:hover {
+  background: #f0f0ec !important;
+  color: #1d1d1c !important;
+}
+
+/* 筛选气泡面板：移出顶栏平级挂载，100% 复用顶部栏真毛玻璃 + 零重叠纯三角尖角 */
+#map-filter-panel {
+  position: fixed !important;
+  bottom: auto !important;
+  right: auto !important;
+  z-index: 65 !important;
+  margin: 0 !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  border: 1px solid var(--capsule-glass-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  overflow: visible !important;
+}
+
+#map-filter-panel::before {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 100% !important;
+  left: var(--caret-left, 50%) !important;
+  transform: translateX(-50%) !important;
+  width: 14px !important;
+  height: 7px !important;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%) !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  pointer-events: none !important;
+}
+
+/* =========================================================
+   16. 文案編集面板（分段标签 + 双语/Ja/En切换 + 白色卡片风）
+   ========================================================= */
+.texts-copy-editor {
+  background: #f4f4f1 !important;
+}
+
+.texts-copy-editor .texts-editor-head {
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+}
+
+.texts-controls-wrap {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 10px 14px 0 !important;
+  background: #f4f4f1 !important;
+  flex-shrink: 0 !important;
+}
+
+.texts-copy-editor .texts-page-filter {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: #eaeae5 !important;
+  border: 1px solid #e2e2dd !important;
+  border-bottom: 1px solid #e2e2dd !important;
+}
+
+.texts-copy-editor .texts-page-tab {
+  height: 28px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.texts-copy-editor .texts-page-tab.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.texts-lang-cycle {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid #e2e2de !important;
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.texts-lang-cycle:hover {
+  background: #f0f0ec !important;
+  border-color: #d2d2cc !important;
+}
+
+.texts-copy-editor .texts-editor-body {
+  padding: 10px 14px 18px !important;
+  background: #f4f4f1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.texts-copy-editor .texts-page-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.texts-copy-editor .texts-page-group[hidden] {
+  display: none !important;
+}
+
+.texts-copy-editor .texts-section {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+
+.texts-copy-editor .texts-section > legend {
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: block !important;
+}
+
+.texts-copy-editor .texts-section-toggle {
+  width: 100% !important;
+  padding: 11px 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  background: transparent !important;
+  border: none !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #1d1d1c !important;
+  cursor: pointer !important;
+}
+
+.texts-copy-editor .texts-section-body {
+  padding: 0 14px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.texts-copy-editor .texts-section.is-collapsed .texts-section-body {
+  display: none !important;
+}
+
+.texts-copy-editor .texts-section-body label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 0 !important;
+}
+
+.texts-copy-editor .texts-section-body label > span {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+}
+
+.texts-copy-editor .texts-section-body input[type="text"],
+.texts-copy-editor .texts-section-body textarea {
+  width: 100% !important;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  color: #1d1d1c !important;
+  resize: vertical !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.texts-copy-editor .texts-section-body input[type="text"]:focus,
+.texts-copy-editor .texts-section-body textarea:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.texts-copy-editor[data-lang-mode="ja"] [data-texts-lang="en"],
+.texts-copy-editor[data-lang-mode="en"] [data-texts-lang="ja"] {
+  display: none !important;
+}
+
+/* =========================================================
+   17. 无障碍焦点与抽屉滚动隔离（Web Interface Guidelines）
+   ========================================================= */
+.editor-drawer .editor-body,
+.editor-drawer .editor-group-editor,
+.editor-preview,
+.theme-editor-body,
+.texts-copy-editor .texts-editor-body {
+  overscroll-behavior: contain;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #1d1d1c !important;
+  outline-offset: 2px !important;
+}
+
+/* =========================================================
+   18. 投稿收件箱（360px 单列钻取 + 白色卡片风）
+   ========================================================= */
+.editor-inbox-card:not(.editor-hidden-card) {
+  background: #f4f4f1 !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-head {
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+}
+
+.editor-inbox-head-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+
+.editor-inbox-head-left .editor-inbox-title {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.editor-inbox-back[hidden] {
+  display: none !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-body {
+  display: flex !important;
+  flex-direction: column !important;
+  grid-template-columns: 1fr !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-list {
+  width: 100% !important;
+  max-width: none !important;
+  border-right: none !important;
+  padding: 12px 14px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  background: transparent !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-detail {
+  display: none !important;
+}
+
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-list {
+  display: none !important;
+}
+
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-detail {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 12px 14px 20px !important;
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  background: transparent !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-group-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin-top: 6px !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid #e7e7e3 !important;
+  border-left: 1px solid #e7e7e3 !important;
+  background: #ffffff !important;
+  text-align: left !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item.is-active {
+  border-left: 1px solid #e7e7e3 !important;
+}
+
+.editor-inbox-item-thumb {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  background: #ecece7 !important;
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.editor-inbox-item-thumb img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+.editor-inbox-thumb-ph {
+  font-size: 10px !important;
+  color: #9a9a94 !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
+  border-color: #cfcfc8 !important;
+  background: #fafaf8 !important;
+}
+
+.editor-inbox-item-main {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.editor-inbox-item-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1d1d1c !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.editor-inbox-item-sub {
+  font-size: 11.5px !important;
+  color: #70706c !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.editor-inbox-item-arrow {
+  font-size: 16px !important;
+  color: #a0a09a !important;
+  flex-shrink: 0 !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos img {
+  width: 100% !important;
+  max-height: 220px !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info,
+.editor-inbox-card.is-detail-view .editor-inbox-content {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row {
+  display: grid !important;
+  grid-template-columns: 74px minmax(0, 1fr) !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 12.5px !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dt {
+  color: #70706c !important;
+  margin: 0 !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dd {
+  color: #1d1d1c !important;
+  margin: 0 !important;
+  word-break: break-word !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+.editor-inbox-card.is-detail-view .ib-import {
+  width: 100% !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #1d1d1c !important;
+  background: #1d1d1c !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+}
+
+.editor-inbox-card.is-detail-view .ib-import:hover {
+  opacity: 0.9 !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-hint {
+  margin: 0 !important;
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+  color: #8a8a85 !important;
+  text-align: center !important;
+}
+
+/* =========================================================
+   19. 地图图层面板（白卡片分组 + 左右对齐 + 悬停缩放气泡）
+   ========================================================= */
+#map-layers-panel {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 14px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overscroll-behavior: contain !important;
+}
+
+.map-layer-card {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.map-layer-base-card .map-layer-head {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #1d1d1c !important;
+}
+
+.map-layer-base-card .auto-cluster-setting {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+}
+
+.auto-cluster-input-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.auto-cluster-input-wrap input {
+  width: 58px !important;
+  height: 28px !important;
+  padding: 0 8px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 12.5px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+  text-align: right !important;
+}
+
+.auto-cluster-input-wrap small {
+  font-size: 11px !important;
+  color: #8a8a85 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.map-layer-card-title {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #70706c !important;
+  letter-spacing: 0.02em !important;
+}
+
+.map-layer-card-rows {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#map-layers-panel .map-layer-row {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.map-layer-main {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+#map-layers-panel .map-layer-name {
+  font-size: 12.5px !important;
+  color: #1d1d1c !important;
+  text-align: left !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.map-layer-controls {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
+}
+
+.map-layer-zoom-wrap {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+.map-layer-zoom-toggle {
+  height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid #e6e6e2 !important;
+  background: #fafaf8 !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.map-layer-zoom-wrap:hover .map-layer-zoom-toggle,
+.map-layer-zoom-wrap:focus-within .map-layer-zoom-toggle {
+  background: #f0f0ec !important;
+  border-color: #cfcfc8 !important;
+  color: #1d1d1c !important;
+}
+
+.map-layer-zoom-toggle.has-val {
+  background: #ffffff !important;
+  border-color: #cfcfc8 !important;
+  color: #1d1d1c !important;
+}
+
+.map-layer-zoom-popover {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 8px 10px !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e2de !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translateY(-4px) !important;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease !important;
+}
+
+.map-layer-zoom-popover::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -5px !important;
+  right: 16px !important;
+  width: 9px !important;
+  height: 9px !important;
+  background: #ffffff !important;
+  border-left: 1px solid #e2e2de !important;
+  border-top: 1px solid #e2e2de !important;
+  transform: rotate(45deg) !important;
+}
+
+.map-layer-zoom-popover::after {
+  content: "" !important;
+  position: absolute !important;
+  top: -10px !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 10px !important;
+}
+
+.map-layer-zoom-wrap:hover .map-layer-zoom-popover,
+.map-layer-zoom-wrap:focus-within .map-layer-zoom-popover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translateY(0) !important;
+}
+
+.map-layer-zoom-popover .map-layer-zoom {
+  width: 56px !important;
+  height: 26px !important;
+  padding: 0 6px !important;
+  border-radius: 7px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+  text-align: center !important;
+}
+
+.map-layer-zoom-popover .map-layer-zoom:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.map-layer-zoom-sep {
+  color: #a0a09a !important;
+  font-size: 11px !important;
+}
+
+#map-layers-panel .map-layer-seg {
+  height: 26px !important;
+  min-width: 48px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+#map-layers-panel .map-layer-row[data-vis="show"] .map-layer-seg {
+  background: #1d1d1c !important;
+  border: 1px solid #1d1d1c !important;
+  color: #ffffff !important;
+}
+
+#map-layers-panel .map-layer-row[data-vis="hide"] .map-layer-seg {
+  background: #f0f0ec !important;
+  border: 1px solid #e6e6e2 !important;
+  color: #8a8a84 !important;
+}
+
+#map-layers-panel .map-layer-row[data-vis="fade"] .map-layer-seg,
+#map-layers-panel .map-layer-row[data-vis="auto"] .map-layer-seg {
+  background: #ffffff !important;
+  border: 1px solid #cfcfc9 !important;
+  color: #1d1d1c !important;
+}
+
+/* =========================================================
+   20. 聚焦模糊度面板（白卡片分组 + 修复右侧数字框裁切）
+   ========================================================= */
+#blur-adjust-panel {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 12px 14px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overscroll-behavior: contain !important;
+}
+
+#blur-adjust-panel .blur-adjust-group {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+#blur-adjust-panel .blur-adjust-grouphead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 2px 0 !important;
+  padding: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #70706c !important;
+}
+
+#blur-adjust-panel .blur-adjust-preview {
+  height: 24px !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  border: 1px solid #dcdcd7 !important;
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+#blur-adjust-panel .blur-adjust-preview:hover {
+  background: #f0f0ec !important;
+}
+
+#blur-adjust-panel .blur-adjust-preview.is-on {
+  background: #1d1d1c !important;
+  border-color: #1d1d1c !important;
+  color: #ffffff !important;
+}
+
+#blur-adjust-panel .blur-adjust-row {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) 54px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+#blur-adjust-panel .blur-adjust-row > span {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#blur-adjust-panel .blur-adjust-row input[type="range"] {
+  width: 100% !important;
+  min-width: 0 !important;
+  accent-color: #1d1d1c !important;
+  cursor: pointer !important;
+}
+
+#blur-adjust-panel .blur-adjust-num {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  height: 26px !important;
+  padding: 0 6px !important;
+  border-radius: 7px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+  text-align: right !important;
+  -moz-appearance: textfield !important;
+}
+
+#blur-adjust-panel .blur-adjust-num::-webkit-inner-spin-button,
+#blur-adjust-panel .blur-adjust-num::-webkit-outer-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+#blur-adjust-panel .blur-adjust-num:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+/* =========================================================
+   21. 标点设定面板（修复滚动与预览遮盖 + 极简 2 分组 + 白卡片风）
+   ========================================================= */
+.marker-editor-overlay {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: #f4f4f1 !important;
+}
+
+.marker-editor-overlay > .marker-panel-head {
+  flex: 0 0 auto !important;
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+}
+
+.marker-editor-overlay > .marker-preview-window {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 12px 14px 10px !important;
+  background: #f4f4f1 !important;
+  border-right: none !important;
+  border-bottom: 1px solid #e6e6e2 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.marker-editor-overlay .marker-preview-table-wrap {
+  border-radius: 12px !important;
+  border: 1px solid #e7e7e3 !important;
+  background: #ffffff !important;
+  overflow: hidden !important;
+}
+
+.marker-editor-overlay .marker-preview-table th,
+.marker-editor-overlay .marker-preview-table td {
+  padding: 6px 4px !important;
+  font-size: 11px !important;
+}
+
+.marker-editor-overlay .marker-preview-table th:first-child {
+  width: 50px !important;
+}
+
+.marker-editor-overlay .marker-preview-table thead th {
+  padding: 8px 4px !important;
+  height: auto !important;
+  line-height: 1.25 !important;
+}
+
+.marker-editor-overlay .marker-preview-table tbody td {
+  padding: 12px 4px !important;
+  height: 56px !important;
+}
+
+.marker-editor-overlay .marker-preview-icon {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+.marker-editor-overlay .marker-preview-icon svg {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.marker-editor-overlay .marker-preview-group-count {
+  font-size: 12px !important;
+}
+
+/* 预览表黑白反色：整张表格统一反色（仅保留标点图标原色） */
+.marker-editor-overlay .marker-preview-table.is-dark-bg {
+  background: #1a1a19 !important;
+  color: #e6e6e2 !important;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg thead th,
+.marker-editor-overlay .marker-preview-table.is-dark-bg tbody th {
+  background: #232321 !important;
+  color: #dcdcd7 !important;
+  border-color: #333330 !important;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg tbody td {
+  background: #1a1a19 !important;
+  border-color: #333330 !important;
+  color: #8a8a84 !important;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg .marker-preview-bg-toggle {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  border-color: #ffffff !important;
+}
+
+.marker-editor-overlay > .marker-editor {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  background: #f4f4f1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.marker-editor-overlay .marker-editor-body {
+  background: #f4f4f1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 12px 14px 28px !important;
+  gap: 10px !important;
+}
+
+.marker-tabs.marker-tabs-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: #eaeae5 !important;
+  border: 1px solid #e2e2dd !important;
+  flex-shrink: 0 !important;
+}
+
+.marker-tabs.marker-tabs-2 .marker-tab {
+  height: 28px !important;
+  border-radius: 7px !important;
+  font-size: 12px !important;
+}
+
+/* 颜色卡片：颜色选择器置顶，单类型 SVG 覆盖弱化到底部 */
+.marker-editor .marker-category-editor {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.marker-editor .marker-category-editor > summary {
+  display: none !important;
+}
+
+/* 聚焦卡片：去掉三层 fieldset 套娃，改为单张清爽白卡片 */
+.marker-editor .marker-state-editor {
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.marker-advanced-details {
+  margin-top: 2px !important;
+  background: #ffffff !important;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+}
+
+.marker-advanced-details > summary {
+  padding: 11px 14px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #70706c !important;
+  cursor: pointer !important;
+  list-style: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.marker-advanced-details > summary::-webkit-details-marker {
+  display: none !important;
+}
+
+.marker-advanced-details > summary::after {
+  content: "▸" !important;
+  font-size: 11px !important;
+  color: #9a9a94 !important;
+  transition: transform 0.15s ease !important;
+}
+
+.marker-advanced-details[open] > summary::after {
+  transform: rotate(90deg) !important;
+}
+
+.marker-advanced-body {
+  padding: 0 14px 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+/* =========================================================
+   22. 左上角毛玻璃气泡搜索框（替代原展开列表）
+   ========================================================= */
+#map-search-popover {
+  position: fixed !important;
+  z-index: 65 !important;
+  width: min(320px, calc(100vw - 24px)) !important;
+  padding: 10px !important;
+  border-radius: 16px !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  border: 1px solid var(--capsule-glass-border) !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  color-scheme: light !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow: visible !important;
+}
+
+#map-search-popover[hidden] {
+  display: none !important;
+}
+
+#map-search-popover::before {
+  content: "" !important;
+  position: absolute !important;
+  bottom: 100% !important;
+  left: var(--caret-left, 36px) !important;
+  transform: translateX(-50%) !important;
+  width: 14px !important;
+  height: 7px !important;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%) !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  pointer-events: none !important;
+}
+
+.map-search-input-wrap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  color: #4a4a47 !important;
+}
+
+.map-search-input-wrap:focus-within {
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.map-search-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 13px !important;
+  color: #1d1d1c !important;
+  outline: none !important;
+}
+
+.map-search-input::-webkit-search-cancel-button,
+.map-search-input::-webkit-search-decoration {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: none !important;
+}
+
+.map-search-clear {
+  width: 20px !important;
+  height: 20px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: rgba(0, 0, 0, 0.08) !important;
+  color: #4a4a47 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.map-search-clear svg {
+  display: block !important;
+}
+
+.map-search-hit {
+  background: transparent !important;
+  color: #1d1d1c !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+.map-search-clear[hidden] {
+  display: none !important;
+}
+
+.map-search-results {
+  max-height: min(320px, 48vh) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.map-search-results[hidden] {
+  display: none !important;
+}
+
+.map-search-row {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 7px 9px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background-color 0.12s ease !important;
+}
+
+.map-search-row:hover {
+  background: rgba(255, 255, 255, 0.72) !important;
+}
+
+.map-search-dot {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 0 0 1.5px #ffffff !important;
+}
+
+.map-search-text {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.map-search-title {
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+  padding-bottom: 1px !important;
+  font-weight: 500 !important;
+  color: #1d1d1c !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.map-search-sub {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  padding-bottom: 1px !important;
+  color: #70706c !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.map-search-empty {
+  padding: 16px 8px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  color: #70706c !important;
+}
+
+/* =========================================================
+   23. 本地编辑模式底部居中毛玻璃 Dock + 工作台向上气泡面板
+   ========================================================= */
+body.is-local:not(.edit-mode) .topbar .view-tabs,
+body.edit-mode .topbar .view-tabs {
+  margin-left: 0 !important;
+  transform: none !important;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar,
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 20px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 1350 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px !important;
+  border-radius: 999px !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  border: 1px solid var(--capsule-glass-border) !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  color-scheme: light !important;
+  overflow: visible !important;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-preview-toggle,
+body.edit-mode .editor-toolbar > .editor-history-toggle,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle,
+body.edit-mode .editor-toolbar > .editor-add {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+/* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 向下纯三角尖角 */
+.editor-workbench,
+body.edit-mode .editor-workbench,
+body.editor-open .editor-workbench,
+body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-workbench {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 78px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 1360 !important;
+  width: min(320px, calc(100vw - 24px)) !important;
+  padding: 10px !important;
+  border-radius: 18px !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  border: 1px solid var(--capsule-glass-border) !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  color-scheme: light !important;
+  overflow: visible !important;
+}
+
+.editor-workbench[hidden] {
+  display: none !important;
+}
+
+.editor-workbench::after {
+  content: "" !important;
+  position: absolute !important;
+  top: 100% !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 14px !important;
+  height: 7px !important;
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%) !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  pointer-events: none !important;
+}
+
+.editor-workbench .editor-workbench-action {
+  background: rgba(255, 255, 255, 0.56) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border-radius: 12px !important;
+  padding: 7px 10px !important;
+  gap: 8px !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.editor-workbench .editor-workbench-action:hover {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* 工作台内 7 个小项图标：去掉旧直角灰方框，统一为 28×28 圆形图标徽章 */
+.editor-workbench .editor-workbench-action .editor-add,
+.editor-workbench .editor-workbench-action .editor-inbox-btn,
+.editor-workbench .editor-workbench-action .editor-hidden-btn,
+.editor-workbench .editor-workbench-action .editor-toggle,
+.editor-workbench .editor-workbench-action .map-layer-btn,
+body.view-map .editor-workbench-action .map-layer-btn {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #1d1d1c !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.editor-workbench .editor-workbench-action svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke-width: var(--icon-stroke, 1.7) !important;
+}
+
+.editor-toast {
+  bottom: 82px !important;
+}
+
+/* 地址层级：2×2 网格排版，节省标点表单纵向空间 */
+.editor-drawer .editor-levels-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.editor-drawer .editor-levels-row > span,
+.editor-drawer .editor-levels-row > .lvl-other {
+  grid-column: 1 / -1 !important;
+}
+
+.editor-drawer .editor-levels-row > [hidden],
+.editor-drawer .editor-levels-row > datalist {
+  display: none !important;
+}
+
+/* 隐藏编辑面板内所有原生 select / datalist 浏览器默认下拉黑三角 */
+.editor-drawer select,
+.editor-create-card select,
+.editor-preview select,
+.texts-editor select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+
+.editor-drawer input::-webkit-calendar-picker-indicator,
+.editor-create-card input::-webkit-calendar-picker-indicator {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* 每把伞属性折叠框：补齐 overflow: hidden 并统一为与上方输入框一致的圆角细边框 */
+.editor-drawer .editor-unit-card {
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+}
+
+.editor-drawer .editor-unit-card > .editor-unit-summary {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* 仅在 Umbrella map 视图显示顶部左侧地图工具（Archive / About 平滑淡出隐藏但占位，右侧导航位置不变）
+   注意：绝不写 visibility: visible，否则会穿透父级 .topbar 在欢迎页的隐藏状态 */
+#topbar-left {
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body:not(.view-map) #topbar-left {
+  opacity: 0 !important;
+  transform: translateX(-8px) !important;
+  pointer-events: none !important;
+}
+
+body:not(.view-map) #map-search-popover,
+body:not(.view-map) #map-filter-panel {
+  display: none !important;
+}
+
+/* =========================================================================
+   全站浅色 / 深色模式适配 + 顶栏日夜切换按钮 + 编辑模式恒定浅色（v415）
+   ========================================================================= */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="light"] body,
+:root[data-theme="light"] .archive-view,
+:root[data-theme="light"] .about-view {
+  background: #e6e7dd;
+}
+
+:root[data-theme="light"] .topbar .lang-opt.is-active {
+  color: #182322 !important;
+}
+
+:root[data-theme="dark"] .topbar .lang-opt.is-active {
+  color: #ffffff !important;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 顶栏日夜切换按钮（紧邻 Ja / En，线宽绑 --icon-stroke） */
+.color-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.78;
+  transition: opacity 0.16s ease, background 0.16s ease;
+}
+
+.color-mode-toggle:hover {
+  opacity: 1;
+  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+}
+
+.color-mode-toggle svg {
+  width: 15px;
+  height: 15px;
+}
+
+:root[data-theme="light"] .color-mode-toggle .theme-icon-sun,
+:root:not([data-theme="dark"]) .color-mode-toggle .theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .color-mode-toggle .theme-icon-moon {
+  display: none;
+}
+
+/* 深色模式下顶栏、搜索/筛选气泡与悬浮提示统一深色毛玻璃 + 清晰浅字与图标 */
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] #map-filter-panel,
+:root[data-theme="dark"] .topbar-search-popover,
+:root[data-theme="dark"] .map-toast {
+  color-scheme: dark;
+  --capsule-glass-bg: rgba(24, 26, 26, 0.78);
+  --capsule-glass-border: rgba(255, 255, 255, 0.14);
+  --capsule-glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] .topbar button,
+:root[data-theme="dark"] .topbar .tab,
+:root[data-theme="dark"] .topbar .topbar-pill-btn,
+:root[data-theme="dark"] .topbar .language-toggle,
+:root[data-theme="dark"] .topbar .color-mode-toggle,
+:root[data-theme="dark"] #map-filter-panel button,
+:root[data-theme="dark"] #map-filter-panel label,
+:root[data-theme="dark"] .topbar-search-popover button {
+  color: rgba(244, 241, 234, 0.88) !important;
+}
+
+:root[data-theme="dark"] .topbar .tab.is-active,
+:root[data-theme="dark"] .topbar button:hover,
+:root[data-theme="dark"] .topbar .tab:hover,
+:root[data-theme="dark"] .topbar .language-toggle:hover,
+:root[data-theme="dark"] .topbar .color-mode-toggle:hover {
+  color: #ffffff !important;
+  border-color: rgba(244, 241, 234, 0.85) !important;
+}
+
+:root[data-theme="dark"] .topbar svg,
+:root[data-theme="dark"] .topbar-search-popover svg {
+  stroke: currentColor;
+}
+
+:root[data-theme="dark"] .topbar-search-popover .search-result-title {
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] .topbar-search-popover .search-result-meta {
+  color: rgba(244, 241, 234, 0.65) !important;
+}
+
+:root[data-theme="dark"] .topbar-search-popover .search-result-item:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+:root[data-theme="dark"] .topbar-search-input {
+  color: #f4f1ea;
+}
+
+:root[data-theme="dark"] .topbar-search-input::placeholder {
+  color: rgba(244, 241, 234, 0.45);
+}
+
+/* 编辑模式全套组件永远保持浅色模式（不受访客深色模式影响） */
+.editor-drawer,
+.editor-toolbar,
+.editor-workbench,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay,
+.submissions-overlay,
+.map-layers-overlay,
+.blur-adjust-overlay,
+.hidden-panel-overlay,
+.create-dialog,
+.editor-toast {
+  color-scheme: light !important;
+  --capsule-glass-bg: rgba(251, 251, 250, 0.82);
+  --capsule-glass-border: rgba(255, 255, 255, 0.65);
+  --capsule-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}

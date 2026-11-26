@@ -123,6 +123,14 @@ export function stringifyRecordWithComments(record) {
     lines.push(`      "weather": ${JSON.stringify(item.weather ?? null)},`);
     lines.push('      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。');
     lines.push(`      "showWeather": ${JSON.stringify(item.showWeather ?? (item.role === "primary"))}`);
+    if (typeof item.showFileName === "boolean") {
+      lines[lines.length - 1] += ",";
+      lines.push(`      "showFileName": ${JSON.stringify(item.showFileName)}`);
+    }
+    if (typeof item.showTime === "boolean") {
+      lines[lines.length - 1] += ",";
+      lines.push(`      "showTime": ${JSON.stringify(item.showTime)}`);
+    }
     lines.push(`    }${suffix}`);
   });
 
@@ -188,6 +196,8 @@ export async function mergeRecordMediaWithFolder(recordPath, record) {
       // 保留每张图自己的天气 + 显示开关（否则一保存就丢）。
       weather: item.weather ?? null,
       showWeather: typeof item.showWeather === "boolean" ? item.showWeather : isPrimary,
+      ...(typeof item.showFileName === "boolean" ? { showFileName: item.showFileName } : {}),
+      ...(typeof item.showTime === "boolean" ? { showTime: item.showTime } : {}),
     };
   });
 

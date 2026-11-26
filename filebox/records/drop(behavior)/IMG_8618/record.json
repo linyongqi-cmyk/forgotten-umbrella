@@ -117,6 +117,13 @@
   // 详情页的图文编排顺序。每项是 {"type":"text","text":...} 或 {"type":"photo","file":...}。
   "blocks": [
     {
+      "type": "text",
+      "text": {
+        "ja": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
+        "en": "This is the bicycle parking area of Yodobashi, one of the largest department stores near Kyoto Station. So many people come here to shop, and just as many things get left behind. That is why the attendant has set up a simple “lost-and-found spot” beside the payment machine, and almost every day there are different lost items in it. Umbrellas, of course, are no exception."
+      }
+    },
+    {
       "type": "photo",
       "file": "IMG_0147.jpeg"
     },
@@ -131,13 +138,6 @@
     {
       "type": "photo",
       "file": "IMG_2531.jpeg"
-    },
-    {
-      "type": "text",
-      "text": {
-        "ja": "ここは京都駅の近くにある最大級の百貨店のひとつ、ヨドバシの駐輪場です。買い物に来る人がとても多く、忘れ物もとても多いです。そのため管理人が精算機の横に簡単な「落とし物置き場」を設けていて、ほぼ毎日違った落とし物が入っています。もちろん傘も例外ではありません。",
-        "en": "This is the bicycle parking area of Yodobashi, one of the largest department stores near Kyoto Station. So many people come here to shop, and just as many things get left behind. That is why the attendant has set up a simple “lost-and-found spot” beside the payment machine, and almost every day there are different lost items in it. Umbrellas, of course, are no exception."
-      }
     }
   ],
   // 天气（自动抓取，勿手改）：编辑器点「抓取天气」时用坐标+拍摄时间从 Open-Meteo 查回来的
@@ -210,7 +210,7 @@
       "crop": null,
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
-      "weather": null,
+      "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:08.630Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-09-23T19:11:28+09:00","hourly":[{"time":"2026-09-23T19:00","code":51,"temp":23.3}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
@@ -233,7 +233,7 @@
       "crop": null,
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
-      "weather": null,
+      "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:11.858Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-10-07T16:08:11+09:00","hourly":[{"time":"2026-10-07T16:00","code":0,"temp":20.6}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
@@ -256,7 +256,7 @@
       "crop": null,
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
-      "weather": null,
+      "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:13.904Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-11-09T18:12:36+09:00","hourly":[{"time":"2026-11-09T18:00","code":51,"temp":12.2}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     }

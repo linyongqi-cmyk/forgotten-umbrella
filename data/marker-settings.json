@@ -2,11 +2,11 @@
   "svg": "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>",
   "markerGroupStyle": {
     "lineColors": {
-      "line2": "#bc14c8"
+      "line2": "#2b2b29"
     },
     "regionColors": {
-      "region1": "#bc14c8",
-      "region2": "#bc14c8"
+      "region1": "#2b2b29",
+      "region2": "#2b2b29"
     }
   },
   "strokeWidth": 1,
@@ -20,86 +20,86 @@
       "svg": "",
       "lineColors": {
         "line1": "#ffffff",
-        "line2": "#d95e43",
-        "line3": "#d95d42"
+        "line2": "#c45a47",
+        "line3": "#c45a47"
       },
       "regionColors": {
-        "region1": "#d95d42",
-        "region2": "#d95d42",
-        "region3": "#d95d42"
+        "region1": "#c45a47",
+        "region2": "#c45a47",
+        "region3": "#c45a47"
       }
     },
     "own-title": {
       "svg": "",
       "lineColors": {
         "line1": "#ffffff",
-        "line2": "#982a1f",
-        "line3": "#982a1f"
+        "line2": "#7a2e25",
+        "line3": "#7a2e25"
       },
       "regionColors": {
-        "region1": "#982a1f",
-        "region2": "#982a1f",
-        "region3": "#982a1f"
+        "region1": "#7a2e25",
+        "region2": "#7a2e25",
+        "region3": "#7a2e25"
       }
     },
     "contrib": {
       "svg": "",
       "lineColors": {
         "line1": "#ffffff",
-        "line2": "#2f9e67",
-        "line3": "#2f9e67"
+        "line2": "#2caf9c",
+        "line3": "#2caf9c"
       },
       "regionColors": {
-        "region1": "#2f9e67",
-        "region2": "#2f9e67",
-        "region3": "#2f9e67"
+        "region1": "#2caf9c",
+        "region2": "#2caf9c",
+        "region3": "#2caf9c"
       }
     },
     "contrib-story": {
       "svg": "",
       "lineColors": {
         "line1": "#ffffff",
-        "line2": "#1e6e43",
-        "line3": "#1f6d43"
+        "line2": "#018571",
+        "line3": "#243b4d"
       },
       "regionColors": {
-        "region1": "#1f6d43",
-        "region2": "#1f6d43",
-        "region3": "#1f6d43"
+        "region1": "#018571",
+        "region2": "#018571",
+        "region3": "#243b4d"
       }
     },
     "contrib-blurred": {
       "svg": "",
       "lineColors": {
         "line1": "#ffffff",
-        "line2": "#7f909c",
-        "line3": "#7f8f9c"
+        "line2": "#b1c3e7",
+        "line3": "#b1c3e7"
       },
       "regionColors": {
-        "region1": "#7f8f9c",
-        "region2": "#7f8f9c",
-        "region3": "#7f8f9c"
+        "region1": "#b1c3e7",
+        "region2": "#b1c3e7",
+        "region3": "#b1c3e7"
       }
     }
   },
   "states": {
     "listSelected": {
       "enabled": true,
-      "scale": 1,
+      "scale": 1.06,
       "strokeMultiplier": 1,
       "regionOpacityMultiplier": 1,
       "centerDot": {
-        "enabled": false,
-        "color": "#ffffff",
-        "size": 5,
-        "opacity": 1
-      },
-      "outerRing": {
         "enabled": true,
         "color": "#ffffff",
-        "radius": 0.5,
-        "strokeWidth": 3,
-        "opacity": 1
+        "size": 2.2,
+        "opacity": 0.95
+      },
+      "outerRing": {
+        "enabled": false,
+        "color": "#ffffff",
+        "radius": 6,
+        "strokeWidth": 1.2,
+        "opacity": 0.8
       },
       "categories": {
         "own": {
@@ -166,81 +166,81 @@
     },
     "focused": {
       "enabled": true,
-      "scale": 1.15,
+      "scale": 1,
       "strokeMultiplier": 1,
       "regionOpacityMultiplier": 1,
       "centerDot": {
-        "enabled": false,
+        "enabled": true,
         "color": "#ffffff",
-        "size": 8.1,
+        "size": 4,
         "opacity": 1
       },
       "outerRing": {
-        "enabled": true,
+        "enabled": false,
         "color": "#ffffff",
-        "radius": 4,
-        "strokeWidth": 1,
+        "radius": 0.5,
+        "strokeWidth": 3,
         "opacity": 1
       },
       "categories": {
         "own": {
           "lineColors": {
             "line1": "",
-            "line2": "#269dd9",
+            "line2": "",
             "line3": ""
           },
           "regionColors": {
-            "region1": "#269dd9",
-            "region2": "#269dd9",
-            "region3": "#269dd9"
+            "region1": "",
+            "region2": "",
+            "region3": ""
           }
         },
         "own-title": {
           "lineColors": {
             "line1": "",
-            "line2": "#269dd9",
+            "line2": "",
             "line3": ""
           },
           "regionColors": {
-            "region1": "#269dd9",
-            "region2": "#269dd9",
-            "region3": "#269dd9"
+            "region1": "",
+            "region2": "",
+            "region3": ""
           }
         },
         "contrib": {
           "lineColors": {
             "line1": "",
-            "line2": "#269dd9",
+            "line2": "",
             "line3": ""
           },
           "regionColors": {
-            "region1": "#269dd9",
-            "region2": "#269dd9",
-            "region3": "#269dd9"
+            "region1": "",
+            "region2": "",
+            "region3": ""
           }
         },
         "contrib-story": {
           "lineColors": {
             "line1": "",
-            "line2": "#269dd9",
+            "line2": "",
             "line3": ""
           },
           "regionColors": {
-            "region1": "#269dd9",
-            "region2": "#269dd9",
-            "region3": "#269dd9"
+            "region1": "",
+            "region2": "",
+            "region3": ""
           }
         },
         "contrib-blurred": {
           "lineColors": {
             "line1": "",
-            "line2": "#269dd9",
+            "line2": "",
             "line3": ""
           },
           "regionColors": {
-            "region1": "#269dd9",
-            "region2": "#269dd9",
-            "region3": "#269dd9"
+            "region1": "",
+            "region2": "",
+            "region3": ""
           }
         }
       }

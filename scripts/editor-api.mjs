@@ -219,7 +219,7 @@ export async function saveRecord(payload) {
   const record = await readRecordFile(recordPath);
   // 用户「修改记录」：把改动前的完整 record.json 快照返回给前端，作为「撤回」基线
   // （撤回时原样写回）。深拷贝，避免后续原地修改污染。
-  const previous = JSON.parse(JSON.stringify(record));
+  const previous = structuredClone(record);
 
   for (const field of TEXT_FIELDS) {
     if (Object.prototype.hasOwnProperty.call(payload, field)) {
@@ -370,6 +370,16 @@ function applyMediaMetadata(existing, incoming) {
             : typeof prev.showWeather === "boolean"
               ? prev.showWeather
               : role === "primary",
+        ...(typeof item.showTime === "boolean"
+          ? { showTime: item.showTime }
+          : typeof prev.showTime === "boolean"
+            ? { showTime: prev.showTime }
+            : {}),
+        ...(typeof item.showFileName === "boolean"
+          ? { showFileName: item.showFileName }
+          : typeof prev.showFileName === "boolean"
+            ? { showFileName: prev.showFileName }
+            : {}),
       };
     });
 }

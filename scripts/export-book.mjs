@@ -372,7 +372,7 @@ const folderLink = (id, label) => {
 };
 const snapshot = {}; // id -> {source, id, fields}
 const exportTimeKey = (rec) => fmtDate(rawTime(rec)).ts || Number.POSITIVE_INFINITY;
-const mainRowsRecords = [...records].sort((a, b) =>
+const mainRowsRecords = records.toSorted((a, b) =>
   exportTimeKey(a) - exportTimeKey(b)
   || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER)
   || idOf(a).localeCompare(idOf(b), undefined, { numeric: true })
@@ -402,16 +402,16 @@ const idxRow = (rec, group) => [
 // 索引=书籍目录，隐藏的伞不进目录（它们只在单独的 hidden CSV 里）。
 const visibleRecords = records.filter((r) => !r._hidden);
 const timeSortKey = (r) => fmtDate(rawTime(r)).full ? fmtDate(rawTime(r)).ts : Number.POSITIVE_INFINITY;
-const byTime = [...visibleRecords].sort((a, b) => timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const byTime = visibleRecords.toSorted((a, b) => timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const timeRows = [IDX_HEAD, ...byTime.map((r) => idxRow(r, fmtDate(rawTime(r)).ym || '(no date)'))];
 const pref = (r) => (r.locationLevels && r.locationLevels[0]) || '(unknown)';
 const lvl = (r, i) => (r.locationLevels && r.locationLevels[i]) || '';
 const isUnknownSortValue = (v) => !String(v || '').trim() || ['unknown', '(unknown)'].includes(String(v).trim().toLowerCase());
 const locationSortKey = (r) => isUnknownSortValue(pref(r)) ? '\uffff' : pref(r);
-const byLoc = [...visibleRecords].sort((a, b) => locationSortKey(a).localeCompare(locationSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const byLoc = visibleRecords.toSorted((a, b) => locationSortKey(a).localeCompare(locationSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const locRows = [IDX_HEAD, ...byLoc.map((r) => idxRow(r, pref(r)))];
 const typeSortKey = (r) => isUnknownSortValue(typeOf(r)) ? '\uffff' : typeOf(r);
-const byType = [...visibleRecords].sort((a, b) => typeSortKey(a).localeCompare(typeSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const byType = visibleRecords.toSorted((a, b) => typeSortKey(a).localeCompare(typeSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const typeRows = [IDX_HEAD, ...byType.map((r) => idxRow(r, typeOf(r)))];
 
 // ---------- 差异对比（找上一版快照） ----------

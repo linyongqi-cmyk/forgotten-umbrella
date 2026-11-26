@@ -1,4 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=423";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -310,7 +311,7 @@ const I18N = {
   welcomeTapHint: { ja: "どこでもタップして地図へ", en: "Tap anywhere to enter the map" },
   // 任务4：地图中下方两个按钮的文字（随机跳转 / 回到最近的标点）。
   randomMarker: { ja: "ランダム", en: "Random" },
-  listLabel: { ja: "リスト", en: "List" },
+  listLabel: { ja: "検索", en: "Search" },
   mapTypeLabel: { ja: "地図", en: "Map" },
   mapFilterLabel: { ja: "絞り込み", en: "Filter" },
   nearestMarker: { ja: "最寄りへ", en: "Nearest" },
@@ -651,7 +652,7 @@ const THEME_DEFAULTS = {
 
 const DEFAULT_MARKER_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`;
 const MARKER_CATEGORY_KEYS = ["own", "own-title", "contrib", "contrib-story", "contrib-blurred"];
-const MARKER_STATE_KEYS = ["listSelected", "focused"];
+const MARKER_STATE_KEYS = ["focused"];
 const MARKER_LINE_KEYS = ["line1", "line2", "line3"];
 const MARKER_REGION_KEYS = ["region1", "region2", "region3"];
 const MARKER_STATE_LABELS = {
@@ -1035,6 +1036,8 @@ function normalizeMedia(item) {
       typeof entry.showWeather === "boolean"
         ? entry.showWeather
         : (entry.role || (index === 0 ? "primary" : "detail")) === "primary",
+    ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
+    ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
   }));
 
   if (!normalized.some((entry) => entry.role === "primary") && normalized[0]) {
@@ -1141,6 +1144,61 @@ function bindNavigationEvents() {
     }
     applyLanguage();
     syncLanguageMenu();
+  });
+
+  initColorTheme();
+}
+
+const COLOR_THEME_STORAGE_KEY = "fu-color-theme";
+
+function resolveSystemColorTheme() {
+  return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
+}
+
+function applyColorTheme(theme) {
+  const resolved = theme === "dark" || theme === "light" ? theme : resolveSystemColorTheme();
+  document.documentElement.dataset.theme = resolved;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content", resolved === "dark" ? "#141515" : "#e6e7dd");
+  }
+  const btn = document.querySelector("#color-mode-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", String(resolved === "dark"));
+    btn.title = resolved === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  }
+}
+
+function initColorTheme() {
+  let saved = "";
+  try {
+    saved = localStorage.getItem(COLOR_THEME_STORAGE_KEY) || "";
+  } catch {
+    saved = "";
+  }
+  applyColorTheme(saved);
+
+  const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+  mq?.addEventListener?.("change", () => {
+    let currentSaved = "";
+    try {
+      currentSaved = localStorage.getItem(COLOR_THEME_STORAGE_KEY) || "";
+    } catch {
+      currentSaved = "";
+    }
+    if (!currentSaved) {
+      applyColorTheme("");
+    }
+  });
+
+  document.querySelector("#color-mode-toggle")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(COLOR_THEME_STORAGE_KEY, next);
+    } catch {
+      /* ignore storage errors */
+    }
+    applyColorTheme(next);
   });
 }
 
@@ -1253,21 +1311,29 @@ function bindEvents() {
     syncBlurAdjust();
   });
   els.blurAdjustPanel?.addEventListener("input", (event) => {
-    const slider = event.target.closest?.("[data-blur-key]");
-    if (!slider) {
+    const input = event.target.closest?.("[data-blur-key], [data-blur-num]");
+    if (!input) {
       return;
     }
-    const key = slider.dataset.blurKey;
-    state.blurSettings[key] = Number(slider.value);
+    const isNum = input.hasAttribute("data-blur-num");
+    const key = isNum ? input.dataset.blurNum : input.dataset.blurKey;
+    const raw = Number(input.value);
+    if (!Number.isFinite(raw)) {
+      return;
+    }
+    state.blurSettings[key] = raw;
     if (!els.mapView?.classList.contains("is-focus-mode")) {
       const param = BLUR_PARAM_BY_KEY[key];
-      startBlurPreview(param?.group === "normal" ? "normal" : "approx");
+      const desiredKind = param?.group === "normal" ? "normal" : "approx";
+      if (state.blurPreviewKind !== desiredKind) {
+        startBlurPreview(desiredKind);
+      }
     }
     applyBlurSettings();
     saveBlurSettings();
-    const out = els.blurAdjustPanel.querySelector(`[data-blur-out="${key}"]`);
-    if (out) {
-      out.textContent = formatBlurValue(key, Number(slider.value));
+    const other = els.blurAdjustPanel.querySelector(isNum ? `[data-blur-key="${key}"]` : `[data-blur-num="${key}"]`);
+    if (other) {
+      other.value = String(raw);
     }
   });
   els.blurAdjustPanel?.addEventListener("click", (event) => {
@@ -1333,9 +1399,10 @@ function bindEvents() {
     fitMapToItems(filteredUmbrellas());
   });
 
-  els.toggleList?.addEventListener("click", () => {
+  els.toggleList?.addEventListener("click", (event) => {
+    event.stopPropagation();
     closeMobileMapMenus();
-    togglePanel();
+    toggleMapSearchPopover();
   });
   els.focusImage?.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -1589,14 +1656,12 @@ function bindEvents() {
 
 function bindArchiveCardActions(container) {
   container?.addEventListener("click", (event) => {
-    const editButton = event.target.closest?.("[data-card-edit]");
-    if (editButton) {
-      event.stopPropagation();
-      const card = editButton.closest(".photo-card");
-      if (card?.dataset.id && IS_LOCAL && typeof editor !== "undefined" && editor.root) {
+    if (state.editMode && IS_LOCAL && typeof editor !== "undefined" && editor.root) {
+      const card = event.target.closest?.(".photo-card");
+      if (card?.dataset.id) {
         openEditor(card.dataset.id);
+        return;
       }
-      return;
     }
     handleMobileArchiveCardClick(event);
   });
@@ -1797,6 +1862,9 @@ function syncMarkerFilter() {
   if (!els.mapFilterPanel) {
     return;
   }
+  if (els.mapFilterPanel.parentElement !== document.body) {
+    document.body.appendChild(els.mapFilterPanel);
+  }
   els.mapFilterPanel.hidden = !state.markerFilterOpen;
   els.mapFilterPanel.innerHTML = MARKER_CATEGORIES.map((cat) => {
     const on = state.markerFilter[cat] !== false;
@@ -1805,6 +1873,17 @@ function syncMarkerFilter() {
         <span class="map-filter-label">${escapeHtml(markerLabel(cat))}</span>
       </button>`;
   }).join("");
+  if (state.markerFilterOpen && els.mapFilterToggle) {
+    const rect = els.mapFilterToggle.getBoundingClientRect();
+    const topbarRect = document.querySelector(".topbar")?.getBoundingClientRect();
+    const panelWidth = els.mapFilterPanel.offsetWidth || 180;
+    const centerX = rect.left + rect.width / 2;
+    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
+    const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4 + 7);
+    els.mapFilterPanel.style.left = `${left}px`;
+    els.mapFilterPanel.style.top = `${top}px`;
+    els.mapFilterPanel.style.setProperty("--caret-left", `${Math.round(centerX - left)}px`);
+  }
 }
 
 // Render the map-layers panel (T8): a per-category 自動/表示/淡化/隠す cycle + zoom
@@ -1821,7 +1900,7 @@ function syncMapLayers() {
   if (els.mapLayersToggle) {
     els.mapLayersToggle.setAttribute("aria-expanded", String(state.mapLayersOpen));
     els.mapLayersToggle.classList.toggle("is-active", state.mapLayersOpen);
-    const hint = state.lang === "ja" ? "地図の表示調整（編集用）" : "Map style tuning (edit)";
+    const hint = "地图显示调整（编辑用）";
     els.mapLayersToggle.setAttribute("aria-label", hint);
     els.mapLayersToggle.setAttribute("title", hint);
   }
@@ -1836,43 +1915,66 @@ function syncMapLayers() {
     return;
   }
   const set = activeMapCategoryState();
-  // Header tells you WHICH set you're editing — 普通/卫星1(文字なし)/卫星2(文字あり) —
+  // Header tells you WHICH set you're editing — 普通/卫星1(无文字)/卫星2(有文字) —
   // since all three are independent (用户 T6/T7).
   const key = activeMapBaseKey();
   const mapName = {
-    roadmap: state.lang === "ja" ? "普通地図" : "Plain map",
-    sat1: state.lang === "ja" ? "衛星①（文字なし）" : "Satellite 1 (no labels)",
-    sat2: state.lang === "ja" ? "衛星②（文字あり）" : "Satellite 2 (labels)",
+    roadmap: "普通地图",
+    sat1: "卫星①（无文字）",
+    sat2: "卫星②（有文字）",
   }[key];
-  const heading = state.lang === "ja" ? `表示調整：${mapName}` : `Tuning: ${mapName}`;
-  const headerHtml = `<div class="map-layer-head">${escapeHtml(heading)}<small>自动保存 · 自动=沿用地图默认；显示=正常显示；淡化=低强调；隐藏=不显示。可设置缩放起止范围。</small></div>`;
-  const clusteringLabel = state.lang === "ja" ? "自動集合を解除するズーム" : "Show individual markers at zoom";
+  const clusteringLabel = "解除自动聚合缩放";
   const clusterZoom = autoMarkerClusterMaxZoom();
-  const clusterZoomHtml = `<label class="auto-cluster-setting"><span>${escapeHtml(clusteringLabel)}</span><input type="number" data-auto-cluster-zoom min="3" max="18" step="0.5" value="${clusterZoom}" /><small>≥ ${clusterZoom}</small></label>`;
-  // 用户 #4: TWO zoom thresholds per category — visible from `zoom` (ズーム≥min で
-  // 表示) up to `zoomMax` (max を超えたら再び非表示). Blank = no limit on that side.
-  const zMinPlaceholder = state.lang === "ja" ? "から" : "min";
-  const zMaxPlaceholder = state.lang === "ja" ? "まで" : "max";
-  const zMinHint = state.lang === "ja" ? "このズーム以上で表示（空欄=制限なし）" : "Visible from this zoom (blank = no limit)";
-  const zMaxHint = state.lang === "ja" ? "このズームを超えたら隠す（空欄=制限なし）" : "Hidden past this zoom (blank = no limit)";
-  // 用户 T7: each category shows a ROW of 4 single-select buttons (自動/表示/淡化/隠す)
-  // instead of one cycling button.
-  els.mapLayersPanel.innerHTML = headerHtml + clusterZoomHtml + MAP_LAYER_CATEGORIES.map((c) => {
-    const s = set[c.key] || { vis: "auto", zoom: "", zoomMax: "" };
-    const label = c.labels[state.lang] || c.labels.en;
-    const segs = MAP_VIS_CYCLE.map((v) => {
-      const vLabel = (MAP_VIS_LABELS[v] || MAP_VIS_LABELS.auto)[state.lang];
-      const active = s.vis === v ? " is-active" : "";
-      return `<button type="button" class="map-layer-seg${active}" data-map-set="${c.key}" data-map-vis="${v}">${escapeHtml(vLabel)}</button>`;
-    }).join("");
-    const zVal = (z) => (z === "" || z == null ? "" : z);
-    return `<div class="map-layer-row" data-vis="${s.vis}">
-        <span class="map-layer-name">${escapeHtml(label)}</span>
-        <div class="map-layer-segs">${segs}</div>
-        <input type="number" class="map-layer-zoom" data-map-zoom="${c.key}" min="1" max="22" step="1" placeholder="${zMinPlaceholder}" title="${zMinHint}" value="${zVal(s.zoom)}" />
-        <input type="number" class="map-layer-zoom" data-map-zoom-max="${c.key}" min="1" max="22" step="1" placeholder="${zMaxPlaceholder}" title="${zMaxHint}" value="${zVal(s.zoomMax)}" />
-      </div>`;
-  }).join("");
+  const baseCardHtml = `
+    <div class="map-layer-card map-layer-base-card">
+      <label class="auto-cluster-setting"><span>${escapeHtml(clusteringLabel)}</span><div class="auto-cluster-input-wrap"><input type="number" data-auto-cluster-zoom min="3" max="18" step="0.5" value="${clusterZoom}" /><small>≥ ${clusterZoom}</small></div></label>
+    </div>`;
+  const zMinPlaceholder = "起";
+  const zMaxPlaceholder = "止";
+  const zMinHint = "达到此缩放级别后显示（留空=不限）";
+  const zMaxHint = "超过此缩放级别后隐藏（留空=不限）";
+  const groups = [
+    { title: "地点与设施", keys: ["poiLabels", "poiIcons", "poiBusiness", "poiPark", "poiAttraction"] },
+    { title: "道路与交通", keys: ["roadLabels", "roadGeometry", "highway", "transit", "transitLabels"] },
+    { title: "地理与区划", keys: ["administrative", "waterLabels", "landscape"] },
+  ];
+  const byKey = new Map(MAP_LAYER_CATEGORIES.map((c) => [c.key, c]));
+  const cardsHtml = groups
+    .map((g) => {
+      const items = g.keys.map((k) => byKey.get(k)).filter(Boolean);
+      const rowsHtml = items
+        .map((c) => {
+          const s = set[c.key] || { vis: "auto", zoom: "", zoomMax: "" };
+          const curIndex = MAP_VIS_CYCLE.indexOf(s.vis);
+          const nextVis = MAP_VIS_CYCLE[(curIndex >= 0 ? curIndex + 1 : 1) % MAP_VIS_CYCLE.length];
+          const vLabel = MAP_VIS_LABELS[s.vis] || MAP_VIS_LABELS.auto;
+          const zVal = (z) => (z === "" || z == null ? "" : z);
+          const zMin = zVal(s.zoom);
+          const zMax = zVal(s.zoomMax);
+          const hasZoom = zMin !== "" || zMax !== "";
+          const zoomBadge = hasZoom ? `${zMin || "…"}-${zMax || "…"}` : "缩放";
+          return `<div class="map-layer-row" data-vis="${s.vis}">
+            <div class="map-layer-main">
+              <span class="map-layer-name">${escapeHtml(c.label)}</span>
+              <div class="map-layer-controls">
+                <button type="button" class="map-layer-seg" data-map-set="${c.key}" data-map-vis="${nextVis}" title="点击循环切换（自动/显示/淡化/隐藏）">${escapeHtml(vLabel)}</button>
+                <div class="map-layer-zoom-wrap">
+                  <button type="button" class="map-layer-zoom-toggle${hasZoom ? " has-val" : ""}" tabindex="0" title="悬停设置显示缩放区间">${escapeHtml(zoomBadge)}</button>
+                  <div class="map-layer-zoom-popover">
+                    <input type="number" class="map-layer-zoom" data-map-zoom="${c.key}" min="1" max="22" step="0.5" placeholder="${zMinPlaceholder}" title="${zMinHint}" value="${zMin}" />
+                    <span class="map-layer-zoom-sep">–</span>
+                    <input type="number" class="map-layer-zoom" data-map-zoom-max="${c.key}" min="1" max="22" step="0.5" placeholder="${zMaxPlaceholder}" title="${zMaxHint}" value="${zMax}" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join("");
+      return `<div class="map-layer-card"><div class="map-layer-card-title">${g.title}</div><div class="map-layer-card-rows">${rowsHtml}</div></div>`;
+    })
+    .join("");
+  els.mapLayersPanel.innerHTML = baseCardHtml + cardsHtml;
 }
 
 // ---- 模糊度 adjuster (v122 用户 T1) ------------------------------------------
@@ -1991,7 +2093,7 @@ function renderFocusApproxLabel(text, { pending = false, preview = false } = {})
   state.focusApproxLabelText = label;
   if (!label) {
     els.focusApproxLabel.hidden = true;
-    els.focusApproxLabel.innerHTML = "";
+    els.focusApproxLabel.replaceChildren();
     return;
   }
   els.focusApproxLabel.hidden = false;
@@ -2025,11 +2127,45 @@ function updateFocusApproxLabelGeometry() {
   els.focusApproxLabel.style.setProperty("--label-rotate", `${(Number.isFinite(rotation) ? rotation : 0) + extraRotation}deg`);
 }
 
+function panMapToNearestMarkerForBlurPreview(kind) {
+  if (!state.map || !state.googleReady) return;
+  const center = state.map.getCenter();
+  if (!center) return;
+  const cLat = center.lat();
+  const cLng = center.lng();
+  const validItems = filteredUmbrellas().filter(hasCoordinates);
+  if (!validItems.length) return;
+  const preferred = kind === "approx"
+    ? validItems.filter((item) => Boolean(item.approxLocation) || item.category === "submission-approx")
+    : validItems.filter((item) => !item.approxLocation && item.category !== "submission-approx");
+  const pool = preferred.length ? preferred : validItems;
+  let nearest = pool[0];
+  let bestDist = Infinity;
+  for (const item of pool) {
+    const dLat = item.coordinates.lat - cLat;
+    const dLng = item.coordinates.lng - cLng;
+    const dist = dLat * dLat + dLng * dLng;
+    if (dist < bestDist) {
+      bestDist = dist;
+      nearest = item;
+    }
+  }
+  const curZoom = state.map.getZoom() || DEFAULT_MAP_ZOOM;
+  if (curZoom < 16) {
+    state.map.setZoom(16);
+  }
+  state.map.panTo(nearest.coordinates);
+  state.map.panBy(-Math.round(window.innerWidth * 0.08), Math.round(window.innerHeight * 0.04));
+}
+
 // Show the blur overlay (a chosen kind) WITHOUT opening a detail page, centred a bit
 // right of the toolbar so both the sliders and the clear/white circle are visible.
 function startBlurPreview(kind) {
   stopMarkerGroupFocus();
   state.blurPreviewKind = kind === "approx" ? "approx" : "normal";
+  if (!els.mapView?.classList.contains("is-focus-mode")) {
+    panMapToNearestMarkerForBlurPreview(state.blurPreviewKind);
+  }
   els.mapView?.classList.add("is-blur-preview");
   els.mapView?.classList.toggle("is-blur-approx", state.blurPreviewKind === "approx");
   if (els.focusBlur) {
@@ -2108,7 +2244,7 @@ function renderBlurAdjust() {
         return `<label class="blur-adjust-row">
             <span class="blur-adjust-name">${p.label}</span>
             <input type="range" class="blur-adjust-slider" data-blur-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" />
-            <output class="blur-adjust-out" data-blur-out="${p.key}">${formatBlurValue(p.key, v)}</output>
+            <input type="number" class="blur-adjust-num" data-blur-num="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" aria-label="${p.label}" />
           </label>`;
       })
       .join("");
@@ -2119,7 +2255,6 @@ function renderBlurAdjust() {
       ? ""
       : `<button type="button" class="blur-adjust-preview${previewing === kind ? " is-on" : ""}" data-blur-preview="${kind}">查看</button>`;
   els.blurAdjustPanel.innerHTML = `
-    <div class="blur-adjust-head">聚焦模糊度</div>
     <div class="blur-adjust-group">
       <div class="blur-adjust-grouphead">
         <span>普通标点</span>
@@ -2137,10 +2272,6 @@ function renderBlurAdjust() {
     <div class="blur-adjust-group">
       <div class="blur-adjust-grouphead"><span>圆形环绕文字</span></div>
       ${rows("label")}
-    </div>
-    <div class="blur-adjust-foot">
-      <span class="blur-adjust-hint">${inFocus ? "当前标点实时生效" : "打开后实时预览"} · 自动保存</span>
-      <button type="button" class="blur-adjust-btn2" data-blur-reset aria-label="恢复默认" title="恢复默认"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
     </div>`;
 }
 
@@ -2289,7 +2420,7 @@ function syncListControls(items) {
 
   if (state.listSort !== "type" && state.listSort !== "place") {
     els.listSecondary.hidden = true;
-    els.listSecondary.innerHTML = "";
+    els.listSecondary.replaceChildren();
     return;
   }
 
@@ -2490,6 +2621,192 @@ function flashEntryNotice() {
   if (notice) {
     flashMapToast(`${notice.ja}\n${notice.en}`);
   }
+}
+
+// ---- 左上角毛玻璃气泡搜索框（替代原展开列表） -----------------------------------
+const mapSearchState = { popover: null, input: null, list: null, clearBtn: null, open: false };
+
+function ensureMapSearchPopover() {
+  if (mapSearchState.popover) return;
+  const pop = document.createElement("div");
+  pop.id = "map-search-popover";
+  pop.className = "map-search-popover";
+  pop.hidden = true;
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", "搜索伞记录");
+  pop.innerHTML = `
+    <div class="map-search-input-wrap">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" class="map-search-input" autocomplete="off" spellcheck="false" />
+      <button type="button" class="map-search-clear" aria-label="清空" title="清空" hidden><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="map-search-results"></div>`;
+  document.body.appendChild(pop);
+  mapSearchState.popover = pop;
+  mapSearchState.input = pop.querySelector(".map-search-input");
+  mapSearchState.list = pop.querySelector(".map-search-results");
+  mapSearchState.clearBtn = pop.querySelector(".map-search-clear");
+
+  mapSearchState.input.addEventListener("input", () => {
+    mapSearchState.clearBtn.hidden = !mapSearchState.input.value;
+    renderMapSearchResults();
+  });
+  mapSearchState.clearBtn.addEventListener("click", () => {
+    mapSearchState.input.value = "";
+    mapSearchState.clearBtn.hidden = true;
+    renderMapSearchResults();
+    mapSearchState.input.focus();
+  });
+  mapSearchState.list.addEventListener("click", (event) => {
+    const row = event.target.closest?.("[data-search-id]");
+    if (!row) return;
+    const id = row.dataset.searchId;
+    closeMapSearchPopover();
+    selectUmbrella(id, { focusMap: true });
+  });
+  document.addEventListener("click", (event) => {
+    if (!mapSearchState.open) return;
+    if (pop.contains(event.target) || els.toggleList?.contains(event.target)) return;
+    closeMapSearchPopover();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mapSearchState.open) {
+      closeMapSearchPopover();
+    }
+  });
+}
+
+function positionMapSearchPopover() {
+  if (!mapSearchState.popover || !els.toggleList) return;
+  const rect = els.toggleList.getBoundingClientRect();
+  const topbarRect = document.querySelector(".topbar")?.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const left = Math.round(topbarRect ? topbarRect.left : Math.max(12, rect.left));
+  const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4 + 7);
+  mapSearchState.popover.style.left = `${left}px`;
+  mapSearchState.popover.style.top = `${top}px`;
+  mapSearchState.popover.style.setProperty("--caret-left", `${Math.round(centerX - left)}px`);
+}
+
+function renderMapSearchResults() {
+  if (!mapSearchState.list) return;
+  const q = (mapSearchState.input?.value || "").trim().toLowerCase();
+  const isJa = state.language === "ja";
+  if (mapSearchState.input) {
+    mapSearchState.input.placeholder = isJa ? "ID・場所・種類・色などで検索…" : "Search ID, place, type, color…";
+  }
+  if (!q) {
+    mapSearchState.list.replaceChildren();
+    mapSearchState.list.hidden = true;
+    return;
+  }
+  mapSearchState.list.hidden = false;
+  const visible = state.umbrellas.filter((u) => !u.hidden);
+  const matches = visible.filter((u) => {
+    const unitsText = (u.umbrellaUnits || [])
+      .map((unit) => [unit.color, unit.colorDetail, unit.kind, ...(unit.status || []), unit.statusOther].join(" "))
+      .join(" ");
+    const hay = [
+      u.id,
+      u.displayId,
+      u.title?.ja,
+      u.title?.en,
+      u.locationText,
+      u.prefecture,
+      u.adminArea,
+      u.category,
+      u.story,
+      unitsText,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (!matches.length) {
+    mapSearchState.list.innerHTML = `<div class="map-search-empty">${isJa ? "一致する記録がありません" : "No matching umbrellas"}</div>`;
+    return;
+  }
+function highlightSearchSnippet(text, query, maxBefore = 18) {
+  const raw = String(text || "");
+  if (!raw || !query) return escapeHtml(raw);
+  const lower = raw.toLowerCase();
+  const idx = lower.indexOf(query);
+  if (idx === -1) return escapeHtml(raw);
+  let slice = raw;
+  let offset = idx;
+  if (idx > maxBefore) {
+    const start = Math.max(0, idx - maxBefore);
+    slice = `…${raw.slice(start)}`;
+    offset = idx - start + 1;
+  }
+  const before = slice.slice(0, offset);
+  const hit = slice.slice(offset, offset + query.length);
+  const after = slice.slice(offset + query.length);
+  return `${escapeHtml(before)}<mark class="map-search-hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+}
+
+  const shown = matches.slice(0, 24);
+  mapSearchState.list.innerHTML = shown
+    .map((u) => {
+      const cat = markerCategory(u);
+      const color = MARKER_COLORS[cat] || "#d95d42";
+      const title = (isJa ? u.title?.ja : u.title?.en) || u.title?.ja || u.title?.en || "";
+      const primary = title ? `${u.displayId || u.id} · ${title}` : u.displayId || u.id;
+      const unitsText = (u.umbrellaUnits || [])
+        .map((unit) => [unit.color, unit.colorDetail, unit.kind, ...(unit.status || []), unit.statusOther].filter(Boolean).join(" "))
+        .filter(Boolean)
+        .join(" / ");
+      const subDefault = [u.locationText, u.submissionTime?.slice(0, 10)].filter(Boolean).join(" · ");
+      let subHtml = "";
+      if (u.locationText && u.locationText.toLowerCase().includes(q)) {
+        subHtml = highlightSearchSnippet(u.locationText, q, 18);
+      } else if (u.story && u.story.toLowerCase().includes(q)) {
+        subHtml = highlightSearchSnippet(u.story.replace(/\s+/g, " "), q, 16);
+      } else if (unitsText && unitsText.toLowerCase().includes(q)) {
+        subHtml = highlightSearchSnippet(unitsText, q, 16);
+      } else if (u.category && u.category.toLowerCase().includes(q)) {
+        subHtml = highlightSearchSnippet(u.category, q, 16);
+      } else if (subDefault) {
+        subHtml = escapeHtml(subDefault);
+      }
+      return `<button type="button" class="map-search-row" data-search-id="${escapeHtml(u.id)}">
+        <span class="map-search-dot" style="background:${escapeHtml(color)}"></span>
+        <span class="map-search-text">
+          <span class="map-search-title">${escapeHtml(primary)}</span>
+          ${subHtml ? `<span class="map-search-sub">${subHtml}</span>` : ""}
+        </span>
+      </button>`;
+    })
+    .join("");
+}
+
+function toggleMapSearchPopover() {
+  ensureMapSearchPopover();
+  if (mapSearchState.open) {
+    closeMapSearchPopover();
+    return;
+  }
+  if (state.markerFilterOpen) {
+    state.markerFilterOpen = false;
+    syncMarkerFilter();
+  }
+  mapSearchState.open = true;
+  mapSearchState.popover.hidden = false;
+  els.toggleList?.setAttribute("aria-expanded", "true");
+  els.toggleList?.classList.add("is-active");
+  renderMapSearchResults();
+  positionMapSearchPopover();
+  requestAnimationFrame(() => mapSearchState.input?.focus());
+}
+
+function closeMapSearchPopover() {
+  if (!mapSearchState.popover) return;
+  mapSearchState.open = false;
+  mapSearchState.popover.hidden = true;
+  els.toggleList?.setAttribute("aria-expanded", "false");
+  els.toggleList?.classList.remove("is-active");
 }
 
 function togglePanel() {
@@ -3169,7 +3486,7 @@ function handleMobileArchiveCardClick(event) {
     return false;
   }
   const card = event.target.closest?.(".photo-card");
-  if (!card?.dataset.id || event.target.closest?.("[data-card-edit]")) {
+  if (!card?.dataset.id) {
     return false;
   }
   event.preventDefault();
@@ -3263,7 +3580,7 @@ function sortListItems(items) {
   }
 
   if (state.listSort === "place") {
-    return [...items].sort(
+    return items.toSorted(
       (a, b) =>
         String(a.prefecture).localeCompare(String(b.prefecture)) ||
         String(a.adminArea).localeCompare(String(b.adminArea)) ||
@@ -3387,9 +3704,12 @@ function renderMapMarkers(items) {
       }
       setMarkerVisual(existing, item, { animate: true });
       existing.setZIndex(markerZIndex(item));
-      const draggable = state.editMode;
+      const draggable = Boolean(state.editMode && state.editingId === item.id);
       if (existing.getDraggable() !== draggable) {
         existing.setDraggable(draggable);
+      }
+      if (state.editingId === item.id) {
+        syncEditingBadgeMarker();
       }
       return;
     }
@@ -3404,7 +3724,7 @@ function renderMapMarkers(items) {
       // must never swap front-to-back while zooming — with a DISTINCT zIndex per pin
       // the canvas renderer draws them in a fixed order, so close pairs never flicker.
       zIndex: markerZIndex(item),
-      draggable: state.editMode,
+      draggable: Boolean(state.editMode && state.editingId === item.id),
       // 用户 T3 (v122): OPTIMIZED markers (the default) are painted on the map's own
       // canvas, so during the focus zoom-in animation they move in perfect lockstep
       // with the tiles. `optimized:false` DOM markers lagged the camera by a frame
@@ -3443,13 +3763,19 @@ function renderMapMarkers(items) {
       }
       selectUmbrella(id, { focus: true, focusMaskHandoffStartPoint });
     });
+    marker.addListener("dragstart", () => {
+      setOtherMarkersDimmedForDrag(id, true);
+      if (editor.editingBadgeMarker) editor.editingBadgeMarker.setMap(null);
+    });
     marker.addListener("dragend", (event) => {
+      setOtherMarkersDimmedForDrag(id, false);
       state.suppressMarkerClickUntil = performance.now() + 500;
       const lat = event.latLng?.lat();
       const lng = event.latLng?.lng();
       if (typeof lat === "number" && typeof lng === "number") {
         onMarkerDragged(id, { lat, lng });
       }
+      syncEditingBadgeMarker();
     });
     marker.addListener("mouseover", () => {
       const it = liveItem();
@@ -3941,7 +4267,7 @@ function renderFocusLink(item) {
     : null;
   if (!target) {
     els.focusLink.hidden = true;
-    els.focusLink.innerHTML = "";
+    els.focusLink.replaceChildren();
     return;
   }
   const t = localize(target.title);
@@ -4489,14 +4815,17 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
   // Per role (item 8): 插图 shows nothing; 细节 shows title (if any) + id, no
   // time; 补充 shows title + id + time. 用户 #12: a CONTRIBUTED umbrella hides the
   // id (filename) on 补充/细节 (own umbrellas keep it as before).
-  const showId = !opts.isContributed;
-  const idPart = showId ? media.id : null;
-  const caption =
-    media.role === "illustration"
-      ? ""
-      : media.role === "detail"
-        ? [media.title, idPart].filter(Boolean).join(", ")
-        : [media.title, idPart, formatMediaCaptionTime(media)].filter(Boolean).join(", ");
+  const showFileName =
+    typeof media.showFileName === "boolean"
+      ? media.showFileName
+      : (!opts.isContributed && media.role !== "illustration");
+  const showTime =
+    typeof media.showTime === "boolean"
+      ? media.showTime
+      : (media.role !== "illustration" && media.role !== "detail");
+  const caption = [media.title, showFileName ? media.id : "", showTime ? formatMediaCaptionTime(media) : ""]
+    .filter(Boolean)
+    .join(", ");
   // Videos render as an inline player. 用户 #7: muted by default with a big centre
   // play button (native controls only appear once playing, so #13's persistent
   // progress bar no longer overlaps the caption). #9: also enlargeable.
@@ -4528,7 +4857,7 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
   const mediaHtml = cs ? `<div class="media-crop" style="${cs.wrap}">${imgTag}</div>` : imgTag;
   // 用户 2.3：补充/细节图勾了「显示天气」时，详情页图注左边也放一个「拍摄当时」的天气图例
   // （和放大灯箱角标题里一样，之前只在放大时出现）。插图不显示。
-  const wIcon = media.role !== "illustration" && media.showWeather ? singleWeatherIconFor(media) : "";
+  const wIcon = media.showWeather ? singleWeatherIconFor(media) : "";
   const capInner = `${wIcon ? `<span class="fw-single">${wIcon}</span>` : ""}${caption ? `<span class="fw-cap-text">${escapeHtml(caption)}</span>` : ""}`;
   return `<figure class="${figClass}">
       ${mediaHtml}
@@ -5141,7 +5470,7 @@ function renderContributedArchive() {
         : groupContributedByMonth(items);
   // Time-based modes default newest-first; asc flips to oldest-first.
   if ((mode === "photo" || mode === "submitted") && state.contributedOrder === "asc") {
-    groups = groups.slice().reverse();
+    groups = groups.toReversed();
   }
   const mobilePlace = mode === "location" && isMobileSheet();
   els.contributedContent.classList.toggle("is-mobile-place", mobilePlace);
@@ -5182,7 +5511,7 @@ function renderContributedOverview(items) {
   // 名字里带 (n) 的按数字感知排序，让 yueliang(2) 排在 yueliang(10) 前面（不是字符串序 1,10,2）。
   // 同名之间用投稿时间兜底，等同「按投稿时间」。
   const natural = (x, y) => String(x).localeCompare(String(y), undefined, { numeric: true });
-  const sorted = items.slice().sort((a, b) => {
+  const sorted = items.toSorted((a, b) => {
     const ka = kf(a);
     const kb = kf(b);
     let d = 0;
@@ -5248,7 +5577,7 @@ function renderArchive() {
   if (useContributed) {
     if (els.archiveSecondary) {
       els.archiveSecondary.hidden = true;
-      els.archiveSecondary.innerHTML = "";
+      els.archiveSecondary.replaceChildren();
     }
     state.contributedMode = "stats";
     renderContributedArchive();
@@ -5431,10 +5760,43 @@ function renderArchivePlaceDesktop(groups, options = {}) {
   // sticky 的地址树会重建、滚动条与页面都被顶回顶部（用户反馈的 bug）。
   const desktopRoot = root.querySelector(".archive-place-desktop");
   const gridSection = desktopRoot?.querySelector(".archive-place-grid");
+  const syncPlaceTreeExpansion = (activeKey, toggleKey = "") => {
+    if (!desktopRoot) return;
+    const ancestorKeys = new Set();
+    if (activeKey && activeKey !== "all") {
+      // Expand the active node itself (if it has children) and all of its ancestors.
+      let cur = desktopRoot.querySelector(`.archive-place-tree-row[data-row-key="${CSS.escape(activeKey)}"]`);
+      while (cur) {
+        const k = cur.dataset.rowKey;
+        if (k) ancestorKeys.add(k);
+        const parentBox = cur.parentElement?.closest?.(".archive-place-tree-children");
+        cur = parentBox
+          ? desktopRoot.querySelector(`.archive-place-tree-row[data-row-key="${CSS.escape(parentBox.dataset.childrenOf || "")}"]`)
+          : null;
+      }
+    }
+    desktopRoot.querySelectorAll(".archive-place-tree-children").forEach((box) => {
+      const ownerKey = box.dataset.childrenOf || "";
+      if (toggleKey && ownerKey === toggleKey) {
+        box.hidden = !box.hidden;
+      } else {
+        box.hidden = !ancestorKeys.has(ownerKey);
+      }
+      const ownerRow = desktopRoot.querySelector(`.archive-place-tree-row[data-row-key="${CSS.escape(ownerKey)}"]`);
+      ownerRow?.classList.toggle("is-expanded", !box.hidden);
+    });
+  };
+
+  syncPlaceTreeExpansion(selected?.key);
+
   desktopRoot?.querySelectorAll("[data-place-desktop-key]").forEach((button) => {
     button.addEventListener("click", () => {
       const key = button.dataset.placeDesktopKey;
-      if (state[selectedKeyName] === key) return;
+      const isSame = state[selectedKeyName] === key;
+      if (isSame) {
+        if (key !== "all") syncPlaceTreeExpansion(key, key);
+        return;
+      }
       state[selectedKeyName] = key;
       const nextSelected =
         key === "all" ? allGroup : findPlaceGroupByKey(orderedGroups, key) || allGroup;
@@ -5446,20 +5808,27 @@ function renderArchivePlaceDesktop(groups, options = {}) {
         const rowKey = row.querySelector("[data-place-desktop-key]")?.dataset.placeDesktopKey;
         row.classList.toggle("is-active", rowKey === key);
       });
+      syncPlaceTreeExpansion(key);
     });
   });
 }
 
 function renderArchivePlaceTreeRow(group, selectedKey, depth) {
   const active = group.key === selectedKey;
+  const children = group.children || [];
+  const childrenHtml = children.length
+    ? `<div class="archive-place-tree-children" data-children-of="${escapeHtml(group.key)}" hidden>${children
+        .map((child) => renderArchivePlaceTreeRow(child, selectedKey, depth + 1))
+        .join("")}</div>`
+    : "";
   return `
-    <div class="archive-place-tree-row ${active ? "is-active" : ""}" data-depth="${depth}" style="--tree-depth:${depth}">
+    <div class="archive-place-tree-row ${active ? "is-active" : ""}" data-row-key="${escapeHtml(group.key)}" data-depth="${depth}" style="--tree-depth:${depth}">
       <button class="archive-place-tree-select" data-place-desktop-key="${escapeHtml(group.key)}" type="button">
         <span class="archive-place-tree-label">${escapeHtml(group.label)}</span>
         <span class="archive-place-tree-count">${group.items.length}</span>
       </button>
     </div>
-    ${(group.children || []).map((child) => renderArchivePlaceTreeRow(child, selectedKey, depth + 1)).join("")}
+    ${childrenHtml}
   `;
 }
 
@@ -5540,7 +5909,7 @@ function renderArchiveSecondary(items) {
 
   if (state.archiveMode !== "type") {
     els.archiveSecondary.hidden = true;
-    els.archiveSecondary.innerHTML = "";
+    els.archiveSecondary.replaceChildren();
     return;
   }
 
@@ -5589,7 +5958,7 @@ function sortArchiveItems(items) {
 
 function sortByCount(items, field) {
   const counts = countByField(items, field);
-  return [...items].sort((a, b) => {
+  return items.toSorted((a, b) => {
     const countDelta = counts.get(b[field]) - counts.get(a[field]);
     if (countDelta !== 0) {
       return countDelta;
@@ -5696,7 +6065,7 @@ function stableHash(value) {
 }
 
 function pickPlacePreviewItems(items, key, excludedIds = new Set()) {
-  const ranked = [...items].sort((a, b) => {
+  const ranked = items.toSorted((a, b) => {
     const aHash = stableHash(`${key}:${a.id}`);
     const bHash = stableHash(`${key}:${b.id}`);
     return aHash - bHash || a.id.localeCompare(b.id);
@@ -5781,7 +6150,6 @@ function renderPhotoCard(item) {
         ${contributedMark}
         ${flagDot}
         ${badges.length ? `<div class="card-badges">${badges.join("")}</div>` : ""}
-        <button type="button" class="card-edit" data-card-edit aria-label="编辑此记录" title="编辑此记录">✎</button>
       </div>
       <div class="card-bar">
         <span class="card-id">${escapeHtml(displayUmbrellaId(item))}</span>
@@ -5945,7 +6313,7 @@ function escapeHtml(value) {
 }
 
 function sortByTime(items, order) {
-  return [...items].sort((a, b) => {
+  return items.toSorted((a, b) => {
     const delta = getTimeValue(a) - getTimeValue(b);
     return order === "asc" ? delta : -delta;
   });
@@ -6894,7 +7262,7 @@ function renderFocusThumbs() {
   const list = state.focusMediaList || [];
   if (!state.imageExpanded || list.length <= 1) {
     els.focusThumbs.hidden = true;
-    els.focusThumbs.innerHTML = "";
+    els.focusThumbs.replaceChildren();
     return;
   }
   els.focusThumbs.hidden = false;
@@ -7062,7 +7430,7 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia) {
   state.blurSwipeStart = null;
   if (els.focusThumbs) {
     els.focusThumbs.hidden = true;
-    els.focusThumbs.innerHTML = "";
+    els.focusThumbs.replaceChildren();
   }
   if (els.focusExpandedCaption) {
     els.focusExpandedCaption.hidden = true;
@@ -7698,11 +8066,11 @@ function isContributedItem(item) {
 // A contributed point counts as "story" once it carries narrative text (its
 // submitter note is migrated into a content paragraph → item.story, item 8/15).
 const MARKER_COLORS = {
-  own: "#d95d42",
-  "own-title": "#982a1f",
-  contrib: "#2f9e67",
-  "contrib-story": "#1f6d43",
-  "contrib-blurred": "#7f8f9c",
+  own: "#c45a47",
+  "own-title": "#7a2e25",
+  contrib: "#4a6b82",
+  "contrib-story": "#243b4d",
+  "contrib-blurred": "#8f99a1",
 };
 // Order for the legend + filter: Fieldwork, Fieldwork·titled, Contributed,
 // Contributed·story, Contributed·blurred.
@@ -7776,17 +8144,10 @@ function markerStateForItem(item) {
   if (!item) {
     return "normal";
   }
-  if (item.id === state.focusMarkerId) {
+  if (item.id === state.focusMarkerId || (state.editMode && item.id === state.editingId)) {
     return "focused";
   }
-  if (item.id === state.selectedId && isListPanelExpanded()) {
-    return "listSelected";
-  }
   return "normal";
-}
-
-function isListPanelExpanded() {
-  return Boolean(els.mapView && !els.mapView.classList.contains("is-list-collapsed"));
 }
 
 function markerStateConfig(stateKey) {
@@ -8211,7 +8572,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=292", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=423", { updateViaCache: "none" });
   }
 }
 
@@ -8238,7 +8599,7 @@ const editor = {
 
 // Icon-only logos for the bottom-right toolbar buttons (item 11).
 const EDITOR_ICON_EDIT =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="M14.5 5.5l4 4"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-square-pen preview-icon" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></svg>';
 const EDITOR_ICON_TEXTS =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h9"/></svg>';
 const EDITOR_ICON_ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -8285,13 +8646,11 @@ function setupEditor() {
   previewToggle.setAttribute("aria-label", "预览");
   previewToggle.addEventListener("click", () => {
     const open = !editor.preview?.classList.contains("is-open");
-    if (open && state.historyOpen) {
-      state.historyOpen = false;
-      syncEditHistory();
-    }
+    if (open) closeOtherWorkbenchTools("preview");
     editor.preview?.classList.toggle("is-open", open);
     document.body.classList.toggle("editor-preview-open", open);
     previewToggle.classList.toggle("is-active", open);
+    try { localStorage.setItem("fu-editor-preview-open", open ? "1" : "0"); } catch {}
   });
   toolbar.appendChild(previewToggle);
   editor.previewToggle = previewToggle;
@@ -8304,11 +8663,7 @@ function setupEditor() {
   historyToggle.setAttribute("aria-label", "修改记录");
   historyToggle.addEventListener("click", () => {
     state.historyOpen = !state.historyOpen;
-    if (state.historyOpen && editor.preview?.classList.contains("is-open")) {
-      editor.preview.classList.remove("is-open");
-      document.body.classList.remove("editor-preview-open");
-      editor.previewToggle?.classList.remove("is-active");
-    }
+    if (state.historyOpen) closeOtherWorkbenchTools("history");
     syncEditHistory();
   });
   toolbar.appendChild(historyToggle);
@@ -8331,7 +8686,7 @@ function setupEditor() {
   workbench.className = "editor-workbench";
   workbench.hidden = true;
   workbench.setAttribute("aria-label", "本地编辑工具");
-  toolbar.appendChild(workbench);
+  document.body.appendChild(workbench);
   editor.workbench = workbench;
 
   setupTextsEditor();
@@ -8344,33 +8699,49 @@ function setupEditor() {
   drawer.innerHTML = `
     <header class="editor-head">
       <strong id="editor-title">编辑记录</strong>
-      <div class="editor-head-checks">
-        <label class="editor-head-check editor-flag-check" title="标记此点后续需要修改（仅编辑模式地图显示）"><span>待改</span><input type="checkbox" id="editor-flag-toggle" /></label>
-        <label class="editor-head-check" title="勾选后在下方填写关联标点"><span>关联</span><input type="checkbox" id="editor-linked-toggle" /></label>
-        <label class="editor-head-check" title="勾选后在下方填写标题"><span>标题</span><input type="checkbox" id="editor-title-toggle" /></label>
-        <label class="editor-head-check" title="勾选后在下方给这个标点起个对外显示名（不改文件夹/文件名）"><span>显示名</span><input type="checkbox" id="editor-displayid-toggle" /></label>
-        <button type="button" class="editor-head-check editor-collection-check editor-group-picker-toggle" id="editor-group-picker-toggle" aria-expanded="false" hidden>集合设置</button>
-        <label class="editor-head-check editor-collection-check editor-group-join-check" title="勾选后，保存记录时会加入当前选中的集合"><span>加入集合</span><input type="checkbox" id="editor-group-toggle" aria-label="加入集合" /></label>
+      <div class="editor-head-actions">
+        <label class="editor-icon-btn editor-flag-btn" title="标记此点后续需要修改（仅编辑模式地图显示）" aria-label="标记待改"><input type="checkbox" id="editor-flag-toggle" /><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></label>
+        <button type="button" class="editor-icon-btn editor-hide-record" title="隐藏此标点（从地图/档案/统计/列表移除，数据保留，可在「已隐藏」面板恢复）" aria-label="隐藏此标点">${EDITOR_ICON_HIDE}</button>
+        <button type="button" class="editor-icon-btn editor-delete-record" title="删除此标点" aria-label="删除此标点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        <button type="button" class="editor-icon-btn editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+        <button type="button" class="editor-icon-btn editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <div class="editor-group-picker" id="editor-group-picker" hidden>
-        <select id="editor-group-select" aria-label="选择集合"></select>
-        <input id="editor-group-name" type="text" maxlength="80" placeholder="给新集合起名" aria-label="新集合名称" hidden />
-      </div>
-      <button type="button" class="editor-hide-record" title="隐藏此标点（从地图/档案/统计/列表移除，数据保留，可在「已隐藏」面板恢复）" aria-label="隐藏此标点">${EDITOR_ICON_HIDE}</button>
-      <button type="button" class="editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </header>
     <div class="editor-body">
-      <div class="editor-col editor-col-left"></div>
+      <div class="editor-col editor-col-left">
+        <div class="editor-head-checks editor-optional-pills">
+          <span class="editor-pill-bubble-wrap" data-pill-wrap="title">
+            <label class="editor-head-check" title="开启后悬停填写标题"><span>标题</span><input type="checkbox" id="editor-title-toggle" /></label>
+            <div class="editor-pill-bubble" data-pill-bubble="title"></div>
+          </span>
+          <span class="editor-pill-bubble-wrap" data-pill-wrap="displayid">
+            <label class="editor-head-check" title="开启后悬停填写对外显示名"><span>显示名</span><input type="checkbox" id="editor-displayid-toggle" /></label>
+            <div class="editor-pill-bubble" data-pill-bubble="displayid"></div>
+          </span>
+          <span class="editor-pill-bubble-wrap" data-pill-wrap="linked">
+            <label class="editor-head-check" title="开启后悬停选择关联标点"><span>关联</span><input type="checkbox" id="editor-linked-toggle" /></label>
+            <div class="editor-pill-bubble" data-pill-bubble="linked"></div>
+          </span>
+          <button type="button" class="editor-head-check editor-collection-check editor-group-picker-toggle" id="editor-group-picker-toggle" aria-expanded="false" hidden>集合设置</button>
+          <span class="editor-pill-bubble-wrap" data-pill-wrap="group">
+            <label class="editor-head-check editor-collection-check editor-group-join-check" title="开启后悬停选择集合"><span>加入集合</span><input type="checkbox" id="editor-group-toggle" aria-label="加入集合" /></label>
+            <div class="editor-pill-bubble" data-pill-bubble="group">
+              <div class="editor-group-picker" id="editor-group-picker" hidden>
+                <select id="editor-group-select" aria-label="选择集合"></select>
+                <input id="editor-group-name" type="text" maxlength="80" placeholder="给新集合起名" aria-label="新集合名称" hidden />
+              </div>
+            </div>
+          </span>
+        </div>
+      </div>
       <div class="editor-col editor-col-right"></div>
     </div>
     <section class="editor-group-editor" id="editor-group-editor" hidden>
-      <h2 class="editor-group-editor-name"></h2>
-      <p>此处的聚焦与模糊参数只影响当前集合。地图上的集合标点可直接拖动调整位置；参数与位置自动保存，完成后会显示提示。</p>
+      <h2 class="editor-group-editor-name" hidden></h2>
+      <p class="editor-group-editor-note">拖动地图标点可调位置，参数与位置均自动保存。</p>
     </section>
-    <footer class="editor-actions">
-      <button type="button" class="editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
-      <button type="button" class="editor-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      <button type="button" class="editor-delete-record" title="删除此标点" aria-label="删除此标点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    <footer class="editor-actions" hidden>
+      <button type="button" class="editor-cancel" aria-label="关闭" title="关闭"></button>
     </footer>`;
   document.body.appendChild(drawer);
   editor.root = drawer;
@@ -8389,19 +8760,31 @@ function setupEditor() {
   editor.groupSettingsPanel.className = "editor-group-settings";
   editor.groupSettingsPanel.id = "editor-group-settings";
   editor.groupSettingsPanel.innerHTML = `
-    <div class="editor-group-settings-title">集合聚焦设置</div>
-    <label class="editor-group-name-row"><span>集合名称（日文）</span><input type="text" data-group-name="ja" maxlength="80" /></label>
-    <label class="editor-group-name-row"><span>集合名称（英文）</span><input type="text" data-group-name="en" maxlength="80" /></label>
-    <label class="editor-group-zoom-row"><span>聚焦缩放</span><input type="number" data-group-setting="focusZoom" min="3" max="21" step="0.1" aria-label="集合聚焦缩放" /></label>
-    <label class="editor-group-range-row"><span>模糊强度</span><input type="range" data-group-setting="blur" min="0" max="16" step="0.5" /><output data-group-setting-out="blur"></output></label>
-    <label class="editor-group-range-row"><span>清晰圈半径</span><input type="range" data-group-setting="radius" min="40" max="420" step="2" /><output data-group-setting-out="radius"></output></label>
-    <label class="editor-group-range-row"><span>边缘羽化</span><input type="range" data-group-setting="feather" min="0" max="180" step="2" /><output data-group-setting-out="feather"></output></label>
-    <label class="editor-group-range-row"><span>中心白雾</span><input type="range" data-group-setting="veil" min="0" max="0.8" step="0.02" /><output data-group-setting-out="veil"></output></label>
-    <div class="editor-group-settings-title">环绕文字</div>
-    <label class="editor-group-range-row"><span>文字距离中心</span><input type="range" data-group-setting="labelDistance" min="-600" max="600" step="5" /><output data-group-setting-out="labelDistance"></output></label>
-    <label class="editor-group-range-row"><span>文字旋转角度</span><input type="range" data-group-setting="labelRotate" min="-180" max="180" step="1" /><output data-group-setting-out="labelRotate"></output></label>
-    <button type="button" class="editor-group-preview" data-group-preview>预览聚焦</button>
-    <div class="editor-group-settings-hint">只影响这个集合</div>`;
+    <div class="editor-group-card">
+      <div class="editor-group-card-title">集合名称</div>
+      <label class="editor-group-name-row"><span>日本語</span><input type="text" data-group-name="ja" maxlength="80" placeholder="日文名称" /></label>
+      <label class="editor-group-name-row"><span>English</span><input type="text" data-group-name="en" maxlength="80" placeholder="英文名称" /></label>
+    </div>
+    <div class="editor-group-card">
+      <div class="editor-group-card-title">聚焦与模糊</div>
+      <label class="editor-group-zoom-row"><span>聚焦缩放</span><input type="number" data-group-setting="focusZoom" min="3" max="21" step="0.1" aria-label="集合聚焦缩放" /></label>
+      <label class="editor-group-range-row"><span>模糊强度</span><input type="range" data-group-setting="blur" min="0" max="16" step="0.5" /><output data-group-setting-out="blur"></output></label>
+      <label class="editor-group-range-row"><span>清晰圈半径</span><input type="range" data-group-setting="radius" min="40" max="420" step="2" /><output data-group-setting-out="radius"></output></label>
+      <label class="editor-group-range-row"><span>边缘羽化</span><input type="range" data-group-setting="feather" min="0" max="180" step="2" /><output data-group-setting-out="feather"></output></label>
+      <label class="editor-group-range-row"><span>中心白雾</span><input type="range" data-group-setting="veil" min="0" max="0.8" step="0.02" /><output data-group-setting-out="veil"></output></label>
+    </div>
+    <div class="editor-group-card">
+      <div class="editor-group-card-title">环绕文字</div>
+      <label class="editor-group-range-row"><span>文字距离中心</span><input type="range" data-group-setting="labelDistance" min="-600" max="600" step="5" /><output data-group-setting-out="labelDistance"></output></label>
+      <label class="editor-group-range-row"><span>文字旋转角度</span><input type="range" data-group-setting="labelRotate" min="-180" max="180" step="1" /><output data-group-setting-out="labelRotate"></output></label>
+    </div>
+    <div class="editor-group-preview-wrap">
+      <button type="button" class="editor-group-preview" data-group-preview>
+        <svg class="lucide lucide-eye" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+        <span data-group-preview-label>预览聚焦</span>
+      </button>
+      <div class="editor-group-settings-hint">仅影响当前集合</div>
+    </div>`;
   editor.groupEditorPanel.appendChild(editor.groupSettingsPanel);
   editor.groupEditorId = null;
   editor.groupPickerCollapsed = false;
@@ -8446,20 +8829,23 @@ function setupEditor() {
   sourceRow.innerHTML = `
     <span>来源</span>
     <div class="editor-source">
-      <label><span>自己拍的</span><input type="radio" name="editor-source" value="own" checked /></label>
-      <label><span>投稿的伞</span><input type="radio" name="editor-source" value="contributed" /></label>
+      <label><span>own</span><input type="radio" name="editor-source" value="own" checked /></label>
+      <label><span>con</span><input type="radio" name="editor-source" value="contributed" /></label>
     </div>`;
-  body.appendChild(sourceRow);
+  const cardBasic = document.createElement("div");
+  cardBasic.className = "editor-card-group";
+  body.appendChild(cardBasic);
+  cardBasic.appendChild(sourceRow);
   editor.sourceRadios = sourceRow.querySelectorAll('input[name="editor-source"]');
 
   // ② 类型 / type (the whole folder name) — only shown for 自己拍的; contributed
   // umbrellas don't take part in the type classification (item 6).
   const catRow = document.createElement("label");
   catRow.className = "editor-row editor-type-row";
-  catRow.innerHTML = `<span>类型（改这里会移动文件夹）</span>`;
+  catRow.innerHTML = `<span>类型</span>`;
   editor.category = document.createElement("select");
   catRow.appendChild(editor.category);
-  body.appendChild(catRow);
+  cardBasic.appendChild(catRow);
   editor.typeRow = catRow;
   editor.category.addEventListener("change", onCategoryChange);
 
@@ -8471,7 +8857,7 @@ function setupEditor() {
     <span>标题（日本語 / English）</span>
     <input class="editor-title-ja" placeholder="日本語タイトル（默认空白）" />
     <input class="editor-title-en" placeholder="English title（可留空，英文系统会回退日文）" />`;
-  body.appendChild(titleRow);
+  drawer.querySelector('[data-pill-bubble="title"]').appendChild(titleRow);
   editor.titleRow = titleRow;
   editor.titleJa = titleRow.querySelector(".editor-title-ja");
   editor.titleEn = titleRow.querySelector(".editor-title-en");
@@ -8482,10 +8868,10 @@ function setupEditor() {
   displayIdRow.className = "editor-row editor-displayid-row";
   displayIdRow.hidden = true;
   displayIdRow.innerHTML = `
-    <span>显示名 Display name（替换对外显示的 ID；不改文件夹/文件名）</span>
+    <span>显示名（替换对外显示的 ID）</span>
     <input class="editor-displayid-input" placeholder="留空则显示原文件名" />
-    <small class="editor-displayid-hint">原文件（真实文件夹/文件名，不会变）：<code>—</code></small>`;
-  body.appendChild(displayIdRow);
+    <small class="editor-displayid-hint">原文件：<code>—</code></small>`;
+  drawer.querySelector('[data-pill-bubble="displayid"]').appendChild(displayIdRow);
   editor.displayIdRow = displayIdRow;
   editor.displayIdInput = displayIdRow.querySelector(".editor-displayid-input");
   editor.displayIdHint = displayIdRow.querySelector(".editor-displayid-hint code");
@@ -8494,10 +8880,10 @@ function setupEditor() {
   const linkRow = document.createElement("label");
   linkRow.className = "editor-row editor-linked-row";
   linkRow.hidden = true;
-  linkRow.innerHTML = `<span>关联标点 Linked point（详情页主图右下角显示，可跳转）</span>`;
+  linkRow.innerHTML = `<span>关联标点</span>`;
   editor.linkedId = document.createElement("select");
   linkRow.appendChild(editor.linkedId);
-  body.appendChild(linkRow);
+  drawer.querySelector('[data-pill-bubble="linked"]').appendChild(linkRow);
   editor.linkedRow = linkRow;
 
   // Header checkboxes: 待改 flag (saves immediately), 关联/标题 reveal their rows.
@@ -8516,29 +8902,37 @@ function setupEditor() {
     displayIdRow.hidden = !editor.displayIdToggle.checked;
   });
 
+  const cardPlace = document.createElement("div");
+  cardPlace.className = "editor-card-group";
+  body.appendChild(cardPlace);
+
   // ⑤ Coordinates (用户要求：放在显示地址前面).
   const coordRow = document.createElement("div");
   coordRow.className = "editor-row";
   coordRow.innerHTML = `
-    <span>坐标（在地图上拖动标记可调整）</span>
-    <div class="editor-coord"><code class="editor-coord-readout">—</code>
-      <button type="button" class="editor-coord-place">放到地图上</button>
-      <button type="button" class="editor-coord-reset">恢复用照片坐标</button>
+    <div class="editor-coord-head"><span>坐标：</span><code class="editor-coord-readout">—</code></div>
+    <div class="editor-coord">
+      <div class="editor-coord-actions">
+        <button type="button" class="editor-coord-place" aria-label="放到地图上" title="放到地图上"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin-plus-inside preview-icon" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><path d="M12 7v6"/><path d="M9 10h6"/></svg></button>
+        <button type="button" class="editor-coord-reset" title="恢复用照片原始坐标"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg><span class="editor-coord-reset-text">No GPS Information in EXIF</span></button>
+      </div>
     </div>`;
-  body.appendChild(coordRow);
+  cardPlace.appendChild(coordRow);
   editor.coordReadout = coordRow.querySelector(".editor-coord-readout");
+  editor.coordResetBtn = coordRow.querySelector(".editor-coord-reset");
+  editor.coordResetText = coordRow.querySelector(".editor-coord-reset-text");
   coordRow.querySelector(".editor-coord-place").addEventListener("click", placeOnMapCenter);
 
-  // ⑥ Display address + 「大概」checkbox to the RIGHT of the input (item 3).
+  // ⑥ Display address + 「大概」checkbox in the label row so the input spans full width.
   const locRow = document.createElement("div");
   locRow.className = "editor-row";
   locRow.innerHTML = `
-    <span>显示地址</span>
-    <div class="editor-field-approx">
-      <textarea class="editor-loc-input" rows="1"></textarea>
+    <div class="editor-label-row">
+      <span>显示地址</span>
       <label class="editor-mini-check" title="地点只是大概（详情页地点前加「约」）"><span>大概</span><input type="checkbox" class="editor-loc-approx" /></label>
-    </div>`;
-  body.appendChild(locRow);
+    </div>
+    <textarea class="editor-loc-input" rows="2"></textarea>`;
+  cardPlace.appendChild(locRow);
   editor.fields.locationText = locRow.querySelector(".editor-loc-input");
   editor.locApprox = locRow.querySelector(".editor-loc-approx");
 
@@ -8546,7 +8940,7 @@ function setupEditor() {
   const levelsRow = document.createElement("div");
   levelsRow.className = "editor-row editor-levels-row";
   levelsRow.innerHTML = `
-    <span>地址层级（japan 默认不展示）</span>
+    <span>地址层级</span>
     <select class="lvl1">
       <option value="japan">日本 Japan</option>
       <option value="other">其他 Other（手填）</option>
@@ -8559,7 +8953,7 @@ function setupEditor() {
     <datalist id="dl-lvl2"></datalist>
     <datalist id="dl-lvl3"></datalist>
     <datalist id="dl-lvl4"></datalist>`;
-  body.appendChild(levelsRow);
+  cardPlace.appendChild(levelsRow);
   editor.lvl1 = levelsRow.querySelector(".lvl1");
   editor.lvlOther = levelsRow.querySelector(".lvl-other");
   editor.lvl2 = levelsRow.querySelector(".lvl2");
@@ -8587,16 +8981,16 @@ function setupEditor() {
   });
   loadAreas();
 
-  // ⑧ 拍摄时间 Time + 「大概」checkbox to the RIGHT of the input (item 3).
+  // ⑧ 拍摄时间 Time + 「大概」checkbox in the label row.
   const timeRow = document.createElement("div");
   timeRow.className = "editor-row";
   timeRow.innerHTML = `
-    <span>拍摄时间(覆盖)</span>
-    <div class="editor-field-approx">
-      <input class="editor-time-input" />
+    <div class="editor-label-row">
+      <span>拍摄时间</span>
       <label class="editor-mini-check" title="时间只是大概（详情页时间前加「约」）"><span>大概</span><input type="checkbox" class="editor-time-approx" /></label>
-    </div>`;
-  body.appendChild(timeRow);
+    </div>
+    <input class="editor-time-input" />`;
+  cardPlace.appendChild(timeRow);
   editor.fields.time = timeRow.querySelector(".editor-time-input");
   editor.timeApprox = timeRow.querySelector(".editor-time-approx");
 
@@ -8616,7 +9010,7 @@ function setupEditor() {
         <label class="editor-sub-inline"><span class="editor-sub-note">标点下文字（留空=用显示地址）</span><input class="editor-blur-label" type="text" placeholder="显示地址" /></label>
       </div>
     </div>`;
-  body.appendChild(contribRow);
+  cardPlace.appendChild(contribRow);
   editor.contribRow = contribRow;
   editor.submitter = contribRow.querySelector(".editor-submitter");
   editor.submissionTime = contribRow.querySelector(".editor-submission-time");
@@ -8692,39 +9086,46 @@ function setupEditor() {
   editor.statusesWrap = statusRow.querySelector(".editor-statuses");
   umbBody.appendChild(statusRow);
 
-  // 备注 Remarks — internal note, sits above 内容 in the right column (item 1).
+  // 备注 Remarks — internal note, sits in the single-column drawer when 待改 is checked.
   const remarksRow = document.createElement("label");
   remarksRow.className = "editor-row";
-  remarksRow.innerHTML = `<span>备注 Remarks（仅内部，不公开展示）</span><textarea class="editor-remarks" rows="2" placeholder="内部备注，可留空"></textarea>`;
+  remarksRow.innerHTML = `<span>备注（仅内部）</span><textarea class="editor-remarks" rows="2" placeholder="内部备注，可留空"></textarea>`;
   remarksRow.hidden = true; // only shown when 待改 is checked (item 13)
-  rightCol.appendChild(remarksRow);
+  body.appendChild(remarksRow);
   editor.remarksRow = remarksRow;
   editor.remarks = remarksRow.querySelector(".editor-remarks");
 
-  // 内容 Content — its own column on the right (item 9). Photos (cover + others)
-  // and text paragraphs reorder together.
+  // 内容 Content — moved into the left preview panel so left=preview+content, right=metadata.
   const contentRow = document.createElement("div");
-  contentRow.className = "editor-row editor-content-row";
+  contentRow.className = "editor-row editor-content-row editor-preview-content-row";
   contentRow.innerHTML = `
-    <span>内容（图片与段落一起排序，★ 设为封面）</span>
+    <div class="editor-preview-content-head"><span>内容编辑</span></div>
     <div class="editor-flow"></div>
     <div class="editor-flow-actions">
       <button type="button" class="editor-add-para">＋ 加段落</button>
       <button type="button" class="editor-add-dialogue">＋ 对话</button>
       <label class="editor-upload"><span>＋ 上传图片/视频</span><input type="file" accept="${UPLOAD_ACCEPT}" multiple hidden /></label>
     </div>`;
-  rightCol.appendChild(contentRow);
+  editor.contentRow = contentRow;
   editor.flowList = contentRow.querySelector(".editor-flow");
   contentRow.querySelector(".editor-add-para").addEventListener("click", () => {
     editor.flow.push({ kind: "text", textJa: "", textEn: "" });
+    editor.inlineEditIdx = editor.flow.length - 1;
+    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
     renderFlow();
+    renderEditorPreview();
     markEditorDirty();
+    editor.previewInner?.querySelector(".editor-inline-editor textarea")?.focus();
   });
   contentRow.querySelector(".editor-add-dialogue").addEventListener("click", () => {
     // A new dialogue starts with one line defaulting to 投稿者 (item 9).
     editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
+    editor.inlineEditIdx = editor.flow.length - 1;
+    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
     renderFlow();
+    renderEditorPreview();
     markEditorDirty();
+    editor.previewInner?.querySelector(".editor-inline-editor input")?.focus();
   });
   contentRow.querySelector(".editor-upload input").addEventListener("change", onUploadImages);
 
@@ -8796,13 +9197,161 @@ function setupEditor() {
 
   // Live detail-page preview shown on the left while editing. Its height was
   // reduced to ~40vh (用户) so the 修改记录 (edit-history) panel can sit below it.
+  const PLUS_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus preview-icon" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
   const preview = document.createElement("aside");
   preview.className = "editor-preview";
   preview.setAttribute("aria-label", "detail preview");
-  preview.innerHTML = `<div class="editor-preview-inner"></div>`;
+  preview.innerHTML = `
+    <div class="editor-preview-inner"></div>
+    <div class="editor-sort-popover" hidden>
+      <div class="editor-sort-popover-head">
+        <strong>调整顺序</strong>
+        <button type="button" class="editor-sort-popover-close editor-icon-btn" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="editor-sort-popover-list"></div>
+    </div>
+    <div class="editor-preview-dock">
+      <button type="button" class="editor-dock-btn editor-add-para">${PLUS_ICON_SVG}<span>段落</span></button>
+      <button type="button" class="editor-dock-btn editor-add-dialogue">${PLUS_ICON_SVG}<span>对话</span></button>
+      <label class="editor-dock-btn editor-upload">${PLUS_ICON_SVG}<span>媒体</span><input type="file" accept="${UPLOAD_ACCEPT}" multiple hidden /></label>
+      <button type="button" class="editor-dock-btn editor-preview-sort-btn" aria-expanded="false" title="调整图文顺序">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+        <span>排序</span>
+      </button>
+    </div>`;
+  if (editor.contentRow) {
+    editor.contentRow.hidden = true;
+    preview.appendChild(editor.contentRow);
+  }
   document.body.appendChild(preview);
   editor.preview = preview;
   editor.previewInner = preview.querySelector(".editor-preview-inner");
+  editor.sortPopover = preview.querySelector(".editor-sort-popover");
+  editor.sortPopoverList = preview.querySelector(".editor-sort-popover-list");
+  editor.sortBtn = preview.querySelector(".editor-preview-sort-btn");
+  preview.querySelector(".editor-preview-dock .editor-add-para").addEventListener("click", () => {
+    editor.flow.push({ kind: "text", textJa: "", textEn: "" });
+    editor.inlineEditIdx = editor.flow.length - 1;
+    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
+    renderFlow();
+    renderEditorPreview();
+    markEditorDirty();
+    editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
+    editor.previewInner?.querySelector(".editor-inline-editor textarea")?.focus();
+  });
+  preview.querySelector(".editor-preview-dock .editor-add-dialogue").addEventListener("click", () => {
+    editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
+    editor.inlineEditIdx = editor.flow.length - 1;
+    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
+    renderFlow();
+    renderEditorPreview();
+    markEditorDirty();
+    editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
+    editor.previewInner?.querySelector(".editor-inline-editor input")?.focus();
+  });
+  preview.querySelector(".editor-preview-dock .editor-upload input").addEventListener("change", onUploadImages);
+  editor.sortBtn.addEventListener("click", () => {
+    const next = editor.sortPopover.hidden;
+    editor.sortPopover.hidden = !next;
+    editor.sortBtn.setAttribute("aria-expanded", String(next));
+    editor.sortBtn.classList.toggle("is-active", next);
+    if (next) renderSortPopover();
+  });
+  preview.querySelector(".editor-sort-popover-close").addEventListener("click", () => {
+    editor.sortPopover.hidden = true;
+    editor.sortBtn.setAttribute("aria-expanded", "false");
+    editor.sortBtn.classList.remove("is-active");
+  });
+  editor.previewInner.addEventListener("input", (event) => {
+    const inp = event.target.closest?.("[data-bubble-field]");
+    if (!inp) return;
+    const idx = Number(inp.dataset.flowIndex);
+    const block = editor.flow[idx];
+    if (!block || block.kind !== "photo") return;
+    if (inp.dataset.bubbleField === "title") {
+      block.title = inp.value;
+    } else if (inp.dataset.bubbleField === "time") {
+      block.time = inp.value;
+    }
+    renderFlow();
+    markEditorDirty();
+  });
+  editor.previewInner.addEventListener("change", (event) => {
+    if (event.target.closest?.("[data-bubble-field]")) {
+      renderEditorPreview();
+    }
+  });
+  editor.previewInner.addEventListener("click", (event) => {
+    const btn = event.target.closest?.("[data-preview-action]");
+    if (btn) {
+      event.preventDefault();
+      event.stopPropagation();
+      const action = btn.dataset.previewAction;
+      const idx = Number(btn.dataset.flowIndex);
+      const block = editor.flow[idx];
+      if (!block || block.kind !== "photo") return;
+      if (action === "cover") {
+        editor.flow.forEach((b) => {
+          if (b.kind === "photo" && b.role === "primary") b.role = "supplement";
+        });
+        block.role = "primary";
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "weather") {
+        block.showWeather = !block.showWeather;
+        if (block.showWeather && !block.weather && block.id) {
+          fetchWeatherForMedia(block.id);
+        }
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "toggle-file") {
+        const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
+        const cur = typeof block.showFileName === "boolean" ? block.showFileName : (!isContributed && block.role !== "illustration");
+        block.showFileName = !cur;
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "toggle-time") {
+        const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
+        const cur = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "illustration" && block.role !== "detail");
+        block.showTime = !cur;
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "toggle-title") {
+        const cur = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
+        block._showTitle = !cur;
+        if (!block._showTitle) {
+          block.title = "";
+        }
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "crop") {
+        openCropModal(idx);
+      } else if (action === "delete") {
+        if (!window.confirm(`确定从内容中移除「${block.file || "此图片"}」？`)) return;
+        editor.flow.splice(idx, 1);
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      }
+      return;
+    }
+
+    const editable = event.target.closest?.("[data-preview-flow-idx]");
+    if (editable && !event.target.closest(".editor-inline-editor")) {
+      const idx = Number(editable.dataset.previewFlowIdx);
+      if (Number.isInteger(idx) && editor.flow[idx]) {
+        editor.inlineEditIdx = idx;
+        editor.inlineEditLang = editor.inlineEditLang || (state.lang === "en" ? "en" : "ja");
+        renderEditorPreview();
+        editor.previewInner?.querySelector(".editor-inline-editor textarea, .editor-inline-editor input")?.focus();
+      }
+    }
+  });
 
   // 用户「修改记录」: a per-marker edit-history panel BELOW the preview. Visible in
   // edit mode; lists the last 50 markers you created / modified / deleted, each with
@@ -8851,26 +9400,20 @@ function setupEditor() {
   }
 }
 
-function wrapPanelAsWorkbenchDrawer(panelEl, title, onClose) {
-  if (!panelEl) return null;
-  const overlay = document.createElement("div");
-  overlay.className = "texts-editor-overlay workbench-drawer-overlay";
-  overlay.hidden = true;
-  overlay.innerHTML = `
-    <div class="texts-editor workbench-drawer" role="dialog" aria-label="${escapeHtml(title)}">
-      <header class="texts-editor-head">
-        <strong>${escapeHtml(title)}</strong>
-        <button type="button" class="texts-editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </header>
-      <div class="texts-editor-body workbench-drawer-body"></div>
-    </div>`;
-  overlay.querySelector(".workbench-drawer-body").appendChild(panelEl);
-  overlay.querySelector(".texts-editor-close").addEventListener("click", onClose);
-  document.body.appendChild(overlay);
-  return overlay;
+function wrapPanelAsWorkbenchDrawer(panelEl, title, onClose, extraActions = []) {
+  return createWorkbenchDrawer(panelEl, escapeHtml(title), onClose, extraActions);
 }
 
 function closeOtherWorkbenchTools(keep) {
+  if (keep !== "preview" && editor.preview?.classList.contains("is-open")) {
+    editor.preview.classList.remove("is-open");
+    document.body.classList.remove("editor-preview-open");
+    editor.previewToggle?.classList.remove("is-active");
+  }
+  if (keep !== "history" && state.historyOpen) {
+    state.historyOpen = false;
+    syncEditHistory();
+  }
   state.workbenchOpen = false;
   syncEditorWorkbench();
   if (keep !== "map-layers" && state.mapLayersOpen) {
@@ -8903,75 +9446,61 @@ function closeOtherWorkbenchTools(keep) {
 }
 
 function setupEditorWorkbench() {
-  const groups = [
-    {
-      title: "记录管理",
-      controls: [
-        ["#editor-inbox-btn", "投稿收件箱"],
-        ["#editor-hidden-btn", "已隐藏标点"],
-      ],
-    },
-    {
-      title: "地图与标点",
-      controls: [
-        ["#map-layers", "地图图层", "自动保存"],
-        ["#blur-adjust", "聚焦模糊度", "自动保存"],
-        ["#marker-settings-toggle", "标点样式", "预览后点保存"],
-      ],
-    },
-    {
-      title: "视觉与文案",
-      controls: [
-        ["#theme-toggle", "视觉设定", "预览后点保存"],
-        ["#texts-toggle", "文案编辑", "编辑后点保存"],
-      ],
-    },
+  const controls = [
+    ["#editor-inbox-btn", "投稿收件箱"],
+    ["#editor-hidden-btn", "已隐藏标点"],
+    ["#map-layers", "地图图层"],
+    ["#blur-adjust", "聚焦模糊度"],
+    ["#marker-settings-toggle", "标点样式"],
+    ["#theme-toggle", "视觉设定"],
+    ["#texts-toggle", "文案编辑"],
   ];
 
-  editor.mapLayersDrawer = wrapPanelAsWorkbenchDrawer(els.mapLayersPanel, "地图图层", () => {
+  editor.mapLayersDrawer = wrapPanelAsWorkbenchDrawer(els.mapLayersPanel, "默认卫星地图图层", () => {
     state.mapLayersOpen = false;
     syncMapLayers();
   });
-  editor.blurAdjustDrawer = wrapPanelAsWorkbenchDrawer(els.blurAdjustPanel, "聚焦模糊度", () => {
-    state.blurAdjustOpen = false;
-    stopBlurPreview();
-    syncBlurAdjust();
-  });
+  editor.blurAdjustDrawer = wrapPanelAsWorkbenchDrawer(
+    els.blurAdjustPanel,
+    "聚焦模糊度",
+    () => {
+      state.blurAdjustOpen = false;
+      stopBlurPreview();
+      syncBlurAdjust();
+    },
+    [
+      {
+        className: "blur-adjust-btn2",
+        label: "恢复默认",
+        iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+        onClick: resetBlurSettings,
+      },
+    ],
+  );
 
-  editor.workbench.innerHTML = groups.map((group) =>
-    `<section class="editor-workbench-section"><h2>${group.title}</h2><div class="editor-workbench-grid"></div></section>`,
-  ).join("");
-  const sections = editor.workbench.querySelectorAll(".editor-workbench-section");
-  groups.forEach((group, index) => {
-    const grid = sections[index].querySelector(".editor-workbench-grid");
-    group.controls.forEach(([selector, labelText, saveMode]) => {
-      const control = document.querySelector(selector);
-      if (!control) return;
-      const action = document.createElement("div");
-      action.className = "editor-workbench-action";
-      const btn = control.matches("#map-layers, #blur-adjust")
-        ? control.querySelector("button") || control
-        : control;
-      action.appendChild(btn);
-      const info = document.createElement("span");
-      info.className = "editor-workbench-action-info";
-      const label = document.createElement("span");
-      label.textContent = labelText;
-      info.appendChild(label);
-      if (saveMode) {
-        const mode = document.createElement("small");
-        mode.className = "editor-workbench-save-mode";
-        mode.textContent = saveMode;
-        info.appendChild(mode);
+  editor.workbench.innerHTML = `<div class="editor-workbench-grid editor-workbench-flat"></div>`;
+  const grid = editor.workbench.querySelector(".editor-workbench-grid");
+  controls.forEach(([selector, labelText]) => {
+    const control = document.querySelector(selector);
+    if (!control) return;
+    const action = document.createElement("div");
+    action.className = "editor-workbench-action";
+    const btn = control.matches("#map-layers, #blur-adjust")
+      ? control.querySelector("button") || control
+      : control;
+    action.appendChild(btn);
+    const info = document.createElement("span");
+    info.className = "editor-workbench-action-info";
+    const label = document.createElement("span");
+    label.textContent = labelText;
+    info.appendChild(label);
+    action.appendChild(info);
+    action.addEventListener("click", (event) => {
+      if (!event.target.closest("button")) {
+        btn.click();
       }
-      action.appendChild(info);
-      action.addEventListener("click", (event) => {
-        if (!event.target.closest("button")) {
-          btn.click();
-        }
-      });
-      grid.appendChild(action);
     });
+    grid.appendChild(action);
   });
   syncMapLayers();
   syncBlurAdjust();
@@ -9003,21 +9532,24 @@ function buildCreateDialog() {
   dialog.hidden = true;
   dialog.innerHTML = `
     <div class="editor-create-card" role="dialog" aria-label="新增标点">
-      <strong>新增标点</strong>
-      <div class="editor-row">
-        <span>来源</span>
-        <div class="editor-source">
-          <label><span>自己拍的</span><input type="radio" name="editor-create-source" value="own" checked /></label>
-          <label><span>投稿的伞</span><input type="radio" name="editor-create-source" value="contributed" /></label>
+      <div class="editor-create-body">
+        <div class="editor-create-section">
+          <div class="editor-row">
+            <span>来源</span>
+            <div class="editor-source">
+              <label><span>own</span><input type="radio" name="editor-create-source" value="own" checked /></label>
+              <label><span>con</span><input type="radio" name="editor-create-source" value="contributed" /></label>
+            </div>
+          </div>
+          <div class="editor-row editor-create-type-row">
+            <span>类型</span>
+            <select class="editor-create-type"></select>
+          </div>
         </div>
-      </div>
-      <div class="editor-row editor-create-type-row">
-        <span>类型</span>
-        <select class="editor-create-type"></select>
-      </div>
-      <div class="editor-create-actions">
-        <button type="button" class="editor-create-pick">选择照片</button>
-        <button type="button" class="editor-create-cancel">取消</button>
+        <div class="editor-create-actions">
+          <button type="button" class="editor-create-pick" aria-label="选择照片" title="选择照片"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-image-plus preview-icon" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></button>
+          <button type="button" class="editor-create-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
       </div>
     </div>`;
   document.body.appendChild(dialog);
@@ -9106,6 +9638,8 @@ function buildPreviewDraft() {
     src: p.src || p.thumb || "",
     crop: p.crop || null, // 用户 #8: live-preview the crop.
     showWeather: Boolean(p.showWeather),
+    ...(typeof p.showFileName === "boolean" ? { showFileName: p.showFileName } : {}),
+    ...(typeof p.showTime === "boolean" ? { showTime: p.showTime } : {}),
     weather: p.weather || null,
   }));
   const isTextLike = (i) => i.kind === "text" || i.kind === "dialogue";
@@ -9141,17 +9675,319 @@ function buildPreviewDraft() {
   };
 }
 
+function previewMediaToolbarHtml(flowIndex) {
+  const block = editor.flow[flowIndex];
+  if (!block || block.kind !== "photo") return "";
+  const isCover = block.role === "primary";
+  const isVideo = /\.(mp4|mov|webm|m4v)$/i.test(block.file || block.src || "");
+  const weatherOn = Boolean(block.showWeather);
+  const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
+  const fileOn = typeof block.showFileName === "boolean" ? block.showFileName : (!isContributed && block.role !== "illustration");
+  const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
+  const timeOn = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "illustration" && block.role !== "detail");
+  const titleOn = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
+  return `<div class="editor-preview-img-bar">
+    <div class="editor-preview-img-row">
+      ${isCover
+        ? `<span class="editor-preview-img-pill is-cover">封面</span>`
+        : `<button type="button" class="editor-preview-img-btn" data-preview-action="cover" data-flow-index="${flowIndex}" title="设为封面">设为封面</button>`}
+      ${isVideo ? "" : `<button type="button" class="editor-preview-img-btn" data-preview-action="crop" data-flow-index="${flowIndex}" title="裁剪图片"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>`}
+      <button type="button" class="editor-preview-img-btn is-danger" data-preview-action="delete" data-flow-index="${flowIndex}" title="移除"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+    </div>
+    <div class="editor-preview-img-row">
+      ${isCover ? "" : `
+      <span class="editor-img-bubble-wrap${titleOn ? " is-enabled" : ""}">
+        <button type="button" class="editor-preview-img-btn${titleOn ? " is-on" : ""}" data-preview-action="toggle-title" data-flow-index="${flowIndex}" title="显示/隐藏小标题（开启后悬停可修改）"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></button>
+        ${titleOn ? `<div class="editor-img-bubble"><input type="text" data-bubble-field="title" data-flow-index="${flowIndex}" value="${escapeHtml(block.title || "")}" placeholder="输入英文小标题…" /></div>` : ""}
+      </span>
+      <span class="editor-img-bubble-wrap${timeOn ? " is-enabled" : ""}">
+        <button type="button" class="editor-preview-img-btn${timeOn ? " is-on" : ""}" data-preview-action="toggle-time" data-flow-index="${flowIndex}" title="显示/隐藏时间（开启后悬停可修改）"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
+        ${timeOn ? `<div class="editor-img-bubble"><input type="text" data-bubble-field="time" data-flow-index="${flowIndex}" value="${escapeHtml(block.time || "")}" placeholder="如 2026-04-24T18:14:04+09:00" /></div>` : ""}
+      </span>
+      <button type="button" class="editor-preview-img-btn${fileOn ? " is-on" : ""}" data-preview-action="toggle-file" data-flow-index="${flowIndex}" title="显示/隐藏文件名"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg></button>`}
+      <button type="button" class="editor-preview-img-btn${weatherOn ? " is-on" : ""}" data-preview-action="weather" data-flow-index="${flowIndex}" title="显示/隐藏天气"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>
+    </div>
+  </div>`;
+}
+
+function renderInlineMediaFieldEditor(flowIdx, field) {
+  const block = editor.flow[flowIdx];
+  if (!block || block.kind !== "photo") return null;
+  const isTitle = field === "title";
+  const wrap = document.createElement("div");
+  wrap.className = "editor-inline-editor editor-preview-media-meta";
+  wrap.innerHTML = `
+    <div class="editor-meta-inline-row">
+      <span class="editor-meta-title">${isTitle ? "小标题" : "时间"}</span>
+      <input type="text" value="${escapeHtml(isTitle ? (block.title || "") : (block.time || ""))}" placeholder="${isTitle ? "填了即显示，留空不显示" : "如 2026-04-24T18:14:04+09:00"}" />
+      <button type="button" class="editor-inline-btn is-done" data-meta-done>完成</button>
+    </div>`;
+  const inp = wrap.querySelector("input");
+  inp.addEventListener("input", () => {
+    if (isTitle) block.title = inp.value;
+    else block.time = inp.value;
+    renderFlow();
+    markEditorDirty();
+  });
+  wrap.querySelector("[data-meta-done]").addEventListener("click", () => {
+    editor.inlineMediaField = null;
+    renderEditorPreview();
+  });
+  return wrap;
+}
+
+function renderSortPopover() {
+  if (!editor.sortPopoverList) return;
+  if (!editor.flow.length) {
+    editor.sortPopoverList.innerHTML = `<p class="editor-sort-empty">暂无内容块</p>`;
+    return;
+  }
+  editor.sortPopoverList.innerHTML = editor.flow.map((block, idx) => {
+    let thumbHtml = "";
+    let label = "";
+    if (block.kind === "photo") {
+      const src = block.thumb || block.src || "";
+      const isPng = block.role === "illustration" || /\.png$/i.test(block.file || "");
+      thumbHtml = src
+        ? `<img class="editor-sort-thumb${isPng ? " is-png-preview" : ""}" src="${escapeHtml(src)}" alt="" />`
+        : `<span class="editor-sort-badge">图</span>`;
+      label = `${block.role === "primary" ? "[封面] " : ""}${block.file || "媒体"}`;
+    } else if (block.kind === "dialogue") {
+      thumbHtml = `<span class="editor-sort-badge">对话</span>`;
+      const firstLine = (block.lines || []).find((l) => l.ja || l.en);
+      label = firstLine ? (firstLine.ja || firstLine.en) : `对话（${(block.lines || []).length} 句）`;
+    } else {
+      thumbHtml = `<span class="editor-sort-badge">段落</span>`;
+      label = (block.textJa || block.textEn || "空段落").replace(/\s+/g, " ").trim();
+    }
+    return `<div class="editor-sort-row">
+      ${thumbHtml}
+      <span class="editor-sort-label" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+      <div class="editor-sort-btns">
+        <button type="button" class="editor-icon-btn" data-sort-move="-1" data-sort-idx="${idx}" ${idx === 0 ? "disabled" : ""} aria-label="上移" title="上移"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up preview-icon" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+        <button type="button" class="editor-icon-btn" data-sort-move="1" data-sort-idx="${idx}" ${idx === editor.flow.length - 1 ? "disabled" : ""} aria-label="下移" title="下移"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down preview-icon" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button>
+      </div>
+    </div>`;
+  }).join("");
+  editor.sortPopoverList.querySelectorAll("[data-sort-move]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.sortIdx);
+      const delta = Number(btn.dataset.sortMove);
+      const target = idx + delta;
+      if (target < 0 || target >= editor.flow.length) return;
+      const [moved] = editor.flow.splice(idx, 1);
+      editor.flow.splice(target, 0, moved);
+      renderFlow();
+      renderEditorPreview();
+      renderSortPopover();
+      markEditorDirty();
+    });
+  });
+}
+
+function renderInlineBlockEditor(flowIdx) {
+  const block = editor.flow[flowIdx];
+  if (!block) return null;
+  const lang = editor.inlineEditLang === "en" ? "en" : "ja";
+  const wrap = document.createElement("div");
+  wrap.className = "editor-inline-editor";
+
+  const head = `
+    <div class="editor-inline-head">
+      <div class="editor-inline-langs">
+        <button type="button" class="editor-inline-lang${lang === "ja" ? " is-active" : ""}" data-inline-lang="ja">Ja</button>
+        <button type="button" class="editor-inline-lang${lang === "en" ? " is-active" : ""}" data-inline-lang="en">En</button>
+      </div>
+      <div class="editor-inline-ops">
+        ${block.kind === "dialogue" ? `<button type="button" class="editor-inline-btn" data-inline-add-line><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus preview-icon" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>加一句</span></button>` : ""}
+        <button type="button" class="editor-inline-btn is-danger" data-inline-delete>删除</button>
+        <button type="button" class="editor-inline-btn is-done" data-inline-done>完成</button>
+      </div>
+    </div>`;
+
+  if (block.kind === "text") {
+    const val = lang === "en" ? (block.textEn || "") : (block.textJa || "");
+    wrap.innerHTML = `${head}<textarea class="editor-inline-textarea" rows="4" placeholder="${lang === "en" ? "输入英文段落…" : "输入日文段落…"}">${escapeHtml(val)}</textarea>`;
+    const ta = wrap.querySelector("textarea");
+    ta.addEventListener("input", () => {
+      if (lang === "en") block.textEn = ta.value;
+      else block.textJa = ta.value;
+      renderFlow();
+      markEditorDirty();
+    });
+  } else if (block.kind === "dialogue") {
+    const lines = block.lines || [];
+    wrap.innerHTML = `${head}<div class="editor-inline-lines">${lines.map((line, li) => `
+      <div class="editor-inline-line">
+        <select class="editor-inline-speaker" data-line-idx="${li}">
+          <option value="sender"${line.speaker === "sender" ? " selected" : ""}>投稿者</option>
+          <option value="editor"${line.speaker === "editor" ? " selected" : ""}>编者</option>
+          <option value="none"${line.speaker === "none" ? " selected" : ""}>无</option>
+        </select>
+        <input type="text" class="editor-inline-input" data-line-idx="${li}" value="${escapeHtml(lang === "en" ? (line.en || "") : (line.ja || ""))}" placeholder="${lang === "en" ? "English…" : "日本語…"}" />
+        <button type="button" class="editor-inline-del-line" data-del-line="${li}" aria-label="删除此句">×</button>
+      </div>`).join("")}</div>`;
+    wrap.querySelectorAll(".editor-inline-speaker").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        lines[Number(sel.dataset.lineIdx)].speaker = sel.value;
+        renderFlow();
+        markEditorDirty();
+      });
+    });
+    wrap.querySelectorAll(".editor-inline-input").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const li = Number(inp.dataset.lineIdx);
+        if (lang === "en") lines[li].en = inp.value;
+        else lines[li].ja = inp.value;
+        renderFlow();
+        markEditorDirty();
+      });
+    });
+    wrap.querySelectorAll("[data-del-line]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lines.splice(Number(btn.dataset.delLine), 1);
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      });
+    });
+  }
+
+  wrap.querySelectorAll("[data-inline-lang]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      editor.inlineEditLang = btn.dataset.inlineLang;
+      renderEditorPreview();
+    });
+  });
+  wrap.querySelector("[data-inline-add-line]")?.addEventListener("click", () => {
+    block.lines = block.lines || [];
+    block.lines.push({ speaker: "sender", ja: "", en: "" });
+    renderFlow();
+    renderEditorPreview();
+    markEditorDirty();
+  });
+  wrap.querySelector("[data-inline-delete]")?.addEventListener("click", () => {
+    editor.flow.splice(flowIdx, 1);
+    editor.inlineEditIdx = null;
+    renderFlow();
+    renderEditorPreview();
+    markEditorDirty();
+  });
+  wrap.querySelector("[data-inline-done]")?.addEventListener("click", () => {
+    editor.inlineEditIdx = null;
+    renderEditorPreview();
+  });
+  return wrap;
+}
+
 function renderEditorPreview() {
   if (!state.editingId || !editor.previewInner) {
     return;
   }
   const item = buildPreviewDraft();
   const cover = (item.media || []).find((m) => m.role === "primary") || item.media?.[0];
+  const coverFlowIdx = cover
+    ? editor.flow.findIndex((b) => b.kind === "photo" && (b.file === cover.file || b.src === cover.src))
+    : -1;
   editor.previewInner.innerHTML = `
     <header class="focus-header">${renderFocusHeader(item)}</header>
-    ${cover ? `<div class="editor-preview-cover"><img src="${escapeHtml(cover.src || item.image || "")}" alt="" /></div>` : ""}
-    ${renderFocusInfo(item)}
+    ${cover
+      ? `<div class="editor-preview-cover editor-preview-media-wrap"><img src="${escapeHtml(cover.src || item.image || "")}" alt="" /><div class="editor-preview-cover-overlay">${renderFocusInfo(item)}</div>${coverFlowIdx >= 0 ? previewMediaToolbarHtml(coverFlowIdx) : ""}</div>`
+      : renderFocusInfo(item)}
     ${renderFocusArticle(item)}`;
+
+  // 如果封面图对应的天气条渲染在正文开头，把它一并移到封面图左下角叠加层里（与真实详情页一致）
+  const coverOverlay = editor.previewInner.querySelector(".editor-preview-cover-overlay");
+  const firstWeather = editor.previewInner.querySelector(".focus-caption-inner > .weather-strip, .focus-caption-inner > .weather-timeline, .editor-preview-inner > .weather-strip, .editor-preview-inner > .weather-timeline");
+  if (coverOverlay && firstWeather) {
+    coverOverlay.appendChild(firstWeather);
+  }
+
+  // 给正文里的每张补充图片也挂上悬停工具条
+  const nonCoverMediaIndices = editor.flow
+    .map((b, i) => (b.kind === "photo" && i !== coverFlowIdx ? i : -1))
+    .filter((i) => i >= 0);
+  const inlineFigures = editor.previewInner.querySelectorAll("figure.focus-photo, .focus-inline-figure, .focus-media-block");
+  if (coverFlowIdx >= 0 && editor.inlineMediaField?.idx === coverFlowIdx) {
+    const coverWrap = editor.previewInner.querySelector(".editor-preview-cover");
+    const metaBox = renderInlineMediaFieldEditor(coverFlowIdx, editor.inlineMediaField.field);
+    if (coverWrap && metaBox) coverWrap.after(metaBox);
+  }
+
+  inlineFigures.forEach((fig, i) => {
+    const fIdx = nonCoverMediaIndices[i];
+    if (fIdx == null) return;
+    const block = editor.flow[fIdx];
+    fig.classList.add("editor-preview-media-wrap");
+    if (block && (block.role === "illustration" || /\.png$/i.test(block.file || ""))) {
+      fig.classList.add("is-png-preview");
+    }
+    fig.insertAdjacentHTML("beforeend", previewMediaToolbarHtml(fIdx));
+    if (editor.inlineMediaField?.idx === fIdx) {
+      const metaBox = renderInlineMediaFieldEditor(fIdx, editor.inlineMediaField.field);
+      if (metaBox) fig.after(metaBox);
+    }
+  });
+
+  // 给正文里的所有段落（含单块内多自然段）和对话挂上「点击原地编辑」能力
+  const textFlowBlocks = editor.flow
+    .map((b, i) => ({ block: b, idx: i }))
+    .filter(({ block }) => block.kind === "text" || block.kind === "dialogue");
+  const textNodes = Array.from(editor.previewInner.querySelectorAll(".item-story, .focus-dialogue"));
+  let nodeCursor = 0;
+  let renderedInline = false;
+  for (const { block, idx: fIdx } of textFlowBlocks) {
+    let expectedCount = 1;
+    if (block.kind === "text") {
+      const text = state.lang === "en" ? (block.textEn || block.textJa || "") : (block.textJa || block.textEn || "");
+      const paras = String(text).split(/\n+/).map((s) => s.trim()).filter(Boolean);
+      expectedCount = paras.length;
+    } else if (block.kind === "dialogue") {
+      const hasLines = (block.lines || []).some((l) => (l.ja || l.en || "").trim());
+      expectedCount = hasLines ? 1 : 0;
+    }
+    if (expectedCount === 0) continue;
+    const matchedNodes = textNodes.slice(nodeCursor, nodeCursor + expectedCount);
+    nodeCursor += expectedCount;
+    if (!matchedNodes.length) continue;
+    if (editor.inlineEditIdx === fIdx) {
+      const box = renderInlineBlockEditor(fIdx);
+      if (box) {
+        matchedNodes[0].replaceWith(box);
+        for (let k = 1; k < matchedNodes.length; k += 1) {
+          matchedNodes[k].remove();
+        }
+        renderedInline = true;
+      }
+    } else if (matchedNodes.length === 1) {
+      matchedNodes[0].classList.add("editor-preview-editable");
+      matchedNodes[0].dataset.previewFlowIdx = String(fIdx);
+      matchedNodes[0].title = "点击原地编辑";
+    } else {
+      const groupWrap = document.createElement("div");
+      groupWrap.className = "editor-preview-editable editor-preview-text-group";
+      groupWrap.dataset.previewFlowIdx = String(fIdx);
+      groupWrap.title = "点击原地编辑";
+      matchedNodes[0].before(groupWrap);
+      matchedNodes.forEach((node) => groupWrap.appendChild(node));
+    }
+  }
+  // 如果是刚新增的空段落/空对话（预览里尚未渲染出节点），直接把原地编辑框追加到预览底部
+  if (
+    !renderedInline &&
+    Number.isInteger(editor.inlineEditIdx) &&
+    editor.flow[editor.inlineEditIdx] &&
+    (editor.flow[editor.inlineEditIdx].kind === "text" || editor.flow[editor.inlineEditIdx].kind === "dialogue")
+  ) {
+    const box = renderInlineBlockEditor(editor.inlineEditIdx);
+    if (box) {
+      editor.previewInner.appendChild(box);
+    }
+  }
+
+  if (editor.sortPopover && !editor.sortPopover.hidden) {
+    renderSortPopover();
+  }
 }
 
 const MEDIA_ROLE_LABELS = {
@@ -9290,6 +10126,8 @@ function photoItem(media) {
     weather: media.weather || null,
     showWeather:
       typeof media.showWeather === "boolean" ? media.showWeather : (media.role || "detail") === "primary",
+    ...(typeof media.showFileName === "boolean" ? { showFileName: media.showFileName } : {}),
+    ...(typeof media.showTime === "boolean" ? { showTime: media.showTime } : {}),
   };
 }
 
@@ -9450,7 +10288,7 @@ function openDialogueModal(item, afterFlowEdit) {
     afterFlowEdit();
   };
   overlay.querySelector(".dlg-modal-add").addEventListener("click", () => {
-    const lastReal = [...item.lines].reverse().find((l) => l.speaker !== "none");
+    const lastReal = item.lines.findLast((l) => l.speaker !== "none");
     const next = lastReal && lastReal.speaker === "sender" ? "editor" : "sender";
     item.lines.push({ speaker: next, ja: "", en: "" });
     overlay.querySelector(".dlg-modal-head span").textContent = `编辑对话（共 ${item.lines.length} 句）`;
@@ -9575,7 +10413,7 @@ function renderFlow() {
     return;
   }
   const flow = editor.flow || [];
-  wrap.innerHTML = "";
+  wrap.replaceChildren();
   if (!flow.length) {
     wrap.innerHTML = `<p class="editor-hint">还没有内容。点「＋ 上传图片」或「＋ 加段落」。</p>`;
     return;
@@ -9683,9 +10521,9 @@ function openCropModal(index) {
       <div class="crop-ratios">${CROP_ASPECT_OPTIONS.map(([v, l]) => `<button type="button" data-aspect="${v}">${l}</button>`).join("")}</div>
       <label class="crop-zoom-row">缩放<input type="range" class="crop-zoom" min="1" max="4" step="0.01" value="${draft.scale}"></label>
       <div class="crop-actions">
-        <button type="button" class="crop-reset">还原原图</button>
-        <button type="button" class="crop-cancel">取消</button>
-        <button type="button" class="crop-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+        <button type="button" class="crop-reset" aria-label="还原原图" title="还原原图"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+        <button type="button" class="crop-cancel" aria-label="取消" title="取消"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="crop-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -9868,7 +10706,7 @@ function syncUnitsToCount() {
 }
 
 function formatUnitSummary(unit, index) {
-  const parts = [`第 ${index + 1} 把`];
+  const parts = [`${index + 1}`];
   if (unit.color) parts.push(unit.color);
   if (unit.kind) parts.push(unit.kind);
   if (Array.isArray(unit.status) && unit.status.length) {
@@ -9882,7 +10720,7 @@ function renderEditorUnits() {
   if (!wrap) {
     return;
   }
-  wrap.innerHTML = "";
+  wrap.replaceChildren();
   const value = getEditorCountValue();
   if (value === "") {
     wrap.innerHTML = `<p class="editor-hint">先选择数量</p>`;
@@ -9976,7 +10814,7 @@ function renderEditorStatuses() {
   if (editor.statusesWrap) {
     const row = editor.statusesWrap.closest(".editor-row");
     if (row) row.hidden = true;
-    editor.statusesWrap.innerHTML = "";
+    editor.statusesWrap.replaceChildren();
   }
 }
 
@@ -10068,7 +10906,7 @@ function populateCities(pref) {
     fillDatalist(editor.dl3, pref.cities);
     editor.lvl3.hidden = false;
   } else {
-    editor.dl3.innerHTML = "";
+    editor.dl3.replaceChildren();
     editor.lvl3.hidden = true;
   }
 }
@@ -10082,7 +10920,7 @@ function populateWards(city) {
     fillDatalist(editor.dl4, city.wards);
     editor.lvl4.hidden = false;
   } else {
-    editor.dl4.innerHTML = "";
+    editor.dl4.replaceChildren();
     editor.lvl4.hidden = true;
   }
 }
@@ -10275,7 +11113,7 @@ function openTextsEditor() {
     button.innerHTML = `${renderChevronIcon(false)}<span>${button.textContent}</span>`;
   });
   textsEditor.savedSnapshot = snapshotEditorFields(textsEditor.overlay);
-  textsEditor.overlay.hidden = false;
+  showLeftPanelOverlay(textsEditor.overlay);
 }
 
 function closeTextsEditor() {
@@ -10303,58 +11141,80 @@ function buildTextsEditor() {
       <fieldset class="texts-section is-collapsed" data-texts-type="${escapeHtml(key)}">
         <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>${escapeHtml(key)}</span></button></legend>
         <div class="texts-section-body">
-          <label>日本語<textarea data-texts-field="type-ja" rows="4"></textarea></label>
-          <label>English<textarea data-texts-field="type-en" rows="4"></textarea></label>
+          <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="type-ja" rows="4"></textarea></label>
+          <label data-texts-lang="en"><span>English</span><textarea data-texts-field="type-en" rows="4"></textarea></label>
         </div>
       </fieldset>`,
   ).join("");
 
+  const langCycleOrder = [
+    {
+      mode: "both",
+      title: "当前：双语（点击切换日语）",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages preview-icon" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+    },
+    {
+      mode: "ja",
+      title: "当前：仅日语（点击切换英语）",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-letter-j preview-icon" aria-hidden="true"><path d="M17 4v11a5 5 0 01-10 0"/></svg>`,
+    },
+    {
+      mode: "en",
+      title: "当前：仅英语（点击切换双语）",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-letter-e preview-icon" aria-hidden="true"><path d="M18 4H7a1 1 0 00-1 1v14a1 1 0 001 1h11"/><path d="M6 12h8"/></svg>`,
+    },
+  ];
+
   overlay.innerHTML = `
-    <div class="texts-editor" role="dialog" aria-label="文案編集">
+    <div class="texts-editor texts-copy-editor" role="dialog" aria-label="文案編集" data-lang-mode="both">
       <header class="texts-editor-head marker-panel-head">
         <strong>文案</strong>
-        <div class="marker-panel-actions"><button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button><button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+        <div class="marker-panel-actions"><button type="button" class="texts-lang-cycle" data-texts-lang-cycle title="${langCycleOrder[0].title}" aria-label="切换语言视图">${langCycleOrder[0].icon}</button><button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button><button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </header>
+      <div class="texts-controls-wrap">
+        <div class="texts-page-filter" role="tablist" aria-label="页面筛选">
+          <button type="button" class="texts-page-tab is-active" data-texts-filter="stats">Archive</button>
+          <button type="button" class="texts-page-tab" data-texts-filter="type">Type</button>
+          <button type="button" class="texts-page-tab" data-texts-filter="about">About</button>
+        </div>
+      </div>
       <div class="texts-editor-body">
-        <section class="texts-page-group">
-          <h2>统计页面</h2>
-          <fieldset class="texts-section is-collapsed" data-texts-stats>
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>统计页说明文 (stats intro)</span></button></legend>
+        <section class="texts-page-group" data-texts-page="stats">
+          <fieldset class="texts-section" data-texts-stats>
+            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>state own</span></button></legend>
             <div class="texts-section-body">
-              <label>日本語<textarea data-texts-field="stats-ja" rows="4"></textarea></label>
-              <label>English<textarea data-texts-field="stats-en" rows="4"></textarea></label>
+              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="stats-ja" rows="4"></textarea></label>
+              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="stats-en" rows="4"></textarea></label>
             </div>
           </fieldset>
         </section>
-        <section class="texts-page-group">
-          <h2>Type 页面</h2>
+        <section class="texts-page-group" data-texts-page="type" hidden>
           <fieldset class="texts-section is-collapsed" data-texts-typeall>
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>Type 页总说明 (type intro)</span></button></legend>
+            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>type intro</span></button></legend>
             <div class="texts-section-body">
-              <label>日本語（段落用空行分隔）<textarea data-texts-field="typeall-ja" rows="4"></textarea></label>
-              <label>English<textarea data-texts-field="typeall-en" rows="4"></textarea></label>
+              <label data-texts-lang="ja"><span>日本語（段落用空行分隔）</span><textarea data-texts-field="typeall-ja" rows="4"></textarea></label>
+              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="typeall-en" rows="4"></textarea></label>
             </div>
           </fieldset>
           ${typeSections}
         </section>
-        <section class="texts-page-group">
-          <h2>About 页面</h2>
+        <section class="texts-page-group" data-texts-page="about" hidden>
           <fieldset class="texts-section is-collapsed" data-texts-about="section1">
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>About 第一段（观察のきっかけ）</span></button></legend>
+            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>観察のきっかけ</span></button></legend>
             <div class="texts-section-body">
-              <label>標題 日本語<input type="text" data-texts-field="about-title-ja" /></label>
-              <label>Title English<input type="text" data-texts-field="about-title-en" /></label>
-              <label>本文 日本語（段落用空行分隔）<textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
-              <label>Body English<textarea data-texts-field="about-body-en" rows="6"></textarea></label>
+              <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
+              <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
+              <label data-texts-lang="ja"><span>本文 日本語（段落用空行分隔）</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
+              <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
             </div>
           </fieldset>
           <fieldset class="texts-section is-collapsed" data-texts-about="section2">
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>About 第二段（記録の作法）</span></button></legend>
+            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>記録の作法</span></button></legend>
             <div class="texts-section-body">
-              <label>標題 日本語<input type="text" data-texts-field="about-title-ja" /></label>
-              <label>Title English<input type="text" data-texts-field="about-title-en" /></label>
-              <label>本文 日本語（段落用空行分隔）<textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
-              <label>Body English<textarea data-texts-field="about-body-en" rows="6"></textarea></label>
+              <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
+              <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
+              <label data-texts-lang="ja"><span>本文 日本語（段落用空行分隔）</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
+              <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
             </div>
           </fieldset>
         </section>
@@ -10364,6 +11224,26 @@ function buildTextsEditor() {
 
   document.body.appendChild(overlay);
   textsEditor.overlay = overlay;
+  let langCycleIdx = 0;
+  overlay.querySelector("[data-texts-lang-cycle]")?.addEventListener("click", (event) => {
+    langCycleIdx = (langCycleIdx + 1) % langCycleOrder.length;
+    const next = langCycleOrder[langCycleIdx];
+    const dialog = overlay.querySelector(".texts-copy-editor");
+    if (dialog) dialog.setAttribute("data-lang-mode", next.mode);
+    event.currentTarget.innerHTML = next.icon;
+    event.currentTarget.title = next.title;
+  });
+  overlay.querySelectorAll("[data-texts-filter]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const filter = tab.getAttribute("data-texts-filter") || "all";
+      overlay.querySelectorAll("[data-texts-filter]").forEach((t) => {
+        t.classList.toggle("is-active", t === tab);
+      });
+      overlay.querySelectorAll(".texts-page-group").forEach((group) => {
+        group.hidden = filter !== "all" && group.getAttribute("data-texts-page") !== filter;
+      });
+    });
+  });
 
   overlay.querySelector(".texts-editor-close").addEventListener("click", closeTextsEditor);
   overlay.querySelector(".texts-editor-save").addEventListener("click", saveTextsEditor);
@@ -10371,6 +11251,17 @@ function buildTextsEditor() {
     button.addEventListener("click", () => {
       const section = button.closest(".texts-section");
       const collapsed = section.classList.toggle("is-collapsed");
+      if (!collapsed) {
+        overlay.querySelectorAll(".texts-section:not(.is-collapsed)").forEach((other) => {
+          if (other === section) return;
+          other.classList.add("is-collapsed");
+          const otherBtn = other.querySelector("[data-texts-section-toggle]");
+          if (otherBtn) {
+            otherBtn.setAttribute("aria-expanded", "false");
+            otherBtn.innerHTML = `${renderChevronIcon(false)}<span>${otherBtn.textContent}</span>`;
+          }
+        });
+      }
       button.setAttribute("aria-expanded", collapsed ? "false" : "true");
       button.innerHTML = `${renderChevronIcon(!collapsed)}<span>${button.textContent}</span>`;
     });
@@ -10456,39 +11347,16 @@ const markerEditor = { overlay: null, draft: null, original: null };
 // 面板分组：图标线宽 + 详情页 4 类正文（每类 字号/行距/字重）。字重=CSS font-weight。
 const THEME_GROUPS = [
   {
-    title: "图标",
+    id: "icon",
+    tab: "icon",
+    title: "图标线宽",
     fields: [
-      { key: "iconStroke", label: "图标线宽", unit: "" },
+      { key: "iconStroke", label: "线宽", unit: "" },
     ],
   },
   {
-    title: "主图浮字（地点 / 时间 / INFORMATION）",
-    fields: [
-      { key: "overlaySize", label: "字号", unit: "px" },
-      { key: "overlayLine", label: "行距", unit: "" },
-      { key: "overlayWeight", label: "字重", unit: "" },
-      { key: "overlayGap", label: "段落间距", unit: "px" },
-    ],
-  },
-  {
-    title: "对话",
-    fields: [
-      { key: "dialogueSize", label: "字号", unit: "px" },
-      { key: "dialogueLine", label: "行距", unit: "" },
-      { key: "dialogueWeight", label: "字重", unit: "" },
-      { key: "dialogueGap", label: "段落间距", unit: "px" },
-    ],
-  },
-  {
-    title: "段落",
-    fields: [
-      { key: "paraSize", label: "字号", unit: "px" },
-      { key: "paraLine", label: "行距", unit: "" },
-      { key: "paraWeight", label: "字重", unit: "" },
-      { key: "paraGap", label: "段落间距", unit: "px" },
-    ],
-  },
-  {
+    id: "id",
+    tab: "type",
     title: "ID（主图左上角）",
     fields: [
       { key: "idSize", label: "字号", unit: "px" },
@@ -10497,27 +11365,55 @@ const THEME_GROUPS = [
     ],
   },
   {
+    id: "overlay",
+    tab: "type",
+    title: "主图浮字（地点 / 时间 / INFO）",
+    fields: [
+      { key: "overlaySize", label: "字号", unit: "px" },
+      { key: "overlayLine", label: "行距", unit: "" },
+      { key: "overlayWeight", label: "字重", unit: "" },
+      { key: "overlayGap", label: "段距", unit: "px" },
+    ],
+  },
+  {
+    id: "para",
+    tab: "type",
+    title: "段落",
+    fields: [
+      { key: "paraSize", label: "字号", unit: "px" },
+      { key: "paraLine", label: "行距", unit: "" },
+      { key: "paraWeight", label: "字重", unit: "" },
+      { key: "paraGap", label: "段距", unit: "px" },
+    ],
+  },
+  {
+    id: "dialogue",
+    tab: "type",
+    title: "对话",
+    fields: [
+      { key: "dialogueSize", label: "字号", unit: "px" },
+      { key: "dialogueLine", label: "行距", unit: "" },
+      { key: "dialogueWeight", label: "字重", unit: "" },
+      { key: "dialogueGap", label: "段距", unit: "px" },
+    ],
+  },
+  {
+    id: "gesture",
+    tab: "gesture",
     // 任务6：手机端详情抽屉手势手感（这里在桌面调，保存进 theme.json，手机打开线上就吃这套）。
-    title: "手势（手机详情抽屉）",
+    title: "手机详情抽屉手势",
     fields: [
       { key: "sheetFollow", label: "跟手系数", unit: "" },
-      { key: "sheetSnapRatio", label: "换档吸附阈值", unit: "" },
-      { key: "sheetExitRatio", label: "退出下滑距离(屏高比)", unit: "" },
-      { key: "sheetSnapMs", label: "吸附/回弹时长", unit: "ms" },
-      { key: "sheetExitMs", label: "退出滑出时长", unit: "ms" },
+      { key: "sheetSnapRatio", label: "换档阈值", unit: "" },
+      { key: "sheetExitRatio", label: "退出屏高比", unit: "" },
+      { key: "sheetSnapMs", label: "吸附时长", unit: "ms" },
+      { key: "sheetExitMs", label: "滑出时长", unit: "ms" },
       { key: "sheetInertia", label: "惯性(0=关)", unit: "ms" },
-      { key: "sheetExitFade", label: "退出最低透明度", unit: "" },
+      { key: "sheetExitFade", label: "最低透明度", unit: "" },
     ],
   },
 ];
 const THEME_FIELDS = THEME_GROUPS.flatMap((g) => g.fields);
-const THEME_UNITS = Object.fromEntries(THEME_FIELDS.map((f) => [f.key, f.unit]));
-
-// 数值读数：显示「当前值 / 默认值」（用户 item9，如 1.2/1.8）。
-function themeOutText(key, value) {
-  const unit = THEME_UNITS[key] || "";
-  return `${value}${unit}/${THEME_DEFAULTS[key]}${unit}`;
-}
 
 function setupThemeEditor() {
   const btn = document.createElement("button");
@@ -10537,7 +11433,7 @@ function openThemeEditor() {
     buildThemeEditor();
   }
   fillThemeEditor();
-  themeEditor.overlay.hidden = false;
+  showLeftPanelOverlay(themeEditor.overlay);
 }
 
 function closeThemeEditor() {
@@ -10558,79 +11454,183 @@ function buildThemeEditor() {
   overlay.className = "texts-editor-overlay theme-editor-overlay";
   overlay.hidden = true;
 
-  const groupsHtml = THEME_GROUPS.map((g) => {
+  const renderGroupCard = (g) => {
     const rows = g.fields.map((f) => {
       const r = THEME_RANGES[f.key];
+      const unitHtml = `<span class="theme-row-unit">${f.unit || ""}</span>`;
       return `
-        <label class="theme-row" data-theme-row="${f.key}">
+        <div class="theme-row" data-theme-row="${f.key}">
           <span class="theme-row-name">${f.label}</span>
-          <input type="range" data-theme-field="${f.key}" min="${r.min}" max="${r.max}" step="${r.step}" />
-          <output data-theme-out="${f.key}"></output>
-          <button type="button" class="theme-row-reset" data-theme-reset="${f.key}" title="恢复此项默认" aria-label="恢复默认">↺</button>
-        </label>`;
+          <input type="range" data-theme-field="${f.key}" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${f.label}" />
+          <div class="theme-row-num-wrap">
+            <input type="number" class="theme-row-num" data-theme-num="${f.key}" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${f.label}数值" />${unitHtml}
+          </div>
+          <button type="button" class="theme-row-reset" data-theme-reset="${f.key}" title="恢复默认（${THEME_DEFAULTS[f.key]}${f.unit}）" aria-label="恢复默认"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+        </div>`;
     }).join("");
-    // 标题做成可点的折叠头（用户 item6）：点一下收起/展开这一大项的所有滑块。
-    return `<div class="theme-group">
-        <button type="button" class="theme-group-title" data-group-toggle aria-expanded="true">
-          <svg class="theme-group-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-          <span>${g.title}</span>
-        </button>
+    return `<div class="theme-group" data-theme-group="${g.id}">
+        <div class="theme-group-head">
+          <span class="theme-group-label">${g.title}</span>
+          <button type="button" class="theme-group-reset" data-group-reset="${g.id}" title="重置本组为默认值">重置本组</button>
+        </div>
         <div class="theme-group-rows">${rows}</div>
       </div>`;
-  }).join("");
+  };
+
+  const typeGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "type").map(renderGroupCard).join("");
+  const iconGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "icon").map(renderGroupCard).join("");
+  const gestureGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "gesture").map(renderGroupCard).join("");
+
+  const typePreviewHtml = `
+    <div class="theme-live-preview theme-live-type">
+      <div class="theme-live-preview-bar">
+        <span>实时排版预览</span>
+        <button type="button" class="theme-open-sample-btn" data-theme-open-sample>打开详情对照</button>
+      </div>
+      <div class="theme-sample-cover">
+        <div class="theme-sample-id">IMG_8622</div>
+        <div class="theme-sample-overlay">
+          <div>chocoZAP Kujo, Kyoto</div>
+          <div>2026.04.25 · Clear</div>
+        </div>
+      </div>
+      <div class="theme-sample-body">
+        <p class="theme-sample-para">雨のあと、傘だけが街の片隅に取り残されていた。</p>
+        <p class="theme-sample-dialogue">「誰かがまた戻ってくるのかな」</p>
+      </div>
+    </div>`;
+
+  const iconPreviewHtml = `
+    <div class="theme-live-preview theme-live-icons">
+      <div class="theme-live-preview-bar"><span>图标线宽实时预览</span></div>
+      <div class="theme-sample-icon-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </div>
+    </div>`;
 
   overlay.innerHTML = `
     <div class="texts-editor theme-editor" role="dialog" aria-label="视觉设定">
       <header class="texts-editor-head">
         <strong>视觉设定</strong>
-        <button type="button" class="texts-editor-close" aria-label="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="texts-editor-save theme-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+          <button type="button" class="texts-editor-reset theme-editor-reset" aria-label="全部恢复默认" title="全部恢复默认"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
+          <button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
       </header>
-      <div class="texts-editor-body theme-editor-body">${groupsHtml}</div>
-      <footer class="texts-editor-actions">
-        <button type="button" class="texts-editor-save theme-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
-        <button type="button" class="texts-editor-reset theme-editor-reset" aria-label="恢复默认" title="恢复默认"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-        <button type="button" class="texts-editor-cancel" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </footer>
+      <div class="theme-tabs-bar" role="tablist">
+        <button type="button" class="theme-tab is-active" data-theme-tab="type" role="tab" aria-selected="true">排版</button>
+        <button type="button" class="theme-tab" data-theme-tab="icon" role="tab" aria-selected="false">图标</button>
+        <button type="button" class="theme-tab" data-theme-tab="gesture" role="tab" aria-selected="false">手势</button>
+      </div>
+      <div class="texts-editor-body theme-editor-body">
+        <div class="theme-tab-pane is-active" data-theme-pane="type">${typePreviewHtml}${typeGroupsHtml}</div>
+        <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
+        <div class="theme-tab-pane" data-theme-pane="gesture" hidden>${gestureGroupsHtml}</div>
+      </div>
     </div>`;
 
   document.body.appendChild(overlay);
   themeEditor.overlay = overlay;
 
-  // 分组标题点击折叠/展开（用户 item6）。
-  overlay.querySelectorAll("[data-group-toggle]").forEach((head) => {
-    head.addEventListener("click", () => {
-      const group = head.closest(".theme-group");
-      const collapsed = group.classList.toggle("is-collapsed");
-      head.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  // 3 分段标签切换
+  overlay.querySelectorAll("[data-theme-tab]").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      const target = tabBtn.dataset.themeTab;
+      overlay.querySelectorAll("[data-theme-tab]").forEach((b) => {
+        const active = b.dataset.themeTab === target;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      overlay.querySelectorAll("[data-theme-pane]").forEach((pane) => {
+        const active = pane.dataset.themePane === target;
+        pane.hidden = !active;
+        pane.classList.toggle("is-active", active);
+      });
     });
   });
 
-  // 拖动滑块：实时预览（改 :root）+ 更新数字读数，但先不写文件。
+  // 一键打开示例详情页对照
+  overlay.querySelector("[data-theme-open-sample]")?.addEventListener("click", () => {
+    const sample = state.umbrellas.find((u) => !u.hidden) || state.umbrellas[0];
+    if (sample) {
+      selectUmbrella(sample.id, { focusMap: false });
+    }
+  });
+
+  // 拖动滑块：实时预览 + 同步数字框
   overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
     input.addEventListener("input", () => {
+      const key = input.dataset.themeField;
+      const num = overlay.querySelector(`[data-theme-num="${key}"]`);
+      if (num) num.value = input.value;
       applyTheme(readThemeEditor());
       updateThemeOutputs();
     });
   });
-  // 单项「恢复默认」小按钮（用户 item9）：只把这一项拨回默认值并实时预览。
+
+  // 直接编辑数字框：同步滑块 + 实时预览
+  overlay.querySelectorAll("[data-theme-num]").forEach((num) => {
+    num.addEventListener("input", () => {
+      const key = num.dataset.themeNum;
+      const range = overlay.querySelector(`[data-theme-field="${key}"]`);
+      if (range && num.value !== "") {
+        range.value = String(clampThemeValue(key, num.value));
+        applyTheme(readThemeEditor());
+        updateThemeOutputs();
+      }
+    });
+    num.addEventListener("blur", () => {
+      const key = num.dataset.themeNum;
+      const clamped = clampThemeValue(key, num.value);
+      num.value = String(clamped);
+      const range = overlay.querySelector(`[data-theme-field="${key}"]`);
+      if (range) range.value = String(clamped);
+      applyTheme(readThemeEditor());
+      updateThemeOutputs();
+    });
+  });
+
+  // 单项「恢复默认」小按钮
   overlay.querySelectorAll("[data-theme-reset]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.dataset.themeReset;
+      const val = String(THEME_DEFAULTS[key]);
       const input = overlay.querySelector(`[data-theme-field="${key}"]`);
-      if (input) {
-        input.value = String(THEME_DEFAULTS[key]);
-      }
+      const num = overlay.querySelector(`[data-theme-num="${key}"]`);
+      if (input) input.value = val;
+      if (num) num.value = val;
       applyTheme(readThemeEditor());
       updateThemeOutputs();
     });
   });
+
+  // 按组重置
+  overlay.querySelectorAll("[data-group-reset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = THEME_GROUPS.find((g) => g.id === btn.dataset.groupReset);
+      if (!group) return;
+      group.fields.forEach((f) => {
+        const val = String(THEME_DEFAULTS[f.key]);
+        const input = overlay.querySelector(`[data-theme-field="${f.key}"]`);
+        const num = overlay.querySelector(`[data-theme-num="${f.key}"]`);
+        if (input) input.value = val;
+        if (num) num.value = val;
+      });
+      applyTheme(readThemeEditor());
+      updateThemeOutputs();
+    });
+  });
+
   overlay.querySelector(".theme-editor-save").addEventListener("click", saveThemeEditor);
   overlay.querySelector(".theme-editor-reset").addEventListener("click", () => {
     setThemeEditorValues(THEME_DEFAULTS);
     applyTheme(THEME_DEFAULTS);
   });
-  // 关闭时统一询问是否保存；放弃则还原实时预览。
-  overlay.querySelector(".texts-editor-cancel").addEventListener("click", closeThemeEditor);
   overlay.querySelector(".texts-editor-close").addEventListener("click", closeThemeEditor);
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay) {
@@ -10642,7 +11642,10 @@ function buildThemeEditor() {
 function setThemeEditorValues(theme) {
   const t = sanitizeTheme(theme);
   themeEditor.overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
-    input.value = String(t[input.dataset.themeField]);
+    const key = input.dataset.themeField;
+    input.value = String(t[key]);
+    const num = themeEditor.overlay.querySelector(`[data-theme-num="${key}"]`);
+    if (num) num.value = String(t[key]);
   });
   updateThemeOutputs();
 }
@@ -10660,12 +11663,18 @@ function readThemeEditor() {
 }
 
 function updateThemeOutputs() {
-  THEME_FIELDS.forEach((f) => {
-    const input = themeEditor.overlay.querySelector(`[data-theme-field="${f.key}"]`);
-    const out = themeEditor.overlay.querySelector(`[data-theme-out="${f.key}"]`);
-    if (input && out) {
-      out.textContent = themeOutText(f.key, input.value);
-    }
+  THEME_GROUPS.forEach((g) => {
+    let groupModified = false;
+    g.fields.forEach((f) => {
+      const input = themeEditor.overlay.querySelector(`[data-theme-field="${f.key}"]`);
+      const resetBtn = themeEditor.overlay.querySelector(`[data-theme-reset="${f.key}"]`);
+      if (!input) return;
+      const modified = Number(input.value) !== Number(THEME_DEFAULTS[f.key]);
+      if (modified) groupModified = true;
+      if (resetBtn) resetBtn.classList.toggle("is-modified", modified);
+    });
+    const groupReset = themeEditor.overlay.querySelector(`[data-group-reset="${g.id}"]`);
+    if (groupReset) groupReset.classList.toggle("is-modified", groupModified);
   });
 }
 
@@ -10704,7 +11713,7 @@ function openMarkerEditor() {
   markerEditor.original = sanitizeMarkerSettings(MARKER_SETTINGS);
   markerEditor.draft = sanitizeMarkerSettings(markerEditor.original);
   renderMarkerEditorBody();
-  markerEditor.overlay.hidden = false;
+  showLeftPanelOverlay(markerEditor.overlay);
 }
 
 function closeMarkerEditor() {
@@ -10734,9 +11743,6 @@ function buildMarkerEditor() {
       </div>
     </header>
     <section class="marker-preview-window" role="dialog" aria-label="标点样式实时预览">
-      <div class="marker-preview-head">
-        <h3>实时预览</h3>
-      </div>
       <div class="marker-preview-table-wrap" data-marker-preview></div>
     </section>
     <div class="texts-editor marker-editor" role="dialog" aria-label="标点设定">
@@ -10784,42 +11790,96 @@ function markerPartLabel(type, index) {
   return knownLabels[`${type}${index}`] || `${type === "line" ? "线段" : "区域"}${index}`;
 }
 
+const MARKER_EDITOR_CAT_LABELS = ["own", "own-text", "con", "con-text", "own-blur"];
+
+function markerEditorCategoryLabel(cat) {
+  const idx = MARKER_CATEGORIES.indexOf(cat);
+  return MARKER_EDITOR_CAT_LABELS[idx] || markerLabel(cat);
+}
+
 function renderMarkerEditorBody() {
   const draft = markerDraft();
   const body = markerEditor.overlay.querySelector(".marker-editor-body");
+  const activeTab = markerEditor.activeTab === "state" ? "state" : "type";
+  const activeType = markerEditor.activeType || MARKER_CATEGORIES[0];
+
+  const typeTabs = [
+    ...MARKER_CATEGORIES.map((cat) => ({ key: cat, label: markerEditorCategoryLabel(cat) })),
+    { key: "group", label: "group" },
+  ];
+
   body.innerHTML = `
-    <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>统一调整</h3></summary>
-      <div class="marker-editor-section-head">
-        <label class="marker-upload-btn">更换统一 SVG<input type="file" accept=".svg,image/svg+xml" data-marker-svg-upload="global" /></label>
+    <div class="marker-tabs marker-tabs-2" role="tablist" aria-label="标点设定分类">
+      <button type="button" class="marker-tab${activeTab === "type" ? " is-active" : ""}" data-marker-tab="type" role="tab" aria-selected="${activeTab === "type"}">颜色</button>
+      <button type="button" class="marker-tab${activeTab === "state" ? " is-active" : ""}" data-marker-tab="state" role="tab" aria-selected="${activeTab === "state"}">聚焦</button>
+    </div>
+
+    <div class="marker-tab-panel"${activeTab === "type" ? "" : " hidden"}>
+      <div class="marker-subtabs" role="tablist" aria-label="标点类型">
+        ${typeTabs.map((t) => `<button type="button" class="marker-subtab${activeType === t.key ? " is-active" : ""}" data-marker-type-tab="${t.key}">${escapeHtml(t.label)}</button>`).join("")}
       </div>
-      <div class="marker-editor-grid">
-        <label class="marker-range-row"><span>整体线宽</span><input type="range" min="0.5" max="8" step="0.1" value="${draft.strokeWidth}" data-marker-field="strokeWidth" /><output>${draft.strokeWidth}</output></label>
-        ${["region1", "region2", "region3"].map((key, i) => markerOpacityRow(key, `区域${i + 1}不透明度`, draft.regionOpacity?.[key] ?? 0)).join("")}
-      </div>
-    </details>
-    <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>按类型调整</h3></summary>
       <div class="marker-category-stack">
-        ${markerGroupStyleEditor(draft)}
-        ${MARKER_CATEGORIES.map((cat) => markerCategoryEditor(cat, draft)).join("")}
+        ${MARKER_CATEGORIES.map((cat) => `<div class="marker-subpanel"${activeType === cat ? "" : " hidden"}>${markerCategoryEditor(cat, draft)}</div>`).join("")}
+        <div class="marker-subpanel"${activeType === "group" ? "" : " hidden"}>${markerGroupStyleEditor(draft)}</div>
       </div>
-    </details>
-    <details class="marker-editor-section marker-advanced-section">
-      <summary><h3>按状态调整</h3></summary>
+    </div>
+
+    <div class="marker-tab-panel"${activeTab === "state" ? "" : " hidden"}>
       <div class="marker-state-stack">
-        ${MARKER_STATE_KEYS.map((stateKey) => markerStateEditor(stateKey, draft)).join("")}
+        ${MARKER_STATE_KEYS.map((stateKey) => `<div class="marker-subpanel">${markerStateEditor(stateKey, draft)}</div>`).join("")}
+      </div>
+    </div>
+
+    <details class="marker-advanced-details">
+      <summary>高级图形设置（线宽 / 不透明度）</summary>
+      <div class="marker-advanced-body">
+        <div class="marker-editor-grid">
+          <label class="marker-range-row"><span>整体线宽</span><input type="range" min="0.5" max="8" step="0.1" value="${draft.strokeWidth}" data-marker-field="strokeWidth" /><output>${draft.strokeWidth}</output></label>
+          ${["region1", "region2", "region3"].map((key, i) => markerOpacityRow(key, `区域${i + 1}不透明度`, draft.regionOpacity?.[key] ?? 0)).join("")}
+        </div>
       </div>
     </details>`;
+
+  body.querySelectorAll("details.marker-category-editor, details.marker-state-editor").forEach((el) => {
+    el.open = true;
+  });
+
+  body.querySelectorAll("[data-marker-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      markerEditor.activeTab = btn.dataset.markerTab;
+      renderMarkerEditorBody();
+    });
+  });
+  body.querySelectorAll("[data-marker-type-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      markerEditor.activeType = btn.dataset.markerTypeTab;
+      renderMarkerEditorBody();
+    });
+  });
+  body.querySelectorAll("[data-marker-state-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      markerEditor.activeState = btn.dataset.markerStateTab;
+      renderMarkerEditorBody();
+    });
+  });
   updateMarkerPreview();
 }
 
 function markerGroupStyleEditor(draft) {
+  const bodyColor =
+    draft.markerGroupStyle.regionColors?.region1 ||
+    draft.markerGroupStyle.lineColors?.line2 ||
+    draft.categories.own.regionColors?.region1 ||
+    MARKER_COLORS.own;
   return `<details class="marker-category-editor marker-group-category-editor">
-    <summary><strong>集合标点</strong><span>所有集合共用样式</span></summary>
-    <div class="marker-group-style-row">
-      <div class="marker-group-style-preview" data-marker-group-style-preview aria-label="集合标点预览"></div>
-      <div class="marker-group-style-controls">${markerGroupStyleControls(draft)}</div>
+    <summary><strong>group</strong><span>所有集合共用样式</span></summary>
+    <div class="marker-color-grid">
+      ${markerGroupPartColorControl(draft, "lineColors", "line1", "外部线段")}
+      <label class="marker-color-row">
+        <span>主体颜色</span>
+        <input type="color" value="${colorInputValue(bodyColor)}" data-marker-group-color="body" data-marker-group-color-key="body" />
+        <input type="text" value="${escapeHtml(bodyColor)}" data-marker-group-color-text="body" data-marker-group-color-key="body" />
+      </label>
     </div>
   </details>`;
 }
@@ -10851,14 +11911,20 @@ function renderMarkerPreviewItems() {
     { key: "normal", label: "普通" },
     ...MARKER_STATE_KEYS.map((key) => ({ key, label: MARKER_STATE_SHORT_LABELS[key] })),
   ];
-  return `<table class="marker-preview-table">
+  const isDark = Boolean(markerEditor.previewDark);
+  const toggleBtn = `<button type="button" class="marker-preview-bg-toggle${isDark ? " is-dark" : ""}" data-marker-preview-bg-toggle aria-label="切换预览背景黑白" title="${isDark ? "切换为白色背景" : "切换为黑色背景"}"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z" fill="currentColor"/></svg></button>`;
+  return `<table class="marker-preview-table${isDark ? " is-dark-bg" : ""}">
     <thead><tr>
-      <th scope="col">类别</th>
-      ${rows.map((row) => `<th scope="col">${escapeHtml(row.label)}</th>`).join("")}
+      <th scope="col">${toggleBtn}</th>
+      ${MARKER_CATEGORIES.map((cat) => `<th scope="col">${escapeHtml(markerEditorCategoryLabel(cat))}</th>`).join("")}
+      <th scope="col">group</th>
     </tr></thead>
-    <tbody>${MARKER_CATEGORIES.map((cat) => `<tr>
-      <th scope="row">${escapeHtml(markerLabel(cat))}</th>
-      ${rows.map((row) => `<td><span class="marker-preview-icon">${markerSvgMarkup(cat, { inline: true, stateKey: row.key })}</span></td>`).join("")}
+    <tbody>${rows.map((row) => `<tr>
+      <th scope="row">${escapeHtml(row.label)}</th>
+      ${MARKER_CATEGORIES.map((cat) => `<td><span class="marker-preview-icon">${markerSvgMarkup(cat, { inline: true, stateKey: row.key })}</span></td>`).join("")}
+      ${row.key === "normal"
+        ? `<td><span class="marker-preview-icon marker-preview-group-icon">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: markerDraft().markerGroupStyle })}<span class="marker-preview-group-count">2</span></span></td>`
+        : `<td class="marker-preview-na">—</td>`}
     </tr>`).join("")}</tbody>
   </table>`;
 }
@@ -10867,6 +11933,10 @@ function updateMarkerPreview() {
   const preview = markerEditor.previewWindow?.querySelector("[data-marker-preview]");
   if (preview) {
     preview.innerHTML = renderMarkerPreviewItems();
+    preview.querySelector("[data-marker-preview-bg-toggle]")?.addEventListener("click", () => {
+      markerEditor.previewDark = !markerEditor.previewDark;
+      updateMarkerPreview();
+    });
   }
   const groupPreview = markerEditor.overlay?.querySelector("[data-marker-group-style-preview]");
   if (groupPreview) {
@@ -10883,17 +11953,13 @@ function markerOpacityRow(key, label, value) {
 
 function markerCategoryEditor(cat, draft) {
   const config = draft.categories[cat];
-  const parts = markerPartSummary(markerSvgFromSettings(draft, cat));
+  const outerLineColor = config.lineColors?.line1 || "#ffffff";
+  const bodyColor = config.regionColors?.region1 || config.lineColors?.line2 || MARKER_COLORS[cat];
   return `<details class="marker-category-editor" data-marker-cat-panel="${cat}">
-    <summary><strong>${escapeHtml(markerLabel(cat))}</strong><span>${config.svg ? "使用独立图案" : "跟随统一图案"}</span></summary>
-    <div class="marker-category-toolbar">
-      <label class="marker-upload-btn">更换 SVG（覆盖）<input type="file" accept=".svg,image/svg+xml" data-marker-svg-upload="${cat}" /></label>
-      <button type="button" data-marker-clear-svg="${cat}" ${config.svg ? "" : "disabled"}>取消覆盖</button>
-      <span>${config.svg ? "使用类型覆盖 SVG" : "跟随统一 SVG"}</span>
-    </div>
+    <summary><strong>${escapeHtml(markerLabel(cat))}</strong></summary>
     <div class="marker-color-grid">
-      ${parts.lines.map((part) => markerColorControl(cat, "lineColors", part.key, part.label, config.lineColors?.[part.key] || MARKER_COLORS[cat])).join("")}
-      ${parts.regions.map((part) => markerColorControl(cat, "regionColors", part.key, part.label, config.regionColors?.[part.key] || MARKER_COLORS[cat])).join("")}
+      ${markerColorControl(cat, "lineColors", "line1", "外部线段", outerLineColor)}
+      ${markerColorControl(cat, "body", "body", "主体颜色", bodyColor)}
     </div>
   </details>`;
 }
@@ -10910,33 +11976,11 @@ function markerColorControl(cat, group, key, label, value) {
 function markerStateEditor(stateKey, draft) {
   const config = draft.states[stateKey];
   return `<fieldset class="marker-state-editor" data-marker-state-panel="${stateKey}">
-    <legend>
-      <span>${escapeHtml(MARKER_STATE_LABELS[stateKey])}</span>
-      <label class="marker-toggle-row"><input type="checkbox" ${config.enabled ? "checked" : ""} data-marker-state-toggle="${stateKey}" data-marker-state-path="enabled" /> 启用</label>
-    </legend>
     <div class="marker-editor-grid">
       ${markerStateRange(stateKey, "scale", "整体缩放", config.scale, 0.6, 2, 0.01, "x")}
-      ${markerStateRange(stateKey, "strokeMultiplier", "线宽倍率", config.strokeMultiplier, 0.2, 4, 0.05, "x")}
-      ${markerStateRange(stateKey, "regionOpacityMultiplier", "区域透明倍率", config.regionOpacityMultiplier, 0, 4, 0.05, "x")}
-    </div>
-    <div class="marker-state-subgrid">
-      <div class="marker-state-subsection">
-        <label class="marker-toggle-row"><input type="checkbox" ${config.centerDot.enabled ? "checked" : ""} data-marker-state-toggle="${stateKey}" data-marker-state-path="centerDot.enabled" /> 中心点</label>
-        <div class="marker-state-controls">
-          ${markerStateColorControl(stateKey, "centerDot.color", "颜色", config.centerDot.color, "#ffffff", false)}
-          ${markerStateRange(stateKey, "centerDot.size", "大小", config.centerDot.size, 0, 12, 0.1, "")}
-          ${markerStateRange(stateKey, "centerDot.opacity", "不透明", config.centerDot.opacity, 0, 1, 0.01, "")}
-        </div>
-      </div>
-      <div class="marker-state-subsection">
-        <label class="marker-toggle-row"><input type="checkbox" ${config.outerRing.enabled ? "checked" : ""} data-marker-state-toggle="${stateKey}" data-marker-state-path="outerRing.enabled" /> 外环</label>
-        <div class="marker-state-controls">
-          ${markerStateColorControl(stateKey, "outerRing.color", "颜色", config.outerRing.color, "#ffffff", false)}
-          ${markerStateRange(stateKey, "outerRing.radius", "半径", config.outerRing.radius, 0, 20, 0.1, "")}
-          ${markerStateRange(stateKey, "outerRing.strokeWidth", "线宽", config.outerRing.strokeWidth, 0, 8, 0.1, "")}
-          ${markerStateRange(stateKey, "outerRing.opacity", "不透明", config.outerRing.opacity, 0, 1, 0.01, "")}
-        </div>
-      </div>
+      ${markerStateColorControl(stateKey, "centerDot.color", "中心点颜色", config.centerDot.color, "#ffffff", false)}
+      ${markerStateRange(stateKey, "centerDot.size", "中心点大小", config.centerDot.size, 0, 12, 0.1, "")}
+      ${markerStateRange(stateKey, "centerDot.opacity", "中心点不透明", config.centerDot.opacity, 0, 1, 0.01, "")}
     </div>
   </fieldset>`;
 }
@@ -11004,7 +12048,13 @@ function handleMarkerEditorInput(event) {
     if (groupColor.matches("[data-marker-group-color-text]")) return;
     const colorGroup = groupColor.dataset.markerGroupColor;
     const key = groupColor.dataset.markerGroupColorKey;
-    draft.markerGroupStyle[colorGroup][key] = groupColor.value;
+    if (colorGroup === "body") {
+      draft.markerGroupStyle.lineColors.line2 = groupColor.value;
+      draft.markerGroupStyle.regionColors.region1 = groupColor.value;
+      draft.markerGroupStyle.regionColors.region2 = groupColor.value;
+    } else {
+      draft.markerGroupStyle[colorGroup][key] = groupColor.value;
+    }
     syncMarkerGroupColorInputs(colorGroup, key, groupColor.value);
     applyMarkerDraft();
     return;
@@ -11048,13 +12098,22 @@ function handleMarkerEditorInput(event) {
     const cat = color.dataset.markerColor || color.dataset.markerColorText;
     const group = color.dataset.markerColorGroup;
     const key = color.dataset.markerColorKey;
-    draft.categories[cat][group][key] = color.value.trim();
+    const value = color.value.trim();
+    if (group === "body") {
+      draft.categories[cat].lineColors.line2 = value;
+      draft.categories[cat].lineColors.line3 = value;
+      draft.categories[cat].regionColors.region1 = value;
+      draft.categories[cat].regionColors.region2 = value;
+      draft.categories[cat].regionColors.region3 = value;
+    } else {
+      draft.categories[cat][group][key] = value;
+    }
     const panel = color.closest(".marker-category-editor");
     panel.querySelectorAll(`[data-marker-color="${cat}"][data-marker-color-group="${group}"][data-marker-color-key="${key}"]`).forEach((input) => {
-      input.value = colorInputValue(color.value);
+      input.value = colorInputValue(value);
     });
     panel.querySelectorAll(`[data-marker-color-text="${cat}"][data-marker-color-group="${group}"][data-marker-color-key="${key}"]`).forEach((input) => {
-      if (input !== color) input.value = color.value.trim();
+      if (input !== color) input.value = value;
     });
     applyMarkerDraft();
   }
@@ -11066,15 +12125,27 @@ async function handleMarkerEditorChange(event) {
     const colorGroup = groupColor.dataset.markerGroupColorText;
     const key = groupColor.dataset.markerGroupColorKey;
     const draft = markerDraft();
-    draft.markerGroupStyle = sanitizeMarkerGroupStyle({
-      ...draft.markerGroupStyle,
-      [colorGroup]: { ...draft.markerGroupStyle[colorGroup], [key]: groupColor.value.trim() },
-    });
-    const fallback = colorGroup === "lineColors"
-      ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
-      : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
-    const value = draft.markerGroupStyle[colorGroup][key] || fallback;
-    syncMarkerGroupColorInputs(colorGroup, key, value);
+    const trimmed = groupColor.value.trim();
+    if (colorGroup === "body") {
+      draft.markerGroupStyle = sanitizeMarkerGroupStyle({
+        ...draft.markerGroupStyle,
+        lineColors: { ...draft.markerGroupStyle.lineColors, line2: trimmed },
+        regionColors: { ...draft.markerGroupStyle.regionColors, region1: trimmed, region2: trimmed },
+      });
+      const fallback = draft.categories.own.regionColors?.region1 || MARKER_COLORS.own;
+      const value = draft.markerGroupStyle.regionColors?.region1 || fallback;
+      syncMarkerGroupColorInputs("body", "body", value);
+    } else {
+      draft.markerGroupStyle = sanitizeMarkerGroupStyle({
+        ...draft.markerGroupStyle,
+        [colorGroup]: { ...draft.markerGroupStyle[colorGroup], [key]: trimmed },
+      });
+      const fallback = colorGroup === "lineColors"
+        ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
+        : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
+      const value = draft.markerGroupStyle[colorGroup][key] || fallback;
+      syncMarkerGroupColorInputs(colorGroup, key, value);
+    }
     applyMarkerDraft();
     return;
   }
@@ -11084,23 +12155,6 @@ async function handleMarkerEditorChange(event) {
     setMarkerObjectPath(draft.states[toggle.dataset.markerStateToggle], toggle.dataset.markerStatePath, toggle.checked);
     applyMarkerDraft();
     return;
-  }
-  const upload = event.target.closest?.("[data-marker-svg-upload]");
-  if (!upload || !upload.files?.[0]) {
-    return;
-  }
-  const target = upload.dataset.markerSvgUpload;
-  try {
-    const text = await readSvgFile(upload.files[0]);
-    if (target === "global") {
-      markerDraft().svg = text;
-    } else if (markerDraft().categories[target]) {
-      markerDraft().categories[target].svg = text;
-    }
-    renderMarkerEditorBody();
-    applyMarkerDraft();
-  } catch (error) {
-    showEditorToast(`SVG 读取失败：${error.message}`, true);
   }
 }
 
@@ -11113,18 +12167,7 @@ function syncMarkerGroupColorInputs(group, key, value) {
   });
 }
 
-function handleMarkerEditorClick(event) {
-  const clear = event.target.closest?.("[data-marker-clear-svg]");
-  if (!clear) {
-    return;
-  }
-  const cat = clear.dataset.markerClearSvg;
-  if (markerDraft().categories[cat]) {
-    markerDraft().categories[cat].svg = "";
-    renderMarkerEditorBody();
-    applyMarkerDraft();
-  }
-}
+function handleMarkerEditorClick() {}
 
 function readSvgFile(file) {
   return new Promise((resolve, reject) => {
@@ -11270,7 +12313,9 @@ function renderMarkerGroupSettingsControl() {
   const previewButton = editor.groupSettingsPanel.querySelector("[data-group-preview]");
   if (previewButton) {
     const isPreviewing = state.markerGroupFocusPreview && state.markerGroupFocusId === groupId;
-    previewButton.textContent = isPreviewing ? "结束预览" : "预览聚焦";
+    const label = previewButton.querySelector("[data-group-preview-label]");
+    if (label) label.textContent = isPreviewing ? "结束预览" : "预览聚焦";
+    previewButton.classList.toggle("is-active", isPreviewing);
   }
 }
 
@@ -11364,8 +12409,14 @@ function openMarkerGroupEditor(groupId) {
     state.editingId = null;
     editor.dirty = false;
     editor.groupEditorId = groupId;
-    editor.groupEditorName.textContent = siteMarkerGroupName(groupId, group.name);
-    editor.titleEl.textContent = "编辑集合";
+    const displayGroupName = siteMarkerGroupName(groupId, group.name);
+    editor.groupEditorName.textContent = displayGroupName;
+    editor.titleEl.textContent = displayGroupName ? `编辑集合 · ${displayGroupName}` : "编辑集合";
+    const deleteBtn = editor.root?.querySelector(".editor-delete-record");
+    if (deleteBtn) {
+      deleteBtn.title = "解散此集合（不删除里面的伞）";
+      deleteBtn.setAttribute("aria-label", "解散此集合");
+    }
     editor.groupPicker.hidden = true;
     editor.headChecks.hidden = true;
     editor.hideRecordButton.hidden = true;
@@ -11404,6 +12455,11 @@ function openEditor(id) {
   state.editingId = id;
   editor.groupEditorId = null;
   editor.root?.classList.remove("is-group-editor");
+  const deleteBtn = editor.root?.querySelector(".editor-delete-record");
+  if (deleteBtn) {
+    deleteBtn.title = "删除此标点";
+    deleteBtn.setAttribute("aria-label", "删除此标点");
+  }
   if (editor.groupEditorPanel) editor.groupEditorPanel.hidden = true;
   if (editor.body) editor.body.hidden = false;
   if (editor.headChecks) editor.headChecks.hidden = false;
@@ -11411,7 +12467,7 @@ function openEditor(id) {
   if (editor.root) editor.root.querySelector(".editor-actions").hidden = false;
   editor.draftCoords = state.pendingCoords[id] || raw.locationCoordinates || null;
   if (editor.titleEl) {
-    editor.titleEl.textContent = `编辑：${id}`;
+    editor.titleEl.textContent = id;
   }
   populateEditorMarkerGroupChoices(raw);
   populateCategorySelects();
@@ -11507,13 +12563,19 @@ function openEditor(id) {
   renderEditorPreview();
   if (editor.preview) editor.preview.scrollTop = 0;
   if (editor.body) editor.body.scrollTop = 0;
-  editor.preview?.classList.remove("is-open");
-  document.body.classList.remove("editor-preview-open");
-  editor.previewToggle?.classList.remove("is-active");
+  let rememberPreviewOpen = false;
+  try { rememberPreviewOpen = localStorage.getItem("fu-editor-preview-open") === "1"; } catch {}
+  if (rememberPreviewOpen) {
+    closeOtherWorkbenchTools("preview");
+  }
+  editor.preview?.classList.toggle("is-open", rememberPreviewOpen);
+  document.body.classList.toggle("editor-preview-open", rememberPreviewOpen);
+  editor.previewToggle?.classList.toggle("is-active", rememberPreviewOpen);
   editor.root.classList.add("is-open");
   // Lets the Archive page reserve space for the side panels (see #15) so cards
   // stay visible and clickable instead of being hidden under them.
   document.body.classList.add("editor-open");
+  syncMarkerDraggables();
   syncEditHistory(); // 用户 T4: history panel appears with the drawer + preview
   // Freshly opened = no unsaved edits yet (item 13).
   editor.dirty = false;
@@ -11525,8 +12587,8 @@ function syncEditorDirtyState() {
   editor.root?.classList.toggle("is-dirty", dirty);
   const saveButton = editor.root?.querySelector(".editor-save");
   if (saveButton && !saveButton.disabled) {
-    saveButton.textContent = dirty ? "保存更改" : "保存";
-    saveButton.title = "保存 (⌘S / Ctrl+S)";
+    saveButton.title = dirty ? "保存更改 (⌘S / Ctrl+S)" : "保存 (⌘S / Ctrl+S)";
+    saveButton.setAttribute("aria-label", dirty ? "保存更改" : "保存");
   }
 }
 
@@ -11573,7 +12635,37 @@ function closeEditor({ force = false } = {}) {
   editor.root?.classList.remove("is-open");
   editor.preview?.classList.remove("is-open");
   document.body.classList.remove("editor-open");
+  syncMarkerDraggables();
   syncEditHistory(); // 用户 T4: history panel disappears with the drawer + preview
+}
+
+function syncEditingBadgeMarker() {
+  if (editor.editingBadgeMarker) {
+    editor.editingBadgeMarker.setMap(null);
+    editor.editingBadgeMarker = null;
+  }
+}
+
+function setOtherMarkersDimmedForDrag(activeId, dimmed) {
+  state.markers.forEach((m, mid) => {
+    if (mid === activeId) return;
+    m.setOpacity(dimmed ? 0.25 : 1);
+    m.setClickable(!dimmed);
+  });
+}
+
+function syncMarkerDraggables() {
+  syncEditingBadgeMarker();
+  state.markers.forEach((m, mid) => {
+    const canDrag = Boolean(state.editMode && state.editingId === mid);
+    if (m.getDraggable() !== canDrag) {
+      m.setDraggable(canDrag);
+    }
+    const it = state.umbrellas.find((entry) => entry.id === mid);
+    if (it) {
+      setMarkerVisual(m, it, { animate: true });
+    }
+  });
 }
 
 function updateCoordReadout(raw) {
@@ -11585,6 +12677,15 @@ function updateCoordReadout(raw) {
   editor.coordReadout.textContent = coords
     ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}（${source}）`
     : "—";
+  if (editor.coordResetBtn && editor.coordResetText) {
+    const isContributed = raw?.submissionType === "contributed";
+    const pc = raw?.photoCoordinates;
+    const hasPhotoGps = !isContributed && pc && Number.isFinite(pc.lat) && Number.isFinite(pc.lng);
+    editor.coordResetText.textContent = hasPhotoGps
+      ? `${pc.lat.toFixed(6)}, ${pc.lng.toFixed(6)}`
+      : "No GPS Information in EXIF";
+    editor.coordResetBtn.disabled = !hasPhotoGps;
+  }
 }
 
 function onMarkerDragged(id, coords) {
@@ -11724,6 +12825,8 @@ async function saveEditor() {
     photoTime: p.timeOverride && p.timeOverride.trim() ? p.timeOverride.trim() : p.photoTime,
     crop: p.crop || null, // 用户 #8: non-destructive crop.
     showWeather: Boolean(p.showWeather),
+    ...(typeof p.showFileName === "boolean" ? { showFileName: p.showFileName } : {}),
+    ...(typeof p.showTime === "boolean" ? { showTime: p.showTime } : {}),
   }));
   const isTextLike = (i) => i.kind === "text" || i.kind === "dialogue";
   payload.blocks = (editor.flow || [])
@@ -11743,7 +12846,8 @@ async function saveEditor() {
 
   const saveButton = editor.root.querySelector(".editor-save");
   saveButton.disabled = true;
-  saveButton.textContent = "保存中…";
+  saveButton.classList.add("is-saving");
+  saveButton.title = "保存中…";
   try {
     await ensureEditorRecordFolderForSource(id, payload.submissionType);
     const response = await fetch("/api/save-record", {
@@ -11768,6 +12872,7 @@ async function saveEditor() {
     recordEditHistory(id, "modify", { previous: result.previous, label: historyLabelFor(id, result.previous) });
     // Reload the freshly-rebuilt database and re-render with edit mode intact.
     state.umbrellas = await loadUmbrellaData();
+    pruneEmptyMarkerGroupSettings();
     render();
     showEditorToast("已保存 ✓");
     openEditor(id);
@@ -11775,6 +12880,7 @@ async function saveEditor() {
     showEditorToast(`保存失败：${error.message}`, true);
   } finally {
     saveButton.disabled = false;
+    saveButton.classList.remove("is-saving");
     syncEditorDirtyState();
   }
 }
@@ -11979,7 +13085,7 @@ async function onCreateRecord(event) {
 
 // ---- 投稿收件箱（仅本机）：拉 Google 表单投稿 → 审核/改信息/定坐标 → 增加为正式标点 ----
 
-const inboxState = { modal: null, listEl: null, detailEl: null, submissions: [], currentKey: null, collapsed: new Set() };
+const inboxState = { modal: null, listEl: null, detailEl: null, submissions: [], currentKey: null, collapsed: new Set(), thumbCache: new Map() };
 
 function buildInboxModal() {
   const modal = document.createElement("div");
@@ -11988,7 +13094,10 @@ function buildInboxModal() {
   modal.innerHTML = `
     <div class="editor-inbox-card" role="dialog" aria-label="投稿收件箱">
       <header class="editor-inbox-head">
-        <strong>投稿收件箱</strong>
+        <div class="editor-inbox-head-left">
+          <button type="button" class="editor-inbox-back editor-icon-btn" aria-label="返回列表" title="返回列表" hidden><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+          <strong class="editor-inbox-title">投稿收件箱</strong>
+        </div>
         <div class="editor-inbox-head-actions">
           <button type="button" class="editor-inbox-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
           <button type="button" class="editor-inbox-close" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -12001,8 +13110,12 @@ function buildInboxModal() {
     </div>`;
   document.body.appendChild(modal);
   inboxState.modal = modal;
+  inboxState.cardEl = modal.querySelector(".editor-inbox-card");
+  inboxState.backBtn = modal.querySelector(".editor-inbox-back");
+  inboxState.titleEl = modal.querySelector(".editor-inbox-title");
   inboxState.listEl = modal.querySelector(".editor-inbox-list");
   inboxState.detailEl = modal.querySelector(".editor-inbox-detail");
+  inboxState.backBtn.addEventListener("click", () => setInboxView("list"));
   modal.querySelector(".editor-inbox-close").addEventListener("click", closeInbox);
   modal.querySelector(".editor-inbox-refresh").addEventListener("click", loadInbox);
   modal.addEventListener("click", (event) => {
@@ -12017,7 +13130,7 @@ function openInbox() {
   if (!inboxState.modal) {
     buildInboxModal();
   }
-  inboxState.modal.hidden = false;
+  showLeftPanelOverlay(inboxState.modal);
   loadInbox();
 }
 
@@ -12060,6 +13173,19 @@ function buildHiddenModal() {
     }
   });
   hiddenState.listEl.addEventListener("click", (event) => {
+    const img = event.target.closest?.("[data-hidden-photo]");
+    if (img) {
+      const src = img.getAttribute("data-hidden-photo");
+      if (src) {
+        const box = document.createElement("div");
+        box.style.cssText =
+          "position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;";
+        box.innerHTML = `<img src="${escapeHtml(src)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 8px 32px rgba(0,0,0,0.4);" />`;
+        box.addEventListener("click", () => box.remove());
+        document.body.appendChild(box);
+      }
+      return;
+    }
     const btn = event.target.closest(".editor-hidden-restore");
     if (btn) {
       unhideFromPanel(btn.dataset.rel);
@@ -12072,7 +13198,7 @@ function openHiddenPanel() {
   if (!hiddenState.modal) {
     buildHiddenModal();
   }
-  hiddenState.modal.hidden = false;
+  showLeftPanelOverlay(hiddenState.modal);
   loadHiddenList();
 }
 
@@ -12102,9 +13228,9 @@ function renderHiddenList() {
   hiddenState.listEl.innerHTML = items
     .map((it) => {
       const label = it.title ? `${escapeHtml(it.id)}（${escapeHtml(it.title)}）` : escapeHtml(it.id);
-      const sub = [it.category, it.locationText].filter(Boolean).map(escapeHtml).join(" · ");
+      const sub = [it.category, it.time || it.date, it.locationText].filter(Boolean).map(escapeHtml).join(" · ");
       const thumb = it.photo
-        ? `<img class="editor-hidden-thumb" src="${escapeHtml(it.photo)}" alt="" loading="lazy" />`
+        ? `<img class="editor-hidden-thumb" src="${escapeHtml(it.photo)}" data-hidden-photo="${escapeHtml(it.photo)}" title="点击查看大图" alt="" loading="lazy" style="cursor:zoom-in" />`
         : `<span class="editor-hidden-thumb is-empty"></span>`;
       return `<div class="editor-hidden-item">
           ${thumb}
@@ -12112,7 +13238,7 @@ function renderHiddenList() {
             <span class="editor-hidden-item-title">${label}</span>
             <span class="editor-hidden-item-sub">${sub || "&nbsp;"}</span>
           </span>
-          <button type="button" class="editor-hidden-restore" data-rel="${escapeHtml(it.relDir)}">恢复显示</button>
+          <button type="button" class="editor-hidden-restore editor-icon-btn" data-rel="${escapeHtml(it.relDir)}" aria-label="恢复显示" title="恢复显示"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-sync preview-icon" aria-hidden="true"><path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5"/><path d="M12 10v4h4"/><path d="m12 14 1.535-1.605a5 5 0 0 1 8 1.5"/><path d="M22 22v-4h-4"/><path d="m22 18-1.535 1.605a5 5 0 0 1-8-1.5"/></svg></button>
         </div>`;
     })
     .join("");
@@ -12134,9 +13260,17 @@ async function unhideFromPanel(relDir) {
   }
 }
 
+function setInboxView(mode, titleText) {
+  const isDetail = mode === "detail";
+  inboxState.cardEl?.classList.toggle("is-detail-view", isDetail);
+  if (inboxState.backBtn) inboxState.backBtn.hidden = !isDetail;
+  if (inboxState.titleEl) inboxState.titleEl.textContent = isDetail ? (titleText || "投稿详情") : "投稿收件箱";
+}
+
 async function loadInbox() {
+  setInboxView("list");
   inboxState.listEl.innerHTML = `<p class="editor-inbox-empty">读取中…</p>`;
-  inboxState.detailEl.innerHTML = `<p class="editor-inbox-hint">← 从左边选一条投稿</p>`;
+  inboxState.detailEl.replaceChildren();
   inboxState.currentKey = null;
   try {
     const res = await apiPost("/api/submissions/list", {});
@@ -12167,11 +13301,22 @@ function inboxSubmitterName(sub) {
 
 function inboxItemHtml(s) {
   const badge = s.imported ? `<span class="editor-inbox-badge">已导入</span>` : "";
-  const active = s.rowKey === inboxState.currentKey ? " is-active" : "";
   const done = s.imported ? " is-imported" : "";
-  return `<button type="button" class="editor-inbox-item${active}${done}" data-key="${escapeHtml(s.rowKey)}">
-      <span class="editor-inbox-item-title">${escapeHtml(s.folderId || "(待定 id)")}${badge}</span>
-      <span class="editor-inbox-item-sub">${escapeHtml(inboxSubmitterName(s))} · ${escapeHtml(inboxSubmissionDate(s).ymd)}</span>
+  const subParts = [inboxSubmitterName(s), inboxSubmissionDate(s).ymd, (s.location || "").trim()].filter(Boolean);
+  const firstPhotoId = s.mainPhotoIds?.[0] || s.additionalPhotoIds?.[0] || "";
+  const cachedSrc = firstPhotoId ? inboxState.thumbCache.get(firstPhotoId) : "";
+  const thumbInner = cachedSrc
+    ? `<img src="${escapeHtml(cachedSrc)}" alt="" />`
+    : firstPhotoId
+      ? `<span class="editor-inbox-thumb-ph"></span>`
+      : `<span class="editor-inbox-thumb-ph">无图</span>`;
+  return `<button type="button" class="editor-inbox-item${done}" data-key="${escapeHtml(s.rowKey)}">
+      <span class="editor-inbox-item-thumb" data-inbox-thumb="${escapeHtml(firstPhotoId)}">${thumbInner}</span>
+      <div class="editor-inbox-item-main">
+        <span class="editor-inbox-item-title">${escapeHtml(s.folderId || "(待定 id)")}${badge}</span>
+        <span class="editor-inbox-item-sub">${escapeHtml(subParts.join(" · "))}</span>
+      </div>
+      <span class="editor-inbox-item-arrow" aria-hidden="true">›</span>
     </button>`;
 }
 
@@ -12219,6 +13364,19 @@ function renderInboxList() {
   listEl.querySelectorAll(".editor-inbox-item").forEach((btn) => {
     btn.addEventListener("click", () => openInboxDetail(btn.dataset.key));
   });
+  listEl.querySelectorAll("[data-inbox-thumb]").forEach(async (slot) => {
+    const fileId = slot.dataset.inboxThumb;
+    if (!fileId || inboxState.thumbCache.has(fileId)) return;
+    try {
+      const res = await apiPost("/api/submissions/photo", { fileId });
+      if (res?.dataUrl) {
+        inboxState.thumbCache.set(fileId, res.dataUrl);
+        slot.innerHTML = `<img src="${escapeHtml(res.dataUrl)}" alt="" />`;
+      }
+    } catch {
+      // 忽略单张缩略图加载失败，详情页会单独提示
+    }
+  });
 }
 
 // 内容段落默认文字（和后端 buildBlocks 一致：观察/环境/追加メモ + 记忆天气）。
@@ -12244,6 +13402,7 @@ function openInboxDetail(key) {
   }
   inboxState.currentKey = key;
   renderInboxList();
+  setInboxView("detail", sub.folderId || "投稿详情");
   const d = inboxState.detailEl;
   const content = inboxDefaultBlocksText(sub);
   const row = (label, val) =>
@@ -12266,7 +13425,7 @@ function openInboxDetail(key) {
       <button type="button" class="ib-import">导入并编辑</button>
       <span class="ib-status"></span>
     </div>
-    <p class="editor-inbox-hint">这里只看信息。点「导入并编辑」生成待审核（submission pending）草稿并打开编辑器——地址级联、伞的属性、段落图文、四个勾选框、拖动地图定坐标都在编辑器里改。主图若有 GPS 会自动作为初始坐标。</p>`;
+    <p class="editor-inbox-hint">点击将生成待审核草稿并打开编辑器，主图若有 GPS 会自动定位。</p>`;
 
   // 主图若有 GPS，记下来当导入时的初始坐标（不再让用户手填）。
   const picked = { coords: null };
@@ -12467,7 +13626,62 @@ async function onFlagToggle() {
   }
 }
 
+function pruneEmptyMarkerGroupSettings() {
+  if (!SITE_SETTINGS?.markerGroups) return;
+  const activeIds = new Set(listMarkerGroups(state.umbrellas).map((entry) => entry.id));
+  let removed = false;
+  for (const key of Object.keys(SITE_SETTINGS.markerGroups)) {
+    if (!activeIds.has(key)) {
+      delete SITE_SETTINGS.markerGroups[key];
+      removed = true;
+    }
+  }
+  if (removed) {
+    persistSiteSettings();
+  }
+}
+
+async function dissolveCurrentMarkerGroup() {
+  const groupId = editor.groupEditorId;
+  if (!groupId) return;
+  const group = listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId);
+  const displayName = siteMarkerGroupName(groupId, group?.name || groupId) || groupId;
+  const members = group?.members || [];
+  const countText = members.length
+    ? `里面的 ${members.length} 把伞不会被删除，会恢复为普通独立标点。`
+    : "该集合内已没有标点，将直接移除集合设置。";
+  if (!window.confirm(`确定解散集合「${displayName}」吗？\n\n${countText}`)) {
+    return;
+  }
+  try {
+    if (members.length) {
+      await apiPost("/api/save-marker-groups", {
+        assignments: members.map((item) => ({ id: item.id, markerGroupId: "" })),
+      });
+    }
+    if (state.markerGroupFocusPreview) stopMarkerGroupFocus();
+    if (SITE_SETTINGS?.markerGroups && Object.prototype.hasOwnProperty.call(SITE_SETTINGS.markerGroups, groupId)) {
+      delete SITE_SETTINGS.markerGroups[groupId];
+      persistSiteSettings();
+    }
+    closeEditor({ force: true });
+    state.umbrellas = await loadUmbrellaData();
+    pruneEmptyMarkerGroupSettings();
+    render();
+    showEditorToast(
+      members.length
+        ? `已解散集合「${displayName}」（${members.length} 把伞已恢复独立标点）`
+        : `已移除空集合「${displayName}」`
+    );
+  } catch (error) {
+    showEditorToast(`解散集合失败：${error.message}`, true);
+  }
+}
+
 async function deleteCurrentRecord() {
+  if (editor.groupEditorId) {
+    return dissolveCurrentMarkerGroup();
+  }
   const id = state.editingId;
   if (!id) {
     return;
@@ -12482,6 +13696,7 @@ async function deleteCurrentRecord() {
     recordEditHistory(id, "delete", { record: result.record, trashKey: result.trashKey, label });
     closeEditor({ force: true });
     state.umbrellas = await loadUmbrellaData();
+    pruneEmptyMarkerGroupSettings();
     render();
     showEditorToast("已删除标点 ✓（可在「修改记录」撤回）");
   } catch (error) {
@@ -12644,7 +13859,7 @@ function syncEditHistory() {
   // shows while a record is open (editingId), and hides the moment the drawer closes,
   // so the three appear/disappear as one unit (no more orphaned history panel).
   const show = Boolean(state.editMode && state.editingId && state.historyOpen);
-  editor.history.hidden = !show;
+  editor.history.classList.toggle("is-open", show);
   document.body.classList.toggle("editor-history-open", show);
   editor.historyToggle?.classList.toggle("is-active", show);
   if (!show) {
@@ -12822,28 +14037,28 @@ const mapStyles = [
 // looking at never touches the other. End users (no localStorage, no edit mode) just
 // get the base look. Tuned values are meant to be read off + baked into mapStyles.
 const MAP_LAYER_CATEGORIES = [
-  { key: "poiLabels", labels: { ja: "店舗・地点名(POI文字)", en: "POI labels" }, featureType: "poi", elementType: "labels" },
-  { key: "poiIcons", labels: { ja: "POIアイコン", en: "POI icons" }, featureType: "poi", elementType: "labels.icon" },
-  { key: "poiBusiness", labels: { ja: "店舗", en: "Businesses" }, featureType: "poi.business" },
-  { key: "poiPark", labels: { ja: "公園・緑地", en: "Parks" }, featureType: "poi.park" },
-  { key: "poiAttraction", labels: { ja: "観光地", en: "Attractions" }, featureType: "poi.attraction" },
-  { key: "roadLabels", labels: { ja: "道路名", en: "Road labels" }, featureType: "road", elementType: "labels" },
-  { key: "roadGeometry", labels: { ja: "道路の線", en: "Road lines" }, featureType: "road", elementType: "geometry" },
-  { key: "highway", labels: { ja: "高速道路", en: "Highways" }, featureType: "road.highway" },
-  { key: "transit", labels: { ja: "公共交通", en: "Transit" }, featureType: "transit" },
-  { key: "transitLabels", labels: { ja: "駅・バス停名", en: "Transit labels" }, featureType: "transit", elementType: "labels" },
-  { key: "administrative", labels: { ja: "行政文字", en: "Admin labels" }, featureType: "administrative", elementType: "labels" },
-  { key: "waterLabels", labels: { ja: "水域名", en: "Water labels" }, featureType: "water", elementType: "labels" },
-  { key: "landscape", labels: { ja: "地形・建物", en: "Landscape" }, featureType: "landscape", elementType: "geometry" },
+  { key: "poiLabels", label: "店铺・地点名（POI文字）", featureType: "poi", elementType: "labels" },
+  { key: "poiIcons", label: "POI图标", featureType: "poi", elementType: "labels.icon" },
+  { key: "poiBusiness", label: "店铺", featureType: "poi.business" },
+  { key: "poiPark", label: "公园・绿地", featureType: "poi.park" },
+  { key: "poiAttraction", label: "景点", featureType: "poi.attraction" },
+  { key: "roadLabels", label: "道路名", featureType: "road", elementType: "labels" },
+  { key: "roadGeometry", label: "道路线条", featureType: "road", elementType: "geometry" },
+  { key: "highway", label: "高速公路", featureType: "road.highway" },
+  { key: "transit", label: "公共交通", featureType: "transit" },
+  { key: "transitLabels", label: "车站・公交站名", featureType: "transit", elementType: "labels" },
+  { key: "administrative", label: "行政区划文字", featureType: "administrative", elementType: "labels" },
+  { key: "waterLabels", label: "水域名", featureType: "water", elementType: "labels" },
+  { key: "landscape", label: "地形・建筑", featureType: "landscape", elementType: "geometry" },
 ];
 
 const MAP_CATEGORY_STORAGE_KEY = "fu-map-layers";
 const MAP_VIS_CYCLE = ["auto", "show", "fade", "hide"];
 const MAP_VIS_LABELS = {
-  auto: { ja: "自動", en: "auto" },
-  show: { ja: "表示", en: "show" },
-  fade: { ja: "淡化", en: "fade" },
-  hide: { ja: "隠す", en: "hide" },
+  auto: "自动",
+  show: "显示",
+  fade: "淡化",
+  hide: "隐藏",
 };
 
 // Each category state = { vis: auto|show|fade|hide, zoom: "" | number, zoomMax: ""
