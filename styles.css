@@ -14638,45 +14638,84 @@ body.view-map.is-focus-sheet-raised .topbar {
   flex-direction: row !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
+  gap: 0 !important;
 }
 
 .topbar.is-nav-collapsed .nav-toggle svg {
   width: 16px !important;
   height: 16px !important;
   stroke-width: var(--icon-stroke, 1.7) !important;
+  flex-shrink: 0;
 }
 
 .topbar:not(.is-nav-collapsed) .nav-toggle {
   display: none !important;
 }
 
+/* 3) 胶囊栏 4 级渐进收缩 + 平滑收合动效（顺序 A：搜索 → 菜单 → 卫星 → 筛选）
+   间距绑在文字标签自身（margin-left / margin-right），绝不出现未收起时间距被压扁的现象 */
+#toggle-list,
+#map-type-toggle,
+#map-filter-toggle,
+#topbar-back-to-map {
+  gap: 0 !important;
+}
+
+#toggle-list .topbar-btn-label,
+#map-type-toggle .topbar-btn-label,
+#map-filter-toggle .topbar-btn-label,
+#topbar-back-to-map span {
+  display: inline-block;
+  margin-left: 6px;
+  max-width: 96px;
+  opacity: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    margin-left 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 .nav-toggle-label {
+  display: inline-block;
   font-size: 12.5px !important;
   font-weight: 400 !important;
   line-height: 1;
+  margin-right: 6px;
+  max-width: 80px;
+  opacity: 1;
+  overflow: hidden;
   white-space: nowrap;
+  transition:
+    max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    margin-right 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.topbar.is-compact-search #toggle-list .topbar-btn-label,
+.topbar.is-compact-layer #map-type-toggle .topbar-btn-label,
+.topbar.is-compact-filter #map-filter-toggle .topbar-btn-label,
+.topbar.is-back-compact #topbar-back-to-map span {
+  max-width: 0 !important;
+  opacity: 0 !important;
+  margin-left: 0 !important;
 }
 
 .topbar.is-compact-menu .nav-toggle-label {
-  display: none !important;
+  max-width: 0 !important;
+  opacity: 0 !important;
+  margin-right: 0 !important;
 }
 
-/* 3) 胶囊栏 4 级渐进收缩（只隐藏文字 span[data-i18n]，保留 icon）：搜索 → 菜单 → 卫星 → 筛选 */
-.topbar.is-compact-search #toggle-list span[data-i18n],
-.topbar.is-compact-layer #map-type-toggle span[data-i18n],
-.topbar.is-compact-filter #map-filter-toggle span[data-i18n],
-.topbar.is-back-compact #topbar-back-to-map span {
-  display: none !important;
-}
-
-.topbar.is-compact-search #toggle-list,
-.topbar.is-compact-layer #map-type-toggle,
-.topbar.is-compact-filter #map-filter-toggle,
-.topbar.is-back-compact #topbar-back-to-map {
-  padding-left: 8px !important;
-  padding-right: 8px !important;
-  gap: 0 !important;
+@media (prefers-reduced-motion: reduce) {
+  #toggle-list .topbar-btn-label,
+  #map-type-toggle .topbar-btn-label,
+  #map-filter-toggle .topbar-btn-label,
+  #topbar-back-to-map span,
+  .nav-toggle-label {
+    transition: none !important;
+  }
 }
 
 @media (max-width: 820px) {

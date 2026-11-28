@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=499";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=500";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1084,24 +1084,39 @@ function syncTopbarCollapse() {
   const shouldCollapse = window.innerWidth <= 820 || leftNeed + navNeed > avail;
   els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
 
-  // 渐进收缩优先级（桌面 & 手机同步，按实际宽度实测逐级收缩）：
-  // 搜索 (#toggle-list) → 菜单 (#nav-toggle-label) → 卫星 (#map-type-toggle) → 筛选 (#map-filter-toggle)
-  // 随机点、最近点保留文字不缩。
-  const compactClasses = ["is-compact-search", "is-compact-menu", "is-compact-layer", "is-compact-filter"];
-  compactClasses.forEach((cls) => els.topbar.classList.remove(cls));
+  // 渐进收缩顺序 A（桌面 & 手机同步）：搜索 → 菜单 → 卫星 → 筛选（随机点、最近点保留文字不缩）。
+  // 用各文字标签的自然宽度计算（不依赖过渡中的动画宽度），避免过渡期间抖动与跳级。
+  const compactSteps = [
+    { cls: "is-compact-search", el: document.querySelector("#toggle-list .topbar-btn-label") },
+    { cls: "is-compact-menu", el: document.querySelector("#nav-toggle-label") },
+    { cls: "is-compact-layer", el: document.querySelector("#map-type-toggle .topbar-btn-label") },
+    { cls: "is-compact-filter", el: document.querySelector("#map-filter-toggle .topbar-btn-label") },
+  ];
+  const labelW = (el) => (el ? Math.ceil(el.scrollWidth) + 6 : 0);
   if (inMap && !inFocus) {
     const leftEl = document.querySelector("#topbar-left");
-    const navBtn = els.navToggle;
-    const isOverflowing = () => {
-      const rightW = shouldCollapse ? (navBtn?.offsetWidth || 44) : navNeed;
-      return (leftEl?.scrollWidth || 0) + rightW + 20 > avail;
-    };
-    for (const cls of compactClasses) {
-      if (!isOverflowing()) break;
-      els.topbar.classList.add(cls);
+    const fixedButtonsW = Array.from(leftEl?.children || []).reduce((sum, child) => {
+      if (child.hidden || getComputedStyle(child).display === "none") return sum;
+      const btn = child.matches("button") ? child : child.querySelector("button");
+      if (!btn) return sum;
+      const lbl = btn.querySelector(".topbar-btn-label");
+      const fullW = lbl ? (btn.offsetWidth - lbl.offsetWidth + labelW(lbl)) : btn.offsetWidth;
+      return sum + fullW + 4;
+    }, 0);
+    const rightBaseW = shouldCollapse ? 36 + labelW(document.querySelector("#nav-toggle-label")) : navNeed;
+    let totalNeed = fixedButtonsW + rightBaseW + 20;
+    for (const step of compactSteps) {
+      const shouldHide = totalNeed > avail;
+      els.topbar.classList.toggle(step.cls, shouldHide);
+      if (shouldHide) {
+        totalNeed -= labelW(step.el);
+      }
     }
-  } else if (shouldCollapse) {
-    els.topbar.classList.toggle("is-compact-menu", window.innerWidth <= 420);
+  } else {
+    compactSteps.forEach((s) => els.topbar.classList.remove(s.cls));
+    if (shouldCollapse) {
+      els.topbar.classList.toggle("is-compact-menu", window.innerWidth <= 420);
+    }
   }
   const compactBack = inFocus && (window.innerWidth <= 480 || leftNeed + 130 > avail);
   els.topbar.classList.toggle("is-back-compact", compactBack);
@@ -8780,7 +8795,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=499", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=500", { updateViaCache: "none" });
   }
 }
 
