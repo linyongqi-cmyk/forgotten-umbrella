@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=471";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=493";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -2083,27 +2083,12 @@ function defaultBlurSettings() {
 }
 
 function loadBlurSettings() {
-  const out = defaultBlurSettings();
-  try {
-    const saved = JSON.parse(localStorage.getItem(BLUR_SETTINGS_KEY) || "{}");
-    BLUR_PARAMS.forEach((p) => {
-      if (Number.isFinite(Number(saved[p.key]))) {
-        out[p.key] = Number(saved[p.key]);
-      }
-    });
-  } catch {
-    /* ignore corrupt storage */
-  }
-  return out;
+  // 以 data/site-settings.json 为唯一真源，不再读取旧 localStorage 覆盖，确保跨浏览器完全同步。
+  return defaultBlurSettings();
 }
 
 function saveBlurSettings() {
-  // 拖动滑块时只实时预览，不自动写入硬盘；点击「保存」按钮才写入 data/site-settings.json。
-  try {
-    localStorage.setItem(BLUR_SETTINGS_KEY, JSON.stringify(state.blurSettings));
-  } catch {
-    /* ignore */
-  }
+  // 拖动滑块时只实时预览（内存），不写 localStorage 也不写硬盘；点击「保存」按钮才写入 data/site-settings.json。
 }
 
 // 把当前「模糊参数 + 三张地图文字筛选」防抖写回 data/site-settings.json（真源），这样
@@ -2124,6 +2109,9 @@ function persistSiteSettings() {
       markerGroups: SITE_SETTINGS?.markerGroups || {},
     };
     apiPost("/api/save-site-settings", payload).then(() => {
+      if (SITE_SETTINGS) {
+        SITE_SETTINGS.blur = { ...payload.blur };
+      }
       showEditorToast(autoSaveStatusMessage("saved"));
     }).catch((error) => {
       console.error("save-site-settings failed", error);
@@ -4370,13 +4358,37 @@ function updateFocusScrollHint() {
   if (!scroll || !hint) {
     return;
   }
-  const overflowing = scroll.scrollHeight - scroll.clientHeight > 8;
+  const hasExtraContent = Boolean(
+    scroll.querySelector(
+      ".focus-dialogue:not([hidden]), .focus-story:not([hidden]), .focus-link a, .focus-block, .focus-photo, video, .focus-blocks p:not(:empty)",
+    ),
+  );
+  // 只有封面一张图（正文区没有任何块）：强制不可滚动（滚回顶部 + CSS 锁住）。
+  const captionInner = scroll.querySelector(".focus-caption-inner");
+  const isSingle = !captionInner || captionInner.children.length === 0;
+  els.focusPanel?.classList.toggle("is-focus-single", isSingle);
+  if (isSingle && scroll.scrollTop !== 0) scroll.scrollTop = 0;
+  const overflowing = !isSingle && hasExtraContent && scroll.scrollHeight - scroll.clientHeight > 8;
   const hasBefore = scroll.scrollTop > 8;
   const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 8;
   const expanded = els.focusPanel?.classList.contains("is-expanded");
   hint.hidden = !overflowing || atBottom || Boolean(expanded);
   els.focusPanel?.classList.toggle("has-scroll-before", hasBefore && !expanded);
   els.focusPanel?.classList.toggle("has-scroll-after", overflowing && !atBottom && !expanded);
+  // 底部渐变跟着「离底部还剩多少」连续变淡（0~1），不再到底时一下子消失。
+  // 剩余距离 ≥ 120px 时满强度，越接近底部越淡，到底正好为 0。桌面/手机共用。
+  const remaining = Math.max(0, scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop);
+  // 单图：仍禁止滑动，但封面比可视区高（手机抽屉常见）时保留满强度渐变，提示下方被遮住。
+  const singleCut = isSingle && scroll.scrollHeight - scroll.clientHeight > 8;
+  // 电脑版：离底「面板高 36%」开始变淡；若可滚动总距离更短，就按总距离算（打开时仍满强度）。
+  // 手机版保持 120px。
+  const scrollable = scroll.scrollHeight - scroll.clientHeight;
+  const isDesktop = window.matchMedia("(min-width: 821px)").matches;
+  const fadeStart = isDesktop ? Math.max(1, Math.min(scroll.clientHeight * 0.36, scrollable)) : 120;
+  const fadeK = expanded ? 0 : singleCut ? 1 : overflowing ? Math.min(1, remaining / fadeStart) : 0;
+  scroll.style.setProperty("--focus-fade-k", fadeK.toFixed(3));
+  // 电脑版圆角渐变要用 px（径向渐变半径不支持 %）：渐变高 = 可视区 18%。
+  scroll.style.setProperty("--focus-fade-h", `${Math.round(scroll.clientHeight * 0.18)}px`);
   // 用户 🅐 方案A：短内容（不溢出）时给面板 is-focus-short —— CSS 用 flex auto 外边距把
   //「滚动区(=内容高) + Back to map」当一个整体在固定高面板里垂直居中，footer 自然贴内容正下方。
   // 长内容（溢出）去掉这个类：滚动区压到剩余高、内部滚动，footer 固定面板底部不随滚动。
@@ -4963,7 +4975,6 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
           <button class="focus-video-play" type="button" aria-label="play video">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/></svg>
           </button>
-          <button class="focus-photo-zoom" type="button" aria-label="enlarge video" data-media-file="${escapeHtml(media.file)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg></button>
         </div>
         ${caption ? `<figcaption class="focus-video-cap">${escapeHtml(caption)}</figcaption>` : ""}
       </figure>`;
@@ -4975,9 +4986,7 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
   // doesn't draw a rectangular halo around the transparent edges (用户要求).
   const figClass = media.role === "illustration" ? "focus-photo is-illustration" : "focus-photo";
   // 用户 #1: a magnifier hint (same style as the cover's) on enlargeable photos.
-  const zoomBtn = expandable
-    ? `<button class="focus-photo-zoom" type="button" aria-label="enlarge image" data-media-file="${escapeHtml(media.file)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></svg></button>`
-    : "";
+  const zoomBtn = "";
   // 用户 #8: show the (non-destructive) cropped region if this media has a crop.
   const cs = cropStyles(media.crop);
   const imgTag = `<img src="${escapeHtml(media.src)}" alt="${escapeHtml(media.title || media.id || "")}" loading="lazy" decoding="async" style="${cs ? cs.img : ""}"${expandAttrs} />`;
@@ -8727,7 +8736,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=471", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=493", { updateViaCache: "none" });
   }
 }
 
