@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=505";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=506";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1081,7 +1081,7 @@ function syncTopbarCollapse() {
     const baseLeft = isEn ? 305 : 285;
     const extraNearest = hasNearest ? (isEn ? 88 : 84) : 0;
     const t1 = baseLeft + extraNearest + 465; // 折右侧完整导航 → メニュー
-    const t2 = baseLeft + extraNearest + 96;  // 缩搜索文字
+    const t2 = baseLeft + extraNearest + 128; // 保证左右分组清晰呼吸间距（≥44px），不足即先缩搜索文字
     const t3 = t2 - 36;                       // 缩菜单文字
     const t4 = t3 - 42;                       // 缩卫星文字
     const t5 = t4 - 36;                       // 缩筛选文字
@@ -8794,7 +8794,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=505", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=506", { updateViaCache: "none" });
   }
 }
 
