@@ -12329,7 +12329,7 @@ div[aria-label="文案編集"] {
   color: #1d1d1c !important;
 }
 
-/* 筛选气泡面板：移出顶栏平级挂载，100% 复用顶部栏真毛玻璃 + 零重叠纯三角尖角 */
+/* 筛选气泡面板：移出顶栏平级挂载，100% 复用顶部栏真毛玻璃 + 使用共用气泡轮廓 */
 #map-filter-panel {
   position: fixed !important;
   bottom: auto !important;
@@ -12343,21 +12343,6 @@ div[aria-label="文案編集"] {
   border-radius: 16px !important;
   box-shadow: var(--capsule-glass-shadow) !important;
   overflow: visible !important;
-}
-
-#map-filter-panel::before {
-  content: "" !important;
-  position: absolute !important;
-  bottom: 100% !important;
-  left: var(--caret-left, 50%) !important;
-  transform: translateX(-50%) !important;
-  width: 14px !important;
-  height: 7px !important;
-  clip-path: polygon(50% 0%, 0% 100%, 100% 100%) !important;
-  background: var(--capsule-glass-bg) !important;
-  backdrop-filter: var(--capsule-glass-filter) !important;
-  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
-  pointer-events: none !important;
 }
 
 /* =========================================================
@@ -13393,21 +13378,6 @@ a:focus-visible,
   display: none !important;
 }
 
-#map-search-popover::before {
-  content: "" !important;
-  position: absolute !important;
-  bottom: 100% !important;
-  left: var(--caret-left, 36px) !important;
-  transform: translateX(-50%) !important;
-  width: 14px !important;
-  height: 7px !important;
-  clip-path: polygon(50% 0%, 0% 100%, 100% 100%) !important;
-  background: var(--capsule-glass-bg) !important;
-  backdrop-filter: var(--capsule-glass-filter) !important;
-  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
-  pointer-events: none !important;
-}
-
 .map-search-input-wrap {
   display: flex !important;
   align-items: center !important;
@@ -13592,7 +13562,7 @@ body.edit-mode .editor-toolbar > .editor-add {
   box-shadow: none !important;
 }
 
-/* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 向下纯三角尖角 */
+/* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 共用向下尖角轮廓 */
 .editor-workbench,
 body.edit-mode .editor-workbench,
 body.editor-open .editor-workbench,
@@ -13605,12 +13575,12 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
   transform: translateX(-50%) !important;
   z-index: 1360 !important;
   width: min(320px, calc(100vw - 24px)) !important;
-  padding: 10px !important;
-  border-radius: 18px !important;
+  padding: 10px 10px calc(10px + var(--bubble-arrow-height, 0px)) !important;
+  border-radius: 0 !important;
   background: var(--capsule-glass-bg) !important;
   backdrop-filter: var(--capsule-glass-filter) !important;
   -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
-  border: 1px solid var(--capsule-glass-border) !important;
+  border: 0 !important;
   box-shadow: var(--capsule-glass-shadow) !important;
   color-scheme: light !important;
   overflow: visible !important;
@@ -13618,21 +13588,6 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
 
 .editor-workbench[hidden] {
   display: none !important;
-}
-
-.editor-workbench::after {
-  content: "" !important;
-  position: absolute !important;
-  top: 100% !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  width: 14px !important;
-  height: 7px !important;
-  clip-path: polygon(0% 0%, 100% 0%, 50% 100%) !important;
-  background: var(--capsule-glass-bg) !important;
-  backdrop-filter: var(--capsule-glass-filter) !important;
-  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
-  pointer-events: none !important;
 }
 
 .editor-workbench .editor-workbench-action {
@@ -14214,18 +14169,6 @@ body > #view-tabs.is-nav-popover-open .lang-opt.is-active {
 :root[data-theme="dark"] body > #view-tabs.is-nav-popover-open .language-toggle,
 :root[data-theme="dark"] body > #view-tabs.is-nav-popover-open .color-mode-toggle {
   color: #f4f1ea !important;
-}
-
-body > #view-tabs.is-nav-popover-open::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: 16px;
-  width: 12px;
-  height: 6px;
-  background: var(--capsule-glass-bg);
-  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-  pointer-events: none;
 }
 
 body > #view-tabs.is-nav-popover-open .tab,
@@ -14852,27 +14795,36 @@ body.view-map.is-focus-sheet-raised .topbar {
 }
 
 /* ============================================================================
- * v508: 全站气泡浮层一体 SVG 轮廓（popover-bubble.js）— 零色差 + 连续 1px 描边
+ * 共用 SVG 气泡（popover-bubble.js）
  * ============================================================================ */
-.fu-bubble-shaped {
+#map-search-popover.fu-bubble-shaped,
+#map-filter-panel.fu-bubble-shaped,
+body > #view-tabs.is-nav-popover-open.fu-bubble-shaped,
+.editor-workbench.fu-bubble-shaped {
   border: 0 !important;
-  overflow: visible !important;
+  border-radius: 0 !important;
+  clip-path: var(--bubble-clip);
 }
 
-.fu-bubble-shaped::before {
-  content: none !important;
-  display: none !important;
+#map-search-popover.fu-bubble-shaped {
+  padding: calc(10px + var(--bubble-arrow-height)) 10px 10px !important;
 }
 
-.fu-bubble-shaped.fu-bubble-top {
-  padding-top: 15px !important;
+#map-filter-panel.fu-bubble-shaped,
+body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
+  padding: calc(8px + var(--bubble-arrow-height)) 8px 8px !important;
 }
 
-.fu-bubble-shaped.fu-bubble-bottom {
-  padding-bottom: 15px !important;
+.map-filter-options {
+  display: contents;
 }
 
 .fu-bubble-stroke-svg {
+  display: none;
+}
+
+.fu-bubble-shaped > .fu-bubble-stroke-svg {
+  display: block;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -14882,11 +14834,10 @@ body.view-map.is-focus-sheet-raised .topbar {
 }
 
 .fu-bubble-stroke-svg path {
-  stroke: var(--capsule-glass-border, rgba(255, 255, 255, 0.28));
-  /* 路径已内缩 0.5px，严格使用 1px 细描边（与顶栏胶囊 1px border 完全一致） */
-  stroke-width: 1;
+  stroke: var(--capsule-glass-border);
+  /* 裁切和描边共用同一路径，外侧半条线被裁掉，内侧保留 1px。 */
+  stroke-width: 2;
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 
 /* 搜索气泡深色模式适配（与顶栏、汉堡菜单保持一致的暗色毛玻璃与高对比文字） */
@@ -14917,4 +14868,23 @@ body.view-map.is-focus-sheet-raised .topbar {
 :root[data-theme="dark"] #map-search-popover svg,
 :root[data-theme="dark"] #map-search-popover button {
   color: #f4f1ea !important;
+}
+
+
+:root[data-theme="dark"] #map-search-popover .map-search-input-wrap:focus-within {
+  border-color: rgba(255, 255, 255, 0.56) !important;
+}
+
+:root[data-theme="dark"] #map-search-popover .map-search-title,
+:root[data-theme="dark"] #map-search-popover .map-search-hit {
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] #map-search-popover .map-search-sub,
+:root[data-theme="dark"] #map-search-popover .map-search-empty {
+  color: #c8c6bd !important;
+}
+
+:root[data-theme="dark"] #map-search-popover .map-search-row:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
 }

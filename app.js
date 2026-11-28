@@ -1,6 +1,6 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
 import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=510";
-import { attachBubbleShape } from "./popover-bubble.js?v=510";
+import { attachBubbleShape } from "./popover-bubble.js?v=511";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1134,9 +1134,12 @@ function syncNavPopoverMount(open) {
     nav.style.top = `${Math.round(rect.bottom + 4)}px`;
     nav.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
     nav.classList.add("is-nav-popover-open");
-    attachBubbleShape(nav, { side: "top", align: "right", radius: 16 });
+    const updateBubble = attachBubbleShape(nav);
+    const toggle = els.navToggle.getBoundingClientRect();
+    nav.style.setProperty("--caret-left", `${toggle.left + toggle.width / 2 - nav.getBoundingClientRect().left}px`);
+    updateBubble();
   } else {
-    nav.classList.remove("is-nav-popover-open");
+    nav.classList.remove("is-nav-popover-open", "fu-bubble-shaped");
     nav.style.top = "";
     nav.style.right = "";
     if (nav.parentElement !== els.topbar) {
@@ -1180,7 +1183,10 @@ function bindNavigationEvents() {
   els.navToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = !els.topbar.classList.contains("is-nav-open");
-    if (open) closeMarkerFilterMenu();
+    if (open) {
+      closeMarkerFilterMenu();
+      closeMapSearchPopover();
+    }
     els.topbar.classList.toggle("is-nav-open", open);
     els.navToggle.setAttribute("aria-expanded", String(open));
     syncNavPopoverMount(open);
@@ -1191,10 +1197,10 @@ function bindNavigationEvents() {
     if (els.topbar?.classList.contains("is-nav-open")) {
       syncNavPopoverMount(true);
     }
+    if (state.markerFilterOpen) positionMarkerFilter();
+    if (mapSearchState.open) positionMapSearchPopover();
   });
-  if (els.mapFilterPanel) {
-    attachBubbleShape(els.mapFilterPanel, { side: "top", align: "left", radius: 16 });
-  }
+  if (els.mapFilterPanel) attachBubbleShape(els.mapFilterPanel);
   requestAnimationFrame(syncTopbarCollapse);
   if (els.topbar && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => syncTopbarCollapse()).observe(els.topbar);
@@ -1340,6 +1346,7 @@ function bindEvents() {
   els.mapFilterToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
     closeNavMenu();
+    closeMapSearchPopover();
     state.markerFilterOpen = !state.markerFilterOpen;
     syncMarkerFilter();
   });
@@ -1924,6 +1931,16 @@ const ESCAPE_ACTION_HANDLERS = {
     if (event.key !== "Escape") {
       return;
     }
+    if (mapSearchState.open) {
+      closeMapSearchPopover();
+      els.toggleList?.focus();
+      return;
+    }
+    if (state.markerFilterOpen) {
+      closeMarkerFilterMenu();
+      els.mapFilterToggle?.focus();
+      return;
+    }
     const action = editorEscapeAction({
       imageExpanded: state.imageExpanded,
       navMenuOpen: Boolean(els.topbar?.classList.contains("is-nav-open")),
@@ -1991,24 +2008,26 @@ function syncMarkerFilter() {
     document.body.appendChild(els.mapFilterPanel);
   }
   els.mapFilterPanel.hidden = !state.markerFilterOpen;
-  els.mapFilterPanel.innerHTML = MARKER_CATEGORIES.map((cat) => {
+  els.mapFilterPanel.querySelector(".map-filter-options").innerHTML = MARKER_CATEGORIES.map((cat) => {
     const on = state.markerFilter[cat] !== false;
     return `<button type="button" class="map-filter-row${on ? " is-on" : ""}" data-marker-cat="${cat}">
         ${markerLegendIcon(cat, "map-filter-swatch")}
         <span class="map-filter-label">${escapeHtml(markerLabel(cat))}</span>
       </button>`;
   }).join("");
-  if (state.markerFilterOpen && els.mapFilterToggle) {
-    const rect = els.mapFilterToggle.getBoundingClientRect();
-    const topbarRect = document.querySelector(".topbar")?.getBoundingClientRect();
-    const panelWidth = els.mapFilterPanel.offsetWidth || 180;
-    const centerX = rect.left + rect.width / 2;
-    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
-    const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4 + 7);
-    els.mapFilterPanel.style.left = `${left}px`;
-    els.mapFilterPanel.style.top = `${top}px`;
-    els.mapFilterPanel.style.setProperty("--caret-left", `${Math.round(centerX - left)}px`);
-  }
+  if (state.markerFilterOpen) positionMarkerFilter();
+}
+
+function positionMarkerFilter() {
+  const rect = els.mapFilterToggle.getBoundingClientRect();
+  const topbarRect = els.topbar.getBoundingClientRect();
+  const panelWidth = els.mapFilterPanel.getBoundingClientRect().width;
+  const centerX = rect.left + rect.width / 2;
+  const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
+  els.mapFilterPanel.style.left = `${left}px`;
+  els.mapFilterPanel.style.top = `${Math.round(topbarRect.bottom + 4)}px`;
+  els.mapFilterPanel.style.setProperty("--caret-left", `${centerX - left}px`);
+  attachBubbleShape(els.mapFilterPanel);
 }
 
 // Render the map-layers panel (T8): a per-category 自動/表示/淡化/隠す cycle + zoom
@@ -2754,18 +2773,18 @@ function ensureMapSearchPopover() {
   const pop = document.createElement("div");
   pop.id = "map-search-popover";
   pop.className = "map-search-popover";
-  attachBubbleShape(pop, { side: "top", align: "left", radius: 16 });
   pop.hidden = true;
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-label", "搜索伞记录");
   pop.innerHTML = `
     <div class="map-search-input-wrap">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="search" class="map-search-input" autocomplete="off" spellcheck="false" />
+      <input type="search" class="map-search-input" name="umbrella-search" autocomplete="off" spellcheck="false" />
       <button type="button" class="map-search-clear" aria-label="清空" title="清空" hidden><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="map-search-results"></div>`;
   document.body.appendChild(pop);
+  attachBubbleShape(pop);
   mapSearchState.popover = pop;
   mapSearchState.input = pop.querySelector(".map-search-input");
   mapSearchState.list = pop.querySelector(".map-search-results");
@@ -2806,11 +2825,6 @@ function ensureMapSearchPopover() {
     if (pop.contains(event.target) || els.toggleList?.contains(event.target)) return;
     closeMapSearchPopover();
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mapSearchState.open) {
-      closeMapSearchPopover();
-    }
-  });
 }
 
 function positionMapSearchPopover() {
@@ -2818,11 +2832,13 @@ function positionMapSearchPopover() {
   const rect = els.toggleList.getBoundingClientRect();
   const topbarRect = document.querySelector(".topbar")?.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
-  const left = Math.round(topbarRect ? topbarRect.left : Math.max(12, rect.left));
-  const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4 + 7);
+  const width = mapSearchState.popover.getBoundingClientRect().width;
+  const left = Math.round(Math.max(12, Math.min(window.innerWidth - width - 12, topbarRect?.left ?? rect.left)));
+  const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4);
   mapSearchState.popover.style.left = `${left}px`;
   mapSearchState.popover.style.top = `${top}px`;
-  mapSearchState.popover.style.setProperty("--caret-left", `${Math.round(centerX - left)}px`);
+  mapSearchState.popover.style.setProperty("--caret-left", `${centerX - left}px`);
+  attachBubbleShape(mapSearchState.popover);
 }
 
 function renderMapSearchResults() {
@@ -2830,6 +2846,7 @@ function renderMapSearchResults() {
   const q = (mapSearchState.input?.value || "").trim().toLowerCase();
   const isJa = state.language === "ja";
   if (mapSearchState.input) {
+    mapSearchState.input.setAttribute("aria-label", isJa ? "傘の記録を検索" : "Search umbrella records");
     mapSearchState.input.placeholder = isJa ? "ID・場所・種類・色などで検索…" : "Search ID, place, type, color…";
   }
   if (!q) {
@@ -2925,10 +2942,8 @@ function toggleMapSearchPopover() {
     closeMapSearchPopover();
     return;
   }
-  if (state.markerFilterOpen) {
-    state.markerFilterOpen = false;
-    syncMarkerFilter();
-  }
+  closeNavMenu();
+  closeMarkerFilterMenu();
   mapSearchState.open = true;
   mapSearchState.popover.hidden = false;
   els.toggleList?.setAttribute("aria-expanded", "true");
@@ -8810,7 +8825,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=510", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=511", { updateViaCache: "none" });
   }
 }
 
@@ -9754,7 +9769,7 @@ function setupEditorWorkbench() {
   );
 
   editor.workbench.innerHTML = `<div class="editor-workbench-grid editor-workbench-flat"></div>`;
-  attachBubbleShape(editor.workbench, { side: "bottom", align: "center", radius: 18 });
+  attachBubbleShape(editor.workbench, { side: "bottom", radius: 18 });
   const grid = editor.workbench.querySelector(".editor-workbench-grid");
   controls.forEach(([selector, labelText]) => {
     const control = document.querySelector(selector);
