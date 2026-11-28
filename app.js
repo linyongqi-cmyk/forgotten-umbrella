@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=493";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=494";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -7833,11 +7833,12 @@ function setupMobileBrowserGestureGuards() {
         return;
       }
       const touch = event.touches[0];
+      const scrollEl = document.querySelector("#focus-scroll");
       start = {
         x: touch.clientX,
         y: touch.clientY,
         edge: touch.clientX < 28 || touch.clientX > window.innerWidth - 28,
-        atPageTop: window.scrollY <= 0,
+        atPageTop: !scrollEl || scrollEl.scrollTop <= 0,
         guard: Boolean(event.target.closest?.("#focus-image-panel")),
       };
     },
@@ -8205,7 +8206,8 @@ function fitMapToItems(items) {
 
   const bounds = new google.maps.LatLngBounds();
   itemsWithCoordinates.forEach((item) => bounds.extend(item.coordinates));
-  state.map.fitBounds(bounds, 72);
+  const isMobile = window.matchMedia("(max-width: 820px)").matches;
+  state.map.fitBounds(bounds, isMobile ? { top: 76, right: 20, bottom: 56, left: 20 } : 72);
 }
 
 // Edit-mode marker flags (a colour to help find points that need work).
@@ -8736,7 +8738,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=493", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=494", { updateViaCache: "none" });
   }
 }
 

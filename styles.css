@@ -28,8 +28,9 @@
   /* 全站主要图标线宽（导航/地图按钮/角标等）。默认来自 data/theme.json，本机「视觉设定」
      面板可实时调整并写回。个别图标另有自己的线宽的除外。 */
   --icon-stroke: 1.8;
-  /* 详情页（封面 + 正文图片/裁剪图/视频 + 编辑器预览）统一圆角 */
+  /* 详情页（封面 + 正文图片/裁剪图/视频 + 编辑器预览）统一圆角与描边 */
   --detail-media-radius: 22px;
+  --detail-media-border: light-dark(rgba(24, 35, 34, 0.14), rgba(255, 255, 255, 0.18));
   /* 聚焦模糊效果参数（v122 用户 T1，可在编辑模式「模糊度」面板实时调整并存 localStorage）。
      -n = 普通标点，-a = 模糊标点。blur=模糊强度px，radius=清晰/白雾圈半径px，
      feather=边缘羽化px，veil=模糊标点中心白雾浓度(0~1)。 */
@@ -2294,9 +2295,9 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
      backing so any residual letterbox band (e.g. a very wide pano shorter than this)
      is a clean matte rather than the blurred map showing through (用户 #2/#3). */
   min-height: clamp(160px, 30vh, 300px);
-  background: #0d0d0f;
+  background: transparent;
   overflow: hidden;
-  border: 1px solid var(--capsule-glass-border);
+  border: 1px solid var(--detail-media-border);
   border-radius: var(--detail-media-radius, 22px);
   box-shadow: var(--capsule-glass-shadow);
 }
@@ -14168,6 +14169,9 @@ body > #view-tabs.is-nav-popover-open {
   border: 1px solid var(--capsule-glass-border) !important;
   box-shadow: var(--capsule-glass-shadow) !important;
   color: #182322 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
   z-index: 1200;
 }
 
@@ -14474,10 +14478,12 @@ body,
   --detail-block-gap: 20px;
 }
 
-.focus-image-panel.is-focus-single:not(.is-expanded) .focus-scroll {
-  overflow: hidden !important;
-  overscroll-behavior: contain;
-  touch-action: none;
+@media (min-width: 821px) {
+  .focus-image-panel.is-focus-single:not(.is-expanded) .focus-scroll {
+    overflow: hidden !important;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
 }
 
 .focus-image-frame,
@@ -14495,7 +14501,7 @@ body,
 .focus-photo video,
 .media-crop,
 .focus-video {
-  border: 1px solid var(--capsule-glass-border) !important;
+  border: 1px solid var(--detail-media-border) !important;
   border-radius: var(--detail-media-radius, 22px) !important;
   box-shadow: var(--capsule-glass-shadow) !important;
 }
