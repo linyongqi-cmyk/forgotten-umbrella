@@ -14660,6 +14660,7 @@ body.view-map.is-focus-sheet-raised .topbar {
 #topbar-back-to-map {
   display: inline-flex !important;
   align-items: center !important;
+  width: auto !important;
   gap: 0 !important;
 }
 

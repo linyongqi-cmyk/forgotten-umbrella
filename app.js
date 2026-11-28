@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=503";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=504";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1078,13 +1078,13 @@ function syncTopbarCollapse() {
     const isEn = state.lang === "en";
     const nearestBtn = document.querySelector("#nearest-marker");
     const hasNearest = Boolean(nearestBtn && !nearestBtn.hidden);
-    const baseLeft = isEn ? 385 : 360;
-    const extraNearest = hasNearest ? (isEn ? 96 : 92) : 0;
-    const t1 = baseLeft + extraNearest + 472; // 折右侧完整导航 → メニュー
-    const t2 = baseLeft + extraNearest + 108; // 缩搜索文字
-    const t3 = t2 - 38;                       // 缩菜单文字
-    const t4 = t3 - 44;                       // 缩卫星文字
-    const t5 = t4 - 38;                       // 缩筛选文字
+    const baseLeft = isEn ? 305 : 285;
+    const extraNearest = hasNearest ? (isEn ? 88 : 84) : 0;
+    const t1 = baseLeft + extraNearest + 465; // 折右侧完整导航 → メニュー
+    const t2 = baseLeft + extraNearest + 96;  // 缩搜索文字
+    const t3 = t2 - 36;                       // 缩菜单文字
+    const t4 = t3 - 42;                       // 缩卫星文字
+    const t5 = t4 - 36;                       // 缩筛选文字
     const thresholds = [t1, t2, t3, t4, t5];
     const hyst = 10;
 
@@ -8794,7 +8794,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=503", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=504", { updateViaCache: "none" });
   }
 }
 
