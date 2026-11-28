@@ -131,6 +131,10 @@ export function stringifyRecordWithComments(record) {
       lines[lines.length - 1] += ",";
       lines.push(`      "showTime": ${JSON.stringify(item.showTime)}`);
     }
+    if (typeof item.showBorder === "boolean") {
+      lines[lines.length - 1] += ",";
+      lines.push(`      "showBorder": ${JSON.stringify(item.showBorder)}`);
+    }
     lines.push(`    }${suffix}`);
   });
 
@@ -198,6 +202,7 @@ export async function mergeRecordMediaWithFolder(recordPath, record) {
       showWeather: typeof item.showWeather === "boolean" ? item.showWeather : isPrimary,
       ...(typeof item.showFileName === "boolean" ? { showFileName: item.showFileName } : {}),
       ...(typeof item.showTime === "boolean" ? { showTime: item.showTime } : {}),
+      ...(typeof item.showBorder === "boolean" ? { showBorder: item.showBorder } : {}),
     };
   });
 

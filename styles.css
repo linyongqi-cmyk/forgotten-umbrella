@@ -8770,6 +8770,15 @@ body:not(.edit-mode) .editor-hidden-btn {
   box-shadow: var(--capsule-glass-shadow);
 }
 
+.focus-photo.is-borderless img,
+.focus-photo.is-borderless video,
+.focus-photo.is-borderless .media-crop,
+.focus-image-frame.is-borderless {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
 .media-crop img {
   border: 0;
   box-shadow: none;
@@ -8782,6 +8791,15 @@ body:not(.edit-mode) .editor-hidden-btn {
   border: 1px solid var(--capsule-glass-border);
   border-radius: var(--detail-media-radius, 22px);
   box-shadow: var(--capsule-glass-shadow);
+}
+
+.focus-photo.is-borderless img,
+.focus-photo.is-borderless video,
+.focus-photo.is-borderless .media-crop,
+.focus-image-frame.is-borderless {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
 .media-crop img {
@@ -14504,6 +14522,15 @@ body,
   border: 1px solid var(--detail-media-border) !important;
   border-radius: var(--detail-media-radius, 22px) !important;
   box-shadow: var(--capsule-glass-shadow) !important;
+}
+
+.focus-photo.is-borderless img,
+.focus-photo.is-borderless video,
+.focus-photo.is-borderless .media-crop,
+.focus-image-frame.is-borderless {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
 .media-crop img {

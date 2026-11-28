@@ -380,6 +380,11 @@ function applyMediaMetadata(existing, incoming) {
           : typeof prev.showFileName === "boolean"
             ? { showFileName: prev.showFileName }
             : {}),
+        ...(typeof item.showBorder === "boolean"
+          ? { showBorder: item.showBorder }
+          : typeof prev.showBorder === "boolean"
+            ? { showBorder: prev.showBorder }
+            : {}),
       };
     });
 }

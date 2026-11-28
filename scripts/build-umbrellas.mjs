@@ -119,6 +119,7 @@ async function buildUmbrellaItem(recordPath, record) {
         typeof entry.showWeather === "boolean" ? entry.showWeather : entry.role === "primary",
       ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
       ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
+      ...(typeof entry.showBorder === "boolean" ? { showBorder: entry.showBorder } : {}),
     };
   }));
 

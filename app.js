@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=494";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=495";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1038,6 +1038,7 @@ function normalizeMedia(item) {
         : (entry.role || (index === 0 ? "primary" : "detail")) === "primary",
     ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
     ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
+    ...(typeof entry.showBorder === "boolean" ? { showBorder: entry.showBorder } : {}),
   }));
 
   if (!normalized.some((entry) => entry.role === "primary") && normalized[0]) {
@@ -4979,12 +4980,10 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
         ${caption ? `<figcaption class="focus-video-cap">${escapeHtml(caption)}</figcaption>` : ""}
       </figure>`;
   }
-  // Supplement/detail photos can be enlarged; illustrations cannot (#12).
-  const expandable = media.role !== "illustration";
+  const expandable = true;
   const expandAttrs = expandable ? ` data-expandable="1" data-media-file="${escapeHtml(media.file)}"` : "";
-  // Illustrations are often transparent PNGs — drop the drop-shadow so it
-  // doesn't draw a rectangular halo around the transparent edges (用户要求).
-  const figClass = media.role === "illustration" ? "focus-photo is-illustration" : "focus-photo";
+  const borderless = media.showBorder === false;
+  const figClass = borderless ? "focus-photo is-borderless" : "focus-photo";
   // 用户 #1: a magnifier hint (same style as the cover's) on enlargeable photos.
   const zoomBtn = "";
   // 用户 #8: show the (non-destructive) cropped region if this media has a crop.
@@ -8738,7 +8737,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=494", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=495", { updateViaCache: "none" });
   }
 }
 
@@ -9487,15 +9486,20 @@ function setupEditor() {
         markEditorDirty();
       } else if (action === "toggle-file") {
         const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
-        const cur = typeof block.showFileName === "boolean" ? block.showFileName : (!isContributed && block.role !== "illustration");
+        const cur = typeof block.showFileName === "boolean" ? block.showFileName : !isContributed;
         block.showFileName = !cur;
         renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-time") {
         const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
-        const cur = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "illustration" && block.role !== "detail");
+        const cur = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "detail");
         block.showTime = !cur;
+        renderFlow();
+        renderEditorPreview();
+        markEditorDirty();
+      } else if (action === "toggle-border") {
+        block.showBorder = block.showBorder === false ? true : false;
         renderFlow();
         renderEditorPreview();
         markEditorDirty();
@@ -9838,6 +9842,7 @@ function buildPreviewDraft() {
     showWeather: Boolean(p.showWeather),
     ...(typeof p.showFileName === "boolean" ? { showFileName: p.showFileName } : {}),
     ...(typeof p.showTime === "boolean" ? { showTime: p.showTime } : {}),
+    ...(typeof p.showBorder === "boolean" ? { showBorder: p.showBorder } : {}),
     weather: p.weather || null,
   }));
   const isTextLike = (i) => i.kind === "text" || i.kind === "dialogue";
@@ -9880,9 +9885,10 @@ function previewMediaToolbarHtml(flowIndex) {
   const isVideo = /\.(mp4|mov|webm|m4v)$/i.test(block.file || block.src || "");
   const weatherOn = Boolean(block.showWeather);
   const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
-  const fileOn = typeof block.showFileName === "boolean" ? block.showFileName : (!isContributed && block.role !== "illustration");
+  const fileOn = typeof block.showFileName === "boolean" ? block.showFileName : !isContributed;
   const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
-  const timeOn = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "illustration" && block.role !== "detail");
+  const timeOn = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "detail");
+  const borderOn = block.showBorder !== false;
   const titleOn = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
   return `<div class="editor-preview-img-bar">
     <div class="editor-preview-img-row">
@@ -9904,6 +9910,7 @@ function previewMediaToolbarHtml(flowIndex) {
       </span>
       <button type="button" class="editor-preview-img-btn${fileOn ? " is-on" : ""}" data-preview-action="toggle-file" data-flow-index="${flowIndex}" title="显示/隐藏文件名"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg></button>`}
       <button type="button" class="editor-preview-img-btn${weatherOn ? " is-on" : ""}" data-preview-action="weather" data-flow-index="${flowIndex}" title="显示/隐藏天气"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>
+      <button type="button" class="editor-preview-img-btn${borderOn ? " is-on" : ""}" data-preview-action="toggle-border" data-flow-index="${flowIndex}" title="显示/隐藏描边与阴影"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/></svg></button>
     </div>
   </div>`;
 }
@@ -13015,6 +13022,7 @@ async function saveEditor() {
     showWeather: Boolean(p.showWeather),
     ...(typeof p.showFileName === "boolean" ? { showFileName: p.showFileName } : {}),
     ...(typeof p.showTime === "boolean" ? { showTime: p.showTime } : {}),
+    ...(typeof p.showBorder === "boolean" ? { showBorder: p.showBorder } : {}),
   }));
   const isTextLike = (i) => i.kind === "text" || i.kind === "dialogue";
   payload.blocks = (editor.flow || [])
