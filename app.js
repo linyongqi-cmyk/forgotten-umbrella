@@ -1,5 +1,6 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=507";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=508";
+import { attachBubbleShape } from "./popover-bubble.js?v=508";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1130,9 +1131,10 @@ function syncNavPopoverMount(open) {
       document.body.appendChild(nav);
     }
     const rect = els.topbar.getBoundingClientRect();
-    nav.style.top = `${Math.round(rect.bottom + 10)}px`;
+    nav.style.top = `${Math.round(rect.bottom + 4)}px`;
     nav.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
     nav.classList.add("is-nav-popover-open");
+    attachBubbleShape(nav, { side: "top", align: "right", radius: 16 });
   } else {
     nav.classList.remove("is-nav-popover-open");
     nav.style.top = "";
@@ -1190,6 +1192,9 @@ function bindNavigationEvents() {
       syncNavPopoverMount(true);
     }
   });
+  if (els.mapFilterPanel) {
+    attachBubbleShape(els.mapFilterPanel, { side: "top", align: "left", radius: 16 });
+  }
   requestAnimationFrame(syncTopbarCollapse);
   if (els.topbar && typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => syncTopbarCollapse()).observe(els.topbar);
@@ -8804,7 +8809,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=507", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=508", { updateViaCache: "none" });
   }
 }
 
