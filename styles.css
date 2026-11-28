@@ -14665,9 +14665,11 @@ body.view-map.is-focus-sheet-raised .topbar {
 }
 
 #toggle-list > span[aria-hidden="true"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
   flex-shrink: 0;
 }
 
@@ -14675,8 +14677,10 @@ body.view-map.is-focus-sheet-raised .topbar {
 #map-type-toggle .topbar-btn-label,
 #map-filter-toggle .topbar-btn-label,
 #topbar-back-to-map span {
-  display: inline-flex;
-  align-items: center;
+  display: inline-flex !important;
+  align-items: center !important;
+  width: auto !important;
+  height: auto !important;
   line-height: 1.2;
   margin-left: 6px;
   max-width: 96px;
