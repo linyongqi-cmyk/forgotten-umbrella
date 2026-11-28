@@ -14658,14 +14658,25 @@ body.view-map.is-focus-sheet-raised .topbar {
 #map-type-toggle,
 #map-filter-toggle,
 #topbar-back-to-map {
+  display: inline-flex !important;
+  align-items: center !important;
   gap: 0 !important;
+}
+
+#toggle-list > span[aria-hidden="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 #toggle-list .topbar-btn-label,
 #map-type-toggle .topbar-btn-label,
 #map-filter-toggle .topbar-btn-label,
 #topbar-back-to-map span {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
   margin-left: 6px;
   max-width: 96px;
   opacity: 1;
@@ -14675,6 +14686,22 @@ body.view-map.is-focus-sheet-raised .topbar {
     max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
     margin-left 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 窗口拉宽时：从「メニュー」平滑展开为右侧完整导航栏（GPU transform + opacity） */
+@keyframes topbarNavExpand {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.topbar:not(.is-nav-collapsed) .view-tabs {
+  animation: topbarNavExpand 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .nav-toggle-label {
@@ -14715,6 +14742,10 @@ body.view-map.is-focus-sheet-raised .topbar {
   #topbar-back-to-map span,
   .nav-toggle-label {
     transition: none !important;
+  }
+
+  .topbar:not(.is-nav-collapsed) .view-tabs {
+    animation: none !important;
   }
 }
 
