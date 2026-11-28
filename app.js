@@ -1,6 +1,6 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=509";
-import { attachBubbleShape } from "./popover-bubble.js?v=509";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=510";
+import { attachBubbleShape } from "./popover-bubble.js?v=510";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -8810,7 +8810,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=509", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=510", { updateViaCache: "none" });
   }
 }
 
@@ -9754,6 +9754,7 @@ function setupEditorWorkbench() {
   );
 
   editor.workbench.innerHTML = `<div class="editor-workbench-grid editor-workbench-flat"></div>`;
+  attachBubbleShape(editor.workbench, { side: "bottom", align: "center", radius: 18 });
   const grid = editor.workbench.querySelector(".editor-workbench-grid");
   controls.forEach(([selector, labelText]) => {
     const control = document.querySelector(selector);

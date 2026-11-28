@@ -14868,6 +14868,10 @@ body.view-map.is-focus-sheet-raised .topbar {
   padding-top: 15px !important;
 }
 
+.fu-bubble-shaped.fu-bubble-bottom {
+  padding-bottom: 15px !important;
+}
+
 .fu-bubble-stroke-svg {
   position: absolute;
   inset: 0;
@@ -14878,9 +14882,10 @@ body.view-map.is-focus-sheet-raised .topbar {
 }
 
 .fu-bubble-stroke-svg path {
-  stroke: var(--capsule-glass-border, rgba(255, 255, 255, 0.32));
-  /* SVG 描边居中于路径内外各一半，外半被 clip-path 裁掉，设 2px 可让内侧恰好精确呈现 1px，与胶囊栏完全一致 */
-  stroke-width: 2;
+  stroke: var(--capsule-glass-border, rgba(255, 255, 255, 0.28));
+  /* 路径已内缩 0.5px，严格使用 1px 细描边（与顶栏胶囊 1px border 完全一致） */
+  stroke-width: 1;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
@@ -14893,10 +14898,15 @@ body.view-map.is-focus-sheet-raised .topbar {
   color: #f4f1ea !important;
 }
 
-:root[data-theme="dark"] #map-search-popover input,
 :root[data-theme="dark"] #map-search-popover .map-search-input-wrap {
   background: rgba(255, 255, 255, 0.08) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] #map-search-popover input {
+  background: transparent !important;
+  border: 0 !important;
   color: #f4f1ea !important;
 }
 

@@ -1,5 +1,5 @@
 // ============================================================================
-// popover-bubble.js — 全站气泡浮层一体 SVG 轮廓封装（零色差 + 连续 1px 描边）
+// popover-bubble.js — 全站气泡浮层一体 SVG 轮廓封装（零色差 + 精准 1px 内缩描边）
 //
 // 以后想统一调整气泡的圆角、尖角大小或关闭小三角，只需改本文件顶部的常量。
 // ============================================================================
@@ -8,47 +8,55 @@ const DEFAULT_RADIUS = 16;
 const DEFAULT_ARROW_W = 14;
 const DEFAULT_ARROW_H = 7;
 
-function buildBubblePath(w, h, { side = "top", radius = DEFAULT_RADIUS, arrowW = DEFAULT_ARROW_W, arrowH = DEFAULT_ARROW_H, arrowX } = {}) {
-  const r = Math.min(radius, w / 2, (h - arrowH) / 2);
+// 生成一体气泡路径：inset = 0 用于 clip-path 裁切，inset = 0.5 用于 1px 精准内描边（不裁半、不发粗）
+function buildBubblePath(w, h, { side = "top", radius = DEFAULT_RADIUS, arrowW = DEFAULT_ARROW_W, arrowH = DEFAULT_ARROW_H, arrowX, inset = 0 } = {}) {
+  const x0 = inset;
+  const y0 = inset;
+  const x1 = w - inset;
+  const y1 = h - inset;
+  const r = Math.max(4, Math.min(radius - inset, (x1 - x0) / 2, (y1 - y0 - arrowH) / 2));
   const half = arrowW / 2;
-  const minAx = r + half + 4;
-  const maxAx = Math.max(minAx, w - r - half - 4);
+  const minAx = x0 + r + half + 4;
+  const maxAx = Math.max(minAx, x1 - r - half - 4);
   const ax = Math.max(minAx, Math.min(maxAx, arrowX ?? w - 24));
+  const tipR = 1.5;
 
   if (side === "bottom") {
-    const b = h - arrowH;
+    const b = y1 - arrowH;
     return [
-      `M ${r},0`,
-      `H ${w - r}`,
-      `A ${r},${r} 0 0 1 ${w},${r}`,
+      `M ${x0 + r},${y0}`,
+      `H ${x1 - r}`,
+      `A ${r},${r} 0 0 1 ${x1},${y0 + r}`,
       `V ${b - r}`,
-      `A ${r},${r} 0 0 1 ${w - r},${b}`,
+      `A ${r},${r} 0 0 1 ${x1 - r},${b}`,
       `H ${ax + half}`,
-      `L ${ax},${h}`,
+      `L ${ax + tipR},${y1 - tipR}`,
+      `Q ${ax},${y1} ${ax - tipR},${y1 - tipR}`,
       `L ${ax - half},${b}`,
-      `H ${r}`,
-      `A ${r},${r} 0 0 1 0,${b - r}`,
-      `V ${r}`,
-      `A ${r},${r} 0 0 1 ${r},0`,
+      `H ${x0 + r}`,
+      `A ${r},${r} 0 0 1 ${x0},${b - r}`,
+      `V ${y0 + r}`,
+      `A ${r},${r} 0 0 1 ${x0 + r},${y0}`,
       "Z",
     ].join(" ");
   }
 
   // side === "top"
-  const t = arrowH;
+  const t = y0 + arrowH;
   return [
-    `M ${r},${t}`,
+    `M ${x0 + r},${t}`,
     `H ${ax - half}`,
-    `L ${ax},0`,
+    `L ${ax - tipR},${y0 + tipR}`,
+    `Q ${ax},${y0} ${ax + tipR},${y0 + tipR}`,
     `L ${ax + half},${t}`,
-    `H ${w - r}`,
-    `A ${r},${r} 0 0 1 ${w},${t + r}`,
-    `V ${h - r}`,
-    `A ${r},${r} 0 0 1 ${w - r},${h}`,
-    `H ${r}`,
-    `A ${r},${r} 0 0 1 0,${h - r}`,
+    `H ${x1 - r}`,
+    `A ${r},${r} 0 0 1 ${x1},${t + r}`,
+    `V ${y1 - r}`,
+    `A ${r},${r} 0 0 1 ${x1 - r},${y1}`,
+    `H ${x0 + r}`,
+    `A ${r},${r} 0 0 1 ${x0},${y1 - r}`,
     `V ${t + r}`,
-    `A ${r},${r} 0 0 1 ${r},${t}`,
+    `A ${r},${r} 0 0 1 ${x0 + r},${t}`,
     "Z",
   ].join(" ");
 }
@@ -61,9 +69,9 @@ function resolveArrowX(el, w, options) {
   const style = getComputedStyle(el);
   const arrowLeft = parseFloat(style.getPropertyValue("--arrow-left"));
   if (Number.isFinite(arrowLeft) && arrowLeft > 0) return arrowLeft;
-  if (options.align === "left") return 24;
+  if (options.align === "left") return 26;
   if (options.align === "center") return w / 2;
-  return w - 24;
+  return w - 26;
 }
 
 export function attachBubbleShape(el, options = {}) {
@@ -89,11 +97,12 @@ export function attachBubbleShape(el, options = {}) {
     const h = Math.round(el.offsetHeight);
     if (w < 20 || h < 20) return;
     const arrowX = resolveArrowX(el, w, options);
-    const d = buildBubblePath(w, h, { ...options, side, arrowX });
-    el.style.clipPath = `path("${d}")`;
-    el.style.webkitClipPath = `path("${d}")`;
+    const clipD = buildBubblePath(w, h, { ...options, side, arrowX, inset: 0 });
+    const strokeD = buildBubblePath(w, h, { ...options, side, arrowX, inset: 0.5 });
+    el.style.clipPath = `path("${clipD}")`;
+    el.style.webkitClipPath = `path("${clipD}")`;
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    path.setAttribute("d", d);
+    path.setAttribute("d", strokeD);
   };
 
   el._fuBubbleUpdate = update;
