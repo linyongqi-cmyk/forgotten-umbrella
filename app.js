@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=423";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=470";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -143,7 +143,7 @@ const state = {
 
 const FOCUS_ANIMATION_MS = 900;
 const FOCUS_MARKER_SCREEN = {
-  xDesktop: 0.23,
+  xDesktop: 0.77,
   yDesktop: 0.5,
   xMobile: 0.5,
   // 手机端：标点/清晰圆放在屏幕 30% 处，给顶部地图和半开详情留更平衡的空间。
@@ -1059,10 +1059,56 @@ function initWelcomeTitleLayout() {
   });
 }
 
+function syncTopbarCollapse() {
+  if (!els.topbar) return;
+  const avail = Math.max(0, els.topbar.clientWidth - 40);
+  const inMap = document.body.classList.contains("view-map");
+  const inFocus = document.body.classList.contains("is-focus-mode");
+  const minCenterGap = 48;
+  let leftNeed = 0;
+  if (inMap) {
+    if (inFocus) {
+      const titleEl = document.querySelector("#topbar-detail-title");
+      leftNeed = (titleEl?.scrollWidth || 0) + minCenterGap;
+    } else {
+      const leftEl = document.querySelector("#topbar-left");
+      leftNeed = Math.max(leftEl?.scrollWidth || 320, 320) + minCenterGap;
+    }
+  }
+  const navNeed = 435;
+  const shouldCollapse = window.innerWidth <= 520 || leftNeed + navNeed > avail;
+  els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
+  if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) {
+    closeNavMenu();
+  }
+}
+
+function syncNavPopoverMount(open) {
+  const nav = document.querySelector("#view-tabs");
+  if (!nav || !els.topbar) return;
+  if (open) {
+    if (nav.parentElement !== document.body) {
+      document.body.appendChild(nav);
+    }
+    const rect = els.topbar.getBoundingClientRect();
+    nav.style.top = `${Math.round(rect.bottom + 10)}px`;
+    nav.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
+    nav.classList.add("is-nav-popover-open");
+  } else {
+    nav.classList.remove("is-nav-popover-open");
+    nav.style.top = "";
+    nav.style.right = "";
+    if (nav.parentElement !== els.topbar) {
+      els.topbar.appendChild(nav);
+    }
+  }
+}
+
 function closeNavMenu() {
   if (!els.topbar?.classList.contains("is-nav-open")) return;
   els.topbar.classList.remove("is-nav-open");
   els.navToggle?.setAttribute("aria-expanded", "false");
+  syncNavPopoverMount(false);
 }
 
 function closeMarkerFilterMenu() {
@@ -1077,17 +1123,31 @@ function closeMobileMapMenus() {
 }
 
 function bindNavigationEvents() {
+  document.querySelector("#topbar-back-to-map")?.addEventListener("click", () => {
+    closeFocusMode({ resetZoom: true });
+  });
+
   els.navToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = !els.topbar.classList.contains("is-nav-open");
     if (open) closeMarkerFilterMenu();
     els.topbar.classList.toggle("is-nav-open", open);
     els.navToggle.setAttribute("aria-expanded", String(open));
+    syncNavPopoverMount(open);
   });
+
+  window.addEventListener("resize", () => {
+    syncTopbarCollapse();
+    if (els.topbar?.classList.contains("is-nav-open")) {
+      syncNavPopoverMount(true);
+    }
+  });
+  requestAnimationFrame(syncTopbarCollapse);
 
   // 点菜单外面收起（选了 tab / 语言由各自的 click 收起）。
   document.addEventListener("click", (event) => {
-    if (els.topbar?.classList.contains("is-nav-open") && !els.topbar.contains(event.target)) {
+    const navEl = document.querySelector("#view-tabs");
+    if (els.topbar?.classList.contains("is-nav-open") && !els.topbar.contains(event.target) && !navEl?.contains(event.target)) {
       closeNavMenu();
     }
     if (state.markerFilterOpen && !els.mapFilter?.contains(event.target)) {
@@ -1117,6 +1177,7 @@ function bindNavigationEvents() {
       els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
       els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
       document.body.classList.toggle("view-map", view === "map");
+      syncTopbarCollapse();
 
       if (view === "map" && state.googleReady) {
         setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);
@@ -1337,6 +1398,10 @@ function bindEvents() {
     }
   });
   els.blurAdjustPanel?.addEventListener("click", (event) => {
+    if (event.target.closest?.("[data-blur-save]")) {
+      persistSiteSettings();
+      return;
+    }
     const preview = event.target.closest?.("[data-blur-preview]");
     if (preview) {
       if (els.mapView?.classList.contains("is-focus-mode")) {
@@ -1985,13 +2050,23 @@ function syncMapLayers() {
 const BLUR_SETTINGS_KEY = "fu-blur-settings";
 const BLUR_PARAMS = [
   // def 值 = 用户 2026-07-03 本机调好后固化上线的默认（原型期本地调、读出来写进代码）。
-  { key: "blurN", cssVar: "--fb-blur-n", group: "normal", label: "模糊强度", min: 0, max: 16, step: 0.5, unit: "px", def: 6 },
+  { key: "blurN", cssVar: "--fb-blur-n", group: "normal", label: "模糊强度", min: 0, max: 24, step: 0.5, unit: "px", def: 6 },
   { key: "radiusN", cssVar: "--fb-radius-n", group: "normal", label: "清晰圈半径", min: 40, max: 420, step: 2, unit: "px", def: 136 },
-  { key: "featherN", cssVar: "--fb-feather-n", group: "normal", label: "边缘羽化", min: 0, max: 140, step: 2, unit: "px", def: 36 },
-  { key: "blurA", cssVar: "--fb-blur-a", group: "approx", label: "模糊强度", min: 0, max: 16, step: 0.5, unit: "px", def: 6 },
+  { key: "featherN", cssVar: "--fb-feather-n", group: "normal", label: "边缘羽化", min: 0, max: 180, step: 2, unit: "px", def: 36 },
+  { key: "vignetteN", cssVar: "--fb-vignette-n", group: "normal", label: "黑色暗角", min: 0, max: 1, step: 0.02, unit: "", def: 0.3 },
+  { key: "blurSatN", cssVar: "--fb-sat-n", group: "normal", label: "模糊区饱和", min: 0, max: 2, step: 0.05, unit: "", def: 0.78 },
+  { key: "grainN", cssVar: "--fb-grain-n", group: "normal", label: "颗粒强度", min: 0, max: 0.6, step: 0.01, unit: "", def: 0.08 },
+  { key: "grainSizeN", cssVar: "--fb-grain-size-n", group: "normal", label: "颗粒大小", min: 60, max: 400, step: 10, unit: "px", def: 140 },
+  { key: "grainContrastN", cssVar: "--fb-grain-contrast-n", group: "normal", label: "颗粒密度", min: 0.5, max: 3, step: 0.1, unit: "", def: 1.2 },
+  { key: "blurA", cssVar: "--fb-blur-a", group: "approx", label: "模糊强度", min: 0, max: 24, step: 0.5, unit: "px", def: 6 },
   { key: "radiusA", cssVar: "--fb-radius-a", group: "approx", label: "白雾圈半径", min: 40, max: 420, step: 2, unit: "px", def: 126 },
-  { key: "featherA", cssVar: "--fb-feather-a", group: "approx", label: "边缘羽化", min: 0, max: 180, step: 2, unit: "px", def: 138 },
-  { key: "veilA", cssVar: "--fb-veil-a", group: "approx", label: "中心白雾浓度", min: 0, max: 0.8, step: 0.02, unit: "", def: 0.3 },
+  { key: "featherA", cssVar: "--fb-feather-a", group: "approx", label: "边缘羽化", min: 0, max: 220, step: 2, unit: "px", def: 138 },
+  { key: "veilA", cssVar: "--fb-veil-a", group: "approx", label: "中心白雾浓度", min: 0, max: 1, step: 0.02, unit: "", def: 0.3 },
+  { key: "vignetteA", cssVar: "--fb-vignette-a", group: "approx", label: "白色暗角", min: 0, max: 1, step: 0.02, unit: "", def: 0.35 },
+  { key: "blurSatA", cssVar: "--fb-sat-a", group: "approx", label: "模糊区饱和", min: 0, max: 2, step: 0.05, unit: "", def: 0.85 },
+  { key: "grainA", cssVar: "--fb-grain-a", group: "approx", label: "颗粒强度", min: 0, max: 0.6, step: 0.01, unit: "", def: 0.08 },
+  { key: "grainSizeA", cssVar: "--fb-grain-size-a", group: "approx", label: "颗粒大小", min: 60, max: 400, step: 10, unit: "px", def: 140 },
+  { key: "grainContrastA", cssVar: "--fb-grain-contrast-a", group: "approx", label: "颗粒密度", min: 0.5, max: 3, step: 0.1, unit: "", def: 1.2 },
   { key: "labelDistanceA", cssVar: "--fb-label-distance-a", group: "label", label: "文字距离中心", min: -600, max: 600, step: 5, unit: "px", def: 260 },
   { key: "labelRotateA", cssVar: "--fb-label-rotate-a", group: "label", label: "文字旋转角度", min: -180, max: 180, step: 1, unit: "deg", def: -135 },
 ];
@@ -2023,12 +2098,12 @@ function loadBlurSettings() {
 }
 
 function saveBlurSettings() {
+  // 拖动滑块时只实时预览，不自动写入硬盘；点击「保存」按钮才写入 data/site-settings.json。
   try {
     localStorage.setItem(BLUR_SETTINGS_KEY, JSON.stringify(state.blurSettings));
   } catch {
     /* ignore */
   }
-  persistSiteSettings();
 }
 
 // 把当前「模糊参数 + 三张地图文字筛选」防抖写回 data/site-settings.json（真源），这样
@@ -2662,7 +2737,20 @@ function ensureMapSearchPopover() {
     if (!row) return;
     const id = row.dataset.searchId;
     closeMapSearchPopover();
-    selectUmbrella(id, { focusMap: true });
+    const item = state.umbrellas.find((u) => u.id === id);
+    if (item && hasCoordinates(item) && state.googleReady && state.map) {
+      if (els.mapView?.classList.contains("is-focus-mode")) {
+        closeFocusMode();
+      }
+      animateMarkerToFocus(item, {
+        revealFocusUI: false,
+        onComplete: () => {
+          selectUmbrella(id, { focus: true });
+        },
+      });
+    } else {
+      selectUmbrella(id, { focus: true });
+    }
   });
   document.addEventListener("click", (event) => {
     if (!mapSearchState.open) return;
@@ -4180,10 +4268,49 @@ function reserveFocusCoverFrame(media) {
   frame.classList.toggle("is-cover-reserved", !cropAr);
 }
 
+function parseCssAspectRatio(raw) {
+  const s = String(raw || "").trim();
+  if (!s || s === "auto") return 0;
+  if (s.includes("/")) {
+    const [a, b] = s.split("/").map(Number);
+    return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 ? a / b : 0;
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function syncFocusCoverFrameSize() {
+  const frame = els.focusImageFrame;
+  const img = els.focusImage;
+  if (!frame || !img) return;
+  if (state.imageExpanded || window.innerWidth <= 820) {
+    frame.style.width = "";
+    return;
+  }
+  const croppedAr = frame.classList.contains("is-cropped")
+    ? parseCssAspectRatio(getComputedStyle(frame).aspectRatio)
+    : 0;
+  const naturalAr = img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 0;
+  const ar = croppedAr || naturalAr;
+  if (ar > 0) {
+    const maxW = Math.min(window.innerWidth * 0.88, 560);
+    const maxH = Math.max(240, (els.focusPanel?.clientHeight || window.innerHeight - 104) - 2);
+    const fitW = Math.max(200, Math.min(maxW, Math.floor(maxH * ar)));
+    frame.style.width = `${fitW}px`;
+  }
+}
+
+window.addEventListener("resize", () => {
+  if (els.mapView?.classList.contains("is-focus-mode")) {
+    syncFocusCoverFrameSize();
+  }
+});
+
 function finalizeFocusImageLoad() {
   if (els.focusImage?.naturalWidth > 0 && els.focusImage?.naturalHeight > 0 && els.focusImage.src) {
     focusImageAspectCache.set(els.focusImage.src, els.focusImage.naturalWidth / els.focusImage.naturalHeight);
   }
+  syncFocusCoverFrameSize();
   if (!state.imageExpanded) {
     els.focusImageFrame?.classList.remove("is-cover-reserved");
     if (state.focusImageReadyFrame) {
@@ -6490,9 +6617,34 @@ function focusUmbrellaOnMap(item, id, handoffStartPoint = null) {
   return focusMaskHandoffStartPoint;
 }
 
+function syncTopbarDetailTitle() {
+  const el = document.querySelector("#topbar-detail-title");
+  if (!el) return;
+  const item = currentFocusedItem();
+  if (!item || !els.mapView?.classList.contains("is-focus-mode")) {
+    el.innerHTML = "";
+    return;
+  }
+  const dispId = displayUmbrellaId(item);
+  const rawTitle = item.title;
+  const titleText =
+    rawTitle && typeof rawTitle === "object"
+      ? String(rawTitle[state.lang] || rawTitle.ja || rawTitle.en || "").trim()
+      : String(rawTitle || "").trim();
+  const label = titleText ? `${dispId} (${titleText})` : dispId;
+  const icon =
+    item.submissionType === "contributed"
+      ? `<svg class="topbar-detail-contrib-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="m16 19 2 2 4-4"/></svg>`
+      : "";
+  el.innerHTML = `${icon}<span class="topbar-detail-title-text">${escapeHtml(label)}</span>`;
+}
+
 function openFocusMode({ preserveFocusMask = false } = {}) {
   setFocusBlurSuppressed(false);
   els.mapView.classList.add("is-focus-mode");
+  document.body.classList.add("is-focus-mode");
+  syncTopbarDetailTitle();
+  syncTopbarCollapse();
   els.focusPanel?.setAttribute("aria-hidden", "false");
   // 每次打开标点都从半开档开始（手机端抽屉）；桌面无此类样式，加不加无影响。
   setSheetState("peek");
@@ -6938,6 +7090,9 @@ function closeFocusMode(options = {}) {
   pauseFocusVideos(); // #10: leaving the detail page stops any playing video.
   closeExpandedImage();
   els.mapView.classList.remove("is-focus-mode");
+  document.body.classList.remove("is-focus-mode");
+  syncTopbarDetailTitle();
+  syncTopbarCollapse();
   els.mapView.classList.remove("is-blur-approx");
   // Restore the just-unfocused pin with the same transition system used when entering focus.
   updateMarkerIcons({ animate: options.animateMarkers !== false });
@@ -8572,7 +8727,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=423", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=470", { updateViaCache: "none" });
   }
 }
 
@@ -8929,12 +9084,28 @@ function setupEditor() {
   locRow.innerHTML = `
     <div class="editor-label-row">
       <span>显示地址</span>
-      <label class="editor-mini-check" title="地点只是大概（详情页地点前加「约」）"><span>大概</span><input type="checkbox" class="editor-loc-approx" /></label>
+      <span class="editor-label-pills">
+        <label class="editor-mini-check editor-blur-pill" title="聚焦时用白色模糊、清晰圈更大，让位置更含糊"><span>模糊地址</span><input type="checkbox" class="editor-blur-approx" /></label>
+        <label class="editor-mini-check" title="地点只是大概（详情页地点前加「约」）"><span>大概</span><input type="checkbox" class="editor-loc-approx" /></label>
+      </span>
     </div>
-    <textarea class="editor-loc-input" rows="2"></textarea>`;
+    <textarea class="editor-loc-input" rows="2"></textarea>
+    <div class="editor-blur-extra" hidden>
+      <div class="editor-contrib-grid">
+        <label class="editor-contrib-field"><span>聚焦缩放</span><input class="editor-approx-zoom" type="number" min="3" max="21" step="1" placeholder="留空=18" /></label>
+        <label class="editor-contrib-field"><span>标点下文字</span><input class="editor-blur-label" type="text" placeholder="留空用显示地址" /></label>
+      </div>
+    </div>`;
   cardPlace.appendChild(locRow);
   editor.fields.locationText = locRow.querySelector(".editor-loc-input");
   editor.locApprox = locRow.querySelector(".editor-loc-approx");
+  editor.blurApprox = locRow.querySelector(".editor-blur-approx");
+  editor.approxZoom = locRow.querySelector(".editor-approx-zoom");
+  editor.blurLabel = locRow.querySelector(".editor-blur-label");
+  editor.blurExtra = locRow.querySelector(".editor-blur-extra");
+  editor.blurApprox.addEventListener("change", () => {
+    editor.blurExtra.hidden = !editor.blurApprox.checked;
+  });
 
   // ⑦ Location levels — cascading dropdowns built from data/japan-areas.json.
   const levelsRow = document.createElement("div");
@@ -8994,33 +9165,30 @@ function setupEditor() {
   editor.fields.time = timeRow.querySelector(".editor-time-input");
   editor.timeApprox = timeRow.querySelector(".editor-time-approx");
 
-  // ⑨ 投稿信息 Submission — only shown for 投稿的伞 (item 3). The approx flags
-  // moved out (now sit next to the address/time fields above).
+  // ⑨ 投稿信息 Submission — standalone white card, only shown for 投稿的伞.
   const contribRow = document.createElement("div");
-  contribRow.className = "editor-row editor-contrib";
+  contribRow.className = "editor-card editor-contrib-card";
   contribRow.hidden = true;
   contribRow.innerHTML = `
-    <span>投稿信息 Submission（仅投稿伞）</span>
-    <input class="editor-submitter" placeholder="投稿者署名（详情页致谢显示，可留空）" />
-    <label class="editor-sub-field"><span class="editor-sub-note">投稿时间 Submitted（只到年月日，如 2026/05/03）</span><input class="editor-submission-time" placeholder="只到年月日，如 2026/05/03" /></label>
-    <div class="editor-sub-field editor-blur-field">
-      <label class="editor-head-check editor-blur-check" title="聚焦时用白色模糊、清晰圈更大，让位置更含糊"><span>模糊地址</span><input type="checkbox" class="editor-blur-approx" /></label>
-      <div class="editor-blur-extra" hidden>
-        <label class="editor-sub-inline"><span class="editor-sub-note">聚焦缩放（留空=默认18，越小越含糊；可看右上角数字）</span><input class="editor-approx-zoom" type="number" min="3" max="21" step="1" placeholder="留空=18" /></label>
-        <label class="editor-sub-inline"><span class="editor-sub-note">标点下文字（留空=用显示地址）</span><input class="editor-blur-label" type="text" placeholder="显示地址" /></label>
-      </div>
+    <div class="editor-contrib-grid">
+      <label class="editor-contrib-field"><span>投稿人</span><input class="editor-submitter" placeholder="署名（可留空）" /></label>
+      <label class="editor-contrib-field"><span class="editor-contrib-label-row"><span>投稿日期</span><button type="button" class="editor-sync-date-btn" title="同步上方拍摄时间的日期（只取年月日）">同拍摄</button></span><input class="editor-submission-time" placeholder="如 2026/05/03" /></label>
     </div>`;
-  cardPlace.appendChild(contribRow);
+  body.appendChild(contribRow);
   editor.contribRow = contribRow;
   editor.submitter = contribRow.querySelector(".editor-submitter");
   editor.submissionTime = contribRow.querySelector(".editor-submission-time");
-  editor.blurApprox = contribRow.querySelector(".editor-blur-approx");
-  editor.approxZoom = contribRow.querySelector(".editor-approx-zoom");
-  editor.blurLabel = contribRow.querySelector(".editor-blur-label");
-  editor.blurExtra = contribRow.querySelector(".editor-blur-extra");
-  // The zoom/label extras only show once 模糊地址 is ticked (item 3).
-  editor.blurApprox.addEventListener("change", () => {
-    editor.blurExtra.hidden = !editor.blurApprox.checked;
+  contribRow.querySelector(".editor-sync-date-btn")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    const rawTime = String(editor.fields?.time?.value || "").trim();
+    const m = rawTime.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+    if (!m) {
+      showEditorToast("拍摄时间里没有可提取的日期", true);
+      return;
+    }
+    const formatted = `${m[1]}/${m[2].padStart(2, "0")}/${m[3].padStart(2, "0")}`;
+    editor.submissionTime.value = formatted;
+    editor.submissionTime.dispatchEvent(new Event("input", { bubbles: true }));
   });
   // Source toggle reveals/hides 投稿信息 and the 类型 row (contributed = no type).
   editor.sourceRadios.forEach((radio) => {
@@ -9380,6 +9548,19 @@ function setupEditor() {
   const scale = document.createElement("div");
   scale.className = "map-scale-readout";
   scale.id = "scale-readout";
+  scale.setAttribute("role", "button");
+  scale.tabIndex = 0;
+  scale.title = "点击退出编辑模式并隐藏编辑入口（再点恢复）";
+  scale.addEventListener("click", () => {
+    if (document.body.classList.contains("editor-ui-hidden")) {
+      document.body.classList.remove("editor-ui-hidden");
+      return;
+    }
+    if (state.editMode) {
+      toggleEditMode();
+    }
+    document.body.classList.add("editor-ui-hidden");
+  });
   document.body.appendChild(scale);
   editor.scaleReadout = scale;
   editor.updateScale = () => {
@@ -9474,6 +9655,12 @@ function setupEditorWorkbench() {
         label: "恢复默认",
         iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
         onClick: resetBlurSettings,
+      },
+      {
+        className: "blur-adjust-save-header-btn",
+        label: "保存设置",
+        iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>`,
+        onClick: () => persistSiteSettings(),
       },
     ],
   );
@@ -11790,7 +11977,7 @@ function markerPartLabel(type, index) {
   return knownLabels[`${type}${index}`] || `${type === "line" ? "线段" : "区域"}${index}`;
 }
 
-const MARKER_EDITOR_CAT_LABELS = ["own", "own-text", "con", "con-text", "own-blur"];
+const MARKER_EDITOR_CAT_LABELS = ["own", "o-t", "con", "c-t", "c-b"];
 
 function markerEditorCategoryLabel(cat) {
   const idx = MARKER_CATEGORIES.indexOf(cat);
@@ -11810,14 +11997,17 @@ function renderMarkerEditorBody() {
 
   body.innerHTML = `
     <div class="marker-tabs marker-tabs-2" role="tablist" aria-label="标点设定分类">
-      <button type="button" class="marker-tab${activeTab === "type" ? " is-active" : ""}" data-marker-tab="type" role="tab" aria-selected="${activeTab === "type"}">颜色</button>
+      <button type="button" class="marker-tab${activeTab === "type" ? " is-active" : ""}" data-marker-tab="type" role="tab" aria-selected="${activeTab === "type"}">普通</button>
       <button type="button" class="marker-tab${activeTab === "state" ? " is-active" : ""}" data-marker-tab="state" role="tab" aria-selected="${activeTab === "state"}">聚焦</button>
     </div>
 
     <div class="marker-tab-panel"${activeTab === "type" ? "" : " hidden"}>
-      <div class="marker-subtabs" role="tablist" aria-label="标点类型">
-        ${typeTabs.map((t) => `<button type="button" class="marker-subtab${activeType === t.key ? " is-active" : ""}" data-marker-type-tab="${t.key}">${escapeHtml(t.label)}</button>`).join("")}
+      <div class="marker-stroke-card">
+        <div class="marker-editor-grid">
+          <label class="marker-range-row"><span>整体线宽</span><input type="range" min="0.5" max="8" step="0.1" value="${draft.strokeWidth}" data-marker-field="strokeWidth" /><output>${draft.strokeWidth}</output></label>
+        </div>
       </div>
+      <p class="marker-type-hint">点击上方预览表标题切换需要修改的标点样式</p>
       <div class="marker-category-stack">
         ${MARKER_CATEGORIES.map((cat) => `<div class="marker-subpanel"${activeType === cat ? "" : " hidden"}>${markerCategoryEditor(cat, draft)}</div>`).join("")}
         <div class="marker-subpanel"${activeType === "group" ? "" : " hidden"}>${markerGroupStyleEditor(draft)}</div>
@@ -11828,17 +12018,7 @@ function renderMarkerEditorBody() {
       <div class="marker-state-stack">
         ${MARKER_STATE_KEYS.map((stateKey) => `<div class="marker-subpanel">${markerStateEditor(stateKey, draft)}</div>`).join("")}
       </div>
-    </div>
-
-    <details class="marker-advanced-details">
-      <summary>高级图形设置（线宽 / 不透明度）</summary>
-      <div class="marker-advanced-body">
-        <div class="marker-editor-grid">
-          <label class="marker-range-row"><span>整体线宽</span><input type="range" min="0.5" max="8" step="0.1" value="${draft.strokeWidth}" data-marker-field="strokeWidth" /><output>${draft.strokeWidth}</output></label>
-          ${["region1", "region2", "region3"].map((key, i) => markerOpacityRow(key, `区域${i + 1}不透明度`, draft.regionOpacity?.[key] ?? 0)).join("")}
-        </div>
-      </div>
-    </details>`;
+    </div>`;
 
   body.querySelectorAll("details.marker-category-editor, details.marker-state-editor").forEach((el) => {
     el.open = true;
@@ -11884,16 +12064,6 @@ function markerGroupStyleEditor(draft) {
   </details>`;
 }
 
-function markerGroupStyleControls(draft) {
-  const parts = markerPartSummary(markerSvgFromSettings(draft, "own"));
-  const lines = parts.lines.map((part) => markerGroupPartColorControl(draft, "lineColors", part.key, part.label)).join("");
-  const regions = parts.regions.map((part) => markerGroupPartColorControl(draft, "regionColors", part.key, part.label)).join("");
-  return `<div class="marker-group-part-list">
-    <div><strong>线条</strong>${lines || "<span>没有可编辑线条</span>"}</div>
-    <div><strong>填色</strong>${regions || "<span>没有可编辑区域</span>"}</div>
-  </div>`;
-}
-
 function markerGroupPartColorControl(draft, group, key, label) {
   const fallback = group === "lineColors"
     ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
@@ -11911,13 +12081,14 @@ function renderMarkerPreviewItems() {
     { key: "normal", label: "普通" },
     ...MARKER_STATE_KEYS.map((key) => ({ key, label: MARKER_STATE_SHORT_LABELS[key] })),
   ];
+  const activeType = markerEditor.activeType || MARKER_CATEGORIES[0];
   const isDark = Boolean(markerEditor.previewDark);
   const toggleBtn = `<button type="button" class="marker-preview-bg-toggle${isDark ? " is-dark" : ""}" data-marker-preview-bg-toggle aria-label="切换预览背景黑白" title="${isDark ? "切换为白色背景" : "切换为黑色背景"}"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z" fill="currentColor"/></svg></button>`;
   return `<table class="marker-preview-table${isDark ? " is-dark-bg" : ""}">
     <thead><tr>
       <th scope="col">${toggleBtn}</th>
-      ${MARKER_CATEGORIES.map((cat) => `<th scope="col">${escapeHtml(markerEditorCategoryLabel(cat))}</th>`).join("")}
-      <th scope="col">group</th>
+      ${MARKER_CATEGORIES.map((cat) => `<th scope="col" class="marker-preview-col-th${activeType === cat ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === cat ? " is-selected" : ""}" data-marker-preview-type="${cat}">${escapeHtml(markerEditorCategoryLabel(cat))}</button></th>`).join("")}
+      <th scope="col" class="marker-preview-col-th${activeType === "group" ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === "group" ? " is-selected" : ""}" data-marker-preview-type="group">group</button></th>
     </tr></thead>
     <tbody>${rows.map((row) => `<tr>
       <th scope="row">${escapeHtml(row.label)}</th>
@@ -11936,6 +12107,13 @@ function updateMarkerPreview() {
     preview.querySelector("[data-marker-preview-bg-toggle]")?.addEventListener("click", () => {
       markerEditor.previewDark = !markerEditor.previewDark;
       updateMarkerPreview();
+    });
+    preview.querySelectorAll("[data-marker-preview-type]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        markerEditor.activeType = btn.dataset.markerPreviewType;
+        markerEditor.activeTab = "type";
+        renderMarkerEditorBody();
+      });
     });
   }
   const groupPreview = markerEditor.overlay?.querySelector("[data-marker-group-style-preview]");
@@ -11978,9 +12156,9 @@ function markerStateEditor(stateKey, draft) {
   return `<fieldset class="marker-state-editor" data-marker-state-panel="${stateKey}">
     <div class="marker-editor-grid">
       ${markerStateRange(stateKey, "scale", "整体缩放", config.scale, 0.6, 2, 0.01, "x")}
-      ${markerStateColorControl(stateKey, "centerDot.color", "中心点颜色", config.centerDot.color, "#ffffff", false)}
+      ${markerStateRange(stateKey, "strokeMultiplier", "聚焦线宽", config.strokeMultiplier ?? 1, 0.5, 3, 0.05, "x")}
       ${markerStateRange(stateKey, "centerDot.size", "中心点大小", config.centerDot.size, 0, 12, 0.1, "")}
-      ${markerStateRange(stateKey, "centerDot.opacity", "中心点不透明", config.centerDot.opacity, 0, 1, 0.01, "")}
+      ${markerStateColorControl(stateKey, "centerDot.color", "中心点颜色", config.centerDot.color, "#ffffff", false)}
     </div>
   </fieldset>`;
 }
@@ -12678,9 +12856,8 @@ function updateCoordReadout(raw) {
     ? `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}（${source}）`
     : "—";
   if (editor.coordResetBtn && editor.coordResetText) {
-    const isContributed = raw?.submissionType === "contributed";
     const pc = raw?.photoCoordinates;
-    const hasPhotoGps = !isContributed && pc && Number.isFinite(pc.lat) && Number.isFinite(pc.lng);
+    const hasPhotoGps = Boolean(pc && Number.isFinite(pc.lat) && Number.isFinite(pc.lng));
     editor.coordResetText.textContent = hasPhotoGps
       ? `${pc.lat.toFixed(6)}, ${pc.lng.toFixed(6)}`
       : "No GPS Information in EXIF";
@@ -13050,8 +13227,8 @@ async function onCreateRecord(event) {
     const createPayload = { filename, dataBase64, coordinates, category };
     if (source === "contributed") {
       createPayload.submissionType = "contributed";
-      createPayload.locationApprox = true;
-      createPayload.timeApprox = true;
+      createPayload.locationApprox = false;
+      createPayload.timeApprox = false;
     }
     const result = await apiPost("/api/create-record", createPayload);
     // 用户「修改记录」: log the new marker (撤回 = delete it).
@@ -13248,11 +13425,17 @@ async function unhideFromPanel(relDir) {
   if (!relDir) {
     return;
   }
+  const target = hiddenState.items.find((it) => it.relDir === relDir);
   try {
     await apiPost("/api/unhide-record", { relDir });
     hiddenState.items = hiddenState.items.filter((it) => it.relDir !== relDir);
     renderHiddenList();
     state.umbrellas = await loadUmbrellaData();
+    if (target?.id) {
+      recordEditHistory(target.id, "unhide", {
+        label: target.title ? `${target.id}（${target.title}）` : target.id,
+      });
+    }
     render();
     showEditorToast("已恢复显示 ✓");
   } catch (error) {
@@ -13714,8 +13897,12 @@ async function hideCurrentRecord() {
   if (!window.confirm(`确定隐藏标点「${id}」？\n\n隐藏后会从地图、档案图片卡、统计表、展开列表、about 数据里全部移除，但数据完整保留，可在工具栏「已隐藏」面板里随时恢复。`)) {
     return;
   }
+  const raw = getRawById(id);
+  const label = historyLabelFor(id, raw);
+  const relDir = raw && formatCategoryType(raw) ? `${formatCategoryType(raw)}/${id}` : "";
   try {
     await apiPost("/api/hide-record", { id });
+    recordEditHistory(id, "hide", { label, relDir });
     closeEditor({ force: true });
     state.umbrellas = await loadUmbrellaData();
     render();
@@ -13745,11 +13932,29 @@ function loadEditHistory() {
 }
 
 function persistEditHistory() {
+  const list = state.editHistory || [];
   try {
-    localStorage.setItem(EDIT_HISTORY_KEY, JSON.stringify(state.editHistory || []));
+    localStorage.setItem(EDIT_HISTORY_KEY, JSON.stringify(list));
   } catch {
     /* ignore storage failure */
   }
+  if (IS_LOCAL) {
+    apiPost("/api/edit-history/save", { items: list }).catch(() => {});
+  }
+}
+
+if (IS_LOCAL) {
+  apiPost("/api/edit-history/get", {}).then((res) => {
+    if (Array.isArray(res?.items) && res.items.length) {
+      state.editHistory = res.items.filter((e) => e && e.id && e.action);
+      try {
+        localStorage.setItem(EDIT_HISTORY_KEY, JSON.stringify(state.editHistory));
+      } catch {
+        /* ignore */
+      }
+      syncEditHistory();
+    }
+  }).catch(() => {});
 }
 
 function historyLabelFor(id, rawOrRecord) {
@@ -13792,6 +13997,12 @@ function recordEditHistory(id, action, extra = {}) {
   } else if (action === "delete") {
     removeHistoryEntry(id, { silent: true });
     list.unshift({ id, action: "delete", baseline: extra.record || null, trashKey: extra.trashKey || "", ts, label });
+  } else if (action === "hide") {
+    removeHistoryEntry(id, { silent: true });
+    list.unshift({ id, action: "hide", baseline: null, relDir: extra.relDir || "", ts, label });
+  } else if (action === "unhide") {
+    removeHistoryEntry(id, { silent: true });
+    list.unshift({ id, action: "unhide", baseline: null, ts, label });
   }
 
   if (list.length > EDIT_HISTORY_MAX) {
@@ -13836,7 +14047,7 @@ function clearEditHistory() {
   syncEditHistory();
 }
 
-const HISTORY_ACTION_LABELS = { create: "新增", modify: "修改", delete: "删除" };
+const HISTORY_ACTION_LABELS = { create: "新增", modify: "修改", delete: "删除", hide: "隐藏", unhide: "恢复" };
 
 function formatHistoryTime(ts) {
   const diff = Date.now() - ts;
@@ -13914,7 +14125,7 @@ async function reeditHistoryEntry(id) {
   if (!entry) {
     return;
   }
-  if (entry.action === "delete") {
+  if (entry.action === "delete" || entry.action === "hide") {
     await undoHistoryEntry(id); // restore, then it's editable again
     return;
   }
@@ -13938,7 +14149,15 @@ async function undoHistoryEntry(id) {
     return;
   }
   const kind = HISTORY_ACTION_LABELS[entry.action] || entry.action;
-  if (!window.confirm(`撤回「${entry.label || id}」的${kind}？\n${entry.action === "delete" ? "会把它恢复回地图。" : entry.action === "create" ? "会删除这个新增的标点。" : "会把它还原到修改前的样子。"}`)) {
+  const confirmDesc =
+    entry.action === "delete" || entry.action === "hide"
+      ? "会把它恢复回地图。"
+      : entry.action === "create"
+        ? "会删除这个新增的标点。"
+        : entry.action === "unhide"
+          ? "会重新隐藏这个标点。"
+          : "会把它还原到修改前的样子。";
+  if (!window.confirm(`撤回「${entry.label || id}」的${kind}？\n${confirmDesc}`)) {
     return;
   }
   try {
@@ -13955,6 +14174,19 @@ async function undoHistoryEntry(id) {
         throw new Error("缺少回收站标识，无法恢复");
       }
       await apiPost("/api/restore-trashed", { trashKey: entry.trashKey });
+    } else if (entry.action === "hide") {
+      let relDir = entry.relDir || "";
+      if (!relDir) {
+        const res = await fetch("/api/hidden-list");
+        const data = await res.json();
+        relDir = (data.items || []).find((it) => it.id === id)?.relDir || "";
+      }
+      if (!relDir) {
+        throw new Error("在已隐藏列表中未找到该标点");
+      }
+      await apiPost("/api/unhide-record", { relDir });
+    } else if (entry.action === "unhide") {
+      await apiPost("/api/hide-record", { id });
     }
     // If the editor is open on this marker, close it (its data just changed underfoot).
     if (state.editingId === id) {

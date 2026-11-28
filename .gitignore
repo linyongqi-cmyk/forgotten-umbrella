@@ -32,3 +32,6 @@ book-export/
 
 # records:export 生成的总览表（网站不读，本地看用，不进仓库）
 导出表格/
+
+# 本机跨浏览器同步的「修改记录」（仅本机使用，不进仓库）
+data/.edit-history.json

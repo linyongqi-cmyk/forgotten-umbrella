@@ -3,10 +3,20 @@
     "blurN": 6,
     "radiusN": 136,
     "featherN": 36,
+    "vignetteN": 1,
+    "blurSatN": 1.4,
+    "grainN": 0.1,
+    "grainSizeN": 360,
+    "grainContrastN": 1.5,
     "blurA": 6,
     "radiusA": 126,
     "featherA": 138,
     "veilA": 0.3,
+    "vignetteA": 0.52,
+    "blurSatA": 0.85,
+    "grainA": 0.1,
+    "grainSizeA": 360,
+    "grainContrastA": 1.5,
     "labelDistanceA": 260,
     "labelRotateA": -135
   },
@@ -242,7 +252,7 @@
       }
     },
     "group-6c40ce50-18ca-401d-a747-60192f3c0887": {
-      "focusZoom": 18,
+      "focusZoom": 17.8,
       "blur": 6,
       "radius": 274,
       "feather": 44,
@@ -254,8 +264,8 @@
         "en": "Around Kyoto City University of Arts"
       },
       "position": {
-        "lat": 34.986210576129274,
-        "lng": 135.76385128751616
+        "lat": 34.98628852354466,
+        "lng": 135.7645095473142
       }
     },
     "group-aacdc73b-0b2f-44bd-9b9b-17817aa21e6f": {

@@ -1138,7 +1138,10 @@ const SITE_CATEGORY_KEYS = [
 ];
 const SITE_VIS_VALUES = ["auto", "show", "fade", "hide"];
 const SITE_BLUR_KEYS = [
-  "blurN", "radiusN", "featherN", "blurA", "radiusA", "featherA", "veilA",
+  "blurN", "radiusN", "featherN",
+  "vignetteN", "blurSatN", "grainN", "grainSizeN", "grainContrastN",
+  "blurA", "radiusA", "featherA", "veilA",
+  "vignetteA", "blurSatA", "grainA", "grainSizeA", "grainContrastA",
   "labelDistanceA", "labelRotateA",
 ];
 
@@ -1158,6 +1161,24 @@ function sanitizeCategorySet(raw) {
     out[key] = { vis, zoom: sanitizeZoomField(c?.zoom), zoomMax: sanitizeZoomField(c?.zoomMax) };
   }
   return out;
+}
+
+const editHistoryPath = path.join(path.dirname(siteSettingsPath), ".edit-history.json");
+
+export async function getEditHistory() {
+  try {
+    const raw = await fs.readFile(editHistoryPath, "utf8");
+    const list = JSON.parse(raw);
+    return { ok: true, items: Array.isArray(list) ? list : [] };
+  } catch {
+    return { ok: true, items: [] };
+  }
+}
+
+export async function saveEditHistory(payload) {
+  const items = Array.isArray(payload?.items) ? payload.items.slice(0, 50) : [];
+  await fs.writeFile(editHistoryPath, `${JSON.stringify(items, null, 2)}\n`, "utf8");
+  return { ok: true };
 }
 
 export async function saveSiteSettings(payload) {
@@ -1330,6 +1351,10 @@ export async function handleEditorApi(pathname, payload) {
       return saveMarkerGroups(payload);
     case "/api/save-site-settings":
       return saveSiteSettings(payload);
+    case "/api/edit-history/get":
+      return getEditHistory();
+    case "/api/edit-history/save":
+      return saveEditHistory(payload);
     case "/api/upload-image":
       return uploadImage(payload);
     case "/api/delete-image":

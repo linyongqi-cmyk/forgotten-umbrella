@@ -27651,10 +27651,11 @@
         "photoTime": "",
         "story": "",
         "crop": {
-          "aspect": "3:4",
+          "aspect": "free",
           "scale": 1,
           "posX": 45.94292534722222,
-          "posY": 49.93326822916666
+          "posY": 49.93326822916666,
+          "ar": 0.562390158172232
         },
         "weather": null,
         "showWeather": false
@@ -45146,7 +45147,7 @@
     "image": "filebox/records/submission(pending)/zzYu.1-1/zzYu.1-1.web.webp",
     "imageOriginal": "filebox/records/submission(pending)/zzYu.1-1/zzYu.1-1.jpg",
     "photoTime": "",
-    "time": "2026.7.26 18:49",
+    "time": "2026/7/26 18:49",
     "photoCoordinates": null,
     "locationCoordinates": {
       "lat": 35.72643548871352,
@@ -54109,7 +54110,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       }
     ],
     "locationLevels": [
@@ -58071,6 +58073,1022 @@
       "Kyoto",
       "Kyoto City",
       "Higashiyama Ward"
+    ]
+  },
+  {
+    "id": "IMG_3654",
+    "image": "filebox/records/submission(pending)/IMG_3654/IMG_3654.web.webp",
+    "imageOriginal": "filebox/records/submission(pending)/IMG_3654/IMG_3654.jpeg",
+    "photoTime": "2026-11-20T13:11:41+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 34.72347222222223,
+      "lng": 135.79248055555556
+    },
+    "locationCoordinates": {
+      "lat": 34.72347222222223,
+      "lng": 135.79248055555556
+    },
+    "locationText": "Near Takanohara Station, Nara",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "omazinai(3)",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "",
+    "umbrellaUnits": [],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-27T04:45:06.284Z",
+      "lat": 34.72347222222223,
+      "lon": 135.79248055555556,
+      "referenceTime": "2026-11-20T13:11:41+09:00",
+      "hourly": [
+        {
+          "time": "2026-11-19T13:00",
+          "code": 0,
+          "temp": 13.1
+        },
+        {
+          "time": "2026-11-19T14:00",
+          "code": 0,
+          "temp": 12.6
+        },
+        {
+          "time": "2026-11-19T15:00",
+          "code": 0,
+          "temp": 12.1
+        },
+        {
+          "time": "2026-11-19T16:00",
+          "code": 0,
+          "temp": 10.9
+        },
+        {
+          "time": "2026-11-19T17:00",
+          "code": 0,
+          "temp": 9.5
+        },
+        {
+          "time": "2026-11-19T18:00",
+          "code": 0,
+          "temp": 8.5
+        },
+        {
+          "time": "2026-11-19T19:00",
+          "code": 0,
+          "temp": 7.5
+        },
+        {
+          "time": "2026-11-19T20:00",
+          "code": 0,
+          "temp": 6.8
+        },
+        {
+          "time": "2026-11-19T21:00",
+          "code": 0,
+          "temp": 7.4
+        },
+        {
+          "time": "2026-11-19T22:00",
+          "code": 0,
+          "temp": 6.7
+        },
+        {
+          "time": "2026-11-19T23:00",
+          "code": 1,
+          "temp": 6.7
+        },
+        {
+          "time": "2026-11-20T00:00",
+          "code": 3,
+          "temp": 6.3
+        },
+        {
+          "time": "2026-11-20T01:00",
+          "code": 3,
+          "temp": 6.4
+        },
+        {
+          "time": "2026-11-20T02:00",
+          "code": 3,
+          "temp": 6.8
+        },
+        {
+          "time": "2026-11-20T03:00",
+          "code": 3,
+          "temp": 7.5
+        },
+        {
+          "time": "2026-11-20T04:00",
+          "code": 3,
+          "temp": 6.9
+        },
+        {
+          "time": "2026-11-20T05:00",
+          "code": 3,
+          "temp": 6.6
+        },
+        {
+          "time": "2026-11-20T06:00",
+          "code": 1,
+          "temp": 6.1
+        },
+        {
+          "time": "2026-11-20T07:00",
+          "code": 0,
+          "temp": 5.8
+        },
+        {
+          "time": "2026-11-20T08:00",
+          "code": 0,
+          "temp": 6.7
+        },
+        {
+          "time": "2026-11-20T09:00",
+          "code": 1,
+          "temp": 8.5
+        },
+        {
+          "time": "2026-11-20T10:00",
+          "code": 0,
+          "temp": 9.1
+        },
+        {
+          "time": "2026-11-20T11:00",
+          "code": 0,
+          "temp": 9.7
+        },
+        {
+          "time": "2026-11-20T12:00",
+          "code": 0,
+          "temp": 9.9
+        },
+        {
+          "time": "2026-11-20T13:00",
+          "code": 0,
+          "temp": 10.3
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "contributed",
+    "submitter": "omazinai",
+    "submissionChannel": "",
+    "submissionTime": "2026/11/27",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "pending",
+    "category": "submission",
+    "thumb": "filebox/records/submission(pending)/IMG_3654/IMG_3654.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_3654",
+        "file": "IMG_3654.jpeg",
+        "src": "filebox/records/submission(pending)/IMG_3654/IMG_3654.web.webp",
+        "thumb": "filebox/records/submission(pending)/IMG_3654/IMG_3654.thumb.webp",
+        "original": "filebox/records/submission(pending)/IMG_3654/IMG_3654.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-27T04:45:06.284Z",
+          "lat": 34.72347222222223,
+          "lon": 135.79248055555556,
+          "referenceTime": "2026-11-20T13:11:41+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-19T13:00",
+              "code": 0,
+              "temp": 13.1
+            },
+            {
+              "time": "2026-11-19T14:00",
+              "code": 0,
+              "temp": 12.6
+            },
+            {
+              "time": "2026-11-19T15:00",
+              "code": 0,
+              "temp": 12.1
+            },
+            {
+              "time": "2026-11-19T16:00",
+              "code": 0,
+              "temp": 10.9
+            },
+            {
+              "time": "2026-11-19T17:00",
+              "code": 0,
+              "temp": 9.5
+            },
+            {
+              "time": "2026-11-19T18:00",
+              "code": 0,
+              "temp": 8.5
+            },
+            {
+              "time": "2026-11-19T19:00",
+              "code": 0,
+              "temp": 7.5
+            },
+            {
+              "time": "2026-11-19T20:00",
+              "code": 0,
+              "temp": 6.8
+            },
+            {
+              "time": "2026-11-19T21:00",
+              "code": 0,
+              "temp": 7.4
+            },
+            {
+              "time": "2026-11-19T22:00",
+              "code": 0,
+              "temp": 6.7
+            },
+            {
+              "time": "2026-11-19T23:00",
+              "code": 1,
+              "temp": 6.7
+            },
+            {
+              "time": "2026-11-20T00:00",
+              "code": 3,
+              "temp": 6.3
+            },
+            {
+              "time": "2026-11-20T01:00",
+              "code": 3,
+              "temp": 6.4
+            },
+            {
+              "time": "2026-11-20T02:00",
+              "code": 3,
+              "temp": 6.8
+            },
+            {
+              "time": "2026-11-20T03:00",
+              "code": 3,
+              "temp": 7.5
+            },
+            {
+              "time": "2026-11-20T04:00",
+              "code": 3,
+              "temp": 6.9
+            },
+            {
+              "time": "2026-11-20T05:00",
+              "code": 3,
+              "temp": 6.6
+            },
+            {
+              "time": "2026-11-20T06:00",
+              "code": 1,
+              "temp": 6.1
+            },
+            {
+              "time": "2026-11-20T07:00",
+              "code": 0,
+              "temp": 5.8
+            },
+            {
+              "time": "2026-11-20T08:00",
+              "code": 0,
+              "temp": 6.7
+            },
+            {
+              "time": "2026-11-20T09:00",
+              "code": 1,
+              "temp": 8.5
+            },
+            {
+              "time": "2026-11-20T10:00",
+              "code": 0,
+              "temp": 9.1
+            },
+            {
+              "time": "2026-11-20T11:00",
+              "code": 0,
+              "temp": 9.7
+            },
+            {
+              "time": "2026-11-20T12:00",
+              "code": 0,
+              "temp": 9.9
+            },
+            {
+              "time": "2026-11-20T13:00",
+              "code": 0,
+              "temp": 10.3
+            }
+          ]
+        },
+        "showWeather": true
+      }
+    ],
+    "locationLevels": [
+      "Nara",
+      "Nara City"
+    ]
+  },
+  {
+    "id": "IMG_3498",
+    "image": "filebox/records/submission(pending)/IMG_3498/IMG_3498.web.webp",
+    "imageOriginal": "filebox/records/submission(pending)/IMG_3498/IMG_3498.jpeg",
+    "photoTime": "2026-11-10T19:35:32+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 34.723422222222226,
+      "lng": 135.79254166666666
+    },
+    "locationCoordinates": {
+      "lat": 34.72327172563985,
+      "lng": 135.79276572993766
+    },
+    "locationText": "Near Takanohara Station, Nara",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "omazinai(2)",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "",
+    "umbrellaUnits": [],
+    "story": "",
+    "blocks": [],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-27T04:56:22.880Z",
+      "lat": 34.723422222222226,
+      "lon": 135.79254166666666,
+      "referenceTime": "2026-11-10T19:35:32+09:00",
+      "hourly": [
+        {
+          "time": "2026-11-09T19:00",
+          "code": 51,
+          "temp": 11.3
+        },
+        {
+          "time": "2026-11-09T20:00",
+          "code": 3,
+          "temp": 11.2
+        },
+        {
+          "time": "2026-11-09T21:00",
+          "code": 2,
+          "temp": 11.6
+        },
+        {
+          "time": "2026-11-09T22:00",
+          "code": 3,
+          "temp": 11
+        },
+        {
+          "time": "2026-11-09T23:00",
+          "code": 3,
+          "temp": 11.1
+        },
+        {
+          "time": "2026-11-10T00:00",
+          "code": 3,
+          "temp": 11.1
+        },
+        {
+          "time": "2026-11-10T01:00",
+          "code": 51,
+          "temp": 11
+        },
+        {
+          "time": "2026-11-10T02:00",
+          "code": 3,
+          "temp": 11
+        },
+        {
+          "time": "2026-11-10T03:00",
+          "code": 3,
+          "temp": 11.4
+        },
+        {
+          "time": "2026-11-10T04:00",
+          "code": 51,
+          "temp": 10.9
+        },
+        {
+          "time": "2026-11-10T05:00",
+          "code": 61,
+          "temp": 10.6
+        },
+        {
+          "time": "2026-11-10T06:00",
+          "code": 55,
+          "temp": 10.1
+        },
+        {
+          "time": "2026-11-10T07:00",
+          "code": 51,
+          "temp": 10
+        },
+        {
+          "time": "2026-11-10T08:00",
+          "code": 51,
+          "temp": 10.1
+        },
+        {
+          "time": "2026-11-10T09:00",
+          "code": 51,
+          "temp": 10.4
+        },
+        {
+          "time": "2026-11-10T10:00",
+          "code": 51,
+          "temp": 10.6
+        },
+        {
+          "time": "2026-11-10T11:00",
+          "code": 3,
+          "temp": 12
+        },
+        {
+          "time": "2026-11-10T12:00",
+          "code": 3,
+          "temp": 13
+        },
+        {
+          "time": "2026-11-10T13:00",
+          "code": 3,
+          "temp": 13.9
+        },
+        {
+          "time": "2026-11-10T14:00",
+          "code": 2,
+          "temp": 13.5
+        },
+        {
+          "time": "2026-11-10T15:00",
+          "code": 0,
+          "temp": 13.3
+        },
+        {
+          "time": "2026-11-10T16:00",
+          "code": 0,
+          "temp": 12.3
+        },
+        {
+          "time": "2026-11-10T17:00",
+          "code": 1,
+          "temp": 10.8
+        },
+        {
+          "time": "2026-11-10T18:00",
+          "code": 1,
+          "temp": 9.9
+        },
+        {
+          "time": "2026-11-10T19:00",
+          "code": 0,
+          "temp": 9
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "",
+    "markerGroupName": "",
+    "submissionType": "contributed",
+    "submitter": "omazinai",
+    "submissionChannel": "",
+    "submissionTime": "2026/11/27",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "pending",
+    "category": "submission",
+    "thumb": "filebox/records/submission(pending)/IMG_3498/IMG_3498.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_3498",
+        "file": "IMG_3498.jpeg",
+        "src": "filebox/records/submission(pending)/IMG_3498/IMG_3498.web.webp",
+        "thumb": "filebox/records/submission(pending)/IMG_3498/IMG_3498.thumb.webp",
+        "original": "filebox/records/submission(pending)/IMG_3498/IMG_3498.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-27T04:56:22.880Z",
+          "lat": 34.723422222222226,
+          "lon": 135.79254166666666,
+          "referenceTime": "2026-11-10T19:35:32+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-09T19:00",
+              "code": 51,
+              "temp": 11.3
+            },
+            {
+              "time": "2026-11-09T20:00",
+              "code": 3,
+              "temp": 11.2
+            },
+            {
+              "time": "2026-11-09T21:00",
+              "code": 2,
+              "temp": 11.6
+            },
+            {
+              "time": "2026-11-09T22:00",
+              "code": 3,
+              "temp": 11
+            },
+            {
+              "time": "2026-11-09T23:00",
+              "code": 3,
+              "temp": 11.1
+            },
+            {
+              "time": "2026-11-10T00:00",
+              "code": 3,
+              "temp": 11.1
+            },
+            {
+              "time": "2026-11-10T01:00",
+              "code": 51,
+              "temp": 11
+            },
+            {
+              "time": "2026-11-10T02:00",
+              "code": 3,
+              "temp": 11
+            },
+            {
+              "time": "2026-11-10T03:00",
+              "code": 3,
+              "temp": 11.4
+            },
+            {
+              "time": "2026-11-10T04:00",
+              "code": 51,
+              "temp": 10.9
+            },
+            {
+              "time": "2026-11-10T05:00",
+              "code": 61,
+              "temp": 10.6
+            },
+            {
+              "time": "2026-11-10T06:00",
+              "code": 55,
+              "temp": 10.1
+            },
+            {
+              "time": "2026-11-10T07:00",
+              "code": 51,
+              "temp": 10
+            },
+            {
+              "time": "2026-11-10T08:00",
+              "code": 51,
+              "temp": 10.1
+            },
+            {
+              "time": "2026-11-10T09:00",
+              "code": 51,
+              "temp": 10.4
+            },
+            {
+              "time": "2026-11-10T10:00",
+              "code": 51,
+              "temp": 10.6
+            },
+            {
+              "time": "2026-11-10T11:00",
+              "code": 3,
+              "temp": 12
+            },
+            {
+              "time": "2026-11-10T12:00",
+              "code": 3,
+              "temp": 13
+            },
+            {
+              "time": "2026-11-10T13:00",
+              "code": 3,
+              "temp": 13.9
+            },
+            {
+              "time": "2026-11-10T14:00",
+              "code": 2,
+              "temp": 13.5
+            },
+            {
+              "time": "2026-11-10T15:00",
+              "code": 0,
+              "temp": 13.3
+            },
+            {
+              "time": "2026-11-10T16:00",
+              "code": 0,
+              "temp": 12.3
+            },
+            {
+              "time": "2026-11-10T17:00",
+              "code": 1,
+              "temp": 10.8
+            },
+            {
+              "time": "2026-11-10T18:00",
+              "code": 1,
+              "temp": 9.9
+            },
+            {
+              "time": "2026-11-10T19:00",
+              "code": 0,
+              "temp": 9
+            }
+          ]
+        },
+        "showWeather": true
+      }
+    ],
+    "locationLevels": [
+      "Nara",
+      "Nara City"
+    ]
+  },
+  {
+    "id": "IMG_3420",
+    "image": "filebox/records/submission(pending)/IMG_3420/IMG_3420.web.webp",
+    "imageOriginal": "filebox/records/submission(pending)/IMG_3420/IMG_3420.jpeg",
+    "photoTime": "2026-11-06T15:10:28+09:00",
+    "time": "",
+    "photoCoordinates": {
+      "lat": 34.985794444444444,
+      "lng": 135.76586944444443
+    },
+    "locationCoordinates": {
+      "lat": 34.985794444444444,
+      "lng": 135.76586944444443
+    },
+    "locationText": "Building E, Kyoto City University of Arts, Shimogyo Ward, Kyoto",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
+    "displayId": "omazinai(1)",
+    "umbrellaType": "",
+    "umbrellaColor": "",
+    "umbrellaCount": "",
+    "umbrellaUnits": [],
+    "story": "",
+    "blocks": [
+      {
+        "type": "photo",
+        "file": "IMG_3421.jpeg"
+      }
+    ],
+    "editFlag": "",
+    "weather": {
+      "source": "open-meteo",
+      "fetchedAt": "2026-11-27T04:57:57.314Z",
+      "lat": 34.985794444444444,
+      "lon": 135.76586944444443,
+      "referenceTime": "2026-11-06T15:10:28+09:00",
+      "hourly": [
+        {
+          "time": "2026-11-05T15:00",
+          "code": 2,
+          "temp": 22.7
+        },
+        {
+          "time": "2026-11-05T16:00",
+          "code": 3,
+          "temp": 21.2
+        },
+        {
+          "time": "2026-11-05T17:00",
+          "code": 53,
+          "temp": 19.2
+        },
+        {
+          "time": "2026-11-05T18:00",
+          "code": 53,
+          "temp": 17.9
+        },
+        {
+          "time": "2026-11-05T19:00",
+          "code": 51,
+          "temp": 17.7
+        },
+        {
+          "time": "2026-11-05T20:00",
+          "code": 1,
+          "temp": 16.7
+        },
+        {
+          "time": "2026-11-05T21:00",
+          "code": 2,
+          "temp": 17.7
+        },
+        {
+          "time": "2026-11-05T22:00",
+          "code": 53,
+          "temp": 16.9
+        },
+        {
+          "time": "2026-11-05T23:00",
+          "code": 61,
+          "temp": 16.9
+        },
+        {
+          "time": "2026-11-06T00:00",
+          "code": 51,
+          "temp": 16
+        },
+        {
+          "time": "2026-11-06T01:00",
+          "code": 1,
+          "temp": 16.4
+        },
+        {
+          "time": "2026-11-06T02:00",
+          "code": 0,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-06T03:00",
+          "code": 0,
+          "temp": 16.5
+        },
+        {
+          "time": "2026-11-06T04:00",
+          "code": 0,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-06T05:00",
+          "code": 2,
+          "temp": 15.5
+        },
+        {
+          "time": "2026-11-06T06:00",
+          "code": 2,
+          "temp": 15.1
+        },
+        {
+          "time": "2026-11-06T07:00",
+          "code": 0,
+          "temp": 15.1
+        },
+        {
+          "time": "2026-11-06T08:00",
+          "code": 0,
+          "temp": 16.2
+        },
+        {
+          "time": "2026-11-06T09:00",
+          "code": 0,
+          "temp": 18.5
+        },
+        {
+          "time": "2026-11-06T10:00",
+          "code": 0,
+          "temp": 19.6
+        },
+        {
+          "time": "2026-11-06T11:00",
+          "code": 1,
+          "temp": 20.4
+        },
+        {
+          "time": "2026-11-06T12:00",
+          "code": 1,
+          "temp": 20.9
+        },
+        {
+          "time": "2026-11-06T13:00",
+          "code": 1,
+          "temp": 20.2
+        },
+        {
+          "time": "2026-11-06T14:00",
+          "code": 2,
+          "temp": 19.8
+        },
+        {
+          "time": "2026-11-06T15:00",
+          "code": 2,
+          "temp": 19.1
+        }
+      ]
+    },
+    "linkedId": "",
+    "markerGroupId": "group-6c40ce50-18ca-401d-a747-60192f3c0887",
+    "markerGroupName": "京都市立艺术大学周边",
+    "submissionType": "contributed",
+    "submitter": "omazinai",
+    "submissionChannel": "",
+    "submissionTime": "2026/11/27",
+    "submitterNote": "",
+    "remarks": "",
+    "locationApprox": false,
+    "timeApprox": false,
+    "blurApprox": false,
+    "approxZoom": null,
+    "blurLabel": "",
+    "categoryGroup": "pending",
+    "category": "submission",
+    "thumb": "filebox/records/submission(pending)/IMG_3420/IMG_3420.thumb.webp",
+    "media": [
+      {
+        "id": "IMG_3420",
+        "file": "IMG_3420.jpeg",
+        "src": "filebox/records/submission(pending)/IMG_3420/IMG_3420.web.webp",
+        "thumb": "filebox/records/submission(pending)/IMG_3420/IMG_3420.thumb.webp",
+        "original": "filebox/records/submission(pending)/IMG_3420/IMG_3420.jpeg",
+        "role": "primary",
+        "title": "",
+        "photoTime": "",
+        "story": "",
+        "crop": null,
+        "weather": {
+          "source": "open-meteo",
+          "fetchedAt": "2026-11-27T04:57:57.314Z",
+          "lat": 34.985794444444444,
+          "lon": 135.76586944444443,
+          "referenceTime": "2026-11-06T15:10:28+09:00",
+          "hourly": [
+            {
+              "time": "2026-11-05T15:00",
+              "code": 2,
+              "temp": 22.7
+            },
+            {
+              "time": "2026-11-05T16:00",
+              "code": 3,
+              "temp": 21.2
+            },
+            {
+              "time": "2026-11-05T17:00",
+              "code": 53,
+              "temp": 19.2
+            },
+            {
+              "time": "2026-11-05T18:00",
+              "code": 53,
+              "temp": 17.9
+            },
+            {
+              "time": "2026-11-05T19:00",
+              "code": 51,
+              "temp": 17.7
+            },
+            {
+              "time": "2026-11-05T20:00",
+              "code": 1,
+              "temp": 16.7
+            },
+            {
+              "time": "2026-11-05T21:00",
+              "code": 2,
+              "temp": 17.7
+            },
+            {
+              "time": "2026-11-05T22:00",
+              "code": 53,
+              "temp": 16.9
+            },
+            {
+              "time": "2026-11-05T23:00",
+              "code": 61,
+              "temp": 16.9
+            },
+            {
+              "time": "2026-11-06T00:00",
+              "code": 51,
+              "temp": 16
+            },
+            {
+              "time": "2026-11-06T01:00",
+              "code": 1,
+              "temp": 16.4
+            },
+            {
+              "time": "2026-11-06T02:00",
+              "code": 0,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-06T03:00",
+              "code": 0,
+              "temp": 16.5
+            },
+            {
+              "time": "2026-11-06T04:00",
+              "code": 0,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-06T05:00",
+              "code": 2,
+              "temp": 15.5
+            },
+            {
+              "time": "2026-11-06T06:00",
+              "code": 2,
+              "temp": 15.1
+            },
+            {
+              "time": "2026-11-06T07:00",
+              "code": 0,
+              "temp": 15.1
+            },
+            {
+              "time": "2026-11-06T08:00",
+              "code": 0,
+              "temp": 16.2
+            },
+            {
+              "time": "2026-11-06T09:00",
+              "code": 0,
+              "temp": 18.5
+            },
+            {
+              "time": "2026-11-06T10:00",
+              "code": 0,
+              "temp": 19.6
+            },
+            {
+              "time": "2026-11-06T11:00",
+              "code": 1,
+              "temp": 20.4
+            },
+            {
+              "time": "2026-11-06T12:00",
+              "code": 1,
+              "temp": 20.9
+            },
+            {
+              "time": "2026-11-06T13:00",
+              "code": 1,
+              "temp": 20.2
+            },
+            {
+              "time": "2026-11-06T14:00",
+              "code": 2,
+              "temp": 19.8
+            },
+            {
+              "time": "2026-11-06T15:00",
+              "code": 2,
+              "temp": 19.1
+            }
+          ]
+        },
+        "showWeather": true
+      },
+      {
+        "id": "IMG_3421",
+        "file": "IMG_3421.jpeg",
+        "src": "filebox/records/submission(pending)/IMG_3420/IMG_3421.web.webp",
+        "thumb": "filebox/records/submission(pending)/IMG_3420/IMG_3421.thumb.webp",
+        "original": "filebox/records/submission(pending)/IMG_3420/IMG_3421.jpeg",
+        "role": "detail",
+        "title": "",
+        "photoTime": "2026-11-06T15:10:32+09:00",
+        "story": "",
+        "crop": null,
+        "weather": null,
+        "showWeather": false
+      }
+    ],
+    "locationLevels": [
+      "Kyoto",
+      "Kyoto City",
+      "Shimogyo Ward"
     ]
   }
 ]
