@@ -14662,10 +14662,10 @@ body.view-map.is-focus-sheet-raised .topbar {
   display: none !important;
 }
 
-/* 3) 胶囊栏 4 级渐进收缩（使用真实按钮 ID）：搜索 → 菜单 → 卫星 → 筛选（随机/最近保留文字）；Back to map 视空间缩图标 */
-.topbar.is-compact-search #toggle-list span,
-.topbar.is-compact-layer #map-type-toggle span,
-.topbar.is-compact-filter #map-filter-toggle span,
+/* 3) 胶囊栏 4 级渐进收缩（只隐藏文字 span[data-i18n]，保留 icon）：搜索 → 菜单 → 卫星 → 筛选 */
+.topbar.is-compact-search #toggle-list span[data-i18n],
+.topbar.is-compact-layer #map-type-toggle span[data-i18n],
+.topbar.is-compact-filter #map-filter-toggle span[data-i18n],
 .topbar.is-back-compact #topbar-back-to-map span {
   display: none !important;
 }

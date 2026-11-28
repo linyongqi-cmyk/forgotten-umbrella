@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=498";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=499";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1180,6 +1180,10 @@ function bindNavigationEvents() {
     }
   });
   requestAnimationFrame(syncTopbarCollapse);
+  const topbarLeftEl = document.querySelector("#topbar-left");
+  if (topbarLeftEl && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => syncTopbarCollapse()).observe(topbarLeftEl);
+  }
 
   // 点菜单外面收起（选了 tab / 语言由各自的 click 收起）。
   document.addEventListener("click", (event) => {
@@ -8776,7 +8780,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=498", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=499", { updateViaCache: "none" });
   }
 }
 
