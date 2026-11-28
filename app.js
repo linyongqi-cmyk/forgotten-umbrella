@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=495";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=496";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1062,10 +1062,14 @@ function initWelcomeTitleLayout() {
 
 function syncTopbarCollapse() {
   if (!els.topbar) return;
-  const avail = Math.max(0, els.topbar.clientWidth - 40);
+  const avail = Math.max(0, els.topbar.clientWidth - 32);
   const inMap = document.body.classList.contains("view-map");
   const inFocus = document.body.classList.contains("is-focus-mode");
-  const minCenterGap = 48;
+  const minCenterGap = 28;
+  const navLabel = document.querySelector("#nav-toggle-label");
+  if (navLabel) {
+    navLabel.textContent = state.lang === "ja" ? "メニュー" : "Menu";
+  }
   let leftNeed = 0;
   if (inMap) {
     if (inFocus) {
@@ -1073,12 +1077,23 @@ function syncTopbarCollapse() {
       leftNeed = (titleEl?.scrollWidth || 0) + minCenterGap;
     } else {
       const leftEl = document.querySelector("#topbar-left");
-      leftNeed = Math.max(leftEl?.scrollWidth || 320, 320) + minCenterGap;
+      leftNeed = Math.max(leftEl?.scrollWidth || 280, 280) + minCenterGap;
     }
   }
   const navNeed = 435;
-  const shouldCollapse = window.innerWidth <= 520 || leftNeed + navNeed > avail;
+  const shouldCollapse = window.innerWidth <= 820 || leftNeed + navNeed > avail;
   els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
+
+  // 渐进收缩（桌面 & 手机同步）：
+  // 1) 空间不足时，搜索 / 地图 / 筛选缩为纯图标，随机点 / 最近点保留文字；
+  // 2) 更窄时，汉堡按钮隐藏文字、详情页 Back to map 缩为纯返回图标。
+  const compactLeft = inMap && !inFocus && (window.innerWidth <= 680 || avail < 460);
+  els.topbar.classList.toggle("is-left-compact", compactLeft);
+  const compactNavLabel = window.innerWidth <= 460 || (inMap && !inFocus && avail < 420);
+  els.topbar.classList.toggle("is-nav-label-compact", compactNavLabel);
+  const compactBack = inFocus && (window.innerWidth <= 480 || leftNeed + 130 > avail);
+  els.topbar.classList.toggle("is-back-compact", compactBack);
+
   if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) {
     closeNavMenu();
   }
@@ -1126,6 +1141,15 @@ function closeMobileMapMenus() {
 function bindNavigationEvents() {
   document.querySelector("#topbar-back-to-map")?.addEventListener("click", () => {
     closeFocusMode({ resetZoom: true });
+  });
+
+  const infoToggle = document.querySelector("#focus-info-toggle");
+  const infoBlock = document.querySelector("#focus-info-block");
+  infoToggle?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const open = !infoBlock?.classList.contains("is-open");
+    infoBlock?.classList.toggle("is-open", open);
+    infoToggle.setAttribute("aria-expanded", String(open));
   });
 
   els.navToggle?.addEventListener("click", (event) => {
@@ -8737,7 +8761,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=495", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=496", { updateViaCache: "none" });
   }
 }
 

@@ -14609,3 +14609,144 @@ body,
     transition: none;
   }
 }
+
+/* ============================================================================
+ * v496: 手机端详情顶栏同步 + 胶囊栏渐进缩放 + 主图左下角可收纳信息卡（方案 A）
+ * ============================================================================ */
+
+/* 1) 手机端同步桌面详情顶栏：隐藏旧的左上角标题与右上角关闭钮；抽屉拉起时顶栏保持可见 */
+.focus-image-panel .focus-overlay-head,
+#focus-sheet-close,
+#focus-close {
+  display: none !important;
+}
+
+body.view-map.is-focus-sheet-raised .topbar {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  z-index: 1100 !important;
+}
+
+/* 2) 汉堡按钮在空间充足时于图标左侧显示文字（メニュー / Menu） */
+.nav-toggle {
+  width: auto !important;
+  min-width: 36px;
+  padding: 0 10px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.topbar:not(.is-nav-collapsed) .nav-toggle {
+  display: none !important;
+}
+
+.nav-toggle-label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.topbar.is-nav-label-compact .nav-toggle-label {
+  display: none !important;
+}
+
+/* 3) 胶囊栏渐进缩放：空间不足时搜索/地图/筛选缩成纯图标，随机/最近保留文字；Back to map 视空间缩图标 */
+.topbar.is-left-compact #map-search-toggle span,
+.topbar.is-left-compact #map-layer-btn span,
+.topbar.is-left-compact #map-filter-toggle span,
+.topbar.is-back-compact #topbar-back-to-map span {
+  display: none !important;
+}
+
+.topbar.is-left-compact #map-search-toggle,
+.topbar.is-left-compact #map-layer-btn,
+.topbar.is-left-compact #map-filter-toggle,
+.topbar.is-back-compact #topbar-back-to-map {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  gap: 0 !important;
+}
+
+/* 4) 主图左下角可收纳信息卡（ui-ux-pro-max + animate 规范） */
+.focus-info-toggle {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 8;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(16, 18, 18, 0.56);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  color: #f4f1ea;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+}
+
+.focus-info-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.focus-info-toggle svg {
+  width: 17px;
+  height: 17px;
+}
+
+.focus-info-toggle:active {
+  transform: scale(0.94);
+}
+
+.focus-image-panel.is-expanded .focus-info-toggle,
+.focus-image-panel.is-expanded .focus-overlay-info {
+  display: none !important;
+}
+
+.focus-image-frame:has(#focus-info-block:empty) .focus-info-toggle {
+  display: none !important;
+}
+
+.focus-image-frame .focus-overlay-info {
+  position: absolute !important;
+  left: 14px !important;
+  bottom: 56px !important;
+  right: auto !important;
+  max-width: calc(100% - 28px);
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  background: rgba(16, 18, 18, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: scale(0.94);
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  z-index: 8;
+}
+
+.focus-image-frame .focus-overlay-info.is-open {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-image-frame .focus-overlay-info {
+    transform: none !important;
+    transition: opacity 160ms ease;
+  }
+}
