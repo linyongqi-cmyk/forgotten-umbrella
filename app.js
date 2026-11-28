@@ -1101,7 +1101,7 @@ function syncTopbarCollapse() {
     els.topbar.classList.toggle("is-compact-layer", level >= 4);
     els.topbar.classList.toggle("is-compact-filter", level >= 5);
     els.topbar.classList.remove("is-back-compact");
-    if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) {
+    if (!shouldCollapse) {
       closeNavMenu();
     }
     return;
@@ -1117,6 +1117,10 @@ function syncTopbarCollapse() {
 function syncNavPopoverMount(open) {
   const nav = document.querySelector("#view-tabs");
   if (!nav || !els.topbar) return;
+  open = open && document.body.classList.contains("view-map")
+    && els.topbar.classList.contains("is-nav-collapsed");
+  els.topbar.classList.toggle("is-nav-open", open);
+  els.navToggle?.setAttribute("aria-expanded", String(open));
   if (open) {
     if (nav.parentElement !== document.body) {
       document.body.appendChild(nav);
@@ -1140,9 +1144,6 @@ function syncNavPopoverMount(open) {
 }
 
 function closeNavMenu() {
-  if (!els.topbar?.classList.contains("is-nav-open")) return;
-  els.topbar.classList.remove("is-nav-open");
-  els.navToggle?.setAttribute("aria-expanded", "false");
   syncNavPopoverMount(false);
 }
 
@@ -1178,8 +1179,6 @@ function bindNavigationEvents() {
       closeMarkerFilterMenu();
       closeMapSearchPopover();
     }
-    els.topbar.classList.toggle("is-nav-open", open);
-    els.navToggle.setAttribute("aria-expanded", String(open));
     syncNavPopoverMount(open);
   });
 
@@ -7993,12 +7992,7 @@ function setupMobileDoubleTapZoomGuard() {
 }
 
 function dismissFocusAfterUserMapInteraction(interactionType) {
-  els.topbar?.classList.remove("is-nav-open");
-  els.navToggle?.setAttribute("aria-expanded", "false");
-  if (state.markerFilterOpen) {
-    state.markerFilterOpen = false;
-    syncMarkerFilter();
-  }
+  closeMobileMapMenus();
   if (interactionType === "dragstart" && (state.cameraAnimationFrame || state.markerGroupCameraAnimating || state.isFocusCameraAnimating)) {
     cancelFocusCameraAnimation();
   }
@@ -8820,7 +8814,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=513", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=514", { updateViaCache: "none" });
   }
 }
 
