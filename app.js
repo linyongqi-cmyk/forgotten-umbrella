@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=506";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=507";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -4146,11 +4146,12 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
   applyExpandedMarkerGroupAction({ type: "group-click", groupId }, { render: false });
   renderMapMarkers(filteredUmbrellas());
   const settings = siteMarkerGroupSettingsFor(groupId);
+  const groupTargetPoint = getMarkerGroupTargetScreenPoint();
   startMarkerGroupFocus(groupId, center, settings, { preview: false, pending: true, focusMaskHandoffStartPoint });
   animateMarkerToFocus({ coordinates: center }, {
-    targetScreenPoint: getMapCenterScreenPoint(),
+    targetScreenPoint: groupTargetPoint,
     focusMaskStartPoint: focusMaskHandoffStartPoint,
-    focusMaskTargetPoint: markerGroupFocusMaskCenter(els.mapCanvas.getBoundingClientRect()),
+    focusMaskTargetPoint: groupTargetPoint,
     targetZoom: settings.focusZoom,
     revealFocusUI: false,
     onComplete: () => {
@@ -4160,13 +4161,22 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
   });
 }
 
+function getMarkerGroupTargetScreenPoint() {
+  const rect = els.mapCanvas.getBoundingClientRect();
+  const isMobile = window.matchMedia("(max-width: 820px)").matches;
+  return {
+    x: Math.round(rect.width / 2),
+    y: Math.round(rect.height * (isMobile ? 0.42 : 0.5)),
+  };
+}
+
 function startMarkerGroupFocus(groupId, center, settings, { preview = false, pending = false, focusMaskHandoffStartPoint = null } = {}) {
   state.markerGroupFocusId = groupId;
   state.markerGroupFocusPreview = preview;
   state.markerGroupFocusCenter = center;
   els.mapView?.classList.add("is-marker-group-focus");
   els.mapView?.classList.remove("is-blur-approx");
-  const target = markerGroupFocusMaskCenter(els.mapCanvas.getBoundingClientRect());
+  const target = getMarkerGroupTargetScreenPoint();
   const initial = focusMaskHandoffStartPoint || target;
   els.focusBlur?.style.setProperty("--focus-x", `${initial.x}px`);
   els.focusBlur?.style.setProperty("--focus-y", `${initial.y}px`);
@@ -8794,7 +8804,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=506", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=507", { updateViaCache: "none" });
   }
 }
 
