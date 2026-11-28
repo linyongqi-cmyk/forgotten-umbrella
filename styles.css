@@ -5774,53 +5774,9 @@ body:not(.edit-mode) .marker-settings-toggle {
   min-width: 0;
 }
 
-.marker-group-part-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.marker-group-part-list > div {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: 6px;
-}
-
-.marker-group-part-list > div > strong {
-  grid-column: 1 / -1;
-  color: #30444a;
-  font-size: 12px;
-}
-
-.marker-group-part-list .marker-color-row {
-  grid-template-columns: minmax(0, 1fr) 30px;
-  gap: 4px 5px;
-}
-
-.marker-group-part-list .marker-color-row > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.marker-group-part-list .marker-color-row input[type="color"] {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.marker-group-part-list .marker-color-row input[type="text"] {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
 @media (max-width: 620px) {
   .marker-group-style-row {
     flex-direction: column;
-  }
-
-  .marker-group-part-list {
-    grid-template-columns: 1fr;
   }
 }
 
