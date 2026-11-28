@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=500";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=501";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1085,7 +1085,8 @@ function syncTopbarCollapse() {
   els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
 
   // 渐进收缩顺序 A（桌面 & 手机同步）：搜索 → 菜单 → 卫星 → 筛选（随机点、最近点保留文字不缩）。
-  // 用各文字标签的自然宽度计算（不依赖过渡中的动画宽度），避免过渡期间抖动与跳级。
+  // 1) 扣除文字自身动画中的 margin，算出不受过渡影响的自然宽度；
+  // 2) 加 8px 滞回缓冲（hysteresis），彻底消除临界宽度反复抖动。
   const compactSteps = [
     { cls: "is-compact-search", el: document.querySelector("#toggle-list .topbar-btn-label") },
     { cls: "is-compact-menu", el: document.querySelector("#nav-toggle-label") },
@@ -1100,13 +1101,17 @@ function syncTopbarCollapse() {
       const btn = child.matches("button") ? child : child.querySelector("button");
       if (!btn) return sum;
       const lbl = btn.querySelector(".topbar-btn-label");
-      const fullW = lbl ? (btn.offsetWidth - lbl.offsetWidth + labelW(lbl)) : btn.offsetWidth;
-      return sum + fullW + 4;
+      if (!lbl) return sum + btn.offsetWidth + 4;
+      const ml = parseFloat(getComputedStyle(lbl).marginLeft) || 0;
+      const baseIconBtnW = Math.max(32, btn.offsetWidth - lbl.offsetWidth - ml);
+      return sum + baseIconBtnW + labelW(lbl) + 4;
     }, 0);
     const rightBaseW = shouldCollapse ? 36 + labelW(document.querySelector("#nav-toggle-label")) : navNeed;
     let totalNeed = fixedButtonsW + rightBaseW + 20;
     for (const step of compactSteps) {
-      const shouldHide = totalNeed > avail;
+      const wasHidden = els.topbar.classList.contains(step.cls);
+      const threshold = wasHidden ? avail - 8 : avail;
+      const shouldHide = totalNeed > threshold;
       els.topbar.classList.toggle(step.cls, shouldHide);
       if (shouldHide) {
         totalNeed -= labelW(step.el);
@@ -1195,9 +1200,12 @@ function bindNavigationEvents() {
     }
   });
   requestAnimationFrame(syncTopbarCollapse);
-  const topbarLeftEl = document.querySelector("#topbar-left");
-  if (topbarLeftEl && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => syncTopbarCollapse()).observe(topbarLeftEl);
+  if (els.topbar && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => syncTopbarCollapse()).observe(els.topbar);
+  }
+  const nearestBtn = document.querySelector("#nearest-marker");
+  if (nearestBtn && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => syncTopbarCollapse()).observe(nearestBtn, { attributes: true, attributeFilter: ["hidden"] });
   }
 
   // 点菜单外面收起（选了 tab / 语言由各自的 click 收起）。
@@ -8795,7 +8803,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=500", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=501", { updateViaCache: "none" });
   }
 }
 
