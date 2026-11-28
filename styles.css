@@ -14614,8 +14614,9 @@ body,
  * v496: 手机端详情顶栏同步 + 胶囊栏渐进缩放 + 主图左下角可收纳信息卡（方案 A）
  * ============================================================================ */
 
-/* 1) 手机端同步桌面详情顶栏：隐藏旧的左上角标题与右上角关闭钮；抽屉拉起时顶栏保持可见 */
+/* 1) 手机端同步桌面详情顶栏：隐藏旧的左上角标题、旧手机返回钮与右上角关闭钮；抽屉拉起时顶栏保持可见 */
 .focus-image-panel .focus-overlay-head,
+#focus-mobile-back,
 #focus-sheet-close,
 #focus-close {
   display: none !important;
@@ -14628,10 +14629,10 @@ body.view-map.is-focus-sheet-raised .topbar {
   z-index: 1100 !important;
 }
 
-/* 2) 汉堡按钮在空间充足时于图标左侧水平排布显示文字（メニュー / Menu） */
+/* 2) 汉堡按钮与左侧胶囊按钮完全统一样式（16px 图标 + 12.5px 常规字重），文字在图标左侧 */
 .topbar.is-nav-collapsed .nav-toggle {
   width: auto !important;
-  min-width: 36px;
+  min-width: 34px;
   padding: 0 10px !important;
   display: inline-flex !important;
   flex-direction: row !important;
@@ -14640,13 +14641,19 @@ body.view-map.is-focus-sheet-raised .topbar {
   gap: 6px !important;
 }
 
+.topbar.is-nav-collapsed .nav-toggle svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke-width: var(--icon-stroke, 1.7) !important;
+}
+
 .topbar:not(.is-nav-collapsed) .nav-toggle {
   display: none !important;
 }
 
 .nav-toggle-label {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
   line-height: 1;
   white-space: nowrap;
 }
@@ -14655,16 +14662,16 @@ body.view-map.is-focus-sheet-raised .topbar {
   display: none !important;
 }
 
-/* 3) 胶囊栏渐进缩放优先级：搜索 < 汉堡按钮 < 卫星 < 筛选（随机/最近保留文字）；Back to map 视空间缩图标 */
-.topbar.is-compact-search #map-search-toggle span,
-.topbar.is-compact-layer #map-layer-btn span,
+/* 3) 胶囊栏 4 级渐进收缩（使用真实按钮 ID）：搜索 → 菜单 → 卫星 → 筛选（随机/最近保留文字）；Back to map 视空间缩图标 */
+.topbar.is-compact-search #toggle-list span,
+.topbar.is-compact-layer #map-type-toggle span,
 .topbar.is-compact-filter #map-filter-toggle span,
 .topbar.is-back-compact #topbar-back-to-map span {
   display: none !important;
 }
 
-.topbar.is-compact-search #map-search-toggle,
-.topbar.is-compact-layer #map-layer-btn,
+.topbar.is-compact-search #toggle-list,
+.topbar.is-compact-layer #map-type-toggle,
 .topbar.is-compact-filter #map-filter-toggle,
 .topbar.is-back-compact #topbar-back-to-map {
   padding-left: 8px !important;
@@ -14676,6 +14683,16 @@ body.view-map.is-focus-sheet-raised .topbar {
   .focus-image-panel:not(.is-expanded) .focus-scroll {
     touch-action: pan-y !important;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* 手机端单图与多图统一显示顶部可滑动提示箭头 */
+  .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-handle {
+    display: grid !important;
+  }
+
+  .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-hint {
+    opacity: 0.78 !important;
+    visibility: visible !important;
   }
 }
 

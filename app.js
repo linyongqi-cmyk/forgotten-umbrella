@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=497";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=498";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1084,15 +1084,25 @@ function syncTopbarCollapse() {
   const shouldCollapse = window.innerWidth <= 820 || leftNeed + navNeed > avail;
   els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
 
-  // 渐进收缩优先级（桌面 & 手机同步）：搜索 < 汉堡按钮 < 卫星 < 筛选（随机点、最近点保留不缩）
-  const compactSearch = inMap && !inFocus && avail < 560;
-  const compactMenu = window.innerWidth <= 500 || (inMap && !inFocus && avail < 500);
-  const compactLayer = inMap && !inFocus && avail < 440;
-  const compactFilter = inMap && !inFocus && avail < 390;
-  els.topbar.classList.toggle("is-compact-search", compactSearch);
-  els.topbar.classList.toggle("is-compact-menu", compactMenu);
-  els.topbar.classList.toggle("is-compact-layer", compactLayer);
-  els.topbar.classList.toggle("is-compact-filter", compactFilter);
+  // 渐进收缩优先级（桌面 & 手机同步，按实际宽度实测逐级收缩）：
+  // 搜索 (#toggle-list) → 菜单 (#nav-toggle-label) → 卫星 (#map-type-toggle) → 筛选 (#map-filter-toggle)
+  // 随机点、最近点保留文字不缩。
+  const compactClasses = ["is-compact-search", "is-compact-menu", "is-compact-layer", "is-compact-filter"];
+  compactClasses.forEach((cls) => els.topbar.classList.remove(cls));
+  if (inMap && !inFocus) {
+    const leftEl = document.querySelector("#topbar-left");
+    const navBtn = els.navToggle;
+    const isOverflowing = () => {
+      const rightW = shouldCollapse ? (navBtn?.offsetWidth || 44) : navNeed;
+      return (leftEl?.scrollWidth || 0) + rightW + 20 > avail;
+    };
+    for (const cls of compactClasses) {
+      if (!isOverflowing()) break;
+      els.topbar.classList.add(cls);
+    }
+  } else if (shouldCollapse) {
+    els.topbar.classList.toggle("is-compact-menu", window.innerWidth <= 420);
+  }
   const compactBack = inFocus && (window.innerWidth <= 480 || leftNeed + 130 > avail);
   els.topbar.classList.toggle("is-back-compact", compactBack);
 
@@ -8766,7 +8776,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=497", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=498", { updateViaCache: "none" });
   }
 }
 
