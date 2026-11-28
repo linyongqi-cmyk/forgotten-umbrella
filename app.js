@@ -1061,6 +1061,7 @@ function initWelcomeTitleLayout() {
   });
 }
 
+const mobileSheetQuery = window.matchMedia("(max-width: 820px)");
 let topbarCompactLevel = 0;
 
 function syncTopbarCollapse() {
@@ -1881,6 +1882,11 @@ const ESCAPE_ACTION_HANDLERS = {
       state.overviewMenuOpen = null;
       renderArchive();
     }
+  });
+
+  // 地点页的宽窄屏使用不同结构，跨过断点时重新生成当前布局。
+  mobileSheetQuery.addEventListener("change", () => {
+    if (state.archiveMode === "place") renderArchive();
   });
 
   // Keep the (fixed) overview dropdown glued to its button while scrolling/resizing.
@@ -6766,7 +6772,7 @@ function syncFocusMapInteractionLock(item) {
 // · peek 向下拖超过「较大」阈值 → 退出聚焦、取消选中标点；不够则回弹。
 // · 拖动/缩放地图时抽屉整体收起（is-focus-map-active），靠「展开」胶囊叫回。
 function isMobileSheet() {
-  return window.matchMedia("(max-width: 820px)").matches;
+  return mobileSheetQuery.matches;
 }
 
 // 任务2 方案A：把「触摸交互」和「屏幕宽度」拆成两条独立判断。
@@ -8814,7 +8820,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=515", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=516", { updateViaCache: "none" });
   }
 }
 
