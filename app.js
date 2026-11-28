@@ -1,6 +1,6 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=508";
-import { attachBubbleShape } from "./popover-bubble.js?v=508";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=509";
+import { attachBubbleShape } from "./popover-bubble.js?v=509";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -2754,6 +2754,7 @@ function ensureMapSearchPopover() {
   const pop = document.createElement("div");
   pop.id = "map-search-popover";
   pop.className = "map-search-popover";
+  attachBubbleShape(pop, { side: "top", align: "left", radius: 16 });
   pop.hidden = true;
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-label", "搜索伞记录");
@@ -8809,7 +8810,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=508", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=509", { updateViaCache: "none" });
   }
 }
 

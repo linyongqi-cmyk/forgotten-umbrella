@@ -14879,6 +14879,32 @@ body.view-map.is-focus-sheet-raised .topbar {
 
 .fu-bubble-stroke-svg path {
   stroke: var(--capsule-glass-border, rgba(255, 255, 255, 0.32));
-  stroke-width: 1.25;
+  /* SVG 描边居中于路径内外各一半，外半被 clip-path 裁掉，设 2px 可让内侧恰好精确呈现 1px，与胶囊栏完全一致 */
+  stroke-width: 2;
   vector-effect: non-scaling-stroke;
+}
+
+/* 搜索气泡深色模式适配（与顶栏、汉堡菜单保持一致的暗色毛玻璃与高对比文字） */
+:root[data-theme="dark"] #map-search-popover {
+  color-scheme: dark !important;
+  --capsule-glass-bg: rgba(24, 26, 26, 0.82);
+  --capsule-glass-border: rgba(255, 255, 255, 0.14);
+  background: var(--capsule-glass-bg) !important;
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] #map-search-popover input,
+:root[data-theme="dark"] #map-search-popover .map-search-input-wrap {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f4f1ea !important;
+}
+
+:root[data-theme="dark"] #map-search-popover input::placeholder {
+  color: rgba(244, 241, 234, 0.5) !important;
+}
+
+:root[data-theme="dark"] #map-search-popover svg,
+:root[data-theme="dark"] #map-search-popover button {
+  color: #f4f1ea !important;
 }
