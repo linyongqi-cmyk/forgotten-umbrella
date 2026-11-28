@@ -1107,20 +1107,11 @@ function syncTopbarCollapse() {
     return;
   }
 
-  // 非地图页（Archive / About）或详情聚焦模式
+  // 档案、关于和地图详情使用行内导航。
   topbarCompactLevel = 0;
-  ["is-compact-search", "is-compact-layer", "is-compact-filter"].forEach((c) => els.topbar.classList.remove(c));
-  if (inFocus) {
-    els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu");
-    els.topbar.classList.toggle("is-back-compact", avail < 440);
-    if (els.topbar.classList.contains("is-nav-open")) closeNavMenu();
-  } else {
-    const shouldCollapse = avail < 460;
-    els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
-    els.topbar.classList.toggle("is-compact-menu", avail < 340);
-    els.topbar.classList.remove("is-back-compact");
-    if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) closeNavMenu();
-  }
+  closeNavMenu();
+  els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter");
+  els.topbar.classList.toggle("is-back-compact", inMap && inFocus && avail < 440);
 }
 
 function syncNavPopoverMount(open) {
@@ -1224,7 +1215,8 @@ function bindNavigationEvents() {
   els.tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       // 选了入口就收起汉堡菜单（Submit 会开新标签，也一样收起）。
-      closeNavMenu();
+      closeMobileMapMenus();
+      closeMapSearchPopover();
       const view = tab.dataset.view;
       if (!view) return;
 
@@ -6571,6 +6563,7 @@ function switchToMapView() {
   els.tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.view === "map"));
   els.views.forEach((section) => section.classList.toggle("is-active", section.id === "map-view"));
   document.body.classList.add("view-map");
+  syncTopbarCollapse();
   if (state.googleReady) {
     setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);
   }
@@ -8825,7 +8818,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=511", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=512", { updateViaCache: "none" });
   }
 }
 
