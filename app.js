@@ -1231,11 +1231,13 @@ function bindNavigationEvents() {
         closeFocusMode({ resetZoom: false });
       }
 
+      const changedView = !tab.classList.contains("is-active");
       applyExpandedMarkerGroupAction({ type: "view-change" });
       els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
       els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
       document.body.classList.toggle("view-map", view === "map");
       syncTopbarCollapse();
+      if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
 
       if (view === "map" && state.googleReady) {
         setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);
@@ -8818,7 +8820,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=512", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=513", { updateViaCache: "none" });
   }
 }
 
