@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=496";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=497";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -181,7 +181,7 @@ const ENTRY_NOTICES = {
 };
 // Floor on zoom-out: keeps the map from receding past the "whole of Japan" scale
 // (without this the user could zoom out to the whole globe).
-const MIN_MAP_ZOOM = 5;
+const MIN_MAP_ZOOM = 3;
 const FOCUS_MAP_ZOOM = 18;
 // 任务5（手机端）：聚焦时把地图再拉远约 1.5 倍（18 - log2(1.5) ≈ 17.42），屏幕看到更多周边；
 // 同时清晰圈半径按同比例缩到约 0.664（见 styles.css 手机端 --fb-radius），
@@ -1084,13 +1084,15 @@ function syncTopbarCollapse() {
   const shouldCollapse = window.innerWidth <= 820 || leftNeed + navNeed > avail;
   els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
 
-  // 渐进收缩（桌面 & 手机同步）：
-  // 1) 空间不足时，搜索 / 地图 / 筛选缩为纯图标，随机点 / 最近点保留文字；
-  // 2) 更窄时，汉堡按钮隐藏文字、详情页 Back to map 缩为纯返回图标。
-  const compactLeft = inMap && !inFocus && (window.innerWidth <= 680 || avail < 460);
-  els.topbar.classList.toggle("is-left-compact", compactLeft);
-  const compactNavLabel = window.innerWidth <= 460 || (inMap && !inFocus && avail < 420);
-  els.topbar.classList.toggle("is-nav-label-compact", compactNavLabel);
+  // 渐进收缩优先级（桌面 & 手机同步）：搜索 < 汉堡按钮 < 卫星 < 筛选（随机点、最近点保留不缩）
+  const compactSearch = inMap && !inFocus && avail < 560;
+  const compactMenu = window.innerWidth <= 500 || (inMap && !inFocus && avail < 500);
+  const compactLayer = inMap && !inFocus && avail < 440;
+  const compactFilter = inMap && !inFocus && avail < 390;
+  els.topbar.classList.toggle("is-compact-search", compactSearch);
+  els.topbar.classList.toggle("is-compact-menu", compactMenu);
+  els.topbar.classList.toggle("is-compact-layer", compactLayer);
+  els.topbar.classList.toggle("is-compact-filter", compactFilter);
   const compactBack = inFocus && (window.innerWidth <= 480 || leftNeed + 130 > avail);
   els.topbar.classList.toggle("is-back-compact", compactBack);
 
@@ -6725,6 +6727,9 @@ function isTouchDevice() {
 // 任务2 方案A：只有内容在 peek 档就溢出（放不下）时，才允许向上拖/点开到全屏；
 // 短内容（is-focus-short，peek 已能看全）就固定 peek 一档，避免拖出一片空白。
 function sheetCanExpand() {
+  if (els.focusScroll && els.focusScroll.scrollHeight > sheetMetrics().peekPx + 4) {
+    return true;
+  }
   return !els.focusPanel?.classList.contains("is-focus-short");
 }
 
@@ -6732,7 +6737,7 @@ function sheetCanExpand() {
 // CSS 直接 var() 引用，保证拖动数值和静止档位不会对不上）。
 function sheetMetrics() {
   const vh = window.innerHeight;
-  const focusTop = isMobileSheet() ? 48 : Math.min(120, Math.max(84, vh * 0.11));
+  const focusTop = isMobileSheet() ? 72 : Math.min(120, Math.max(84, vh * 0.11));
   const bottomGap = 28; // 面板 bottom:28px
   const peekPx = Math.round(vh * 0.5); // 抽屉半开约占屏幕下半
   const fullPx = Math.round(vh - focusTop - bottomGap);
@@ -8761,7 +8766,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=496", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=497", { updateViaCache: "none" });
   }
 }
 
