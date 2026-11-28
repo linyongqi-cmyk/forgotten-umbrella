@@ -1,5 +1,5 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=502";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=503";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -1060,74 +1060,65 @@ function initWelcomeTitleLayout() {
   });
 }
 
+let topbarCompactLevel = 0;
+
 function syncTopbarCollapse() {
   if (!els.topbar) return;
   const avail = Math.max(0, els.topbar.clientWidth - 32);
   const inMap = document.body.classList.contains("view-map");
   const inFocus = document.body.classList.contains("is-focus-mode");
-  const minCenterGap = 28;
   const navLabel = document.querySelector("#nav-toggle-label");
   if (navLabel) {
     navLabel.textContent = state.lang === "ja" ? "メニュー" : "Menu";
   }
-  let leftNeed = 0;
-  if (inMap) {
-    if (inFocus) {
-      const titleEl = document.querySelector("#topbar-detail-title");
-      leftNeed = (titleEl?.scrollWidth || 0) + minCenterGap;
-    } else {
-      const leftEl = document.querySelector("#topbar-left");
-      leftNeed = Math.max(leftEl?.scrollWidth || 280, 280) + minCenterGap;
-    }
-  }
-  const navNeed = 435;
-  const shouldCollapse = window.innerWidth <= 820 || leftNeed + navNeed > avail;
-  els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
 
-  // 渐进收缩顺序 A（桌面 & 手机同步）：搜索 → 菜单 → 卫星 → 筛选（随机点、最近点保留文字不缩）。
-  // 1) 扣除文字自身动画中的 margin，算出不受过渡影响的自然宽度；
-  // 2) 加 8px 滞回缓冲（hysteresis），彻底消除临界宽度反复抖动。
-  const compactSteps = [
-    { cls: "is-compact-search", el: document.querySelector("#toggle-list .topbar-btn-label") },
-    { cls: "is-compact-menu", el: document.querySelector("#nav-toggle-label") },
-    { cls: "is-compact-layer", el: document.querySelector("#map-type-toggle .topbar-btn-label") },
-    { cls: "is-compact-filter", el: document.querySelector("#map-filter-toggle .topbar-btn-label") },
-  ];
-  const labelW = (el) => (el ? Math.ceil(el.scrollWidth) + 6 : 0);
+  // 单一 6 档状态机（0 全展开 → 1 折导航 → 2 缩搜索 → 3 缩菜单 → 4 缩卫星 → 5 缩筛选）
+  // 全程使用静态阈值 + 10px 滞回缓冲，绝不读取动画中的按钮宽度，彻底杜绝抖动与跳级。
   if (inMap && !inFocus) {
-    const leftEl = document.querySelector("#topbar-left");
-    const fixedButtonsW = Array.from(leftEl?.children || []).reduce((sum, child) => {
-      if (child.hidden || getComputedStyle(child).display === "none") return sum;
-      const btn = child.matches("button") ? child : child.querySelector("button");
-      if (!btn) return sum;
-      const lbl = btn.querySelector(".topbar-btn-label");
-      if (!lbl) return sum + btn.offsetWidth + 4;
-      const ml = parseFloat(getComputedStyle(lbl).marginLeft) || 0;
-      const baseIconBtnW = Math.max(32, btn.offsetWidth - lbl.offsetWidth - ml);
-      return sum + baseIconBtnW + labelW(lbl) + 4;
-    }, 0);
-    const rightBaseW = shouldCollapse ? 36 + labelW(document.querySelector("#nav-toggle-label")) : navNeed;
-    let totalNeed = fixedButtonsW + rightBaseW + 20;
-    for (const step of compactSteps) {
-      const wasHidden = els.topbar.classList.contains(step.cls);
-      const threshold = wasHidden ? avail - 8 : avail;
-      const shouldHide = totalNeed > threshold;
-      els.topbar.classList.toggle(step.cls, shouldHide);
-      if (shouldHide) {
-        totalNeed -= labelW(step.el);
-      }
-    }
-  } else {
-    compactSteps.forEach((s) => els.topbar.classList.remove(s.cls));
-    if (shouldCollapse) {
-      els.topbar.classList.toggle("is-compact-menu", window.innerWidth <= 420);
-    }
-  }
-  const compactBack = inFocus && (window.innerWidth <= 480 || leftNeed + 130 > avail);
-  els.topbar.classList.toggle("is-back-compact", compactBack);
+    const isEn = state.lang === "en";
+    const nearestBtn = document.querySelector("#nearest-marker");
+    const hasNearest = Boolean(nearestBtn && !nearestBtn.hidden);
+    const baseLeft = isEn ? 385 : 360;
+    const extraNearest = hasNearest ? (isEn ? 96 : 92) : 0;
+    const t1 = baseLeft + extraNearest + 472; // 折右侧完整导航 → メニュー
+    const t2 = baseLeft + extraNearest + 108; // 缩搜索文字
+    const t3 = t2 - 38;                       // 缩菜单文字
+    const t4 = t3 - 44;                       // 缩卫星文字
+    const t5 = t4 - 38;                       // 缩筛选文字
+    const thresholds = [t1, t2, t3, t4, t5];
+    const hyst = 10;
 
-  if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) {
-    closeNavMenu();
+    let level = topbarCompactLevel;
+    while (level < 5 && avail < thresholds[level]) level += 1;
+    while (level > 0 && avail > thresholds[level - 1] + hyst) level -= 1;
+    topbarCompactLevel = level;
+
+    const shouldCollapse = level >= 1;
+    els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
+    els.topbar.classList.toggle("is-compact-search", level >= 2);
+    els.topbar.classList.toggle("is-compact-menu", level >= 3);
+    els.topbar.classList.toggle("is-compact-layer", level >= 4);
+    els.topbar.classList.toggle("is-compact-filter", level >= 5);
+    els.topbar.classList.remove("is-back-compact");
+    if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) {
+      closeNavMenu();
+    }
+    return;
+  }
+
+  // 非地图页（Archive / About）或详情聚焦模式
+  topbarCompactLevel = 0;
+  ["is-compact-search", "is-compact-layer", "is-compact-filter"].forEach((c) => els.topbar.classList.remove(c));
+  if (inFocus) {
+    els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu");
+    els.topbar.classList.toggle("is-back-compact", avail < 440);
+    if (els.topbar.classList.contains("is-nav-open")) closeNavMenu();
+  } else {
+    const shouldCollapse = avail < 460;
+    els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
+    els.topbar.classList.toggle("is-compact-menu", avail < 340);
+    els.topbar.classList.remove("is-back-compact");
+    if (!shouldCollapse && els.topbar.classList.contains("is-nav-open")) closeNavMenu();
   }
 }
 
@@ -8803,7 +8794,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=502", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=503", { updateViaCache: "none" });
   }
 }
 
