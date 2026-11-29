@@ -8353,9 +8353,23 @@ function revealApproxLabel() {
 
 function getFocusTargetScreenPoint() {
   const isMobile = window.matchMedia("(max-width: 820px)").matches;
+  if (!isMobile) {
+    return {
+      x: Math.round(window.innerWidth * FOCUS_MARKER_SCREEN.xDesktop),
+      y: Math.round(window.innerHeight * FOCUS_MARKER_SCREEN.yDesktop),
+    };
+  }
+  // 手机端：实测顶部胶囊栏底边与底部半开抽屉顶边，取两者正中间作为标点落点。
+  const vh = window.innerHeight;
+  const topbarEl = document.querySelector(".topbar");
+  const topRect = topbarEl ? topbarEl.getBoundingClientRect() : null;
+  const topBottom = topRect && topRect.height > 0 ? topRect.bottom : 72;
+  const { peekPx } = sheetMetrics();
+  const sheetTop = vh - 28 - peekPx;
+  const centerY = Math.round((topBottom + sheetTop) / 2);
   return {
-    x: Math.round(window.innerWidth * (isMobile ? FOCUS_MARKER_SCREEN.xMobile : FOCUS_MARKER_SCREEN.xDesktop)),
-    y: Math.round(window.innerHeight * (isMobile ? FOCUS_MARKER_SCREEN.yMobile : FOCUS_MARKER_SCREEN.yDesktop)),
+    x: Math.round(window.innerWidth * FOCUS_MARKER_SCREEN.xMobile),
+    y: Math.max(Math.round(topBottom + 24), Math.min(Math.round(sheetTop - 24), centerY)),
   };
 }
 
@@ -8910,7 +8924,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=556", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=557", { updateViaCache: "none" });
   }
 }
 
