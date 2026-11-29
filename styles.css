@@ -4225,7 +4225,7 @@ body.editor-open .archive-view {
        - 加 .is-sheet-full：升到导航栏下方，方便读长文。
        --sheet-peek/--sheet-full 由 JS 按视口写成 px（updateSheetMetrics），
        这里的值只是 JS 跑起来前的兜底。 */
-    --sheet-peek: 50svh;
+    --sheet-peek: 35svh;
     --sheet-full: calc(100svh - 48px - 28px);
     --sheet-bottom-fade: 150px;
     --sheet-bottom-fade-50: 75px;

@@ -147,8 +147,8 @@ const FOCUS_MARKER_SCREEN = {
   xDesktop: 0.77,
   yDesktop: 0.5,
   xMobile: 0.5,
-  // 手机端：标点/清晰圆放在屏幕 30% 处，给顶部地图和半开详情留更平衡的空间。
-  yMobile: 0.3,
+  // 手机端：半开抽屉占 35%（+28px 底部留白），顶部导航约 72px，标点放在 35% 处正好居中。
+  yMobile: 0.35,
 };
 const MARKER_VISUAL_CENTER_OFFSET_Y = 20;
 // Fallback center when geolocation is denied / unavailable / outside Japan: Tokyo Station.
@@ -6886,7 +6886,7 @@ function sheetMetrics() {
   const vh = window.innerHeight;
   const focusTop = isMobileSheet() ? 72 : Math.min(120, Math.max(84, vh * 0.11));
   const bottomGap = 28; // 面板 bottom:28px
-  const peekPx = Math.round(vh * 0.5); // 抽屉半开约占屏幕下半
+  const peekPx = Math.round(vh * 0.35); // 抽屉半开约占屏幕下方 35%
   const fullPx = Math.round(vh - focusTop - bottomGap);
   return { peekPx, fullPx: Math.max(fullPx, peekPx) };
 }
@@ -8910,7 +8910,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=549", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=550", { updateViaCache: "none" });
   }
 }
 
