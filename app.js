@@ -3551,7 +3551,7 @@ function syncMapTypeButton() {
       num === 1
         ? { ja: "衛星", en: "Satellite" }
         : num === 2
-          ? { ja: "衛星+文字", en: "Hybrid" }
+          ? { ja: "ハイブリッド", en: "Hybrid" }
           : { ja: "地図", en: "Map" };
     const labelEl = els.mapTypeToggle.querySelector(".map-type-label");
     if (labelEl) {
@@ -8910,7 +8910,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=543", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=548", { updateViaCache: "none" });
   }
 }
 

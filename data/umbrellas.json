@@ -699,7 +699,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -2123,7 +2125,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -3890,7 +3894,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -4614,7 +4620,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -5667,7 +5675,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -8849,7 +8859,9 @@
           "ar": 3.3599077455314244
         },
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -9278,7 +9290,8 @@
             }
           ]
         },
-        "showWeather": true
+        "showWeather": true,
+        "showFileName": false
       },
       {
         "id": "IMG_1929",
@@ -9305,7 +9318,8 @@
             }
           ]
         },
-        "showWeather": true
+        "showWeather": true,
+        "showFileName": false
       },
       {
         "id": "IMG_2030",
@@ -9332,7 +9346,8 @@
             }
           ]
         },
-        "showWeather": true
+        "showWeather": true,
+        "showFileName": false
       },
       {
         "id": "IMG_2531",
@@ -9359,7 +9374,8 @@
             }
           ]
         },
-        "showWeather": true
+        "showWeather": true,
+        "showFileName": false
       }
     ],
     "locationLevels": [
@@ -11133,7 +11149,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -13544,7 +13561,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -16870,7 +16889,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -17239,7 +17260,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -17605,7 +17628,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -17974,7 +17999,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -22528,7 +22555,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       },
       {
         "id": "IMG_8725",
@@ -23262,7 +23291,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -23968,7 +23999,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -25027,7 +25060,9 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false,
+        "showBorder": false
       }
     ],
     "locationLevels": [
@@ -35109,7 +35144,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       }
     ],
     "locationLevels": [
@@ -44383,7 +44419,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       }
     ],
     "locationLevels": [

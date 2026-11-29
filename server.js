@@ -1,10 +1,44 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "0.0.0.0";
 const root = __dirname;
+const isDevReload = process.env.DEV_LIVE_RELOAD === "1";
+const reloadClients = new Set();
+
+if (isDevReload) {
+  let reloadTimer = null;
+  const watchedByDir = new Map([
+    [root, new Set(["index.html", "app.js", "styles.css", "editor-panel-utils.js"])],
+    [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],
+  ]);
+  const triggerReload = () => {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      for (const client of reloadClients) {
+        if (client.writableEnded || client.destroyed) {
+          reloadClients.delete(client);
+          continue;
+        }
+        try {
+          client.write("data: reload\n\n");
+        } catch {
+          reloadClients.delete(client);
+        }
+      }
+    }, 80);
+  };
+  for (const [dirPath, allowedFiles] of watchedByDir) {
+    if (!fs.existsSync(dirPath)) continue;
+    fs.watch(dirPath, (_, filename) => {
+      if (filename && !allowedFiles.has(String(filename))) return;
+      triggerReload();
+    });
+  }
+}
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -72,6 +106,18 @@ async function handleEditorRequest(request, response, url) {
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
 
+  if (isDevReload && url.pathname === "/__dev_reload") {
+    response.writeHead(200, {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache",
+      Connection: "keep-alive",
+    });
+    response.write(": connected\n\n");
+    reloadClients.add(response);
+    request.on("close", () => reloadClients.delete(response));
+    return;
+  }
+
   if (url.pathname.startsWith("/api/")) {
     handleEditorRequest(request, response, url);
     return;
@@ -80,7 +126,7 @@ const server = http.createServer((request, response) => {
   const route = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
   const filePath = path.normalize(path.join(root, route));
 
-  if (!filePath.startsWith(root)) {
+  if (!filePath.startsWith(root + path.sep) && filePath !== root) {
     response.writeHead(403);
     response.end("Forbidden");
     return;
@@ -99,6 +145,11 @@ const server = http.createServer((request, response) => {
       response.setHeader("Pragma", "no-cache");
       response.setHeader("Expires", "0");
     }
+    if (isDevReload && filePath === path.join(root, "index.html")) {
+      const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){}})();</script></body>`;
+      response.end(body.toString("utf8").replace("</body>", inject));
+      return;
+    }
     response.end(body);
   });
 });
@@ -108,5 +159,12 @@ const server = http.createServer((request, response) => {
 // 手机访问看到的是普通访客版（IS_LOCAL 为 false，编辑器不渲染），改不了数据。
 // 需要只供本机查看时，可用 HOST=127.0.0.1 启动；默认仍允许同 Wi-Fi 手机访问。
 server.listen(port, host, () => {
-  console.log(`Forgotten Umbrella is running at http://127.0.0.1:${port}${host === "0.0.0.0" ? `  (手机同 Wi-Fi 用 http://<Mac局域网IP>:${port})` : ""}`);
+  const lanIps = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((net) => net && net.family === "IPv4" && !net.internal)
+    .map((net) => net.address);
+  console.log(`Forgotten Umbrella is running at http://127.0.0.1:${port}${isDevReload ? " [live-reload]" : ""}`);
+  if (host === "0.0.0.0" && lanIps.length) {
+    console.log(`手机同 Wi-Fi 预览: ${lanIps.map((ip) => `http://${ip}:${port}`).join(" / ")}`);
+  }
 });

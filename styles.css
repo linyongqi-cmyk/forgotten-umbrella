@@ -583,7 +583,7 @@ body.edit-mode .editor-toolbar > .editor-add svg {
 }
 
 .view-tabs {
-  --nav-gap: 8px;
+  --nav-gap: 6px;
   position: relative;
   display: flex;
   align-items: center;
@@ -15142,6 +15142,15 @@ body.is-entered .topbar {
     border-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
     transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
     opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Submit 按钮图标放到文字后面；row-reverse 下在汉堡菜单里用 flex-start 靠右对齐 */
+.tab-submit {
+  flex-direction: row-reverse;
+}
+
+body > #view-tabs.is-nav-popover-open .tab.tab-submit {
+  justify-content: flex-start;
 }
 
 /* ============================================================================

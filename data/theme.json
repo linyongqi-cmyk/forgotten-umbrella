@@ -21,5 +21,7 @@
   "sheetSnapMs": 300,
   "sheetExitMs": 260,
   "sheetInertia": 120,
-  "sheetExitFade": 0.2
+  "sheetExitFade": 0.2,
+  "lightBg": "#fafafa",
+  "darkBg": "#141515"
 }
