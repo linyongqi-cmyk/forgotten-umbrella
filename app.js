@@ -1919,6 +1919,22 @@ const ESCAPE_ACTION_HANDLERS = {
     true,
   );
 
+  // 全站：鼠标/触屏点击按钮或链接后自动释放焦点，避免退出详情页或按 Esc 时残留选定框（键盘 Tab 导航不受影响）
+  document.addEventListener("click", (event) => {
+    if (event.detail === 0) {
+      return;
+    }
+    const target = event.target?.closest?.("button, a, [role='button'], [tabindex]");
+    if (!target || target.matches("input, textarea, select, [contenteditable]")) {
+      return;
+    }
+    queueMicrotask(() => {
+      if (document.activeElement === target && typeof target.blur === "function") {
+        target.blur();
+      }
+    });
+  }, true);
+
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || event.keyCode === 229) {
       return;
@@ -1937,12 +1953,10 @@ const ESCAPE_ACTION_HANDLERS = {
     }
     if (mapSearchState.open) {
       closeMapSearchPopover();
-      els.toggleList?.focus();
       return;
     }
     if (state.markerFilterOpen) {
       closeMarkerFilterMenu();
-      els.mapFilterToggle?.focus();
       return;
     }
     const action = editorEscapeAction({
@@ -8868,7 +8882,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=528", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=529", { updateViaCache: "none" });
   }
 }
 
