@@ -1120,6 +1120,8 @@ function syncTopbarCollapse() {
   els.topbar.classList.toggle("is-back-compact", inMap && inFocus && avail < 440);
 }
 
+let navPopoverCloseTimer = 0;
+
 function syncNavPopoverMount(open) {
   const nav = document.querySelector("#view-tabs");
   if (!nav || !els.topbar) return;
@@ -1127,7 +1129,12 @@ function syncNavPopoverMount(open) {
     && els.topbar.classList.contains("is-nav-collapsed");
   els.topbar.classList.toggle("is-nav-open", open);
   els.navToggle?.setAttribute("aria-expanded", String(open));
+  if (navPopoverCloseTimer) {
+    clearTimeout(navPopoverCloseTimer);
+    navPopoverCloseTimer = 0;
+  }
   if (open) {
+    nav.classList.remove("is-nav-popover-closing");
     if (nav.parentElement !== document.body) {
       document.body.appendChild(nav);
     }
@@ -1139,8 +1146,20 @@ function syncNavPopoverMount(open) {
     const toggle = els.navToggle.getBoundingClientRect();
     nav.style.setProperty("--caret-left", `${toggle.left + toggle.width / 2 - nav.getBoundingClientRect().left}px`);
     updateBubble();
+  } else if (nav.classList.contains("is-nav-popover-open") && nav.parentElement === document.body) {
+    // 先播完 140ms 气泡收起动画，再把 #view-tabs 归位回顶栏（自动触发从右侧滑入）
+    nav.classList.add("is-nav-popover-closing");
+    navPopoverCloseTimer = setTimeout(() => {
+      navPopoverCloseTimer = 0;
+      nav.classList.remove("is-nav-popover-open", "is-nav-popover-closing", "fu-bubble-shaped");
+      nav.style.top = "";
+      nav.style.right = "";
+      if (nav.parentElement !== els.topbar) {
+        els.topbar.appendChild(nav);
+      }
+    }, 140);
   } else {
-    nav.classList.remove("is-nav-popover-open", "fu-bubble-shaped");
+    nav.classList.remove("is-nav-popover-open", "is-nav-popover-closing", "fu-bubble-shaped");
     nav.style.top = "";
     nav.style.right = "";
     if (nav.parentElement !== els.topbar) {
@@ -8891,7 +8910,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=542", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=543", { updateViaCache: "none" });
   }
 }
 

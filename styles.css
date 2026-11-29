@@ -15257,14 +15257,18 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   opacity: 1;
   transform: translateX(0);
   visibility: inherit;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1) 40ms,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1) 40ms,
+    visibility 220ms;
 }
 
 .topbar .nav-toggle,
 .topbar .view-tabs {
   transition:
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.24s;
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 200ms;
 }
 
 .topbar:not(.is-nav-collapsed) .nav-toggle {
@@ -15273,15 +15277,19 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   position: absolute !important;
   right: 11px;
   opacity: 0 !important;
-  transform: translateX(8px) scale(0.92) !important;
+  transform: scale(0.9) !important;
   pointer-events: none !important;
   visibility: hidden !important;
 }
 
 .topbar.is-nav-collapsed .nav-toggle {
   opacity: 1;
-  transform: translateX(0) scale(1);
+  transform: scale(1);
   visibility: inherit;
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1) 50ms,
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1) 50ms,
+    visibility 200ms;
 }
 
 .topbar.is-nav-collapsed:not(.is-nav-open) .view-tabs {
@@ -15289,7 +15297,7 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   position: absolute !important;
   right: 11px;
   opacity: 0 !important;
-  transform: translateX(10px) !important;
+  transform: translateX(12px) !important;
   pointer-events: none !important;
   visibility: hidden !important;
 }
@@ -15298,6 +15306,43 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   opacity: 1;
   transform: translateX(0);
   visibility: inherit;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 220ms;
+}
+
+/* 汉堡气泡收起退场动画（朝尖角锚点缩小淡出，140ms） */
+body > #view-tabs.is-nav-popover-open.is-nav-popover-closing {
+  opacity: 0 !important;
+  transform: translateY(-4px) scale(0.95) !important;
+  pointer-events: none !important;
+  transition:
+    opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+}
+
+/* 详情页顶栏：标点名称（左）与 Back to map（右）对称淡入 */
+body.view-map.is-focus-mode .topbar-detail-title,
+body.view-map.is-focus-mode .topbar-back-btn {
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1) 40ms,
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1) 40ms;
+}
+
+@starting-style {
+  .topbar:not(.is-nav-collapsed) .view-tabs {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  body.view-map.is-focus-mode .topbar-detail-title {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  body.view-map.is-focus-mode .topbar-back-btn {
+    opacity: 0;
+    transform: translateX(8px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -15306,12 +15351,19 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   #map-view.is-active,
   .topbar-left .map-toolbar,
   .topbar .nav-toggle,
-  .topbar .view-tabs {
-    transition-duration: 100ms;
+  .topbar .view-tabs,
+  body > #view-tabs.is-nav-popover-open.is-nav-popover-closing,
+  body.view-map.is-focus-mode .topbar-detail-title,
+  body.view-map.is-focus-mode .topbar-back-btn {
+    transition-duration: 100ms !important;
+    transition-delay: 0ms !important;
   }
   @starting-style {
     .archive-view.is-active,
-    .about-view.is-active {
+    .about-view.is-active,
+    .topbar:not(.is-nav-collapsed) .view-tabs,
+    body.view-map.is-focus-mode .topbar-detail-title,
+    body.view-map.is-focus-mode .topbar-back-btn {
       transform: none;
     }
   }
