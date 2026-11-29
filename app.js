@@ -8910,7 +8910,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=551", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=552", { updateViaCache: "none" });
   }
 }
 
