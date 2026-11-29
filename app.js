@@ -4248,7 +4248,7 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
   if (!center) return;
   applyExpandedMarkerGroupAction({ type: "group-click", groupId }, { render: false });
   renderMapMarkers(filteredUmbrellas());
-  const settings = siteMarkerGroupSettingsFor(groupId);
+  const settings = adaptMarkerGroupSettingsForViewport(siteMarkerGroupSettingsFor(groupId));
   const groupTargetPoint = getMarkerGroupTargetScreenPoint();
   startMarkerGroupFocus(groupId, center, settings, { preview: false, pending: true, focusMaskHandoffStartPoint });
   animateMarkerToFocus({ coordinates: center }, {
@@ -4264,11 +4264,25 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
   });
 }
 
+function adaptMarkerGroupSettingsForViewport(settings) {
+  if (!settings || !window.matchMedia("(max-width: 820px)").matches) return settings;
+  const maxRadius = Math.max(60, Math.floor(window.innerWidth / 2 - 24));
+  const baseRadius = Number(settings.radius) || 0;
+  if (baseRadius <= maxRadius) return settings;
+  const scale = maxRadius / baseRadius;
+  return {
+    ...settings,
+    radius: Math.round(baseRadius * scale),
+    feather: Math.round((Number(settings.feather) || 0) * scale),
+    focusZoom: Number(((Number(settings.focusZoom) || 18) + Math.log2(scale)).toFixed(2)),
+    labelDistance: Math.round((Number(settings.labelDistance) || 0) * scale),
+  };
+}
+
 function getMarkerGroupTargetScreenPoint() {
-  const isMobile = window.matchMedia("(max-width: 820px)").matches;
   return {
     x: Math.round(window.innerWidth * 0.5),
-    y: Math.round(window.innerHeight * (isMobile ? 0.45 : 0.5)),
+    y: Math.round(window.innerHeight * 0.5),
   };
 }
 
