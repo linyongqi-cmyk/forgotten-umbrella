@@ -8924,7 +8924,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=559", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=560", { updateViaCache: "none" });
   }
 }
 
@@ -14752,17 +14752,36 @@ const SATELLITE_BASE_STYLES = [
   { elementType: "labels", stylers: [{ visibility: "off" }] },
 ];
 
-// v559：手机端地图视图底部延伸 120px 透底时，兜底锁死窗口滚动在顶部，防止误推顶栏把整页滑走。
-window.addEventListener(
-  "scroll",
-  () => {
-    if (
-      document.body.classList.contains("view-map") &&
-      window.matchMedia("(max-width: 820px)").matches &&
-      window.scrollY !== 0
-    ) {
-      window.scrollTo(0, 0);
-    }
-  },
-  { passive: true },
-);
+// v560：手机端地图视图彻底禁止整页滑动（仅放行地图拖拽缩放、详情页内容滚动、展开列表等白名单区域）。
+(() => {
+  const isMobileMapView = () =>
+    document.body.classList.contains("view-map") && window.matchMedia("(max-width: 820px)").matches;
+
+  document.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!isMobileMapView()) return;
+      const target = e.target;
+      if (!(target instanceof Element)) {
+        e.preventDefault();
+        return;
+      }
+      // 白名单：地图画布、详情页可滚动内容区、展开列表、筛选/编辑浮层
+      if (target.closest(".map-stage, .focus-scroll, .side-panel, .editor-drawer")) {
+        return;
+      }
+      e.preventDefault();
+    },
+    { passive: false },
+  );
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (isMobileMapView() && window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    },
+    { passive: true },
+  );
+})();
