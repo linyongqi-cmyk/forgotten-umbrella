@@ -14013,9 +14013,25 @@ body:not(.view-map) .topbar .view-tabs {
 }
 
 @media (max-width: 480px) {
-  body:not(.view-map) .topbar .view-tabs :is(.tab-submit svg, .language-globe) {
+  body:not(.view-map) .topbar .view-tabs .tab-submit svg {
     display: none;
   }
+}
+
+/* v573：语言切换按钮三形态（full: Ja/En+地球 → single: 当前语言+地球 → icon: 纯地球） */
+.topbar[data-lang-mode="single"] .language-toggle .lang-sep,
+.topbar[data-lang-mode="single"] .language-toggle .lang-opt:not(.is-active) {
+  display: none;
+}
+
+.topbar[data-lang-mode="icon"] .language-toggle .lang-sep,
+.topbar[data-lang-mode="icon"] .language-toggle .lang-opt {
+  display: none;
+}
+
+.topbar[data-lang-mode="icon"] .language-toggle {
+  gap: 0;
+  padding-inline: 8px;
 }
 
 body:not(.view-map) #map-search-popover,

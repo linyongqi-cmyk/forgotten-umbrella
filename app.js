@@ -1112,6 +1112,15 @@ function syncTopbarCollapse() {
     els.topbar.classList.toggle("is-compact-layer", level >= 4);
     els.topbar.classList.toggle("is-compact-filter", level >= 5);
     els.topbar.classList.remove("is-back-compact");
+    // 语言切换按钮三形态：宽栏 Ja/En+地球 → 中栏 当前语言+地球 → 窄栏 纯地球（折叠进汉堡菜单后恢复完整）
+    const langMode = shouldCollapse
+      ? "full"
+      : avail >= t1 + 64
+        ? "full"
+        : avail >= t1 + 28
+          ? "single"
+          : "icon";
+    els.topbar.dataset.langMode = langMode;
     if (!shouldCollapse) {
       closeNavMenu();
     }
@@ -1123,6 +1132,7 @@ function syncTopbarCollapse() {
   closeNavMenu();
   els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter");
   els.topbar.classList.toggle("is-back-compact", inMap && inFocus && avail < 440);
+  els.topbar.dataset.langMode = avail >= 470 ? "full" : avail >= 390 ? "single" : "icon";
 }
 
 let navPopoverCloseTimer = 0;
