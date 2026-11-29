@@ -2226,16 +2226,15 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 .focus-weather .fw-icon {
   display: block;
-  height: 28px;
+  height: 22px;
 }
 
 .focus-weather .fw-icon svg {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   /* 覆盖 svg 内联 stroke-width，跟随「图标线宽」设定（用户 item7）。 */
   stroke-width: var(--icon-stroke, 1.7);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 /* 两端时间标签（用户 2.2）：-24h 和 now 各自对齐到端点图例的正下方（JS 给每个标签写
@@ -3376,9 +3375,10 @@ body.editor-open .archive-view {
 .card-photo {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--capsule-glass-border);
+  border-radius: 18px;
   background: var(--panel);
+  box-shadow: var(--capsule-glass-shadow);
   transition:
     box-shadow 200ms ease,
     border-color 200ms ease;
@@ -3387,11 +3387,11 @@ body.editor-open .archive-view {
 .card-photo::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -1px;
   z-index: 1;
   pointer-events: none;
   opacity: 0;
-  border-radius: 8px;
+  border-radius: inherit;
   background: rgba(255, 255, 255, 0.54);
   backdrop-filter: blur(7px) saturate(0.92);
   -webkit-backdrop-filter: blur(7px) saturate(0.92);
@@ -3415,7 +3415,7 @@ body.editor-open .archive-view {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  border-radius: 8px;
+  border-radius: 18px;
   opacity: 0;
   transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
   box-shadow: inset 0 0 38px 8px rgba(20, 26, 25, 0.4);
@@ -15128,6 +15128,22 @@ body.is-entered .topbar {
   }
 }
 
+/* 方案B：浅色模式下 Archive / About 页的顶栏胶囊底色略微偏灰，与 #FAFAFA 背景拉开层次，并带平滑过渡 */
+:root[data-theme="light"] body:not(.view-map) {
+  --capsule-glass-bg: rgba(240, 240, 238, 0.86);
+  --capsule-glass-border: rgba(24, 35, 34, 0.1);
+}
+
+.topbar .view-tabs,
+.topbar .nav-toggle,
+.topbar-pill-btn {
+  transition:
+    background-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 /* ============================================================================
  * 主图左下角可收纳信息卡浅/深色自适应（脱离 .focus-image-panel 的强制深色上下文，
  * 按全站 :root[data-theme] 恢复全站统一的毛玻璃底色与 --ink/--muted 字体色）
@@ -15168,4 +15184,101 @@ body.is-entered .topbar {
 #focus-info-block svg {
   stroke: var(--muted) !important;
   filter: none !important;
+}
+
+/* ============================================================================
+ * 全站三页互切（地图 / 档案 / 关于）+ 顶栏状态协同过渡（Emil Kowalski 规范）
+ * - 统一 ease-out 曲线 cubic-bezier(0.23, 1, 0.32, 1)，仅动 opacity / transform
+ * - 离场视图以 fixed + pointer-events: none 淡出，不阻塞新页面交互，可随时打断
+ * ============================================================================ */
+.archive-view.is-active,
+.about-view.is-active {
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+#map-view.is-active {
+  transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .archive-view.is-active,
+  .about-view.is-active {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+  #map-view.is-active {
+    opacity: 0;
+  }
+}
+
+@keyframes fuViewLeave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.988);
+  }
+}
+
+.archive-view.is-leaving,
+.about-view.is-leaving {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  animation: fuViewLeave 180ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+/* 顶栏左侧地图工具条 & 右侧导航/汉堡按钮并行柔和切换 */
+.topbar-left .map-toolbar,
+.topbar.is-nav-collapsed .nav-toggle,
+.topbar:not(.is-nav-collapsed) .view-tabs {
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .topbar-left .map-toolbar {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.96);
+  }
+  .topbar.is-nav-collapsed .nav-toggle {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  .topbar:not(.is-nav-collapsed) .view-tabs {
+    opacity: 0;
+    transform: translateX(6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-view.is-active,
+  .about-view.is-active,
+  #map-view.is-active,
+  .topbar-left .map-toolbar,
+  .topbar.is-nav-collapsed .nav-toggle,
+  .topbar:not(.is-nav-collapsed) .view-tabs {
+    transition-duration: 100ms;
+  }
+  @starting-style {
+    .archive-view.is-active,
+    .about-view.is-active,
+    .topbar-left .map-toolbar,
+    .topbar.is-nav-collapsed .nav-toggle,
+    .topbar:not(.is-nav-collapsed) .view-tabs {
+      transform: none;
+    }
+  }
+  .archive-view.is-leaving,
+  .about-view.is-leaving {
+    animation-duration: 100ms;
+  }
 }

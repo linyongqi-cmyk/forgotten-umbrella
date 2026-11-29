@@ -1237,9 +1237,22 @@ function bindNavigationEvents() {
       }
 
       const changedView = !tab.classList.contains("is-active");
+      const prevView = changedView ? Array.from(els.views).find((s) => s.classList.contains("is-active")) : null;
       applyExpandedMarkerGroupAction({ type: "view-change" });
+      if (window.__fuViewLeaveTimer) {
+        clearTimeout(window.__fuViewLeaveTimer);
+        window.__fuViewLeaveTimer = 0;
+      }
+      els.views.forEach((section) => section.classList.remove("is-leaving"));
       els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
       els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
+      if (prevView && (prevView.id === "archive-view" || prevView.id === "about-view")) {
+        prevView.classList.add("is-leaving");
+        window.__fuViewLeaveTimer = setTimeout(() => {
+          prevView.classList.remove("is-leaving");
+          window.__fuViewLeaveTimer = 0;
+        }, 200);
+      }
       document.body.classList.toggle("view-map", view === "map");
       syncTopbarCollapse();
       if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
@@ -3659,11 +3672,7 @@ let listLastClick = { id: null, t: 0 };
 let mobileArchiveHintTimer = 0;
 
 function archiveTapHintText() {
-  const prefersJa =
-    state.lang === "ja" ||
-    document.documentElement.lang === "ja" ||
-    String(navigator.language || "").toLowerCase().startsWith("ja");
-  return prefersJa ? "再タップ" : "Tap again";
+  return state.lang === "ja" ? "再タップ" : "Tap again";
 }
 
 function clearMobileArchivePending() {
@@ -8882,7 +8891,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=534", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=540", { updateViaCache: "none" });
   }
 }
 
