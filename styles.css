@@ -3332,6 +3332,7 @@ body.editor-open .archive-view {
   }
 
   .stats-overview tr > :first-child {
+    min-width: 7rem;
     max-width: 8rem;
     white-space: normal;
     overflow-wrap: anywhere;
