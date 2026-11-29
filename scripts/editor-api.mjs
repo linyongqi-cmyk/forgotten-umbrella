@@ -1000,6 +1000,13 @@ export async function saveTheme(payload) {
     const n = Number(payload?.[key]);
     out[key] = Number.isFinite(n) ? Math.min(Math.max(n, r.min), r.max) : r.def;
   }
+  const hexRe = /^#[0-9a-fA-F]{6}$/;
+  out.lightBg = hexRe.test(String(payload?.lightBg || "").trim())
+    ? String(payload.lightBg).trim().toLowerCase()
+    : "#e6e7dd";
+  out.darkBg = hexRe.test(String(payload?.darkBg || "").trim())
+    ? String(payload.darkBg).trim().toLowerCase()
+    : "#141515";
   await fs.writeFile(themePath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
 }

@@ -8882,7 +8882,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=533", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=534", { updateViaCache: "none" });
   }
 }
 
@@ -12033,6 +12033,8 @@ function setThemeEditorValues(theme) {
     input.value = String(t[key]);
     const num = themeEditor.overlay.querySelector(`[data-theme-num="${key}"]`);
     if (num) num.value = String(t[key]);
+    const hex = themeEditor.overlay.querySelector(`[data-theme-hex="${key}"]`);
+    if (hex) hex.value = String(t[key]);
   });
   updateThemeOutputs();
 }
