@@ -8924,7 +8924,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=557", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=559", { updateViaCache: "none" });
   }
 }
 
@@ -14751,3 +14751,18 @@ const SATELLITE_BASE_STYLES = [
   { featureType: "road", elementType: "geometry", stylers: [{ visibility: "off" }] },
   { elementType: "labels", stylers: [{ visibility: "off" }] },
 ];
+
+// v559：手机端地图视图底部延伸 120px 透底时，兜底锁死窗口滚动在顶部，防止误推顶栏把整页滑走。
+window.addEventListener(
+  "scroll",
+  () => {
+    if (
+      document.body.classList.contains("view-map") &&
+      window.matchMedia("(max-width: 820px)").matches &&
+      window.scrollY !== 0
+    ) {
+      window.scrollTo(0, 0);
+    }
+  },
+  { passive: true },
+);

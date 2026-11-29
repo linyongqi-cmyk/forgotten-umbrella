@@ -15402,4 +15402,13 @@ body.view-map.is-focus-mode .topbar-back-btn {
     bottom: auto;
     height: calc(100dvh + 120px);
   }
+  /* v559：锁死地图视图的页面上下滑动（不裁掉底部 120px 透底，也不影响抽屉/列表/Archive 正常滚动） */
+  body.view-map {
+    overscroll-behavior-y: none;
+  }
+  body.view-map .topbar,
+  body.view-map .map-toolbar,
+  body.view-map .map-bottom-bar {
+    touch-action: none;
+  }
 }
