@@ -15415,4 +15415,19 @@ body.view-map.is-focus-mode .topbar-back-btn {
   body.view-map .map-bottom-bar {
     touch-action: none;
   }
+  /* v562：关闭详情抽屉淡出后彻底隐藏透明合成层，避免干扰 iOS Safari 底部工具栏透底采样 */
+  #map-view.workspace:not(.is-focus-mode):not(.is-blur-preview):not(.is-marker-group-focus) .focus-blur {
+    visibility: hidden;
+    transition: opacity 420ms ease, visibility 0s linear 420ms;
+  }
+  #map-view.workspace:not(.is-focus-mode) .focus-image-panel {
+    visibility: hidden;
+    transition: opacity 240ms ease, transform 240ms ease, visibility 0s linear 240ms;
+  }
+  #map-view.workspace.is-focus-mode .focus-blur,
+  #map-view.workspace.is-blur-preview .focus-blur,
+  #map-view.workspace.is-marker-group-focus .focus-blur,
+  #map-view.workspace.is-focus-mode .focus-image-panel {
+    visibility: visible;
+  }
 }
