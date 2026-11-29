@@ -5289,7 +5289,7 @@ function renderStatsAxisSelect(axis, current) {
   const options = STATS_DIMS.map(
     (dim) => `<option value="${dim}"${dim === current ? " selected" : ""}>${STATS_DIM_LABELS[dim]}</option>`,
   ).join("");
-  return `<select class="stats-axis" data-stats-axis="${axis}" aria-label="${axis} axis">${options}</select>`;
+  return `<span class="stats-axis-field"><select class="stats-axis" data-stats-axis="${axis}" aria-label="${axis} axis">${options}</select>${renderChevronIcon(true)}</span>`;
 }
 
 // The interactive cross-tab: pick a dimension for rows and one for columns; each
@@ -8831,7 +8831,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=520", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=521", { updateViaCache: "none" });
   }
 }
 

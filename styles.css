@@ -3011,6 +3011,7 @@ body.editor-open .archive-view {
   border: 0;
   color: var(--muted);
   background: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .archive-control:hover,
@@ -3020,10 +3021,6 @@ body.editor-open .archive-view {
 
 .archive-control.is-active {
   box-shadow: inset 0 -1px 0 currentColor;
-}
-
-.archive-control:active {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .archive-order-toggle {
@@ -3270,9 +3267,29 @@ body.editor-open .archive-view {
   color: var(--muted);
 }
 
+.stats-axis-field {
+  position: relative;
+}
+
+.stats-axis-field svg {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateY(-50%) rotate(180deg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
 .stats-axis {
+  appearance: none;
   font-size: 13px;
-  padding: 5px 8px;
+  padding: 5px 28px 5px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
@@ -3333,9 +3350,6 @@ body.editor-open .archive-view {
 
   .stats-overview tr > :first-child {
     min-width: 7rem;
-    max-width: 8rem;
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
 
   .stats-table thead tr > :first-child,
