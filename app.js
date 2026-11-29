@@ -1,6 +1,6 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
 import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=510";
-import { attachBubbleShape } from "./popover-bubble.js?v=511";
+import { attachBubbleShape } from "./popover-bubble.js?v=517";
 import { autoSaveStatusMessage, draftCloseAction, editorEscapeAction, submissionReadErrorMessage } from "./scripts/editor-feedback.mjs";
 import {
   autoClusterMarkerItems,
@@ -8820,7 +8820,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=516", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=517", { updateViaCache: "none" });
   }
 }
 
@@ -9148,6 +9148,10 @@ function setupEditor() {
   editor.displayIdToggle = drawer.querySelector("#editor-displayid-toggle");
   editor.displayIdToggle.addEventListener("change", () => {
     displayIdRow.hidden = !editor.displayIdToggle.checked;
+  });
+
+  drawer.querySelectorAll(".editor-pill-bubble").forEach((bubble) => {
+    attachBubbleShape(bubble, { radius: 12, anchor: bubble.previousElementSibling });
   });
 
   const cardPlace = document.createElement("div");

@@ -56,7 +56,7 @@ function buildBubblePath(w, h, { side, radius, arrowH, arrowX }) {
   ].join(" ");
 }
 
-export function attachBubbleShape(el, { side = "top", radius = DEFAULT_RADIUS } = {}) {
+export function attachBubbleShape(el, { side = "top", radius = DEFAULT_RADIUS, anchor } = {}) {
   el.classList.add("fu-bubble-shaped");
   if (el._fuBubbleUpdate) {
     el._fuBubbleUpdate();
@@ -78,8 +78,12 @@ export function attachBubbleShape(el, { side = "top", radius = DEFAULT_RADIUS } 
     const w = parseFloat(style.width);
     const h = parseFloat(style.height);
     if (w < 20 || h < 20) return;
-    const anchor = parseFloat(style.getPropertyValue("--caret-left"));
-    const arrowX = Number.isFinite(anchor) ? anchor : w / 2;
+    const cssAnchor = parseFloat(style.getPropertyValue("--caret-left"));
+    let arrowX = Number.isFinite(cssAnchor) ? cssAnchor : w / 2;
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
+      arrowX = rect.left + rect.width / 2 - el.getBoundingClientRect().left;
+    }
     const outline = buildBubblePath(w, h, { side, radius, arrowH: DEFAULT_ARROW_H, arrowX });
     el.style.setProperty("--bubble-clip", `path("${outline}")`);
     path.setAttribute("d", outline);
@@ -87,7 +91,9 @@ export function attachBubbleShape(el, { side = "top", radius = DEFAULT_RADIUS } 
 
   el._fuBubbleUpdate = update;
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(update).observe(el);
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    if (anchor) observer.observe(anchor);
   }
   update();
   return update;
