@@ -15115,8 +15115,25 @@ body.is-entered .topbar {
 }
 
 /* ============================================================================
- * 主图左下角可收纳信息卡浅/深色自适应（使用全站文字色 var(--ink)，非纯黑）
+ * 主图左下角可收纳信息卡浅/深色自适应（脱离 .focus-image-panel 的强制深色上下文，
+ * 按全站 :root[data-theme] 恢复全站统一的毛玻璃底色与 --ink/--muted 字体色）
  * ============================================================================ */
+:root:not([data-theme="dark"]) .focus-image-frame .focus-overlay-info {
+  color-scheme: light;
+  --ink: #182322;
+  --muted: #65706b;
+  --capsule-glass-bg: rgba(251, 251, 250, 0.72);
+  --capsule-glass-border: rgba(255, 255, 255, 0.55);
+}
+
+:root[data-theme="dark"] .focus-image-frame .focus-overlay-info {
+  color-scheme: dark;
+  --ink: #f4f1ea;
+  --muted: #a7aaa4;
+  --capsule-glass-bg: rgba(24, 26, 26, 0.78);
+  --capsule-glass-border: rgba(255, 255, 255, 0.14);
+}
+
 .focus-image-frame .focus-overlay-info {
   background: var(--capsule-glass-bg) !important;
   border: 1px solid var(--capsule-glass-border) !important;
