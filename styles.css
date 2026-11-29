@@ -9506,7 +9506,7 @@ body.editor-open .panel-resizer {
    INFORMATION/正文一律白字。唯一例外是关联标点的蓝色跳转链接（.focus-link），
    保留其原有颜色以维持可点击的视觉提示。 */
 .focus-image-panel,
-.focus-image-panel *:not(.focus-link):not(.focus-link *) {
+.focus-image-panel *:not(.focus-link):not(.focus-link *):not(.focus-overlay-info):not(.focus-overlay-info *) {
   color: #fff !important;
 }
 
@@ -15148,6 +15148,7 @@ body.is-entered .topbar {
   --capsule-glass-border: rgba(255, 255, 255, 0.14);
 }
 
+#focus-info-block,
 .focus-image-frame .focus-overlay-info {
   background: var(--capsule-glass-bg) !important;
   border: 1px solid var(--capsule-glass-border) !important;
@@ -15155,18 +15156,20 @@ body.is-entered .topbar {
   text-shadow: none !important;
 }
 
-.focus-image-frame .focus-overlay-info *,
-.focus-image-frame .focus-overlay-info .focus-weather-axis,
-.focus-image-frame .focus-overlay-info .focus-weather-axis * {
+#focus-info-block *,
+#focus-info-block .focus-info-value p {
   color: var(--ink) !important;
   text-shadow: none !important;
 }
 
-.focus-image-frame .focus-overlay-info .focus-info-label {
+#focus-info-block .focus-info-label,
+#focus-info-block .fw-axis,
+#focus-info-block .fw-axis span {
   color: var(--muted) !important;
+  text-shadow: none !important;
 }
 
-.focus-image-frame .focus-overlay-info svg {
+#focus-info-block svg {
   stroke: var(--ink) !important;
   filter: none !important;
 }
