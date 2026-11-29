@@ -8924,7 +8924,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=560", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=561", { updateViaCache: "none" });
   }
 }
 
@@ -14752,7 +14752,7 @@ const SATELLITE_BASE_STYLES = [
   { elementType: "labels", stylers: [{ visibility: "off" }] },
 ];
 
-// v560：手机端地图视图彻底禁止整页滑动（仅放行地图拖拽缩放、详情页内容滚动、展开列表等白名单区域）。
+// v561：手机端地图视图彻底禁止整页滑动（仅放行地图画布、已展开且确实可滚的详情内容区、可滚列表及编辑抽屉）。
 (() => {
   const isMobileMapView = () =>
     document.body.classList.contains("view-map") && window.matchMedia("(max-width: 820px)").matches;
@@ -14766,8 +14766,24 @@ const SATELLITE_BASE_STYLES = [
         e.preventDefault();
         return;
       }
-      // 白名单：地图画布、详情页可滚动内容区、展开列表、筛选/编辑浮层
-      if (target.closest(".map-stage, .focus-scroll, .side-panel, .editor-drawer")) {
+      // 地图画布与本地编辑抽屉直接放行
+      if (target.closest(".map-stage, .editor-drawer")) {
+        return;
+      }
+      // 详情页内容区：仅在全屏展开档且内容确实超出容器高度时才放行原生滚动；
+      // 半开 peek 档或单张图片等短内容一律阻止原生滚动，避免向上滑穿透到整页弹出滚动条。
+      const focusScroll = target.closest(".focus-scroll");
+      if (focusScroll) {
+        const isFull = els.focusPanel?.classList.contains("is-sheet-full");
+        if (isFull && focusScroll.scrollHeight > focusScroll.clientHeight + 1) {
+          return;
+        }
+        e.preventDefault();
+        return;
+      }
+      // 展开列表：仅当列表自身可滚动时放行
+      const archiveList = target.closest(".archive-list");
+      if (archiveList && archiveList.scrollHeight > archiveList.clientHeight + 1) {
         return;
       }
       e.preventDefault();
