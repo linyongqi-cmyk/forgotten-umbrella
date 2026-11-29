@@ -8187,7 +8187,12 @@ function setFocusMaskCenter(point) {
 function currentFocusMaskScreenPoint() {
   const x = Number.parseFloat(els.focusBlur?.style.getPropertyValue("--focus-x") || "");
   const y = Number.parseFloat(els.focusBlur?.style.getPropertyValue("--focus-y") || "");
-  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const blurRect = els.focusBlur ? els.focusBlur.getBoundingClientRect() : null;
+  return {
+    x: x + (blurRect ? blurRect.left : 0),
+    y: y + (blurRect ? blurRect.top : 0),
+  };
 }
 
 function hideMobileFocusGestureTip() {
@@ -8927,7 +8932,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=568", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=569", { updateViaCache: "none" });
   }
 }
 
@@ -14777,8 +14782,14 @@ const SATELLITE_BASE_STYLES = [
         e.preventDefault();
         return;
       }
-      // 地图画布与本地编辑抽屉直接放行
-      if (target.closest(".map-stage, .editor-drawer")) {
+      // 本地编辑抽屉直接放行；地图画布仅在未锁定时放行（模糊标点/全屏抽屉锁定地图时拦截，防止穿透滚动整页）
+      if (target.closest(".editor-drawer")) {
+        return;
+      }
+      if (target.closest(".map-stage")) {
+        if (focusMapShouldLock(currentFocusedItem())) {
+          e.preventDefault();
+        }
         return;
       }
       // 详情页内容区：仅在全屏展开档且内容确实超出容器高度时才放行原生滚动；
