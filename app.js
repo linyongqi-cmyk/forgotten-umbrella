@@ -7245,7 +7245,7 @@ function releaseSheetDrag(s) {
 // 滑出时长可调（sheetExitMs / CSS --sheet-exit-ms），这里的 setTimeout 与它保持一致。
 function animateSheetExit() {
   const panel = els.focusPanel;
-  panel.classList.remove("is-sheet-dragging", "has-scroll-after");
+  panel.classList.remove("is-sheet-dragging");
   panel.classList.add("is-sheet-exiting");
   panel.style.transform = "translateY(110%)";
   panel.style.opacity = "0";
@@ -7284,7 +7284,7 @@ function closeFocusMode(options = {}) {
     renderFocusApproxLabel("");
   }
   els.focusPanel?.setAttribute("aria-hidden", "true");
-  els.focusPanel?.classList.remove("is-loading", "has-scroll-after");
+  els.focusPanel?.classList.remove("is-loading");
   if (state.focusImageReadyFrame) {
     cancelAnimationFrame(state.focusImageReadyFrame);
     state.focusImageReadyFrame = 0;
@@ -8924,7 +8924,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=564", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=565", { updateViaCache: "none" });
   }
 }
 

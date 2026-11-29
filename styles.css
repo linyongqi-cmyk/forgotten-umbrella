@@ -15415,10 +15415,8 @@ body.view-map.is-focus-mode .topbar-back-btn {
   body.view-map .map-bottom-bar {
     touch-action: none;
   }
-  /* v564：抽屉退出滑过底部工具栏及关闭后，移除底部 mask-image 渐隐合成层，避免干扰 Safari 工具栏透底采样 */
-  .focus-image-panel.is-sheet-exiting .focus-scroll,
-  #map-view.workspace:not(.is-focus-mode) .focus-image-panel .focus-scroll {
-    -webkit-mask-image: none;
-    mask-image: none;
+  /* v565：手机端详情抽屉改为 position: absolute，避免 fixed 抽屉下滑收起时触发 Safari 底部实心白条检测 */
+  #map-view.workspace .focus-image-panel:not(.is-expanded) {
+    position: absolute;
   }
 }
