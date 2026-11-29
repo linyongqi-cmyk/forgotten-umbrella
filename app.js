@@ -5229,6 +5229,11 @@ function statsOrderValues(values, dim) {
 }
 
 function renderStats() {
+  // Rebuilding the tables replaces their scroll containers.
+  const scrollPositions = Array.from(
+    els.archiveContent.querySelectorAll(".stats-table-wrap"),
+    (table) => table.scrollLeft,
+  );
   // Intro paragraph (bilingual) lives in data/texts.json now (item 12).
   const intro = TEXTS.statsIntro[state.lang] || TEXTS.statsIntro.ja || TEXTS.statsIntro.en || "";
   // 大段正文：日语两边对齐，英语左对齐（[[text-justify-rule]]）。
@@ -5241,6 +5246,9 @@ function renderStats() {
     ${renderStatsPivot(buildStatsUnits(ownItems))}
     ${renderStatsOverview(ownItems)}
   `;
+  els.archiveContent.querySelectorAll(".stats-table-wrap").forEach((table, index) => {
+    table.scrollLeft = scrollPositions[index] ?? 0;
+  });
   positionOverviewMenu();
 }
 
@@ -8823,7 +8831,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=519", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=520", { updateViaCache: "none" });
   }
 }
 
