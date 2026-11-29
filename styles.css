@@ -1540,7 +1540,8 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
     min-height: 100lvh;
     overflow: visible;
   }
-  .map-stage {
+  .map-stage,
+  .focus-blur {
     position: absolute;
     inset: 0 auto auto 0;
     width: 100%;
