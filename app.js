@@ -8176,7 +8176,10 @@ function setFocusMaskPosition() {
 
 function setFocusMaskCenter(point) {
   if (!point) return;
-  const target = { x: Math.round(point.x), y: Math.round(point.y) };
+  const blurRect = els.focusBlur ? els.focusBlur.getBoundingClientRect() : null;
+  const offsetX = blurRect ? blurRect.left : 0;
+  const offsetY = blurRect ? blurRect.top : 0;
+  const target = { x: Math.round(point.x - offsetX), y: Math.round(point.y - offsetY) };
   els.focusBlur?.style.setProperty("--focus-x", `${target.x}px`);
   els.focusBlur?.style.setProperty("--focus-y", `${target.y}px`);
 }
@@ -8375,7 +8378,7 @@ function getFocusTargetScreenPoint() {
 
 function getMapCenterScreenPoint() {
   const rect = els.mapCanvas.getBoundingClientRect();
-  return { x: rect.width / 2, y: rect.height / 2 };
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 function fitMapToItems(items) {
@@ -8924,7 +8927,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=566", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=567", { updateViaCache: "none" });
   }
 }
 
@@ -14752,10 +14755,18 @@ const SATELLITE_BASE_STYLES = [
   { elementType: "labels", stylers: [{ visibility: "off" }] },
 ];
 
-// v561：手机端地图视图彻底禁止整页滑动（仅放行地图画布、已展开且确实可滚的详情内容区、可滚列表及编辑抽屉）。
+// v567：手机端地图视图上下各延伸 180px，预滚到 180px 并锁死（仅放行地图画布、已展开且确实可滚的详情内容区、可滚列表及编辑抽屉）。
 (() => {
+  const MOBILE_TOP_BLEED_PX = 180;
   const isMobileMapView = () =>
     document.body.classList.contains("view-map") && window.matchMedia("(max-width: 820px)").matches;
+
+  const lockMobileMapScroll = () => {
+    if (!isMobileMapView()) return;
+    if (Math.abs(window.scrollY - MOBILE_TOP_BLEED_PX) > 1) {
+      window.scrollTo(0, MOBILE_TOP_BLEED_PX);
+    }
+  };
 
   document.addEventListener(
     "touchmove",
@@ -14791,13 +14802,15 @@ const SATELLITE_BASE_STYLES = [
     { passive: false },
   );
 
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (isMobileMapView() && window.scrollY !== 0) {
-        window.scrollTo(0, 0);
-      }
-    },
-    { passive: true },
-  );
+  window.addEventListener("scroll", lockMobileMapScroll, { passive: true });
+  window.addEventListener("resize", () => requestAnimationFrame(lockMobileMapScroll), { passive: true });
+  // 进入地图页（含首次加载与从 Archive/About 切回）时自动预滚到 180px
+  const viewObserver = new MutationObserver(() => {
+    if (isMobileMapView()) {
+      requestAnimationFrame(lockMobileMapScroll);
+    }
+  });
+  viewObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  requestAnimationFrame(lockMobileMapScroll);
+  window.setTimeout(lockMobileMapScroll, 120);
 })();

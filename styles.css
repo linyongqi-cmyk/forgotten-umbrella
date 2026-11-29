@@ -15387,9 +15387,10 @@ body.view-map.is-focus-mode .topbar-back-btn {
   }
 }
 
-/* v566：手机端地图与详情模糊层向底部延伸 180px，同时覆盖 Safari 紧凑/顶部/底部（双层合并底栏）三种模式 */
+/* v567：手机端地图与详情模糊层上下各延伸 180px（配合 JS 预滚 180px 锁死），实现上下全透并覆盖 Safari 三种工具栏模式 */
 @media (max-width: 820px) {
   #map-view.workspace {
+    min-height: calc(100dvh + 180px);
     overflow-x: clip;
     overflow-y: visible;
   }
@@ -15400,7 +15401,7 @@ body.view-map.is-focus-mode .topbar-back-btn {
     left: 0;
     right: 0;
     bottom: auto;
-    height: calc(100dvh + 180px);
+    height: calc(100dvh + 360px);
   }
   /* v560：锁死地图视图的页面上下滑动，并切断详情页/列表向整页的滚动链 */
   body.view-map {
