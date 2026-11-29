@@ -147,8 +147,8 @@ const FOCUS_MARKER_SCREEN = {
   xDesktop: 0.77,
   yDesktop: 0.5,
   xMobile: 0.5,
-  // 手机端：100lvh 画布下用 0.40 补偿底部工具栏高度，使标点落在顶部胶囊与底部抽屉正中间。
-  yMobile: 0.4,
+  // 手机端：半开抽屉占 35%（+28px 底部留白），顶部导航约 72px，标点放在 35% 处正好居中。
+  yMobile: 0.35,
 };
 const MARKER_VISUAL_CENTER_OFFSET_Y = 20;
 // Fallback center when geolocation is denied / unavailable / outside Japan: Tokyo Station.
@@ -8910,7 +8910,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=555", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=556", { updateViaCache: "none" });
   }
 }
 
