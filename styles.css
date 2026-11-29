@@ -9729,18 +9729,6 @@ body.editor-open .map-fab-row {
   display: none;
 }
 
-#map-view.is-active:not(.is-focus-mode)::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 76px;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgba(16, 20, 20, 0.34) 0%, rgba(16, 20, 20, 0) 100%);
-}
-
 .editor-block-buttons button {
   min-width: 24px;
   min-height: 24px;
