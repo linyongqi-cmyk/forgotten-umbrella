@@ -15256,7 +15256,7 @@ body:not(.view-map) .topbar-left .map-toolbar {
 body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
   opacity: 1;
   transform: translateX(0);
-  visibility: visible;
+  visibility: inherit;
 }
 
 .topbar .nav-toggle,
@@ -15281,7 +15281,7 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
 .topbar.is-nav-collapsed .nav-toggle {
   opacity: 1;
   transform: translateX(0) scale(1);
-  visibility: visible;
+  visibility: inherit;
 }
 
 .topbar.is-nav-collapsed:not(.is-nav-open) .view-tabs {
@@ -15297,7 +15297,7 @@ body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
 .topbar:not(.is-nav-collapsed) .view-tabs {
   opacity: 1;
   transform: translateX(0);
-  visibility: visible;
+  visibility: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
