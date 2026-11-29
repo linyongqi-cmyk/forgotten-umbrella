@@ -15152,16 +15152,12 @@ body.is-entered .topbar {
 .focus-image-frame .focus-overlay-info {
   background: var(--capsule-glass-bg) !important;
   border: 1px solid var(--capsule-glass-border) !important;
-  color: var(--ink) !important;
+  color: var(--muted) !important;
   text-shadow: none !important;
 }
 
 #focus-info-block *,
-#focus-info-block .focus-info-value p {
-  color: var(--ink) !important;
-  text-shadow: none !important;
-}
-
+#focus-info-block .focus-info-value p,
 #focus-info-block .focus-info-label,
 #focus-info-block .fw-axis,
 #focus-info-block .fw-axis span {
@@ -15170,6 +15166,6 @@ body.is-entered .topbar {
 }
 
 #focus-info-block svg {
-  stroke: var(--ink) !important;
+  stroke: var(--muted) !important;
   filter: none !important;
 }
