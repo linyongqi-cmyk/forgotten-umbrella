@@ -1068,6 +1068,8 @@ function initWelcomeTitleLayout() {
 
 const mobileSheetQuery = window.matchMedia("(max-width: 820px)");
 let topbarCompactLevel = 0;
+let topbarLastHasNearest = false;
+let topbarLastLang = "";
 
 function syncTopbarCollapse() {
   if (!els.topbar) return;
@@ -1093,7 +1095,10 @@ function syncTopbarCollapse() {
     const t4 = t3 - 42;                       // 缩卫星文字
     const t5 = t4 - 36;                       // 缩筛选文字
     const thresholds = [t1, t2, t3, t4, t5];
-    const hyst = 10;
+    const thresholdChanged = hasNearest !== topbarLastHasNearest || state.lang !== topbarLastLang;
+    topbarLastHasNearest = hasNearest;
+    topbarLastLang = state.lang;
+    const hyst = thresholdChanged ? 0 : 10;
 
     let level = topbarCompactLevel;
     while (level < 5 && avail < thresholds[level]) level += 1;
@@ -8932,7 +8937,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=570", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=571", { updateViaCache: "none" });
   }
 }
 
