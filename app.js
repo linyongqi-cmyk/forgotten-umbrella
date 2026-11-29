@@ -648,6 +648,7 @@ const THEME_DEFAULTS = {
   // sheetExitFade=下滑退出时抽屉最低透明度。
   sheetFollow: 1.0, sheetSnapRatio: 0.28, sheetExitRatio: 0.22,
   sheetSnapMs: 300, sheetExitMs: 260, sheetInertia: 120, sheetExitFade: 0.2,
+  lightBg: "#e6e7dd", darkBg: "#141515",
 };
 
 const DEFAULT_MARKER_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>`;
@@ -848,6 +849,10 @@ let THEME = { ...THEME_DEFAULTS };
 const sheetTuning = { ...THEME_DEFAULTS };
 
 function clampThemeValue(key, value) {
+  if (key === "lightBg" || key === "darkBg") {
+    const s = String(value || "").trim();
+    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : THEME_DEFAULTS[key];
+  }
   const r = THEME_RANGES[key];
   const n = Number(value);
   if (!r || !Number.isFinite(n)) {
@@ -912,6 +917,7 @@ function applyTheme(theme) {
   sheetTuning.sheetExitFade = t.sheetExitFade;
   root.setProperty("--sheet-snap-ms", `${t.sheetSnapMs}ms`);
   root.setProperty("--sheet-exit-ms", `${t.sheetExitMs}ms`);
+  root.setProperty("--panel-solid", `light-dark(${t.lightBg}, ${t.darkBg})`);
   updateMarkerIcons();
 }
 
@@ -2623,7 +2629,19 @@ function initWelcomeCrosshair() {
     noiseTarget: 0,
   };
 
+  let rafId = 0;
+  let stopped = false;
+
+  const scheduleFrame = () => {
+    if (!stopped && !rafId) {
+      rafId = requestAnimationFrame(renderFrame);
+    }
+  };
+
   const renderFrame = () => {
+    rafId = 0;
+    if (stopped) return;
+
     pointer.renderedX = lerp(pointer.renderedX, pointer.x, 0.15);
     pointer.renderedY = lerp(pointer.renderedY, pointer.y, 0.15);
     pointer.noise = lerp(pointer.noise, pointer.noiseTarget, 0.14);
@@ -2634,14 +2652,21 @@ function initWelcomeCrosshair() {
       els.crosshairRing.style.transform = `translate3d(${pointer.renderedX}px, ${pointer.renderedY}px, 0) translate(-50%, -50%)`;
     }
 
-    if (els.turbulenceX && els.turbulenceY) {
+    if (els.turbulenceX && els.turbulenceY && (pointer.noise > 0.0001 || pointer.noiseTarget > 0)) {
       const turbulence = Math.max(pointer.noise, 0.000001).toFixed(6);
       els.turbulenceX.setAttribute("baseFrequency", turbulence);
       els.turbulenceY.setAttribute("baseFrequency", turbulence);
       els.turbulenceImage?.setAttribute("baseFrequency", Math.max(pointer.noise / 3, 0.000001).toFixed(6));
     }
 
-    requestAnimationFrame(renderFrame);
+    const settled =
+      Math.abs(pointer.renderedX - pointer.x) < 0.1 &&
+      Math.abs(pointer.renderedY - pointer.y) < 0.1 &&
+      pointer.noise <= 0.0001 &&
+      pointer.noiseTarget === 0;
+    if (!settled) {
+      scheduleFrame();
+    }
   };
 
   const move = (event) => {
@@ -2670,14 +2695,17 @@ function initWelcomeCrosshair() {
     }
 
     els.welcome.classList.toggle("is-title-hovered", Boolean(isTitleHovered));
+    scheduleFrame();
   };
 
   const startNoise = () => {
     pointer.noiseTarget = 1;
     els.crosshairX.style.filter = "url(#filter-noise-x)";
     els.crosshairY.style.filter = "url(#filter-noise-y)";
+    scheduleFrame();
     setTimeout(() => {
       pointer.noiseTarget = 0;
+      scheduleFrame();
     }, 120);
     setTimeout(() => {
       els.crosshairX.style.filter = "none";
@@ -2688,10 +2716,18 @@ function initWelcomeCrosshair() {
   const stopNoise = () => {
     pointer.noiseTarget = 0;
     els.welcome.classList.remove("is-title-hovered");
+    scheduleFrame();
   };
 
   window.addEventListener("mousemove", move);
-  requestAnimationFrame(renderFrame);
+  state.stopWelcomeCrosshair = () => {
+    stopped = true;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    window.removeEventListener("mousemove", move);
+  };
 }
 
 function getWelcomeTextBounds() {
@@ -2719,13 +2755,12 @@ function lerp(a, b, n) {
 }
 
 function enterSite() {
+  state.stopWelcomeCrosshair?.();
   document.body.classList.add("is-entered");
 
   if (state.googleReady) {
-    setTimeout(() => {
-      google.maps.event.trigger(state.map, "resize");
-      playEntryZoom();
-    }, 460);
+    google.maps.event.trigger(state.map, "resize");
+    playEntryZoom();
   }
 }
 
@@ -7853,6 +7888,7 @@ function startExpandedImageDrag(event) {
 
   event.preventDefault();
   els.focusImage?.setPointerCapture?.(event.pointerId);
+  els.focusImage?.classList.add("is-gesturing");
   state.imageDragStart = {
     pointerId: event.pointerId,
     x: event.clientX,
@@ -7875,6 +7911,7 @@ function dragExpandedImage(event) {
 function stopExpandedImageDrag(event) {
   if (state.imageDragStart?.pointerId === event.pointerId) {
     state.imageDragStart = null;
+    els.focusImage?.classList.remove("is-gesturing");
   }
 }
 
@@ -8831,7 +8868,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=521", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=528", { updateViaCache: "none" });
   }
 }
 
@@ -11783,7 +11820,24 @@ function buildThemeEditor() {
 
   const typeGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "type").map(renderGroupCard).join("");
   const iconGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "icon").map(renderGroupCard).join("");
-  const gestureGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "gesture").map(renderGroupCard).join("");
+  const colorPaneHtml = `
+    <div class="theme-group-card">
+      <div class="theme-group-title">主背景颜色</div>
+      <div class="theme-color-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0">
+        <span>浅色模式</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="text" data-theme-hex="lightBg" value="${THEME.lightBg}" maxlength="7" placeholder="#e6e7dd" style="width:76px;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font-family:monospace;font-size:12px" />
+          <input type="color" data-theme-field="lightBg" value="${THEME.lightBg}" style="width:32px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" />
+        </div>
+      </div>
+      <div class="theme-color-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0">
+        <span>深色模式</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="text" data-theme-hex="darkBg" value="${THEME.darkBg}" maxlength="7" placeholder="#141515" style="width:76px;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font-family:monospace;font-size:12px" />
+          <input type="color" data-theme-field="darkBg" value="${THEME.darkBg}" style="width:32px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" />
+        </div>
+      </div>
+    </div>`;
 
   const typePreviewHtml = `
     <div class="theme-live-preview theme-live-type">
@@ -11829,12 +11883,12 @@ function buildThemeEditor() {
       <div class="theme-tabs-bar" role="tablist">
         <button type="button" class="theme-tab is-active" data-theme-tab="type" role="tab" aria-selected="true">排版</button>
         <button type="button" class="theme-tab" data-theme-tab="icon" role="tab" aria-selected="false">图标</button>
-        <button type="button" class="theme-tab" data-theme-tab="gesture" role="tab" aria-selected="false">手势</button>
+        <button type="button" class="theme-tab" data-theme-tab="color" role="tab" aria-selected="false">颜色</button>
       </div>
       <div class="texts-editor-body theme-editor-body">
         <div class="theme-tab-pane is-active" data-theme-pane="type">${typePreviewHtml}${typeGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
-        <div class="theme-tab-pane" data-theme-pane="gesture" hidden>${gestureGroupsHtml}</div>
+        <div class="theme-tab-pane" data-theme-pane="color" hidden>${colorPaneHtml}</div>
       </div>
     </div>`;
 
@@ -11866,14 +11920,29 @@ function buildThemeEditor() {
     }
   });
 
-  // 拖动滑块：实时预览 + 同步数字框
+  // 拖动滑块 / 选择颜色：实时预览 + 同步数字框与 hex 输入框
   overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
     input.addEventListener("input", () => {
       const key = input.dataset.themeField;
       const num = overlay.querySelector(`[data-theme-num="${key}"]`);
       if (num) num.value = input.value;
+      const hex = overlay.querySelector(`[data-theme-hex="${key}"]`);
+      if (hex) hex.value = input.value;
       applyTheme(readThemeEditor());
       updateThemeOutputs();
+    });
+  });
+
+  // 直接输入 hex 颜色值：同步取色器 + 实时预览
+  overlay.querySelectorAll("[data-theme-hex]").forEach((hexInput) => {
+    hexInput.addEventListener("input", () => {
+      const key = hexInput.dataset.themeHex;
+      const val = hexInput.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+        const picker = overlay.querySelector(`[data-theme-field="${key}"]`);
+        if (picker) picker.value = val.toLowerCase();
+        applyTheme(readThemeEditor());
+      }
     });
   });
 

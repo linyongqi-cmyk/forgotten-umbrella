@@ -310,7 +310,7 @@ body.is-entered .welcome-screen {
     color: var(--ink);
     opacity: 0.66;
     pointer-events: none;
-    animation: welcome-tap-breathe 2.6s ease-in-out infinite;
+    animation: welcome-tap-breathe 2.6s ease-in-out 2 forwards;
   }
 }
 
@@ -326,7 +326,7 @@ body.is-entered .welcome-screen {
 
 .app-shell {
   --page-gutter: clamp(12px, 4vw, 42px);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .topbar {
@@ -795,7 +795,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 .workspace {
   position: relative;
   display: none;
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow: hidden;
 }
 
@@ -1529,7 +1529,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 .map-stage {
   position: fixed;
   inset: 0;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 0;
   background: transparent;
 }
@@ -1732,13 +1732,13 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   position: absolute;
   inset: 0;
   overflow: hidden;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--panel-solid);
 }
 
 .google-map {
   width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
   height: 100%;
 }
 
@@ -1826,44 +1826,44 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
    snapping (用户 T2: switching to a nearby normal pin was abrupt). */
 @property --fb-radius {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 138px;
 }
 @property --fb-veil {
   syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 0;
 }
 @property --fb-blur {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 6px;
 }
 @property --fb-feather {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 36px;
 }
 @property --fb-tint {
   syntax: "<color>";
-  inherits: true;
+  inherits: false;
   initial-value: rgba(0, 0, 0, 0.22);
 }
 @property --sheet-bottom-mask {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
 @property --sheet-bottom-mask-50 {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
 @property --sheet-bottom-mask-5 {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
@@ -1932,7 +1932,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
      不再随内容高度撑大容器（那会让单张横图/短内容没有可居中的空间=旧问题B），也不会因图片
      加载后容器变高再重新定位而下跳（旧问题C）。 */
   overflow: hidden;
-  height: calc(100vh - var(--focus-top) - var(--focus-bottom));
+  height: calc(100dvh - var(--focus-top) - var(--focus-bottom));
   transform: translate(-28px, 0);
   /* Only opacity/transform animate (both GPU-composited). Width/height are NOT
      transitioned: animating them forces a layout on every frame, which was the
@@ -2062,7 +2062,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   stroke-width: var(--icon-stroke, 2);
   stroke-dasharray: 6;
   stroke-dashoffset: 6;
-  animation: focus-scroll-wheel 1.8s ease-in-out infinite;
+  animation: focus-scroll-wheel 1.8s ease-in-out 2;
 }
 
 @keyframes focus-scroll-wheel {
@@ -2338,10 +2338,12 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 .focus-hires-fill {
   display: block;
   height: 100%;
-  width: calc(var(--hires-progress, 0) * 100%);
+  width: 100%;
   border-radius: inherit;
   background: rgba(255, 255, 255, 0.92);
-  transition: width 0.25s ease;
+  transform-origin: left center;
+  transform: scaleX(var(--hires-progress, 0));
+  transition: transform 200ms ease-out;
 }
 
 .focus-image-frame.is-cover-reserved #focus-image {
@@ -2367,6 +2369,9 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
     scale(calc(var(--image-zoom) * var(--crop-scale, 1)));
   transform-origin: var(--image-origin-x) var(--image-origin-y);
   transition: transform 120ms ease;
+}
+.focus-image-panel img.is-gesturing {
+  transition: none;
 }
 
 /* 用户 #8: a non-destructive crop on the shared cover/lightbox #focus-image. The
@@ -2828,20 +2833,16 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 .nav-toggle,
 .panel-toggle-left,
 .map-layer-tools {
-  transition:
-    opacity 500ms ease,
-    filter 500ms ease;
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* While an image is enlarged, all of this chrome is hidden + disabled (#4).
-   Targeted off <body> because the topbar lives outside .workspace. It blurs and
-   fades out over 500ms instead of disappearing instantly (#10). */
+   Targeted off <body> because the topbar lives outside .workspace. */
 body.is-image-expanded .topbar,
 body.is-image-expanded .view-tabs,
 body.is-image-expanded .panel-toggle-left,
 body.is-image-expanded .map-layer-tools,
 body.is-image-expanded .side-panel {
-  filter: blur(10px);
   opacity: 0;
   pointer-events: none;
 }
@@ -3397,11 +3398,14 @@ body.editor-open .archive-view {
   transition: opacity 180ms ease;
 }
 
-/* Hover feedback so the whole card reads as clickable (#9). The photo lifts and
-   gains a subtle vignette (darkened corners); the id below is left unchanged. */
-.photo-card:hover .card-photo {
-  border-color: rgba(20, 26, 25, 0.25);
-  box-shadow: 0 6px 18px rgba(20, 26, 25, 0.12);
+/* Hover feedback so the whole card reads as clickable (#9). */
+@media (hover: hover) and (pointer: fine) {
+  .photo-card:hover .card-photo {
+    border-color: rgba(20, 26, 25, 0.25);
+  }
+  .photo-card:hover .card-photo::after {
+    opacity: 1;
+  }
 }
 
 /* Vignette overlay — fades in on hover (item 5). */
@@ -3413,12 +3417,8 @@ body.editor-open .archive-view {
   pointer-events: none;
   border-radius: 8px;
   opacity: 0;
-  transition: opacity 220ms ease;
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
   box-shadow: inset 0 0 38px 8px rgba(20, 26, 25, 0.4);
-}
-
-.photo-card:hover .card-photo::after {
-  opacity: 1;
 }
 
 .photo-card img {
@@ -3664,7 +3664,7 @@ body.editor-open .archive-view {
   top: 112px;
   display: grid;
   align-content: start;
-  max-height: calc(100vh - 148px);
+  max-height: calc(100dvh - 148px);
   overflow: auto;
   padding-right: 8px;
   scrollbar-width: thin;
@@ -3751,17 +3751,6 @@ body.editor-open .archive-view {
 
 #archive-view .archive-place-tree-row.is-active .archive-place-tree-label {
   font-weight: 600;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  #archive-view .archive-place-grid > * {
-    animation: archive-place-fade-in 140ms ease-out;
-  }
-}
-
-@keyframes archive-place-fade-in {
-  from { opacity: 0.5; }
-  to { opacity: 1; }
 }
 
 .archive-place-desktop.is-flat-tree .archive-place-tree-row {
@@ -3922,7 +3911,7 @@ body.editor-open .archive-view {
 
 @media (max-width: 1100px) {
   .side-panel {
-    height: min(680px, calc(100vh - 124px));
+    height: min(680px, calc(100dvh - 124px));
   }
 
   .panel-toggle-left {
@@ -4094,8 +4083,8 @@ body.editor-open .archive-view {
   .side-panel.is-list-exiting {
     pointer-events: none;
     transition:
-      transform 300ms cubic-bezier(0.32, 0, 0.67, 0),
-      opacity 300ms ease;
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   /* 档案键(1)：顶部横幅居中（用户）。用 .workspace(.is-list-collapsed) 前缀
@@ -4120,11 +4109,11 @@ body.editor-open .archive-view {
 
   .city-map {
     position: absolute;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .google-map {
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .map-toolbar {
@@ -4282,8 +4271,8 @@ body.editor-open .archive-view {
      时长 = 任务6 可调 --sheet-exit-ms（与 animateSheetExit 的 setTimeout 一致）。 */
   .focus-image-panel.is-sheet-exiting {
     transition:
-      transform var(--sheet-exit-ms, 260ms) cubic-bezier(0.4, 0, 1, 1),
-      opacity var(--sheet-exit-ms, 260ms) ease;
+      transform var(--sheet-exit-ms, 260ms) cubic-bezier(0.32, 0.72, 0, 1),
+      opacity var(--sheet-exit-ms, 260ms) cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   .focus-image-panel:not(.is-expanded) .focus-scroll {
@@ -4427,7 +4416,7 @@ body.editor-open .archive-view {
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-    animation: focus-sheet-hint-bob 1.5s ease-in-out infinite;
+    animation: focus-sheet-hint-bob 1.5s ease-in-out 2;
   }
 
   .focus-image-panel.is-sheet-full .focus-sheet-hint,
@@ -5219,7 +5208,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   display: flex;
   flex-direction: column;
   width: min(580px, 92vw);
-  height: 100vh;
+  height: 100dvh;
   max-height: none;
   background: var(--local-edit-panel, #fbfbfa);
   border: 0;
@@ -5437,7 +5426,7 @@ body:not(.edit-mode) .marker-settings-toggle {
 .marker-editor {
   width: min(460px, 56vw);
   min-width: 0;
-  height: 100vh;
+  height: 100dvh;
   max-height: none;
 }
 
@@ -5463,7 +5452,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   gap: 8px;
   width: min(320px, 30vw);
   min-width: 240px;
-  height: 100vh;
+  height: 100dvh;
   max-height: none;
   padding: 12px 14px;
   border: 0;
@@ -5927,7 +5916,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   pointer-events: auto;
   width: min(360px, 92vw);
   max-height: none;
-  height: 100vh;
+  height: 100dvh;
   border: 0;
   border-right: 1px solid #dddddd;
   border-radius: 0;
@@ -6830,7 +6819,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-inbox-card {
   pointer-events: auto;
   width: min(860px, 94vw);
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   background: #fbfbfa;
@@ -9188,7 +9177,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 /* 用户 T4 (v122): the preview / history split is a draggable divider — its Y is
    --preview-split (default 40vh). Preview takes the top, history the rest. */
 .editor-preview {
-  height: 100vh;
+  height: 100dvh;
 }
 
 .editor-preview.is-open {
@@ -9765,17 +9754,6 @@ textarea,
 summary,
 label {
   touch-action: manipulation;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }
 
 /* 确保顶部栏在地图页无文字阴影，且展开列表按钮乖乖待在顶部栏胶囊内 */
@@ -13822,8 +13800,11 @@ body:not(.view-map) #map-filter-panel {
 
 :root[data-theme="light"] body,
 :root[data-theme="light"] .archive-view,
-:root[data-theme="light"] .about-view {
-  background: #e6e7dd;
+:root[data-theme="light"] .about-view,
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .archive-view,
+:root[data-theme="dark"] .about-view {
+  background: var(--panel-solid);
 }
 
 :root[data-theme="light"] .topbar .lang-opt.is-active {
@@ -14756,10 +14737,7 @@ body.view-map.is-focus-sheet-raised .topbar {
   opacity: 1;
   overflow: hidden;
   white-space: nowrap;
-  transition:
-    max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    margin-left 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* 窗口拉宽时：从「メニュー」平滑展开为右侧完整导航栏（GPU transform + opacity） */
@@ -14788,10 +14766,7 @@ body.view-map.is-focus-sheet-raised .topbar {
   opacity: 1;
   overflow: hidden;
   white-space: nowrap;
-  transition:
-    max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    margin-right 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .topbar.is-compact-search #toggle-list .topbar-btn-label,
@@ -14846,31 +14821,30 @@ body.view-map.is-focus-sheet-raised .topbar {
   left: 14px;
   bottom: 14px;
   z-index: 8;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(16, 18, 18, 0.56);
-  backdrop-filter: blur(14px) saturate(150%);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: none;
+  background: transparent;
   color: #f4f1ea;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease;
 }
 
 .focus-info-toggle::after {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -10px;
 }
 
 .focus-info-toggle svg {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
 }
 
 .focus-info-toggle:active {
@@ -14888,23 +14862,45 @@ body.view-map.is-focus-sheet-raised .topbar {
 
 .focus-image-frame .focus-overlay-info {
   position: absolute !important;
-  left: 14px !important;
-  bottom: 56px !important;
+  left: 46px !important;
+  bottom: 14px !important;
   right: auto !important;
-  max-width: calc(100% - 28px);
+  max-width: calc(100% - 60px);
   padding: 10px 14px !important;
   border-radius: 14px !important;
-  background: rgba(16, 18, 18, 0.72) !important;
+  background: rgba(251, 251, 250, 0.86) !important;
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  color: #182322 !important;
+  text-shadow: none !important;
   opacity: 0;
   transform: scale(0.94);
   transform-origin: bottom left;
   pointer-events: none;
   transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
   z-index: 8;
+}
+
+:root[data-theme="dark"] .focus-image-frame .focus-overlay-info {
+  background: rgba(24, 26, 26, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  color: #f4f1ea !important;
+}
+
+.focus-image-frame .focus-overlay-info .focus-info-label,
+.focus-image-frame .focus-overlay-info .focus-info-value p,
+.focus-image-frame .focus-overlay-info .focus-weather,
+.focus-image-frame .focus-overlay-info .fw-axis {
+  color: inherit !important;
+  text-shadow: none !important;
+}
+
+.focus-image-frame .focus-overlay-info .fw-seg {
+  background: currentColor !important;
+  opacity: 0.35;
 }
 
 .focus-image-frame .focus-overlay-info.is-open {
@@ -15013,4 +15009,133 @@ body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
 
 :root[data-theme="dark"] #map-search-popover .map-search-row:hover {
   background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* ==========================================================================
+   Emil Kowalski 动效与移动端手感优化 (v521)
+   ========================================================================== */
+
+/* 1-4: 去掉手机端点击灰蓝闪烁 & 鼠标点击后不留焦点选择框 */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+summary:focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+/* 3-1: 顶部 3 个弹出气泡从尖角锚点轻弹展开 */
+#map-search-popover:not([hidden]),
+#map-filter-panel:not([hidden]),
+body > #view-tabs.is-nav-popover-open {
+  transform-origin: var(--caret-left, 50%) top;
+  transition:
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  #map-search-popover:not([hidden]),
+  #map-filter-panel:not([hidden]),
+  body > #view-tabs.is-nav-popover-open {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+  }
+}
+
+/* 3-2: 补齐卡片、折叠行、搜索结果与缩略图的按压反馈 */
+.photo-card,
+.archive-place-row,
+.map-search-row,
+.focus-thumb,
+.focus-expand {
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.photo-card:active,
+.archive-place-row:active,
+.map-search-row:active,
+.focus-thumb:active,
+.focus-expand:active {
+  transform: scale(0.97);
+}
+
+/* 3-3: 手机端防滚动穿透 + 扩充抽屉把手与关闭钮触控热区至 >=44x44px */
+.focus-scroll,
+.archive-list,
+.side-panel {
+  overscroll-behavior: contain;
+}
+
+.focus-sheet-handle,
+.focus-sheet-close {
+  position: relative;
+}
+
+.focus-sheet-handle::after,
+.focus-sheet-close::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+/* 3-4: 欢迎页进入后顶栏轻落落位 */
+@keyframes topbarEntryDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body.is-entered .topbar {
+  animation: topbarEntryDrop 260ms cubic-bezier(0.23, 1, 0.32, 1) 100ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #map-search-popover:not([hidden]),
+  #map-filter-panel:not([hidden]),
+  body > #view-tabs.is-nav-popover-open,
+  .photo-card,
+  .archive-place-row,
+  .map-search-row,
+  .focus-thumb,
+  .focus-expand {
+    transition-duration: 120ms;
+  }
+  body.is-entered .topbar {
+    animation: none;
+  }
+}
+
+/* ============================================================================
+ * 主图左下角可收纳信息卡浅/深色自适应（使用全站文字色 var(--ink)，非纯黑）
+ * ============================================================================ */
+.focus-image-frame .focus-overlay-info {
+  background: var(--capsule-glass-bg) !important;
+  border: 1px solid var(--capsule-glass-border) !important;
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+.focus-image-frame .focus-overlay-info *,
+.focus-image-frame .focus-overlay-info .focus-weather-axis,
+.focus-image-frame .focus-overlay-info .focus-weather-axis * {
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+.focus-image-frame .focus-overlay-info .focus-info-label {
+  color: var(--muted) !important;
+}
+
+.focus-image-frame .focus-overlay-info svg {
+  stroke: var(--ink) !important;
+  filter: none !important;
 }
