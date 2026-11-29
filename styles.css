@@ -15408,4 +15408,8 @@ body.view-map.is-focus-mode .topbar-back-btn {
   #map-view.workspace .focus-image-panel:not(.is-expanded) {
     position: absolute;
   }
+  /* v571：手机端聚合聚焦时仅对 opacity 做淡入，避免超大面积 backdrop-filter 叠加地图缩放逐帧重算卡顿 */
+  #map-view.workspace.is-marker-group-focus .focus-blur {
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }

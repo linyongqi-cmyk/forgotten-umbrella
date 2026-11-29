@@ -4265,11 +4265,10 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
 }
 
 function getMarkerGroupTargetScreenPoint() {
-  const rect = els.mapCanvas.getBoundingClientRect();
   const isMobile = window.matchMedia("(max-width: 820px)").matches;
   return {
-    x: Math.round(rect.width / 2),
-    y: Math.round(rect.height * (isMobile ? 0.42 : 0.5)),
+    x: Math.round(window.innerWidth * 0.5),
+    y: Math.round(window.innerHeight * (isMobile ? 0.45 : 0.5)),
   };
 }
 
@@ -4281,8 +4280,7 @@ function startMarkerGroupFocus(groupId, center, settings, { preview = false, pen
   els.mapView?.classList.remove("is-blur-approx");
   const target = getMarkerGroupTargetScreenPoint();
   const initial = focusMaskHandoffStartPoint || target;
-  els.focusBlur?.style.setProperty("--focus-x", `${initial.x}px`);
-  els.focusBlur?.style.setProperty("--focus-y", `${initial.y}px`);
+  setFocusMaskCenter(initial);
   els.focusBlur?.style.setProperty("--fb-blur", `${settings.blur}px`);
   els.focusBlur?.style.setProperty("--fb-radius", `${settings.radius}px`);
   els.focusBlur?.style.setProperty("--fb-feather", `${settings.feather}px`);
@@ -6770,7 +6768,7 @@ function panListSelectionToMap(item) {
 
 function focusUmbrellaOnMap(item, id, handoffStartPoint = null) {
   const focusMaskHandoffStartPoint = handoffStartPoint || (state.markerGroupFocusId
-    ? markerGroupFocusMaskCenter(els.mapCanvas.getBoundingClientRect())
+    ? getMarkerGroupTargetScreenPoint()
     : null);
   stopMarkerGroupFocus();
   // v122 用户 T1/T2: 普通标点 and 模糊标点 now share ONE blur — the full-screen
@@ -8164,7 +8162,7 @@ function zoomToDefaultAroundMarker(item) {
 
 function setFocusMaskPosition() {
   const target = state.markerGroupFocusId
-    ? markerGroupFocusMaskCenter(els.mapCanvas.getBoundingClientRect())
+    ? getMarkerGroupTargetScreenPoint()
     : getFocusTargetScreenPoint();
   setFocusMaskCenter(target);
   // Park the under-pin approx label just below the marker (item 3).
