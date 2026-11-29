@@ -576,10 +576,14 @@ body.edit-mode .editor-toolbar > .editor-add svg {
   filter: none !important;
 }
 
-.topbar .tab:hover,
-.topbar .tab.is-active,
-.topbar .language-toggle:hover {
+.topbar .tab.is-active {
   color: #000000 !important;
+}
+@media (hover: hover) {
+  .topbar .tab:hover,
+  .topbar .language-toggle:hover {
+  color: #000000 !important;
+}
 }
 
 .view-tabs {
@@ -677,18 +681,26 @@ body.edit-mode .editor-toolbar > .editor-add svg {
   transition: transform 180ms ease;
 }
 
-.tab:hover,
 .tab.is-active,
-.language-toggle:hover,
 .language-switcher.is-open .language-toggle {
   color: var(--ink);
 }
+@media (hover: hover) {
+  .tab:hover,
+  .language-toggle:hover {
+  color: var(--ink);
+}
+}
 
-.tab:hover::after,
 .tab.is-active::after,
-.language-toggle:hover::after,
 .language-switcher.is-open .language-toggle::after {
   transform: scaleX(1);
+}
+@media (hover: hover) {
+  .tab:hover::after,
+  .language-toggle:hover::after {
+  transform: scaleX(1);
+}
 }
 
 /* #6: the map page always uses the dark-mode look regardless of the system
@@ -726,12 +738,18 @@ body.view-map .view-tabs .language-toggle {
 }
 
 body.view-map .view-tabs .tab.is-active,
-body.view-map .view-tabs .tab:hover,
-body.view-map .view-tabs .language-toggle:hover,
 body.view-map .view-tabs .language-switcher.is-open .language-toggle {
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.6),
     0 0 8px rgba(0, 0, 0, 0.4);
+}
+@media (hover: hover) {
+  body.view-map .view-tabs .tab:hover,
+  body.view-map .view-tabs .language-toggle:hover {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.6),
+    0 0 8px rgba(0, 0, 0, 0.4);
+}
 }
 
 /* 普通路网底图是浅色瓷砖、文字本身是黑的，深阴影帮不上忙——这里换成浅色发光，
@@ -748,11 +766,15 @@ body.view-map.is-roadmap .view-tabs .language-toggle {
   color: rgba(0, 0, 0, 0.6);
 }
 
-body.view-map.is-roadmap .view-tabs .tab:hover,
 body.view-map.is-roadmap .view-tabs .tab.is-active,
-body.view-map.is-roadmap .view-tabs .language-toggle:hover,
 body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle {
   color: #000;
+}
+@media (hover: hover) {
+  body.view-map.is-roadmap .view-tabs .tab:hover,
+  body.view-map.is-roadmap .view-tabs .language-toggle:hover {
+  color: #000;
+}
 }
 
 .language-switcher {
@@ -827,9 +849,13 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   scrollbar-color: transparent transparent;
 }
 
-.side-panel:hover,
 .side-panel:focus-within {
   scrollbar-color: rgba(24, 35, 34, 0.28) transparent;
+}
+@media (hover: hover) {
+  .side-panel:hover {
+  scrollbar-color: rgba(24, 35, 34, 0.28) transparent;
+}
 }
 
 .side-panel::-webkit-scrollbar,
@@ -848,11 +874,15 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   background: transparent;
 }
 
-.side-panel:hover::-webkit-scrollbar-thumb,
 .side-panel:focus-within::-webkit-scrollbar-thumb,
-.archive-list:hover::-webkit-scrollbar-thumb,
 .archive-list:focus-within::-webkit-scrollbar-thumb {
   background: rgba(24, 35, 34, 0.24);
+}
+@media (hover: hover) {
+  .side-panel:hover::-webkit-scrollbar-thumb,
+  .archive-list:hover::-webkit-scrollbar-thumb {
+  background: rgba(24, 35, 34, 0.24);
+}
 }
 
 .workspace.is-list-collapsed .side-panel {
@@ -1152,8 +1182,10 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   border-left: 0;
 }
 
-.map-layer-seg:hover {
+@media (hover: hover) {
+  .map-layer-seg:hover {
   background: rgba(0, 0, 0, 0.06);
+}
 }
 
 .map-layer-seg.is-active {
@@ -1282,8 +1314,10 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   cursor: pointer;
 }
 
-.blur-adjust-btn2:hover {
+@media (hover: hover) {
+  .blur-adjust-btn2:hover {
   background: rgba(197, 79, 53, 0.08);
+}
 }
 
 .panel-heading h2,
@@ -1410,10 +1444,15 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   font-size: 12px;
 }
 
-.list-subcontrol:hover,
 .list-subcontrol.is-active {
   color: var(--ink);
   box-shadow: inset 0 -1px 0 currentColor;
+}
+@media (hover: hover) {
+  .list-subcontrol:hover {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 currentColor;
+}
 }
 
 .archive-list {
@@ -1986,9 +2025,11 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.focus-close:hover {
+@media (hover: hover) {
+  .focus-close:hover {
   opacity: 1;
   transform: translateY(2px);
+}
 }
 
 .focus-close svg {
@@ -2163,9 +2204,11 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.focus-zoom-hint:hover {
+@media (hover: hover) {
+  .focus-zoom-hint:hover {
   opacity: 1;
   transform: scale(1.08);
+}
 }
 
 .focus-zoom-hint svg {
@@ -2473,8 +2516,10 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   padding-bottom: 1px;
 }
 
-.focus-link-a:hover {
+@media (hover: hover) {
+  .focus-link-a:hover {
   opacity: 0.8;
+}
 }
 
 .focus-link-icon {
@@ -2920,8 +2965,10 @@ body.editor-open .archive-view {
   transition: opacity 0.18s ease, border-color 0.18s ease;
 }
 
-.archive-scope-tab:hover {
+@media (hover: hover) {
+  .archive-scope-tab:hover {
   opacity: 0.7;
+}
 }
 
 .archive-scope-tab.is-active {
@@ -3014,9 +3061,13 @@ body.editor-open .archive-view {
   -webkit-tap-highlight-color: transparent;
 }
 
-.archive-control:hover,
 .archive-control.is-active {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .archive-control:hover {
+  color: var(--ink);
+}
 }
 
 .archive-control.is-active {
@@ -3062,10 +3113,15 @@ body.editor-open .archive-view {
   font-size: 12px;
 }
 
-.archive-subcontrol:hover,
 .archive-subcontrol.is-active {
   color: var(--ink);
   box-shadow: inset 0 -1px 0 currentColor;
+}
+@media (hover: hover) {
+  .archive-subcontrol:hover {
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 currentColor;
+}
 }
 
 .archive-content {
@@ -3169,8 +3225,10 @@ body.editor-open .archive-view {
   user-select: none;
 }
 
-.overview-sort:hover {
+@media (hover: hover) {
+  .overview-sort:hover {
   background: rgba(20, 26, 25, 0.04);
+}
 }
 
 /* object / state filter dropdown headers (item 6). */
@@ -3193,9 +3251,13 @@ body.editor-open .archive-view {
   gap: 4px;
 }
 
-.overview-filter-btn:hover,
 .overview-filter-head.is-open .overview-filter-btn {
   background: rgba(20, 26, 25, 0.06);
+}
+@media (hover: hover) {
+  .overview-filter-btn:hover {
+  background: rgba(20, 26, 25, 0.06);
+}
 }
 
 .overview-caret {
@@ -3233,8 +3295,10 @@ body.editor-open .archive-view {
   padding: 6px 12px;
 }
 
-.overview-filter-option:hover {
+@media (hover: hover) {
+  .overview-filter-option:hover {
   background: rgba(20, 26, 25, 0.06);
+}
 }
 
 .overview-filter-option.is-active {
@@ -3242,8 +3306,10 @@ body.editor-open .archive-view {
   background: rgba(20, 26, 25, 0.04);
 }
 
-.stats-overview tbody tr:hover {
+@media (hover: hover) {
+  .stats-overview tbody tr:hover {
   background: rgba(20, 26, 25, 0.04);
+}
 }
 
 .stats-heading {
@@ -3671,9 +3737,13 @@ body.editor-open .archive-view {
   scrollbar-color: transparent transparent;
 }
 
-.archive-place-tree:hover,
 .archive-place-tree:focus-within {
   scrollbar-color: rgba(24, 35, 34, 0.22) transparent;
+}
+@media (hover: hover) {
+  .archive-place-tree:hover {
+  scrollbar-color: rgba(24, 35, 34, 0.22) transparent;
+}
 }
 
 .archive-place-tree-row {
@@ -3726,9 +3796,13 @@ body.editor-open .archive-view {
   font-size: 11px;
 }
 
-.archive-place-tree-row:hover,
 .archive-place-tree-row.is-active {
   color: var(--ink);
+}
+@media (hover: hover) {
+  .archive-place-tree-row:hover {
+  color: var(--ink);
+}
 }
 
 .archive-place-tree-row.is-active .archive-place-tree-select::after {
@@ -4012,15 +4086,19 @@ body.editor-open .archive-view {
 
   body.view-map .view-tabs .tab,
   body.view-map .view-tabs .tab.is-active,
-  body.view-map .view-tabs .tab:hover,
   body.view-map .view-tabs .language-toggle,
-  body.view-map .view-tabs .language-toggle:hover,
   body.view-map.is-roadmap .view-tabs .tab,
   body.view-map.is-roadmap .view-tabs .tab.is-active,
-  body.view-map.is-roadmap .view-tabs .tab:hover,
-  body.view-map.is-roadmap .view-tabs .language-toggle,
-  body.view-map.is-roadmap .view-tabs .language-toggle:hover {
+  body.view-map.is-roadmap .view-tabs .language-toggle {
     text-shadow: none;
+  }
+  @media (hover: hover) {
+    body.view-map .view-tabs .tab:hover,
+    body.view-map .view-tabs .language-toggle:hover,
+    body.view-map.is-roadmap .view-tabs .tab:hover,
+    body.view-map.is-roadmap .view-tabs .language-toggle:hover {
+    text-shadow: none;
+  }
   }
 
   .topbar.is-nav-open .view-tabs {
@@ -4575,8 +4653,10 @@ body.editor-open .archive-view {
     display: none;
   }
 
-  .focus-image-panel:not(.is-expanded) .focus-close:hover {
+  @media (hover: hover) {
+    .focus-image-panel:not(.is-expanded) .focus-close:hover {
     transform: none;
+  }
   }
 
   .focus-image-panel:not(.is-expanded) .focus-image-frame,
@@ -4972,16 +5052,18 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-toggle:hover,
-.editor-workbench-toggle:hover,
-.texts-toggle:hover,
-.editor-add:hover,
-.editor-inbox-btn:hover,
-.editor-hidden-btn:hover {
+@media (hover: hover) {
+  .editor-toggle:hover,
+  .editor-workbench-toggle:hover,
+  .texts-toggle:hover,
+  .editor-add:hover,
+  .editor-inbox-btn:hover,
+  .editor-hidden-btn:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
 }
 
 .editor-toggle:active,
@@ -5021,11 +5103,13 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
 }
 
-.editor-toggle.is-active:hover,
-.editor-workbench-toggle.is-active:hover {
+@media (hover: hover) {
+  .editor-toggle.is-active:hover,
+  .editor-workbench-toggle.is-active:hover {
   background: #444444;
   border-color: #444444;
   color: #ffffff;
+}
 }
 
 body:not(.edit-mode) .editor-workbench-toggle {
@@ -5277,10 +5361,12 @@ body:not(.edit-mode) .marker-settings-toggle {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.texts-editor-close:hover {
+@media (hover: hover) {
+  .texts-editor-close:hover {
   background: #f0f0ee;
   border-color: #d8d8d5;
   color: #111111;
+}
 }
 
 .texts-editor-hint {
@@ -6036,10 +6122,12 @@ body:not(.edit-mode) .marker-settings-toggle {
   cursor: pointer;
 }
 
-.theme-row-reset:hover {
+@media (hover: hover) {
+  .theme-row-reset:hover {
   color: #111111;
   border-color: #333333;
   background: #ffffff;
+}
 }
 
 /* Local-only zoom readout, flush to the top-right corner (item 6). */
@@ -6165,10 +6253,12 @@ body.edit-mode .map-stage {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-head-check:hover {
+@media (hover: hover) {
+  .editor-head-check:hover {
   background: #ffffff;
   border-color: #444444;
   color: #111111;
+}
 }
 
 .editor-head-check:has(input:checked) {
@@ -6343,8 +6433,10 @@ body.edit-mode .map-stage {
   cursor: pointer;
 }
 
-.editor-group-preview:hover {
+@media (hover: hover) {
+  .editor-group-preview:hover {
   background: #dfe5dd;
+}
 }
 
 .editor-group-settings-hint {
@@ -6486,10 +6578,12 @@ body.edit-mode .map-stage {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-close:hover {
+@media (hover: hover) {
+  .editor-close:hover {
   background: #f0f0ee;
   border-color: #d8d8d5;
   color: #111111;
+}
 }
 
 /* 隐藏此标点（编辑面板右上角，× 左边）。图标按钮，跟视觉设定线宽联动。 */
@@ -6511,10 +6605,12 @@ body.edit-mode .map-stage {
   display: none;
 }
 
-.editor-hide-record:hover {
+@media (hover: hover) {
+  .editor-hide-record:hover {
   background: #f0f0ee;
   border-color: #d8d8d5;
   color: #111111;
+}
 }
 
 .editor-hide-record svg {
@@ -6642,10 +6738,12 @@ body.edit-mode .map-stage {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-source label:hover {
+@media (hover: hover) {
+  .editor-source label:hover {
   background: #ffffff;
   border-color: #444444;
   color: #111111;
+}
 }
 
 .editor-source label:has(input:checked) {
@@ -6704,11 +6802,13 @@ body.edit-mode .map-stage {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-coord-reset:hover,
-.editor-coord-place:hover {
+@media (hover: hover) {
+  .editor-coord-reset:hover,
+  .editor-coord-place:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-actions {
@@ -6736,9 +6836,11 @@ body.edit-mode .map-stage {
   font-weight: 500;
 }
 
-.editor-save:hover:not(:disabled) {
+@media (hover: hover) {
+  .editor-save:hover:not(:disabled) {
   background: #444444;
   border-color: #444444;
+}
 }
 
 .editor-save:disabled {
@@ -6753,10 +6855,12 @@ body.edit-mode .map-stage {
   font-weight: 400;
 }
 
-.editor-cancel:hover {
+@media (hover: hover) {
+  .editor-cancel:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-toast {
@@ -6913,8 +7017,10 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease;
 }
 
-.editor-inbox-item:hover {
+@media (hover: hover) {
+  .editor-inbox-item:hover {
   background: #eaeae6;
+}
 }
 
 .editor-inbox-item.is-active {
@@ -6970,8 +7076,10 @@ body:not(.edit-mode) .editor-hidden-btn {
   color: rgba(31, 45, 45, 0.72);
 }
 
-.editor-inbox-group-head:hover {
+@media (hover: hover) {
+  .editor-inbox-group-head:hover {
   background: rgba(31, 45, 45, 0.05);
+}
 }
 
 .editor-inbox-group-caret {
@@ -7254,8 +7362,10 @@ body:not(.edit-mode) .editor-hidden-btn {
   cursor: pointer;
 }
 
-.editor-hidden-restore:hover {
+@media (hover: hover) {
+  .editor-hidden-restore:hover {
   background: rgba(180, 80, 47, 0.1);
+}
 }
 
 .editor-hidden-refresh,
@@ -7380,10 +7490,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.crop-ratios button:hover {
+@media (hover: hover) {
+  .crop-ratios button:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .crop-ratios button.is-active {
@@ -7423,10 +7535,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.crop-actions button:hover {
+@media (hover: hover) {
+  .crop-actions button:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .crop-actions .crop-reset {
@@ -7435,10 +7549,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   border-color: #e0e0dd;
 }
 
-.crop-actions .crop-reset:hover {
+@media (hover: hover) {
+  .crop-actions .crop-reset:hover {
   color: #990000;
   border-color: #cc9999;
   background: rgba(170, 34, 34, 0.06);
+}
 }
 
 .crop-actions .crop-save {
@@ -7448,10 +7564,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   font-weight: 500;
 }
 
-.crop-actions .crop-save:hover {
+@media (hover: hover) {
+  .crop-actions .crop-save:hover {
   background: #444444;
   border-color: #444444;
   color: #ffffff;
+}
 }
 
 .editor-create-dialog[hidden] {
@@ -7579,13 +7697,15 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
-.editor-drawer select:hover,
-.editor-drawer textarea:hover,
-.texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
-.texts-editor select:hover,
-.texts-editor textarea:hover {
+@media (hover: hover) {
+  .editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+  .editor-drawer select:hover,
+  .editor-drawer textarea:hover,
+  .texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+  .texts-editor select:hover,
+  .texts-editor textarea:hover {
   border-color: #999999;
+}
 }
 
 .editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
@@ -7704,10 +7824,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   color: #ffffff;
 }
 
-.texts-editor-save:hover,
-.editor-create-pick:hover {
+@media (hover: hover) {
+  .texts-editor-save:hover,
+  .editor-create-pick:hover {
   background: #444444;
   border-color: #444444;
+}
 }
 
 .texts-editor-cancel,
@@ -7719,12 +7841,14 @@ body:not(.edit-mode) .editor-hidden-btn {
   color: #444444;
 }
 
-.texts-editor-cancel:hover,
-.texts-editor-reset:hover,
-.editor-create-cancel:hover {
+@media (hover: hover) {
+  .texts-editor-cancel:hover,
+  .texts-editor-reset:hover,
+  .editor-create-cancel:hover {
   border-color: #333333;
   color: #111111;
   background: #ffffff;
+}
 }
 
 .editor-workbench-action {
@@ -7733,10 +7857,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.editor-workbench-action:hover {
+@media (hover: hover) {
+  .editor-workbench-action:hover {
   border-color: var(--local-edit-line-strong, #d5d5d2);
   background: var(--local-edit-hover, #f0f0ee);
   box-shadow: none;
+}
 }
 
 .editor-workbench-section h2,
@@ -7881,10 +8007,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-media-toolbar button:hover:not(:disabled) {
+@media (hover: hover) {
+  .editor-media-toolbar button:hover:not(:disabled) {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-media-toolbar button:disabled {
@@ -7959,10 +8087,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-media-weather-btn:hover {
+@media (hover: hover) {
+  .editor-media-weather-btn:hover {
   background: #ffffff;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-media-weather-btn.has-weather {
@@ -8020,11 +8150,17 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-delete-record:hover,
 .editor-delete-record:focus-visible {
   background: rgba(170, 34, 34, 0.06);
   border-color: #cc9999;
   color: #990000;
+}
+@media (hover: hover) {
+  .editor-delete-record:hover {
+  background: rgba(170, 34, 34, 0.06);
+  border-color: #cc9999;
+  color: #990000;
+}
 }
 
 .editor-row select,
@@ -8084,8 +8220,10 @@ body:not(.edit-mode) .editor-hidden-btn {
   pointer-events: none;
 }
 
-.editor-umbrella-help:hover .editor-umbrella-tooltip {
+@media (hover: hover) {
+  .editor-umbrella-help:hover .editor-umbrella-tooltip {
   display: block;
+}
 }
 
 .editor-unit-card {
@@ -8429,9 +8567,11 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: border-color 120ms ease;
 }
 
-.editor-block:hover {
+@media (hover: hover) {
+  .editor-block:hover {
   border-color: #bbbbbb;
   box-shadow: none;
+}
 }
 
 .editor-block-text {
@@ -8532,10 +8672,12 @@ body:not(.edit-mode) .editor-hidden-btn {
   color: #9a6767;
 }
 
-.editor-media-toolbar .editor-media-del:hover {
+@media (hover: hover) {
+  .editor-media-toolbar .editor-media-del:hover {
   background: rgba(170, 34, 34, 0.06);
   border-color: #cc9999;
   color: #990000;
+}
 }
 
 .editor-media-settings-btn svg {
@@ -8599,9 +8741,11 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-media-action-btn:hover {
+@media (hover: hover) {
+  .editor-media-action-btn:hover {
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-media-action-btn.is-active {
@@ -8919,8 +9063,10 @@ body:not(.edit-mode) .editor-hidden-btn {
   stroke: none;
 }
 
-.focus-video-play:hover {
+@media (hover: hover) {
+  .focus-video-play:hover {
   transform: scale(1.06);
+}
 }
 
 .focus-video-fig.is-playing .focus-video-play {
@@ -8961,9 +9107,11 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.focus-photo-zoom:hover {
+@media (hover: hover) {
+  .focus-photo-zoom:hover {
   opacity: 1;
   transform: scale(1.08);
+}
 }
 
 .focus-photo-zoom svg {
@@ -9121,12 +9269,14 @@ body:not(.edit-mode) .editor-hidden-btn {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-flow-actions > .editor-add-para:hover,
-.editor-flow-actions > .editor-add-dialogue:hover,
-.editor-flow-actions > .editor-upload:hover {
+@media (hover: hover) {
+  .editor-flow-actions > .editor-add-para:hover,
+  .editor-flow-actions > .editor-add-dialogue:hover,
+  .editor-flow-actions > .editor-upload:hover {
   background: #f4f4f2;
   border-color: #333333;
   color: #111111;
+}
 }
 
 .editor-block.editor-block-photo > img,
@@ -9257,14 +9407,23 @@ body.editor-open .panel-resizer {
   width: 28px;
   height: 2px;
 }
-.panel-resizer:hover::after,
 .panel-resizer.is-dragging::after {
   opacity: 1;
   background: #202020;
 }
-.panel-resizer:hover,
+@media (hover: hover) {
+  .panel-resizer:hover::after {
+  opacity: 1;
+  background: #202020;
+}
+}
 .panel-resizer.is-dragging {
   background: rgba(140, 169, 202, 0.24);
+}
+@media (hover: hover) {
+  .panel-resizer:hover {
+  background: rgba(140, 169, 202, 0.24);
+}
 }
 /* Left column (preview + history) right edge — drag to change its width. */
 .panel-resizer.resizer-col {
@@ -9318,10 +9477,12 @@ body.editor-open .panel-resizer {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-history-clear:hover {
+@media (hover: hover) {
+  .editor-history-clear:hover {
   background: rgba(170, 34, 34, 0.05);
   border-color: #cc9999;
   color: #990000;
+}
 }
 
 .editor-history-list {
@@ -9352,9 +9513,11 @@ body.editor-open .panel-resizer {
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
-.editor-history-row:hover {
+@media (hover: hover) {
+  .editor-history-row:hover {
   background: #f0f0ee;
   border-color: #e4e4e1;
+}
 }
 
 .editor-history-badge {
@@ -9411,10 +9574,12 @@ body.editor-open .panel-resizer {
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.editor-history-undo:hover:not(:disabled) {
+@media (hover: hover) {
+  .editor-history-undo:hover:not(:disabled) {
   background: #202020;
   border-color: #202020;
   color: #ffffff;
+}
 }
 
 .editor-history-undo:disabled {
@@ -9788,15 +9953,23 @@ body.view-map .topbar .language-toggle,
 }
 
 .topbar-left .map-fab,
-.topbar-left .map-fab:hover,
 .topbar-left .map-layer-btn,
-.topbar-left .map-layer-btn:hover,
 .topbar-left .topbar-pill-btn {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+@media (hover: hover) {
+  .topbar-left .map-fab:hover,
+  .topbar-left .map-layer-btn:hover {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 }
 
 .topbar-left .map-filter-panel,
@@ -10809,10 +10982,15 @@ div[aria-label="文案編集"] {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
 }
 
-.editor-preview-media-wrap:hover .editor-preview-img-bar,
 .editor-preview-media-wrap:focus-within .editor-preview-img-bar {
   opacity: 1;
   pointer-events: auto;
+}
+@media (hover: hover) {
+  .editor-preview-media-wrap:hover .editor-preview-img-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
 }
 
 .editor-preview-img-pill {
@@ -10839,8 +11017,10 @@ div[aria-label="文案編集"] {
   cursor: pointer;
 }
 
-.editor-preview-img-btn:hover {
+@media (hover: hover) {
+  .editor-preview-img-btn:hover {
   background: #ececea;
+}
 }
 
 .editor-preview-img-btn.is-on {
@@ -10848,9 +11028,11 @@ div[aria-label="文案編集"] {
   color: #ffffff;
 }
 
-.editor-preview-img-btn.is-danger:hover {
+@media (hover: hover) {
+  .editor-preview-img-btn.is-danger:hover {
   background: #fce8e6;
   color: #c5221f;
+}
 }
 
 /* 14. 第3阶段：隐藏废弃的面板拉伸条 + 段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
@@ -10877,9 +11059,11 @@ div[aria-label="文案編集"] {
   outline: 1px dashed transparent;
 }
 
-.editor-preview-editable:hover {
+@media (hover: hover) {
+  .editor-preview-editable:hover {
   background: rgba(32, 32, 32, 0.04);
   outline-color: #c8c8c4;
+}
 }
 
 .editor-inline-editor {
@@ -10979,9 +11163,11 @@ div[aria-label="文案編集"] {
   cursor: pointer;
 }
 
-.editor-inline-del-line:hover {
+@media (hover: hover) {
+  .editor-inline-del-line:hover {
   background: #fce8e6;
   color: #c5221f;
+}
 }
 
 /* 15. 左侧预览底部常驻操作栏（+段落 / +对话 / +媒体 / 排序）与向上弹出排序小面板 */
@@ -11043,9 +11229,11 @@ div[aria-label="文案編集"] {
   line-height: 1 !important;
 }
 
-.editor-preview-dock .editor-dock-btn:hover {
+@media (hover: hover) {
+  .editor-preview-dock .editor-dock-btn:hover {
   background: #f0f0ed !important;
   border-color: #c8c8c4 !important;
+}
 }
 
 .editor-preview-dock .editor-dock-btn.is-active {
@@ -11224,11 +11412,17 @@ div[aria-label="文案編集"] {
   height: 10px;
 }
 
-.editor-img-bubble-wrap.is-enabled:hover .editor-img-bubble,
 .editor-img-bubble-wrap.is-enabled:focus-within .editor-img-bubble {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+@media (hover: hover) {
+  .editor-img-bubble-wrap.is-enabled:hover .editor-img-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 }
 
 .editor-img-bubble input {
@@ -11285,10 +11479,12 @@ div[aria-label="文案編集"] {
   color: #ffffff !important;
 }
 
-.editor-drawer .editor-head-actions .editor-delete-record:hover {
+@media (hover: hover) {
+  .editor-drawer .editor-head-actions .editor-delete-record:hover {
   background: #fce8e6 !important;
   border-color: #fad2cf !important;
   color: #c5221f !important;
+}
 }
 
 .editor-drawer .editor-actions {
@@ -11406,11 +11602,17 @@ div[aria-label="文案編集"] {
   height: 10px;
 }
 
-.editor-pill-bubble-wrap:has(> .editor-head-check input:checked):hover .editor-pill-bubble,
 .editor-pill-bubble-wrap:has(> .editor-head-check input:checked):focus-within .editor-pill-bubble {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+@media (hover: hover) {
+  .editor-pill-bubble-wrap:has(> .editor-head-check input:checked):hover .editor-pill-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 }
 
 .editor-pill-bubble .editor-row > span:first-child {
@@ -11872,8 +12074,10 @@ div[aria-label="文案編集"] {
   transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
 }
 
-.editor-drawer .editor-group-preview:hover {
+@media (hover: hover) {
+  .editor-drawer .editor-group-preview:hover {
   opacity: 0.9 !important;
+}
 }
 
 .editor-drawer .editor-group-preview.is-active {
@@ -12033,8 +12237,10 @@ div[aria-label="文案編集"] {
   transition: opacity 0.15s ease !important;
 }
 
-.editor-create-actions .editor-create-pick:hover {
+@media (hover: hover) {
+  .editor-create-actions .editor-create-pick:hover {
   opacity: 0.9 !important;
+}
 }
 
 .editor-create-actions .editor-create-cancel {
@@ -12052,9 +12258,11 @@ div[aria-label="文案編集"] {
   transition: background-color 0.15s ease, color 0.15s ease !important;
 }
 
-.editor-create-actions .editor-create-cancel:hover {
+@media (hover: hover) {
+  .editor-create-actions .editor-create-cancel:hover {
   background: #eaeae5 !important;
   color: #1d1d1c !important;
+}
 }
 
 /* =========================================================
@@ -12146,8 +12354,10 @@ div[aria-label="文案編集"] {
   cursor: pointer !important;
 }
 
-.theme-open-sample-btn:hover {
+@media (hover: hover) {
+  .theme-open-sample-btn:hover {
   background: #f0f0ec !important;
+}
 }
 
 .theme-sample-cover {
@@ -12254,9 +12464,11 @@ div[aria-label="文案編集"] {
   pointer-events: auto !important;
 }
 
-.theme-group-reset:hover {
+@media (hover: hover) {
+  .theme-group-reset:hover {
   background: #f0f0ec !important;
   color: #1d1d1c !important;
+}
 }
 
 .theme-editor .theme-group-rows {
@@ -12350,9 +12562,11 @@ div[aria-label="文案編集"] {
   pointer-events: auto !important;
 }
 
-.theme-editor .theme-row-reset:hover {
+@media (hover: hover) {
+  .theme-editor .theme-row-reset:hover {
   background: #f0f0ec !important;
   color: #1d1d1c !important;
+}
 }
 
 /* 筛选气泡面板：移出顶栏平级挂载，100% 复用顶部栏真毛玻璃 + 使用共用气泡轮廓 */
@@ -12438,9 +12652,11 @@ div[aria-label="文案編集"] {
   transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 
-.texts-lang-cycle:hover {
+@media (hover: hover) {
+  .texts-lang-cycle:hover {
   background: #f0f0ec !important;
   border-color: #d2d2cc !important;
+}
 }
 
 .texts-copy-editor .texts-editor-body {
@@ -12682,9 +12898,11 @@ a:focus-visible,
   color: #9a9a94 !important;
 }
 
-.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
+@media (hover: hover) {
+  .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
   border-color: #cfcfc8 !important;
   background: #fafaf8 !important;
+}
 }
 
 .editor-inbox-item-main {
@@ -12786,8 +13004,10 @@ a:focus-visible,
   cursor: pointer !important;
 }
 
-.editor-inbox-card.is-detail-view .ib-import:hover {
+@media (hover: hover) {
+  .editor-inbox-card.is-detail-view .ib-import:hover {
   opacity: 0.9 !important;
+}
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-hint {
@@ -12936,11 +13156,17 @@ a:focus-visible,
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
-.map-layer-zoom-wrap:hover .map-layer-zoom-toggle,
 .map-layer-zoom-wrap:focus-within .map-layer-zoom-toggle {
   background: #f0f0ec !important;
   border-color: #cfcfc8 !important;
   color: #1d1d1c !important;
+}
+@media (hover: hover) {
+  .map-layer-zoom-wrap:hover .map-layer-zoom-toggle {
+  background: #f0f0ec !important;
+  border-color: #cfcfc8 !important;
+  color: #1d1d1c !important;
+}
 }
 
 .map-layer-zoom-toggle.has-val {
@@ -12991,12 +13217,19 @@ a:focus-visible,
   height: 10px !important;
 }
 
-.map-layer-zoom-wrap:hover .map-layer-zoom-popover,
 .map-layer-zoom-wrap:focus-within .map-layer-zoom-popover {
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
   transform: translateY(0) !important;
+}
+@media (hover: hover) {
+  .map-layer-zoom-wrap:hover .map-layer-zoom-popover {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: translateY(0) !important;
+}
 }
 
 .map-layer-zoom-popover .map-layer-zoom {
@@ -13108,8 +13341,10 @@ a:focus-visible,
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
-#blur-adjust-panel .blur-adjust-preview:hover {
+@media (hover: hover) {
+  #blur-adjust-panel .blur-adjust-preview:hover {
   background: #f0f0ec !important;
+}
 }
 
 #blur-adjust-panel .blur-adjust-preview.is-on {
@@ -13495,8 +13730,10 @@ a:focus-visible,
   transition: background-color 0.12s ease !important;
 }
 
-.map-search-row:hover {
+@media (hover: hover) {
+  .map-search-row:hover {
   background: rgba(255, 255, 255, 0.72) !important;
+}
 }
 
 .map-search-dot {
@@ -13625,9 +13862,11 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
   transition: background-color 0.15s ease, border-color 0.15s ease !important;
 }
 
-.editor-workbench .editor-workbench-action:hover {
+@media (hover: hover) {
+  .editor-workbench .editor-workbench-action:hover {
   background: rgba(255, 255, 255, 0.86) !important;
   border-color: rgba(255, 255, 255, 0.85) !important;
+}
 }
 
 /* 工作台内 7 个小项图标：去掉旧直角灰方框，统一为 28×28 圆形图标徽章 */
@@ -13827,8 +14066,10 @@ body:not(.view-map) #map-filter-panel {
   transition: opacity 0.16s ease, background 0.16s ease;
 }
 
-.color-mode-toggle:hover {
+@media (hover: hover) {
+  .color-mode-toggle:hover {
   background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+}
 }
 
 .color-mode-toggle svg {
@@ -13870,13 +14111,18 @@ body:not(.view-map) #map-filter-panel {
   color: rgba(244, 241, 234, 0.88) !important;
 }
 
-:root[data-theme="dark"] .topbar .tab.is-active,
-:root[data-theme="dark"] .topbar button:hover,
-:root[data-theme="dark"] .topbar .tab:hover,
-:root[data-theme="dark"] .topbar .language-toggle:hover,
-:root[data-theme="dark"] .topbar .color-mode-toggle:hover {
+:root[data-theme="dark"] .topbar .tab.is-active {
   color: #ffffff !important;
   border-color: rgba(244, 241, 234, 0.85) !important;
+}
+@media (hover: hover) {
+  :root[data-theme="dark"] .topbar button:hover,
+  :root[data-theme="dark"] .topbar .tab:hover,
+  :root[data-theme="dark"] .topbar .language-toggle:hover,
+  :root[data-theme="dark"] .topbar .color-mode-toggle:hover {
+  color: #ffffff !important;
+  border-color: rgba(244, 241, 234, 0.85) !important;
+}
 }
 
 :root[data-theme="dark"] .topbar svg,
@@ -13892,8 +14138,10 @@ body:not(.view-map) #map-filter-panel {
   color: rgba(244, 241, 234, 0.65) !important;
 }
 
-:root[data-theme="dark"] .topbar-search-popover .search-result-item:hover {
+@media (hover: hover) {
+  :root[data-theme="dark"] .topbar-search-popover .search-result-item:hover {
   background: rgba(255, 255, 255, 0.08) !important;
+}
 }
 
 :root[data-theme="dark"] .topbar-search-input {
@@ -13984,8 +14232,10 @@ body.editor-ui-hidden .editor-workbench {
   transition: background 0.14s ease, color 0.14s ease;
 }
 
-.marker-preview-col-btn:hover {
+@media (hover: hover) {
+  .marker-preview-col-btn:hover {
   background: rgba(0, 0, 0, 0.06);
+}
 }
 
 .marker-preview-col-btn.is-selected {
@@ -13993,8 +14243,10 @@ body.editor-ui-hidden .editor-workbench {
   color: #ffffff;
 }
 
-.marker-preview-table.is-dark-bg .marker-preview-col-btn:hover {
+@media (hover: hover) {
+  .marker-preview-table.is-dark-bg .marker-preview-col-btn:hover {
   background: rgba(255, 255, 255, 0.12);
+}
 }
 
 .marker-preview-table.is-dark-bg .marker-preview-col-btn.is-selected {
@@ -14082,10 +14334,12 @@ body.editor-ui-hidden .editor-workbench {
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-.editor-drawer .editor-sync-date-btn:hover {
+@media (hover: hover) {
+  .editor-drawer .editor-sync-date-btn:hover {
   background: #1d1d1c;
   border-color: #1d1d1c;
   color: #ffffff;
+}
 }
 
 /* 详情页聚焦模式：顶栏左侧隐藏地图工具，平滑淡入显示当前标点 ID / 标题（v436） */
@@ -14290,10 +14544,12 @@ body > #view-tabs.is-nav-popover-open .language-toggle::after {
   display: none !important;
 }
 
-body > #view-tabs.is-nav-popover-open .tab:hover,
-body > #view-tabs.is-nav-popover-open .language-toggle:hover,
-body > #view-tabs.is-nav-popover-open .color-mode-toggle:hover {
+@media (hover: hover) {
+  body > #view-tabs.is-nav-popover-open .tab:hover,
+  body > #view-tabs.is-nav-popover-open .language-toggle:hover,
+  body > #view-tabs.is-nav-popover-open .color-mode-toggle:hover {
   background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+}
 }
 
 body > #view-tabs.is-nav-popover-open .tab.is-active {
@@ -14346,8 +14602,10 @@ body > #view-tabs.is-nav-popover-open .tab.is-active {
     background 0.16s ease;
 }
 
-.topbar-back-btn:hover {
+@media (hover: hover) {
+  .topbar-back-btn:hover {
   background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+}
 }
 
 .topbar-back-btn svg {
@@ -14420,8 +14678,10 @@ body.view-map.is-focus-mode .topbar-detail-title {
   color: #ffffff !important;
 }
 
-.blur-adjust-save-header-btn:hover {
+@media (hover: hover) {
+  .blur-adjust-save-header-btn:hover {
   opacity: 0.85;
+}
 }
 
 /* 聚焦模糊层氛围与质感：普通标点（黑色暗角）与模糊标点（白色暗角）双套独立参数（v461） */
@@ -15014,8 +15274,10 @@ body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
   color: #c8c6bd !important;
 }
 
-:root[data-theme="dark"] #map-search-popover .map-search-row:hover {
+@media (hover: hover) {
+  :root[data-theme="dark"] #map-search-popover .map-search-row:hover {
   background: rgba(255, 255, 255, 0.12) !important;
+}
 }
 
 /* ==========================================================================
