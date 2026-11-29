@@ -15235,28 +15235,69 @@ body.is-entered .topbar {
   animation: fuViewLeave 180ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
-/* 顶栏左侧地图工具条 & 右侧导航/汉堡按钮并行柔和切换 */
-.topbar-left .map-toolbar,
-.topbar.is-nav-collapsed .nav-toggle,
-.topbar:not(.is-nav-collapsed) .view-tabs {
+/* 顶栏左侧地图工具条 & 右侧导航/汉堡按钮协同过渡（对齐详情页标题切换的 0.24s 滑入淡出） */
+.topbar-left .map-toolbar {
   transition:
-    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.24s;
 }
 
-@starting-style {
-  .topbar-left .map-toolbar {
-    opacity: 0;
-    transform: translateX(-6px) scale(0.96);
-  }
-  .topbar.is-nav-collapsed .nav-toggle {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-  .topbar:not(.is-nav-collapsed) .view-tabs {
-    opacity: 0;
-    transform: translateX(6px) scale(0.97);
-  }
+body:not(.view-map) .topbar-left .map-toolbar {
+  display: flex !important;
+  position: absolute !important;
+  left: 7px;
+  opacity: 0 !important;
+  transform: translateX(-10px) !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.topbar .nav-toggle,
+.topbar .view-tabs {
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.24s;
+}
+
+.topbar:not(.is-nav-collapsed) .nav-toggle {
+  display: grid !important;
+  place-items: center;
+  position: absolute !important;
+  right: 11px;
+  opacity: 0 !important;
+  transform: translateX(8px) scale(0.92) !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+.topbar.is-nav-collapsed .nav-toggle {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  visibility: visible;
+}
+
+.topbar.is-nav-collapsed:not(.is-nav-open) .view-tabs {
+  display: flex !important;
+  position: absolute !important;
+  right: 11px;
+  opacity: 0 !important;
+  transform: translateX(10px) !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+.topbar:not(.is-nav-collapsed) .view-tabs {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -15264,16 +15305,13 @@ body.is-entered .topbar {
   .about-view.is-active,
   #map-view.is-active,
   .topbar-left .map-toolbar,
-  .topbar.is-nav-collapsed .nav-toggle,
-  .topbar:not(.is-nav-collapsed) .view-tabs {
+  .topbar .nav-toggle,
+  .topbar .view-tabs {
     transition-duration: 100ms;
   }
   @starting-style {
     .archive-view.is-active,
-    .about-view.is-active,
-    .topbar-left .map-toolbar,
-    .topbar.is-nav-collapsed .nav-toggle,
-    .topbar:not(.is-nav-collapsed) .view-tabs {
+    .about-view.is-active {
       transform: none;
     }
   }
