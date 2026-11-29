@@ -1899,6 +1899,11 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
    --fb-radius 是在 .focus-blur 上算出来的（不是 :root 内联变量），所以这里能安全覆盖。 */
 @media (max-width: 820px) {
   .focus-blur {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100lvh;
+    min-height: 100lvh;
     --fb-radius: calc(var(--fb-radius-n, 138px) * 0.664);
   }
   .workspace.is-focus-mode.is-blur-approx .focus-blur,
