@@ -8317,8 +8317,8 @@ function getLatLngScreenPoint(latLng, zoom = state.map.getZoom()) {
   const mapRect = els.mapCanvas.getBoundingClientRect();
 
   return {
-    x: (markerPoint.x - centerPoint.x) * scale + mapRect.width / 2,
-    y: (markerPoint.y - centerPoint.y) * scale + mapRect.height / 2 - MARKER_VISUAL_CENTER_OFFSET_Y,
+    x: (markerPoint.x - centerPoint.x) * scale + mapRect.left + mapRect.width / 2,
+    y: (markerPoint.y - centerPoint.y) * scale + mapRect.top + mapRect.height / 2 - MARKER_VISUAL_CENTER_OFFSET_Y,
   };
 }
 
@@ -8328,8 +8328,8 @@ function getCenterForMarkerScreenPoint(latLng, zoom, markerScreen) {
   const markerPoint = projection.fromLatLngToPoint(latLng);
   const mapRect = els.mapCanvas.getBoundingClientRect();
   const centerPoint = new google.maps.Point(
-    markerPoint.x - (markerScreen.x - mapRect.width / 2) / scale,
-    markerPoint.y - (markerScreen.y + MARKER_VISUAL_CENTER_OFFSET_Y - mapRect.height / 2) / scale,
+    markerPoint.x - (markerScreen.x - (mapRect.left + mapRect.width / 2)) / scale,
+    markerPoint.y - (markerScreen.y + MARKER_VISUAL_CENTER_OFFSET_Y - (mapRect.top + mapRect.height / 2)) / scale,
   );
 
   return projection.fromPointToLatLng(centerPoint);
@@ -8927,7 +8927,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=567", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=568", { updateViaCache: "none" });
   }
 }
 
