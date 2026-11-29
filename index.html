@@ -9,7 +9,7 @@
     <title>忘れられた傘 | 都市の片隅の地図</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/icons/favicon.svg?v=159" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=517" />
+    <link rel="stylesheet" href="styles.css?v=518" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
@@ -345,16 +345,17 @@
             <h2 class="archive-scope-heading">Archive</h2>
           </div>
 
-          <!-- 任务6：Fieldwork/Contributed 合并成一排标签（桌面一排；窄屏放不下时自动换行）。
-               Time=两边合并按拍摄时间；Place=两边合并进完整层级；Type=仅fieldwork；
-               两个 Stats 各看一边。 -->
           <div class="archive-toolbar" id="archive-own-toolbar" aria-label="archive controls">
-            <div class="archive-primary-row archive-tab-row" role="group" aria-label="archive mode">
-              <button class="archive-control is-active" data-archive-mode="time" type="button"><span data-i18n="sortTime">時間</span><span class="sort-arrow" aria-hidden="true"></span></button>
-              <button class="archive-control" data-archive-mode="place" type="button"><span data-i18n="sortPlace">場所</span></button>
-              <button class="archive-control" data-archive-mode="type" type="button"><span data-i18n="sortType">タイプ</span></button>
-              <button class="archive-control" data-archive-mode="statsFw" type="button"><span data-i18n="archiveStatsFw">統計 (Fieldwork)</span></button>
-              <button class="archive-control" data-archive-mode="statsContrib" type="button"><span data-i18n="archiveStatsContrib">統計 (Contributed)</span></button>
+            <div class="archive-primary-row archive-tab-row">
+              <div class="archive-toolbar-group" role="group" aria-label="Browse records">
+                <button class="archive-control is-active" data-archive-mode="time" type="button"><span data-i18n="sortTime">時間</span><span class="sort-arrow" aria-hidden="true"></span></button>
+                <button class="archive-control" data-archive-mode="place" type="button"><span data-i18n="sortPlace">場所</span></button>
+                <button class="archive-control" data-archive-mode="type" type="button"><span data-i18n="sortType">タイプ</span></button>
+              </div>
+              <div class="archive-toolbar-group archive-statistics-group" role="group" aria-label="Statistics">
+                <button class="archive-control" data-archive-mode="statsFw" type="button"><span data-i18n="archiveStatsFw">統計 (Fieldwork)</span></button>
+                <button class="archive-control" data-archive-mode="statsContrib" type="button"><span data-i18n="archiveStatsContrib">統計 (Contributed)</span></button>
+              </div>
             </div>
             <div class="archive-secondary-row" id="archive-secondary-row" hidden></div>
           </div>
@@ -391,6 +392,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=517" type="module"></script>
+    <script src="app.js?v=518" type="module"></script>
   </body>
 </html>

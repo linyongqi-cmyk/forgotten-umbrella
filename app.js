@@ -370,8 +370,7 @@ function renderAbout() {
   const about = TEXTS.about || {};
   const lang = state.lang;
   const justify = lang === "ja" ? " is-justify" : "";
-  // 用户 5：把「記録の作法」(section2) 放到「観察のきっかけ」(section1) 前面。
-  const sections = [about.section2, about.section1].filter(Boolean);
+  const sections = [about.section1, about.section2].filter(Boolean);
   root.innerHTML = sections
     .map((sec) => {
       const title = (lang === "ja" ? sec.titleJa : sec.titleEn) || sec.titleJa || "";
@@ -2510,7 +2509,9 @@ function setupPanelResizers() {
 
 function syncArchiveControls() {
   els.archiveModeControls.forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.archiveMode === state.archiveMode);
+    const active = button.dataset.archiveMode === state.archiveMode;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
 
   // Time 标签在选中时显示 ↓（新→旧）/ ↑（旧→新）。
@@ -6024,8 +6025,10 @@ function renderArchivePlaceDesktop(groups, options = {}) {
         gridSection.scrollTop = 0;
       }
       desktopRoot.querySelectorAll(".archive-place-tree-row").forEach((row) => {
-        const rowKey = row.querySelector("[data-place-desktop-key]")?.dataset.placeDesktopKey;
-        row.classList.toggle("is-active", rowKey === key);
+        const select = row.querySelector(".archive-place-tree-select");
+        const active = select.dataset.placeDesktopKey === key;
+        row.classList.toggle("is-active", active);
+        select.setAttribute("aria-pressed", String(active));
       });
       syncPlaceTreeExpansion(key);
     });
@@ -6042,7 +6045,7 @@ function renderArchivePlaceTreeRow(group, selectedKey, depth) {
     : "";
   return `
     <div class="archive-place-tree-row ${active ? "is-active" : ""}" data-row-key="${escapeHtml(group.key)}" data-depth="${depth}" style="--tree-depth:${depth}">
-      <button class="archive-place-tree-select" data-place-desktop-key="${escapeHtml(group.key)}" type="button">
+      <button class="archive-place-tree-select" data-place-desktop-key="${escapeHtml(group.key)}" type="button" aria-pressed="${active}">
         <span class="archive-place-tree-label">${escapeHtml(group.label)}</span>
         <span class="archive-place-tree-count">${group.items.length}</span>
       </button>
@@ -8820,7 +8823,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=517", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=518", { updateViaCache: "none" });
   }
 }
 
