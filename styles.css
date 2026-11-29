@@ -4488,22 +4488,24 @@ body.editor-open .archive-view {
   .focus-gesture-tip {
     position: fixed;
     z-index: 44;
-    display: inline-grid;
-    justify-items: center;
-    gap: 5px;
-    min-width: 118px;
-    padding: 7px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
     border-radius: 999px;
-    background: rgba(13, 21, 21, 0.42);
+    background: rgba(18, 22, 22, 0.72);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
     color: rgba(244, 241, 234, 0.96);
     font-size: 12px;
     line-height: 1;
     letter-spacing: 0;
+    white-space: nowrap;
     opacity: 0;
     pointer-events: none;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-    transform: translate(-50%, 8px) scale(0.96);
-    transition: opacity 180ms ease, transform 180ms ease;
+    transform: translate(-50%, 6px) scale(0.96);
+    transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
   .focus-gesture-tip[hidden] {
@@ -4517,28 +4519,31 @@ body.editor-open .archive-view {
 
   .focus-gesture-dots {
     position: relative;
-    width: 42px;
-    height: 14px;
+    width: 30px;
+    height: 12px;
+    flex-shrink: 0;
+    transform: rotate(-22deg);
   }
 
   .focus-gesture-dots i {
     position: absolute;
     top: 3px;
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     border-radius: 999px;
     background: currentColor;
-    opacity: 0.9;
-    animation: focus-pinch-dot 1.1s ease-in-out 2;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+    opacity: 0.92;
+    animation: focus-pinch-dot 1.15s cubic-bezier(0.23, 1, 0.32, 1) 2;
   }
 
   .focus-gesture-dots i:first-child {
-    left: 7px;
+    left: 5px;
     --pinch-dir: -1;
   }
 
   .focus-gesture-dots i:last-child {
-    right: 7px;
+    right: 5px;
     --pinch-dir: 1;
   }
 
@@ -4548,7 +4553,7 @@ body.editor-open .archive-view {
       transform: translateX(0);
     }
     45% {
-      transform: translateX(calc(var(--pinch-dir) * 8px));
+      transform: translateX(calc(var(--pinch-dir) * 6px));
     }
   }
 
