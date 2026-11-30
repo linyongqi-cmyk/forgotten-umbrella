@@ -1835,6 +1835,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   --fb-radius: var(--fb-radius-n, 138px);
   --fb-feather: var(--fb-feather-n, 34px);
   --fb-veil: 0;
+  --fb-mask-center: calc(var(--fb-veil) + (1 - var(--fb-veil)) * var(--fb-sheet-fill));
   --fb-tint: light-dark(rgba(230, 226, 216, 0.24), rgba(0, 0, 0, 0.22));
   position: fixed;
   inset: 0;
@@ -1846,19 +1847,19 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   background: var(--fb-tint);
   -webkit-mask-image: radial-gradient(
     circle at var(--focus-x) var(--focus-y),
-    rgba(0, 0, 0, var(--fb-veil)) 0,
-    rgba(0, 0, 0, var(--fb-veil)) calc(var(--fb-radius) - var(--fb-feather)),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
     #000 calc(var(--fb-radius) + var(--fb-feather))
   );
   mask-image: radial-gradient(
     circle at var(--focus-x) var(--focus-y),
-    rgba(0, 0, 0, var(--fb-veil)) 0,
-    rgba(0, 0, 0, var(--fb-veil)) calc(var(--fb-radius) - var(--fb-feather)),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
     #000 calc(var(--fb-radius) + var(--fb-feather))
   );
   transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
     --fb-radius 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    --fb-veil 480ms ease, --fb-blur 480ms ease, --fb-feather 480ms ease,
+    --fb-sheet-fill 250ms ease, --fb-veil 480ms ease, --fb-blur 480ms ease, --fb-feather 480ms ease,
     --fb-tint 480ms ease, background-color 480ms ease;
 }
 
@@ -1868,6 +1869,11 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   syntax: "<length>";
   inherits: false;
   initial-value: 138px;
+}
+@property --fb-sheet-fill {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 @property --fb-veil {
   syntax: "<number>";
@@ -2814,8 +2820,7 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   }
 
   .workspace.is-focus-mode.is-focus-sheet-raised:not(.is-blur-approx) .focus-blur {
-    -webkit-mask-image: none;
-    mask-image: none;
+    --fb-sheet-fill: 1;
   }
 
   .workspace.is-focus-mode.is-focus-map-active .map-toolbar {
