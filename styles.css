@@ -14883,8 +14883,22 @@ body,
 }
 
 .focus-image-panel:not(.is-expanded) .focus-scroll {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px * var(--focus-fade-k, 0)), rgba(0, 0, 0, 0) 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 48px * var(--focus-fade-k, 0)), rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 110px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0.38) calc(100% - 44px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0) calc(100% - 10px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 110px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0.38) calc(100% - 44px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0) calc(100% - 10px * var(--focus-fade-k, 0)),
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 
 @media (max-width: 820px) {
