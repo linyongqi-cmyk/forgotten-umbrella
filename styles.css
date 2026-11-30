@@ -4485,7 +4485,7 @@ body.editor-open .archive-view {
   }
 
   /* 用户任务3+4：去掉旧的灰色小横条，改成一个向上的小箭头 + 上浮动效，提示「可向上滑动看更多」。
-     短内容（.is-focus-short，peek 已能看全）时隐藏；全屏档（.is-sheet-full）也隐藏。 */
+     抽屉全开后隐藏。 */
   .focus-sheet-hint {
     width: 26px;
     height: 15px;
@@ -4495,13 +4495,18 @@ body.editor-open .archive-view {
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-    animation: focus-sheet-hint-bob 1.5s ease-in-out 2;
+    animation: focus-sheet-hint-bob 1.5s ease-in-out infinite;
   }
 
-  .focus-image-panel.is-sheet-full .focus-sheet-hint,
-  .focus-image-panel.is-focus-short .focus-sheet-hint {
+  .focus-image-panel.is-sheet-full .focus-sheet-hint {
     animation: none;
     opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .focus-sheet-hint {
+      animation: none;
+    }
   }
 
   @keyframes focus-sheet-hint-bob {
