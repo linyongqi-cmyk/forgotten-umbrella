@@ -130,12 +130,7 @@ export function nextExpandedMarkerGroup(currentGroupId, action = {}) {
     case "programmatic-selection":
       return typeof action.groupId === "string" && action.groupId ? action.groupId : null;
     case "map-interaction":
-      if (action.preserveExpanded && ["dragstart", "zoom_changed"].includes(action.interactionType)) {
-        return currentGroupId || null;
-      }
-      return (action.cameraAnimating && action.interactionType === "zoom_changed") || !["dragstart", "zoom_changed", "click"].includes(action.interactionType)
-        ? currentGroupId || null
-        : null;
+      return action.interactionType === "click" ? null : (currentGroupId || null);
     case "other-marker-click":
     case "filter-change":
     case "view-change":
@@ -148,13 +143,34 @@ export function nextExpandedMarkerGroup(currentGroupId, action = {}) {
 export function shouldCollapseExpandedMarkerGroupOnZoom({
   zoom,
   threshold = 16,
+  expandedZoom = null,
+  zoomOutDelta = 1.5,
   markerGroupCameraAnimating = false,
   focusCameraAnimating = false,
 }) {
   const zoomLevel = Number(zoom);
-  const collapseThreshold = Number(threshold);
+  const baseExpandedZoom = Number(expandedZoom);
+  const delta = Number(zoomOutDelta);
+  const collapseThreshold = Number.isFinite(baseExpandedZoom) && baseExpandedZoom > 0 && Number.isFinite(delta)
+    ? baseExpandedZoom - delta
+    : Number(threshold);
   return Number.isFinite(zoomLevel) && Number.isFinite(collapseThreshold) &&
     zoomLevel < collapseThreshold && !markerGroupCameraAnimating && !focusCameraAnimating;
+}
+
+export function areExpandedMarkerGroupMembersOutOfView(members = [], bounds = null) {
+  if (!bounds || !Array.isArray(members)) return false;
+  const { north, south, east, west } = bounds;
+  if (![north, south, east, west].every(Number.isFinite)) return false;
+  const located = members.filter(hasCoordinates);
+  if (!located.length) return false;
+  return located.every(({ coordinates: { lat, lng } }) => {
+    const inLat = lat >= south && lat <= north;
+    const inLng = west <= east
+      ? (lng >= west && lng <= east)
+      : (lng >= west || lng <= east);
+    return !(inLat && inLng);
+  });
 }
 
 export function sanitizeMarkerGroupStyle(raw, legacyColor = "") {

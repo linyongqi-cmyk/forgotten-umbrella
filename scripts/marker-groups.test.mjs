@@ -40,12 +40,11 @@ test("collapsing expanded marker groups does not cancel an ordinary marker focus
   assert.equal(markerGroups.shouldCancelMarkerGroupCameraAnimation({ markerGroupCameraAnimating: false, markerGroupPreviewAnimating: true }), true);
 });
 
-test("dragging or zooming the map while viewing a focused group member keeps the group expanded", () => {
+test("dragging or zooming the map keeps an expanded group open while clicking blank map collapses it", () => {
   assert.equal(
     markerGroups.nextExpandedMarkerGroup("group-a", {
       type: "map-interaction",
       interactionType: "dragstart",
-      preserveExpanded: true,
     }),
     "group-a",
   );
@@ -53,7 +52,6 @@ test("dragging or zooming the map while viewing a focused group member keeps the
     markerGroups.nextExpandedMarkerGroup("group-a", {
       type: "map-interaction",
       interactionType: "zoom_changed",
-      preserveExpanded: true,
     }),
     "group-a",
   );
@@ -61,9 +59,41 @@ test("dragging or zooming the map while viewing a focused group member keeps the
     markerGroups.nextExpandedMarkerGroup("group-a", {
       type: "map-interaction",
       interactionType: "click",
-      preserveExpanded: true,
     }),
     null,
+  );
+});
+
+test("expanded marker group collapses when zoomed out more than 1.5 levels below its expanded zoom", () => {
+  assert.equal(
+    markerGroups.shouldCollapseExpandedMarkerGroupOnZoom({ zoom: 17, expandedZoom: 18, zoomOutDelta: 1.5 }),
+    false,
+  );
+  assert.equal(
+    markerGroups.shouldCollapseExpandedMarkerGroupOnZoom({ zoom: 16.5, expandedZoom: 18, zoomOutDelta: 1.5 }),
+    false,
+  );
+  assert.equal(
+    markerGroups.shouldCollapseExpandedMarkerGroupOnZoom({ zoom: 16.4, expandedZoom: 18, zoomOutDelta: 1.5 }),
+    true,
+  );
+});
+
+test("areExpandedMarkerGroupMembersOutOfView returns true only when every member is outside map bounds", () => {
+  const bounds = { north: 35.1, south: 35.0, east: 135.8, west: 135.7 };
+  assert.equal(
+    markerGroups.areExpandedMarkerGroupMembersOutOfView([
+      { id: "a", coordinates: { lat: 35.05, lng: 135.75 } },
+      { id: "b", coordinates: { lat: 36.0, lng: 136.0 } },
+    ], bounds),
+    false,
+  );
+  assert.equal(
+    markerGroups.areExpandedMarkerGroupMembersOutOfView([
+      { id: "a", coordinates: { lat: 35.5, lng: 135.75 } },
+      { id: "b", coordinates: { lat: 36.0, lng: 136.0 } },
+    ], bounds),
+    true,
   );
 });
 
@@ -247,13 +277,13 @@ test("automatic zoom cleanup keeps a selected member's collection open during fo
   assert.equal(shouldCollapse({ zoom: 16, markerGroupCameraAnimating: false, focusCameraAnimating: false }), false);
 });
 
-test("map interaction closes an expanded collection unless a focus animation is running", () => {
+test("map interaction keeps an expanded collection open on pan/zoom and closes it on blank map click", () => {
   const next = markerGroups.nextExpandedMarkerGroup;
 
-  assert.equal(next("a", { type: "map-interaction", interactionType: "dragstart" }), null);
-  assert.equal(next("a", { type: "map-interaction", interactionType: "zoom_changed" }), null);
+  assert.equal(next("a", { type: "map-interaction", interactionType: "dragstart" }), "a");
+  assert.equal(next("a", { type: "map-interaction", interactionType: "zoom_changed" }), "a");
   assert.equal(next("a", { type: "map-interaction", interactionType: "zoom_changed", cameraAnimating: true }), "a");
-  assert.equal(next("a", { type: "map-interaction", interactionType: "dragstart", cameraAnimating: true }), null);
+  assert.equal(next("a", { type: "map-interaction", interactionType: "dragstart", cameraAnimating: true }), "a");
   assert.equal(next("a", { type: "map-interaction", interactionType: "click", cameraAnimating: true }), null);
   assert.equal(next("a", { type: "map-interaction", interactionType: "idle" }), "a");
   assert.equal(next(null, { type: "map-interaction", interactionType: "dragstart" }), null);

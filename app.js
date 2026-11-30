@@ -29,6 +29,7 @@ import {
   isCurrentCameraAnimation,
   nextExpandedMarkerGroup,
   shouldCollapseExpandedMarkerGroupOnZoom,
+  areExpandedMarkerGroupMembersOutOfView,
   sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
   sanitizeMarkerGroupSettingsMap,
@@ -47,6 +48,9 @@ const state = {
   autoMarkerGroupMarkers: new Map(),
   lastAutoClusterZoom: null,
   markerGroupExpanded: new Set(),
+  markerGroupExpandedZoom: null,
+  markerGroupBurstFrame: 0,
+  markerGroupCollapsing: false,
   markerGroupCameraAnimating: false,
   markerGroupFocusId: null,
   markerGroupFocusPreview: false,
@@ -3138,14 +3142,17 @@ async function initGoogleMap() {
   // 任务4：地图停下时刷新「回到最近的标点」按钮显隐。
   state.map.addListener("idle", updateNearestFabVisibility);
   state.map.addListener("idle", refreshAutoMarkerClustersAfterZoom);
-  state.map.addListener("click", collapseExpandedMarkerGroups);
+  state.map.addListener("idle", collapseOffscreenExpandedMarkerGroup);
+  state.map.addListener("click", () => collapseExpandedMarkerGroups({ animate: true }));
   state.map.addListener("zoom_changed", () => {
     if (shouldCollapseExpandedMarkerGroupOnZoom({
       zoom: state.map.getZoom(),
+      expandedZoom: state.markerGroupExpandedZoom,
+      zoomOutDelta: 1.5,
       markerGroupCameraAnimating: state.markerGroupCameraAnimating,
       focusCameraAnimating: state.isFocusCameraAnimating,
     })) {
-      collapseExpandedMarkerGroups();
+      collapseExpandedMarkerGroups({ animate: true });
     }
   });
 
@@ -3928,13 +3935,16 @@ function renderMapMarkers(items) {
     }
   });
 
+  let hadAutoClusterRemoved = false;
   const activeAutoGroupIds = new Set(autoGroups.map((group) => group.id));
   state.autoMarkerGroupMarkers.forEach((marker, groupId) => {
     if (!activeAutoGroupIds.has(groupId)) {
+      hadAutoClusterRemoved = true;
       marker.setMap(null);
       state.autoMarkerGroupMarkers.delete(groupId);
     }
   });
+  let autoPopInIndex = 0;
 
   visible.forEach((item) => {
     const visual = markerVisualForItem(item);
@@ -3977,6 +3987,10 @@ function renderMapMarkers(items) {
       // 8766). The distinct zIndex above keeps the canvas order stable = no flicker.
     });
     state.markerVisualStates.set(id, visual);
+    if (hadAutoClusterRemoved && (!expandedGroupId || item.markerGroupId !== expandedGroupId)) {
+      animateMarkerPopIn(marker, Math.min(80, autoPopInIndex * 16));
+      autoPopInIndex += 1;
+    }
 
     // Handlers look the item up fresh by id — the marker now outlives data edits
     // (in-place updates above), so a captured `item` object could go stale.
@@ -4252,13 +4266,107 @@ function markerGroupLabelOrigin(category, size) {
   };
 }
 
+function cancelMarkerGroupBurstAnimation() {
+  if (state.markerGroupBurstFrame) {
+    cancelAnimationFrame(state.markerGroupBurstFrame);
+    state.markerGroupBurstFrame = 0;
+  }
+  state.markerGroupCollapsing = false;
+}
+
+function animateMarkerPopIn(marker, delayMs = 0) {
+  if (!marker) return;
+  const duration = 200;
+  const startAt = performance.now() + delayMs;
+  marker.setOpacity(0);
+  const step = (now) => {
+    if (!marker.getMap()) return;
+    if (now < startAt) {
+      requestAnimationFrame(step);
+      return;
+    }
+    const t = Math.min(1, (now - startAt) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    marker.setOpacity(eased);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function animateMarkerGroupBurst(groupId, center, members) {
+  cancelMarkerGroupBurstAnimation();
+  const entries = (members || [])
+    .filter(hasCoordinates)
+    .map((item) => ({
+      marker: state.markers.get(item.id),
+      to: item.coordinates,
+    }))
+    .filter((entry) => entry.marker);
+  if (!entries.length || !center) return;
+
+  const duration = 280;
+  const startTime = performance.now();
+  entries.forEach(({ marker }) => {
+    marker.setPosition(center);
+    marker.setOpacity(0.15);
+  });
+
+  const step = (now) => {
+    if (!state.markerGroupExpanded.has(groupId)) {
+      state.markerGroupBurstFrame = 0;
+      return;
+    }
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    entries.forEach(({ marker, to }) => {
+      if (!marker.getMap()) return;
+      marker.setPosition({
+        lat: center.lat + (to.lat - center.lat) * eased,
+        lng: center.lng + (to.lng - center.lng) * eased,
+      });
+      marker.setOpacity(0.15 + 0.85 * eased);
+    });
+    if (t < 1) {
+      state.markerGroupBurstFrame = requestAnimationFrame(step);
+    } else {
+      state.markerGroupBurstFrame = 0;
+      entries.forEach(({ marker, to }) => {
+        if (!marker.getMap()) return;
+        marker.setPosition(to);
+        marker.setOpacity(1);
+      });
+    }
+  };
+  state.markerGroupBurstFrame = requestAnimationFrame(step);
+}
+
+function collapseOffscreenExpandedMarkerGroup() {
+  const expandedGroupId = state.markerGroupExpanded.values().next().value || null;
+  if (!expandedGroupId || state.markerGroupCameraAnimating || state.isFocusCameraAnimating || state.markerGroupCollapsing) {
+    return;
+  }
+  if (els.mapView?.classList.contains("is-focus-mode")) return;
+  const boundsObj = state.map?.getBounds?.();
+  if (!boundsObj) return;
+  const ne = boundsObj.getNorthEast();
+  const sw = boundsObj.getSouthWest();
+  const bounds = { north: ne.lat(), south: sw.lat(), east: ne.lng(), west: sw.lng() };
+  const members = state.umbrellas.filter((item) => (item.markerGroupId || "").trim() === expandedGroupId);
+  if (areExpandedMarkerGroupMembersOutOfView(members, bounds)) {
+    collapseExpandedMarkerGroups({ animate: false });
+  }
+}
+
 function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null } = {}) {
   if (!members || members.length < 2) return;
   const center = markerGroupPositionFor(members, siteMarkerGroupSettingsFor(groupId));
   if (!center) return;
+  cancelMarkerGroupBurstAnimation();
+  const settings = adaptMarkerGroupSettingsForViewport(siteMarkerGroupSettingsFor(groupId));
+  state.markerGroupExpandedZoom = Number(settings.focusZoom) || Number(state.map?.getZoom()) || null;
   applyExpandedMarkerGroupAction({ type: "group-click", groupId }, { render: false });
   renderMapMarkers(filteredUmbrellas());
-  const settings = adaptMarkerGroupSettingsForViewport(siteMarkerGroupSettingsFor(groupId));
+  animateMarkerGroupBurst(groupId, center, members);
   const groupTargetPoint = getMarkerGroupTargetScreenPoint();
   startMarkerGroupFocus(groupId, center, settings, { preview: false, pending: true, focusMaskHandoffStartPoint });
   animateMarkerToFocus({ coordinates: center }, {
@@ -4400,7 +4508,11 @@ function applyExpandedMarkerGroupAction(action, { render = true } = {}) {
   });
   if (nextGroupId === currentGroupId && !shouldStopPreview) return false;
   state.markerGroupExpanded.clear();
-  if (nextGroupId) state.markerGroupExpanded.add(nextGroupId);
+  if (nextGroupId) {
+    state.markerGroupExpanded.add(nextGroupId);
+  } else {
+    state.markerGroupExpandedZoom = null;
+  }
   if (state.markerGroupFocusId && state.markerGroupFocusId !== nextGroupId) stopMarkerGroupFocus();
   if (!nextGroupId && shouldStopPreview) stopMarkerGroupFocus();
   if (render) renderMapMarkers(filteredUmbrellas());
@@ -4417,19 +4529,79 @@ function revealMarkerGroupForSelection(item) {
   if (nextGroupId === currentGroupId) return false;
 
   state.markerGroupExpanded.clear();
-  if (nextGroupId) state.markerGroupExpanded.add(nextGroupId);
+  if (nextGroupId) {
+    state.markerGroupExpanded.add(nextGroupId);
+    state.markerGroupExpandedZoom = Number(state.map?.getZoom()) || Number(siteMarkerGroupSettingsFor(nextGroupId)?.focusZoom) || null;
+  } else {
+    state.markerGroupExpandedZoom = null;
+  }
   renderMapMarkers(filteredUmbrellas());
   return true;
 }
 
-function collapseExpandedMarkerGroups() {
+function collapseExpandedMarkerGroups({ animate = true } = {}) {
+  if (state.markerGroupCollapsing) return;
   if (shouldCancelMarkerGroupCameraAnimation({
     markerGroupCameraAnimating: state.markerGroupCameraAnimating,
     markerGroupPreviewAnimating: state.markerGroupFocusPreview && Boolean(state.cameraAnimationFrame || state.isFocusCameraAnimating),
   })) {
     cancelFocusCameraAnimation();
   }
-  applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+  const expandedGroupId = state.markerGroupExpanded.values().next().value || null;
+  if (!expandedGroupId) {
+    applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+    return;
+  }
+  if (!animate) {
+    cancelMarkerGroupBurstAnimation();
+    applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+    return;
+  }
+  const members = state.umbrellas.filter((item) => (item.markerGroupId || "").trim() === expandedGroupId && hasCoordinates(item));
+  const center = markerGroupPositionFor(members, siteMarkerGroupSettingsFor(expandedGroupId));
+  const entries = members
+    .map((item) => {
+      const marker = state.markers.get(item.id);
+      const pos = marker?.getPosition?.();
+      if (!marker || !pos) return null;
+      return { marker, from: { lat: pos.lat(), lng: pos.lng() } };
+    })
+    .filter(Boolean);
+  if (!center || !entries.length) {
+    cancelMarkerGroupBurstAnimation();
+    applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+    return;
+  }
+  cancelMarkerGroupBurstAnimation();
+  state.markerGroupCollapsing = true;
+  if (state.markerGroupFocusId === expandedGroupId) stopMarkerGroupFocus();
+  const duration = 220;
+  const startTime = performance.now();
+  const step = (now) => {
+    if (!state.markerGroupCollapsing || !state.markerGroupExpanded.has(expandedGroupId)) {
+      state.markerGroupBurstFrame = 0;
+      state.markerGroupCollapsing = false;
+      return;
+    }
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = t * t * t;
+    entries.forEach(({ marker, from }) => {
+      if (!marker.getMap()) return;
+      marker.setPosition({
+        lat: from.lat + (center.lat - from.lat) * eased,
+        lng: from.lng + (center.lng - from.lng) * eased,
+      });
+      marker.setOpacity(1 - 0.85 * eased);
+    });
+    if (t < 1) {
+      state.markerGroupBurstFrame = requestAnimationFrame(step);
+    } else {
+      state.markerGroupBurstFrame = 0;
+      state.markerGroupCollapsing = false;
+      applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+    }
+  };
+  state.markerGroupBurstFrame = requestAnimationFrame(step);
 }
 
 // A media file is a (playable) video when its extension is a known video type.
@@ -8982,7 +9154,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=578", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=579", { updateViaCache: "none" });
   }
 }
 
