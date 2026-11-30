@@ -521,7 +521,6 @@ const els = {
 // (GitHub Pages) site this is false, so none of the editor UI is created and
 // visitors never see an entry point.
 const IS_LOCAL = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(location.hostname);
-let mobileFocusGestureTipTimer = 0;
 let mobileFocusGestureTipShown = false;
 
 init();
@@ -4019,7 +4018,7 @@ function renderMapMarkers(items) {
       if (state.focusMarkerId === id) {
         state.focusPositionedId = null;
       }
-      selectUmbrella(id, { focus: true, focusMaskHandoffStartPoint });
+      selectUmbrella(id, { focus: true, focusMaskHandoffStartPoint, showGestureTip: true });
     });
     marker.addListener("dragstart", () => {
       setOtherMarkersDimmedForDrag(id, true);
@@ -6943,7 +6942,7 @@ function selectUmbrella(id, options = {}) {
     if (state.googleReady) {
       const item = state.umbrellas.find((entry) => entry.id === id);
       if (item) {
-        focusUmbrellaOnMap(item, id, options.focusMaskHandoffStartPoint);
+        focusUmbrellaOnMap(item, id, options.focusMaskHandoffStartPoint, options.showGestureTip);
       }
     }
     setFocusBlurSuppressed(false); // 平移/缩放后模糊被抑制过，这里恢复
@@ -6972,7 +6971,7 @@ function selectUmbrella(id, options = {}) {
     const item = state.umbrellas.find((entry) => entry.id === id);
     if (item) {
       if (options.focus) {
-        focusMaskHandoffStartPoint = focusUmbrellaOnMap(item, id, options.focusMaskHandoffStartPoint);
+        focusMaskHandoffStartPoint = focusUmbrellaOnMap(item, id, options.focusMaskHandoffStartPoint, options.showGestureTip);
       } else if (hasCoordinates(item)) {
         state.focusPositionedId = null;
         if (els.mapView?.classList.contains("is-focus-mode")) {
@@ -7007,7 +7006,7 @@ function panListSelectionToMap(item) {
   });
 }
 
-function focusUmbrellaOnMap(item, id, handoffStartPoint = null) {
+function focusUmbrellaOnMap(item, id, handoffStartPoint = null, showGestureTip = false) {
   const focusMaskHandoffStartPoint = handoffStartPoint || (state.markerGroupFocusId
     ? getMarkerGroupTargetScreenPoint()
     : null);
@@ -7038,7 +7037,7 @@ function focusUmbrellaOnMap(item, id, handoffStartPoint = null) {
   // Always re-centre: clicking the focused marker again after the map has been
   // panned/zoomed should bring the marker back to the clear circle (#5).
   state.focusPositionedId = id;
-  animateMarkerToFocus(item, { focusMaskStartPoint: focusMaskHandoffStartPoint });
+  animateMarkerToFocus(item, { focusMaskStartPoint: focusMaskHandoffStartPoint, showGestureTip });
   return focusMaskHandoffStartPoint;
 }
 
@@ -8442,10 +8441,6 @@ function currentFocusMaskScreenPoint() {
 let mobileFocusGestureTipDismissCleanup = null;
 
 function hideMobileFocusGestureTip() {
-  if (mobileFocusGestureTipTimer) {
-    window.clearTimeout(mobileFocusGestureTipTimer);
-    mobileFocusGestureTipTimer = 0;
-  }
   if (mobileFocusGestureTipDismissCleanup) {
     mobileFocusGestureTipDismissCleanup();
     mobileFocusGestureTipDismissCleanup = null;
@@ -8456,25 +8451,21 @@ function hideMobileFocusGestureTip() {
   }
 }
 
-function maybeShowMobileFocusGestureTip() {
+function maybeShowMobileFocusGestureTip(item) {
   if (!isMobileSheet() || !els.focusGestureTip || !els.mapView?.classList.contains("is-focus-mode")) return;
   if (mobileFocusGestureTipShown || state.markerGroupFocusId) return;
-  const item = state.umbrellas.find((entry) => entry.id === state.focusMarkerId || entry.id === state.selectedId);
-  if (!item || item.blurApprox || item.approxLocation || item.category === "submission-approx") return;
+  if (state.focusMarkerId !== item.id || item.blurApprox || item.approxLocation || item.category === "submission-approx") return;
   mobileFocusGestureTipShown = true;
   setFocusMaskPosition();
   els.focusGestureTip.hidden = false;
-  requestAnimationFrame(() => els.focusGestureTip?.classList.add("is-show"));
-  mobileFocusGestureTipTimer = window.setTimeout(() => {
-    mobileFocusGestureTipTimer = 0;
-    if (!els.focusGestureTip || els.focusGestureTip.hidden) return;
-    const onAnyInteraction = () => hideMobileFocusGestureTip();
-    const events = ["pointerdown", "touchstart", "wheel"];
-    events.forEach((evt) => window.addEventListener(evt, onAnyInteraction, { capture: true, passive: true }));
-    mobileFocusGestureTipDismissCleanup = () => {
-      events.forEach((evt) => window.removeEventListener(evt, onAnyInteraction, { capture: true }));
-    };
-  }, 120);
+  requestAnimationFrame(() => {
+    if (!els.focusGestureTip.hidden) els.focusGestureTip.classList.add("is-show");
+  });
+  const events = ["pointerdown", "touchstart", "wheel", "click", "keydown"];
+  events.forEach((type) => window.addEventListener(type, hideMobileFocusGestureTip, { capture: true, passive: true }));
+  mobileFocusGestureTipDismissCleanup = () => {
+    events.forEach((type) => window.removeEventListener(type, hideMobileFocusGestureTip, true));
+  };
 }
 
 function animateMarkerToFocus(item, options = {}) {
@@ -8501,7 +8492,7 @@ function animateMarkerToFocus(item, options = {}) {
     if (focusMaskStartPoint) setFocusMaskCenter(focusMaskTargetPoint);
     if (options.revealFocusUI !== false) {
       revealApproxLabel();
-      maybeShowMobileFocusGestureTip();
+      if (options.showGestureTip) queueMicrotask(() => maybeShowMobileFocusGestureTip(item));
     }
     finish();
     return;
@@ -8550,7 +8541,7 @@ function animateMarkerToFocus(item, options = {}) {
       if (options.revealFocusUI !== false) {
         // Map has settled on the point — now fade the under-pin label in (item 3).
         revealApproxLabel();
-        maybeShowMobileFocusGestureTip();
+        if (options.showGestureTip) maybeShowMobileFocusGestureTip(item);
       }
       finish();
       window.setTimeout(() => {
@@ -9193,7 +9184,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=585", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=586", { updateViaCache: "none" });
   }
 }
 
