@@ -15163,6 +15163,46 @@ body.view-map.is-focus-sheet-raised .topbar {
   height: 20px;
 }
 
+.focus-info-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 9px 0 28px;
+  border-radius: 999px;
+  background: rgba(20, 22, 22, 0.78);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(-4px);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 180ms;
+}
+
+.focus-info-toggle > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.focus-info-toggle.is-info-hint-visible .focus-info-hint {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-info-hint {
+    transform: none;
+    transition: none;
+  }
+}
+
 .focus-info-toggle:active {
   transform: scale(0.94);
 }

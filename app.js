@@ -320,6 +320,7 @@ const I18N = {
   mapTypeLabel: { ja: "地図", en: "Map" },
   mapFilterLabel: { ja: "絞り込み", en: "Filter" },
   nearestMarker: { ja: "最寄りへ", en: "Nearest" },
+  photoInfoHint: { ja: "写真情報", en: "Photo info" },
   // 任务6：档案页合并后的统计标签文字。后缀 Fieldwork/Contributed 写全（用户要求），
   // 沿用旧「Archive ( Fieldwork / Contributed )」标题里英文 scope 词的惯例。
   archiveStatsFw: { ja: "統計 (Fieldwork)", en: "Stats (Fieldwork)" },
@@ -1214,6 +1215,7 @@ function bindNavigationEvents() {
     infoBlock?.classList.toggle("is-open", open);
     infoToggle.setAttribute("aria-expanded", String(open));
   });
+  setupFocusInfoHint(infoToggle, infoBlock);
 
   els.navToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -4730,6 +4732,73 @@ function finalizeFocusImageLoad() {
     });
   }
   updateFocusScrollHint();
+}
+
+function setupFocusInfoHint(button, infoBlock) {
+  const panel = els.focusPanel;
+  if (!button || !infoBlock || !panel || !els.focusScroll || !("IntersectionObserver" in window)) return;
+
+  let visible = false;
+  let shown = false;
+  let showTimer = 0;
+  let hideTimer = 0;
+
+  const clearHint = () => {
+    window.clearTimeout(showTimer);
+    window.clearTimeout(hideTimer);
+    showTimer = 0;
+    hideTimer = 0;
+    button.classList.remove("is-info-hint-visible");
+  };
+
+  const canShow = () => {
+    if (!visible || panel.getAttribute("aria-hidden") !== "false" ||
+      panel.matches(".is-loading, .is-expanded, .is-sheet-exiting") ||
+      !infoBlock.firstElementChild || infoBlock.classList.contains("is-open") ||
+      getComputedStyle(button).visibility !== "visible") return false;
+
+    // The scroll area's gradient mask can hide an intersecting button.
+    const scroll = els.focusScroll;
+    const fade = Number.parseFloat(getComputedStyle(scroll).getPropertyValue("--focus-fade-k")) || 0;
+    const fadedEdge = isMobileSheet()
+      ? Number.parseFloat(panel.style.getPropertyValue("--sheet-bottom-fade-50")) || 0
+      : scroll.clientHeight * 0.14;
+    return button.getBoundingClientRect().bottom <= scroll.getBoundingClientRect().bottom - fade * fadedEdge;
+  };
+
+  const update = () => {
+    if (!canShow()) {
+      clearHint();
+      return;
+    }
+    if (shown || showTimer) return;
+    // The cover can already intersect the viewport while its entrance is fading in.
+    showTimer = window.setTimeout(() => {
+      showTimer = 0;
+      if (!canShow()) return;
+      shown = true;
+      button.classList.add("is-info-hint-visible");
+      hideTimer = window.setTimeout(clearHint, 2200);
+    }, 900);
+  };
+
+  const intersection = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && entry.intersectionRatio >= 0.99;
+    update();
+  }, { threshold: 0.99 });
+  const changes = new MutationObserver(update);
+  intersection.observe(button);
+  changes.observe(panel, { attributes: true, attributeFilter: ["class", "aria-hidden"] });
+  els.focusScroll.addEventListener("scroll", update, { passive: true });
+  panel.addEventListener("transitionend", update);
+  button.addEventListener("click", () => {
+    shown = true;
+    clearHint();
+    intersection.disconnect();
+    changes.disconnect();
+    els.focusScroll.removeEventListener("scroll", update);
+    panel.removeEventListener("transitionend", update);
+  }, { once: true });
 }
 
 function renderFocusImage() {
@@ -9208,7 +9277,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=591", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=592", { updateViaCache: "none" });
   }
 }
 
