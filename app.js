@@ -1638,6 +1638,7 @@ function bindEvents() {
     // 任务2 方案A：短内容（peek 已能看全，is-focus-short）不给展开到全屏，只能停在 peek。
     if (!isFull && !sheetCanExpand()) return;
     setSheetState(isFull ? "peek" : "full");
+    hideMobileFocusGestureTip();
   });
   // 手机端：地图被拖动/缩放后抽屉收起，点「展开」胶囊把它叫回来（重新居中标点 + 恢复模糊）。
   els.focusExpand?.addEventListener("click", () => {
@@ -3136,6 +3137,7 @@ async function initGoogleMap() {
   state.projectionOverlay.setMap(state.map);
 
   state.map.addListener("dragstart", () => dismissFocusAfterUserMapInteraction("dragstart"));
+  state.map.addListener("dragend", hideMobileFocusGestureTip);
   state.map.addListener("zoom_changed", () => dismissFocusAfterUserMapInteraction("zoom_changed"));
   state.map.addListener("zoom_changed", refreshSatellitePoi);
   // 任务4：地图停下时刷新「回到最近的标点」按钮显隐。
@@ -3405,7 +3407,7 @@ function goToRandomMarker() {
   const pick = items[Math.floor(Math.random() * items.length)];
   // 用户 item8：随机后直接打开这个标点的详情页（不是只平移）。selectUmbrella(focus)
   // 会带动画把镜头移过去 + 打开详情，正好满足 item7「要移动过去」+ item8「打开详情」。
-  selectUmbrella(pick.id, { focus: true });
+  selectUmbrella(pick.id, { focus: true, showGestureTip: true });
 }
 
 // 任务4：当前画面里一个标点都没有时才出现的「回到最近的标点」。以当前地图中心为基准
@@ -6926,6 +6928,7 @@ function selectUmbrella(id, options = {}) {
   }
 
   if (options.focus) {
+    if (state.focusMarkerId !== id) hideMobileFocusGestureTip();
     revealMarkerGroupForSelection(state.umbrellas.find((entry) => entry.id === id));
   }
 
@@ -7306,9 +7309,12 @@ function setupSheetGestures() {
     { passive: false },
   );
 
-  const finish = () => {
+  const finish = (event) => {
     if (!s) return;
-    if (s.mode === "sheet") releaseSheetDrag(s);
+    if (s.mode === "sheet") {
+      if (event.type === "touchcancel") setSheetState(s.startFull ? "full" : "peek");
+      else releaseSheetDrag(s);
+    }
     s = null;
   };
   panel.addEventListener("touchend", finish);
@@ -7460,33 +7466,21 @@ function releaseSheetDrag(s) {
   // 于是“快速一甩”即使拖得不远也能换档/退出；sheetInertia=0 就退回“纯看拖动距离”。
   const effDy = (s.dy + s.vy * sheetTuning.sheetInertia) * sheetTuning.sheetFollow;
 
-  if (s.startFull) {
-    setSheetState(effDy > snap ? "peek" : "full");
-    return;
-  }
-  if (s.lockPeek) {
-    if (effDy > sheetExitDistance()) {
-      animateSheetExit();
-    } else {
-      setSheetState("peek");
-    }
-    return;
-  }
-  if (s.dy < 0) {
-    setSheetState(-effDy > snap ? "full" : "peek");
-    return;
-  }
-  // 半开向下拖：超过“较大”阈值（含惯性）就退出，否则回弹到 peek。
-  if (effDy > sheetExitDistance()) {
+  if (!s.startFull && effDy > sheetExitDistance() && (s.lockPeek || s.dy >= 0)) {
     animateSheetExit();
-  } else {
-    setSheetState("peek");
+    return;
   }
+
+  const nextFull = s.startFull ? effDy <= snap : !s.lockPeek && s.dy < 0 && -effDy > snap;
+  setSheetState(nextFull ? "full" : "peek");
+  // A short flick may snap via inertia, but the hint still needs a deliberate pull.
+  if (nextFull !== s.startFull && Math.abs(s.dy) >= 30) hideMobileFocusGestureTip();
 }
 
 // 退出动画：抽屉滑出屏幕底部并淡出，收尾时真正关闭聚焦（等同 Back to map）。
 // 滑出时长可调（sheetExitMs / CSS --sheet-exit-ms），这里的 setTimeout 与它保持一致。
 function animateSheetExit() {
+  hideMobileFocusGestureTip();
   const panel = els.focusPanel;
   panel.classList.remove("is-sheet-dragging");
   panel.classList.add("is-sheet-exiting");
@@ -8446,9 +8440,6 @@ function hideMobileFocusGestureTip() {
     mobileFocusGestureTipDismissCleanup = null;
   }
   els.focusGestureTip?.classList.remove("is-show");
-  if (els.focusGestureTip) {
-    els.focusGestureTip.hidden = true;
-  }
 }
 
 function maybeShowMobileFocusGestureTip(item) {
@@ -8457,14 +8448,29 @@ function maybeShowMobileFocusGestureTip(item) {
   if (state.focusMarkerId !== item.id || item.blurApprox || item.approxLocation || item.category === "submission-approx") return;
   mobileFocusGestureTipShown = true;
   setFocusMaskPosition();
-  els.focusGestureTip.hidden = false;
-  requestAnimationFrame(() => {
-    if (!els.focusGestureTip.hidden) els.focusGestureTip.classList.add("is-show");
-  });
-  const events = ["pointerdown", "touchstart", "wheel", "click", "keydown"];
-  events.forEach((type) => window.addEventListener(type, hideMobileFocusGestureTip, { capture: true, passive: true }));
+  els.focusGestureTip.classList.add("is-show");
+
+  const canvas = els.mapCanvas;
+  let pinchStartZoom = null;
+  const startPinch = (event) => {
+    if (event.touches.length === 2) pinchStartZoom ??= state.map.getZoom();
+  };
+  const finishPinch = (event) => {
+    if (event.type === "touchend" && event.touches.length) return;
+    const startZoom = pinchStartZoom;
+    pinchStartZoom = null;
+    if (event.type === "touchend" && startZoom !== null && Math.abs(state.map.getZoom() - startZoom) >= 0.1) {
+      hideMobileFocusGestureTip();
+    }
+  };
+  const listen = { capture: true, passive: true };
+  canvas.addEventListener("touchstart", startPinch, listen);
+  canvas.addEventListener("touchend", finishPinch, listen);
+  canvas.addEventListener("touchcancel", finishPinch, listen);
   mobileFocusGestureTipDismissCleanup = () => {
-    events.forEach((type) => window.removeEventListener(type, hideMobileFocusGestureTip, true));
+    canvas.removeEventListener("touchstart", startPinch, true);
+    canvas.removeEventListener("touchend", finishPinch, true);
+    canvas.removeEventListener("touchcancel", finishPinch, true);
   };
 }
 
@@ -9184,7 +9190,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=586", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=587", { updateViaCache: "none" });
   }
 }
 
