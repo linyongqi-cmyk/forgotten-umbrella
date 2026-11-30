@@ -14816,6 +14816,11 @@ body,
 }
 
 @media (min-width: 821px) {
+  .focus-image-panel:not(.is-expanded) {
+    width: var(--focus-panel-width, min(50vw, 560px));
+    max-width: 50vw;
+  }
+
   .focus-image-panel.is-focus-single:not(.is-expanded) .focus-scroll {
     overflow: hidden !important;
     overscroll-behavior: contain;

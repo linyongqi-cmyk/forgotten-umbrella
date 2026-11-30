@@ -4441,6 +4441,25 @@ function isVideoFile(file) {
 
 const focusImageAspectCache = new Map();
 
+function applyDesktopFocusPanelWidth(ar) {
+  const panel = els.focusPanel;
+  const frame = els.focusImageFrame;
+  if (!panel || !frame) return;
+  if (state.imageExpanded || window.innerWidth <= 820) {
+    panel.style.removeProperty("--focus-panel-width");
+    frame.style.width = "";
+    return;
+  }
+  if (!(ar > 0)) return;
+  const maxW = Math.floor(window.innerWidth * 0.5);
+  const scrollH = els.focusScroll?.clientHeight || 0;
+  const fallbackH = (panel.clientHeight || window.innerHeight - 104) - (els.focusHeader?.offsetHeight || 0);
+  const maxH = Math.max(240, (scrollH || fallbackH) - 2);
+  const fitW = Math.max(280, Math.min(maxW, Math.floor(maxH * ar)));
+  panel.style.setProperty("--focus-panel-width", `${fitW}px`);
+  frame.style.width = "";
+}
+
 function reserveFocusCoverFrame(media) {
   const frame = els.focusImageFrame;
   if (!frame) {
@@ -4451,6 +4470,7 @@ function reserveFocusCoverFrame(media) {
   const ar = cropAr || cachedAr || 4 / 3;
   frame.style.setProperty("--focus-cover-ar", String(ar));
   frame.classList.toggle("is-cover-reserved", !cropAr);
+  applyDesktopFocusPanelWidth(ar);
 }
 
 function parseCssAspectRatio(raw) {
@@ -4469,6 +4489,7 @@ function syncFocusCoverFrameSize() {
   const img = els.focusImage;
   if (!frame || !img) return;
   if (state.imageExpanded || window.innerWidth <= 820) {
+    els.focusPanel?.style.removeProperty("--focus-panel-width");
     frame.style.width = "";
     return;
   }
@@ -4477,12 +4498,7 @@ function syncFocusCoverFrameSize() {
     : 0;
   const naturalAr = img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 0;
   const ar = croppedAr || naturalAr;
-  if (ar > 0) {
-    const maxW = Math.min(window.innerWidth * 0.88, 560);
-    const maxH = Math.max(240, (els.focusPanel?.clientHeight || window.innerHeight - 104) - 2);
-    const fitW = Math.max(200, Math.min(maxW, Math.floor(maxH * ar)));
-    frame.style.width = `${fitW}px`;
-  }
+  applyDesktopFocusPanelWidth(ar);
 }
 
 window.addEventListener("resize", () => {
@@ -8966,7 +8982,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=574", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=575", { updateViaCache: "none" });
   }
 }
 
