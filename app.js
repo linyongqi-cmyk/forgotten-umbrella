@@ -3145,8 +3145,16 @@ async function initGoogleMap() {
   state.map.addListener("idle", collapseOffscreenExpandedMarkerGroup);
   state.map.addListener("click", () => collapseExpandedMarkerGroups({ animate: true }));
   state.map.addListener("zoom_changed", () => {
+    const zoom = Number(state.map.getZoom());
+    const maxClusterZoom = autoMarkerClusterMaxZoom();
+    const prevZoom = Number(state.lastAutoClusterZoom);
+    const crossedThreshold = Number.isFinite(prevZoom)
+      && ((prevZoom < maxClusterZoom && zoom >= maxClusterZoom) || (prevZoom >= maxClusterZoom && zoom < maxClusterZoom));
+    if (crossedThreshold || !Number.isFinite(prevZoom) || Math.abs(zoom - prevZoom) >= 0.75) {
+      refreshAutoMarkerClustersAfterZoom();
+    }
     if (shouldCollapseExpandedMarkerGroupOnZoom({
-      zoom: state.map.getZoom(),
+      zoom,
       expandedZoom: state.markerGroupExpandedZoom,
       zoomOutDelta: 1.5,
       markerGroupCameraAnimating: state.markerGroupCameraAnimating,
@@ -3940,11 +3948,10 @@ function renderMapMarkers(items) {
   state.autoMarkerGroupMarkers.forEach((marker, groupId) => {
     if (!activeAutoGroupIds.has(groupId)) {
       hadAutoClusterRemoved = true;
-      marker.setMap(null);
       state.autoMarkerGroupMarkers.delete(groupId);
+      fadeOutAndRemoveMarker(marker, 180);
     }
   });
-  let autoPopInIndex = 0;
 
   visible.forEach((item) => {
     const visual = markerVisualForItem(item);
@@ -3988,8 +3995,7 @@ function renderMapMarkers(items) {
     });
     state.markerVisualStates.set(id, visual);
     if (hadAutoClusterRemoved && (!expandedGroupId || item.markerGroupId !== expandedGroupId)) {
-      animateMarkerPopIn(marker, Math.min(80, autoPopInIndex * 16));
-      autoPopInIndex += 1;
+      animateMarkerPopIn(marker, 0);
     }
 
     // Handlers look the item up fresh by id — the marker now outlives data edits
@@ -4254,6 +4260,7 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
   marker.addListener("mouseover", () => renderAutoMarkerGroupMarker(marker.autoClusterData, { hover: true }));
   marker.addListener("mouseout", () => renderAutoMarkerGroupMarker(marker.autoClusterData));
   state.autoMarkerGroupMarkers.set(group.id, marker);
+  animateMarkerPopIn(marker, 0);
 }
 
 function markerGroupLabelOrigin(category, size) {
@@ -4274,9 +4281,30 @@ function cancelMarkerGroupBurstAnimation() {
   state.markerGroupCollapsing = false;
 }
 
+function fadeOutAndRemoveMarker(marker, duration = 180) {
+  if (!marker) return;
+  marker.setClickable(false);
+  const startTime = performance.now();
+  const startOpacity = typeof marker.getOpacity === "function" && Number.isFinite(marker.getOpacity())
+    ? marker.getOpacity()
+    : 1;
+  const step = (now) => {
+    if (!marker.getMap()) return;
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    marker.setOpacity(Math.max(0, startOpacity * (1 - eased)));
+    if (t < 1) {
+      requestAnimationFrame(step);
+    } else {
+      marker.setMap(null);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 function animateMarkerPopIn(marker, delayMs = 0) {
   if (!marker) return;
-  const duration = 200;
+  const duration = 180;
   const startAt = performance.now() + delayMs;
   marker.setOpacity(0);
   const step = (now) => {
@@ -9154,7 +9182,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=579", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=580", { updateViaCache: "none" });
   }
 }
 
