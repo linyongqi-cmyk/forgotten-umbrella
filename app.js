@@ -4452,9 +4452,9 @@ function applyDesktopFocusPanelWidth(ar) {
   }
   if (!(ar > 0)) return;
   const maxW = Math.floor(window.innerWidth * 0.5);
-  const scrollH = els.focusScroll?.clientHeight || 0;
-  const fallbackH = (panel.clientHeight || window.innerHeight - 104) - (els.focusHeader?.offsetHeight || 0);
-  const maxH = Math.max(240, (scrollH || fallbackH) - 2);
+  const panelH = panel.clientHeight || (window.innerHeight - 104);
+  const headerH = els.focusHeader?.offsetHeight || 0;
+  const maxH = Math.max(240, panelH - headerH - 2);
   const fitW = Math.max(280, Math.min(maxW, Math.floor(maxH * ar)));
   panel.style.setProperty("--focus-panel-width", `${fitW}px`);
   frame.style.width = "";
@@ -8982,7 +8982,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=575", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=576", { updateViaCache: "none" });
   }
 }
 
