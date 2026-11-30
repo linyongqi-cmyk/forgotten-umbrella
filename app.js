@@ -3146,12 +3146,14 @@ async function initGoogleMap() {
   state.map.addListener("click", () => collapseExpandedMarkerGroups({ animate: true }));
   state.map.addListener("zoom_changed", () => {
     const zoom = Number(state.map.getZoom());
-    const maxClusterZoom = autoMarkerClusterMaxZoom();
-    const prevZoom = Number(state.lastAutoClusterZoom);
-    const crossedThreshold = Number.isFinite(prevZoom)
-      && ((prevZoom < maxClusterZoom && zoom >= maxClusterZoom) || (prevZoom >= maxClusterZoom && zoom < maxClusterZoom));
-    if (crossedThreshold || !Number.isFinite(prevZoom) || Math.abs(zoom - prevZoom) >= 0.75) {
-      refreshAutoMarkerClustersAfterZoom();
+    if (!state.isFocusCameraAnimating && !state.markerGroupCameraAnimating) {
+      const maxClusterZoom = autoMarkerClusterMaxZoom();
+      const prevZoom = Number(state.lastAutoClusterZoom);
+      const crossedThreshold = Number.isFinite(prevZoom)
+        && ((prevZoom < maxClusterZoom && zoom >= maxClusterZoom) || (prevZoom >= maxClusterZoom && zoom < maxClusterZoom));
+      if (crossedThreshold || !Number.isFinite(prevZoom) || Math.abs(zoom - prevZoom) >= 0.75) {
+        refreshAutoMarkerClustersAfterZoom();
+      }
     }
     if (shouldCollapseExpandedMarkerGroupOnZoom({
       zoom,
@@ -4255,6 +4257,9 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
       targetScreenPoint: getMapCenterScreenPoint(),
       targetZoom: focusTarget.targetZoom,
       revealFocusUI: false,
+      onComplete: () => {
+        refreshAutoMarkerClustersAfterZoom();
+      },
     });
   });
   marker.addListener("mouseover", () => renderAutoMarkerGroupMarker(marker.autoClusterData, { hover: true }));
@@ -9182,7 +9187,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=580", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=581", { updateViaCache: "none" });
   }
 }
 
