@@ -8439,10 +8439,16 @@ function currentFocusMaskScreenPoint() {
   };
 }
 
+let mobileFocusGestureTipDismissCleanup = null;
+
 function hideMobileFocusGestureTip() {
   if (mobileFocusGestureTipTimer) {
     window.clearTimeout(mobileFocusGestureTipTimer);
     mobileFocusGestureTipTimer = 0;
+  }
+  if (mobileFocusGestureTipDismissCleanup) {
+    mobileFocusGestureTipDismissCleanup();
+    mobileFocusGestureTipDismissCleanup = null;
   }
   els.focusGestureTip?.classList.remove("is-show");
   if (els.focusGestureTip) {
@@ -8452,12 +8458,23 @@ function hideMobileFocusGestureTip() {
 
 function maybeShowMobileFocusGestureTip() {
   if (!isMobileSheet() || !els.focusGestureTip || !els.mapView?.classList.contains("is-focus-mode")) return;
-  if (mobileFocusGestureTipShown) return;
+  if (mobileFocusGestureTipShown || state.markerGroupFocusId) return;
+  const item = state.umbrellas.find((entry) => entry.id === state.focusMarkerId || entry.id === state.selectedId);
+  if (!item || item.blurApprox || item.approxLocation || item.category === "submission-approx") return;
   mobileFocusGestureTipShown = true;
   setFocusMaskPosition();
   els.focusGestureTip.hidden = false;
   requestAnimationFrame(() => els.focusGestureTip?.classList.add("is-show"));
-  mobileFocusGestureTipTimer = window.setTimeout(hideMobileFocusGestureTip, 2800);
+  mobileFocusGestureTipTimer = window.setTimeout(() => {
+    mobileFocusGestureTipTimer = 0;
+    if (!els.focusGestureTip || els.focusGestureTip.hidden) return;
+    const onAnyInteraction = () => hideMobileFocusGestureTip();
+    const events = ["pointerdown", "touchstart", "wheel"];
+    events.forEach((evt) => window.addEventListener(evt, onAnyInteraction, { capture: true, passive: true }));
+    mobileFocusGestureTipDismissCleanup = () => {
+      events.forEach((evt) => window.removeEventListener(evt, onAnyInteraction, { capture: true }));
+    };
+  }, 120);
 }
 
 function animateMarkerToFocus(item, options = {}) {
@@ -9176,7 +9193,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=584", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=585", { updateViaCache: "none" });
   }
 }
 

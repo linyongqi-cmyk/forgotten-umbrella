@@ -4605,7 +4605,7 @@ body.editor-open .archive-view {
     background: currentColor;
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
     opacity: 0.92;
-    animation: focus-pinch-dot 1.15s cubic-bezier(0.23, 1, 0.32, 1) 2;
+    animation: focus-pinch-dot 1.15s cubic-bezier(0.23, 1, 0.32, 1) infinite;
   }
 
   .focus-gesture-dots i:first-child {
