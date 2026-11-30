@@ -1210,21 +1210,10 @@ function bindNavigationEvents() {
   const infoToggle = document.querySelector("#focus-info-toggle");
   const infoBlock = document.querySelector("#focus-info-block");
   const infoHint = infoToggle?.querySelector(".focus-info-hint");
-  const infoSeenKey = "fu-photo-info-seen";
-  if (infoHint) {
-    try {
-      infoHint.hidden = localStorage.getItem(infoSeenKey) === "1";
-    } catch {}
-  }
   infoToggle?.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = !infoBlock?.classList.contains("is-open");
-    if (open && infoHint && !infoHint.hidden) {
-      infoHint.hidden = true;
-      try {
-        localStorage.setItem(infoSeenKey, "1");
-      } catch {}
-    }
+    if (open && infoHint) infoHint.hidden = true;
     infoBlock?.classList.toggle("is-open", open);
     infoToggle.setAttribute("aria-expanded", String(open));
   });
@@ -9222,7 +9211,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=593", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=594", { updateViaCache: "none" });
   }
 }
 
