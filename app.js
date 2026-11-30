@@ -4434,6 +4434,11 @@ function startMarkerGroupFocus(groupId, center, settings, { preview = false, pen
   els.mapView?.classList.add("is-marker-group-focus");
   els.mapView?.classList.remove("is-blur-approx");
   const target = getMarkerGroupTargetScreenPoint();
+  if (els.focusApproxLabel && !preview) {
+    els.focusApproxLabel.style.left = `${target.x}px`;
+    els.focusApproxLabel.style.top = `${target.y}px`;
+    els.focusApproxLabel.style.setProperty("--group-label-offset", `${settings.radius + settings.feather}px`);
+  }
   const initial = focusMaskHandoffStartPoint || target;
   setFocusMaskCenter(initial);
   els.focusBlur?.style.setProperty("--fb-blur", `${settings.blur}px`);
@@ -4456,6 +4461,7 @@ function stopMarkerGroupFocus() {
   state.markerGroupFocusPreview = false;
   state.markerGroupFocusCenter = null;
   els.mapView?.classList.remove("is-marker-group-focus");
+  els.focusApproxLabel?.style.removeProperty("--group-label-offset");
   renderFocusApproxLabel("");
   ["--fb-blur", "--fb-radius", "--fb-feather", "--fb-veil", "--fb-tint"].forEach((name) => {
     els.focusBlur?.style.removeProperty(name);
@@ -9190,7 +9196,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=589", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=590", { updateViaCache: "none" });
   }
 }
 
