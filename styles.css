@@ -2806,6 +2806,9 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   }
 
   .workspace.is-marker-group-focus .focus-approx-label:not(.is-preview) {
+    width: calc(100vw - 48px);
+    max-width: none;
+    overflow-wrap: anywhere;
     /* Leave space below the feathered edge and keep long names above the bottom bar. */
     transform: translate(-50%, min(
       calc(var(--group-label-offset) + clamp(16px, 3dvh, 28px)),

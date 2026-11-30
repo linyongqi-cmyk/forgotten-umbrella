@@ -1950,6 +1950,10 @@ const ESCAPE_ACTION_HANDLERS = {
   window.addEventListener("resize", () => {
     if (state.overviewMenuOpen) positionOverviewMenu();
     if (els.mapView?.classList.contains("is-focus-mode")) updateSheetMetrics();
+    if (isMobileSheet() && els.focusGestureTip?.classList.contains("is-show")) {
+      setFocusMaskPosition();
+      positionMobileFocusGestureTip();
+    }
   });
 
   document.addEventListener(
@@ -7140,7 +7144,7 @@ function sheetMetrics() {
   const bottomGap = 28; // 面板 bottom:28px
   const peekPx = Math.round(vh * 0.35); // 抽屉半开约占屏幕下方 35%
   const fullPx = Math.round(vh - focusTop - bottomGap);
-  return { peekPx, fullPx: Math.max(fullPx, peekPx) };
+  return { peekPx, fullPx: Math.max(fullPx, peekPx), peekTop: vh - bottomGap - peekPx };
 }
 
 function updateSheetMetrics() {
@@ -8410,10 +8414,6 @@ function setFocusMaskPosition() {
     els.focusApproxLabel.style.left = `${target.x}px`;
     els.focusApproxLabel.style.top = `${target.y}px`;
   }
-  if (els.focusGestureTip) {
-    els.focusGestureTip.style.left = `${target.x}px`;
-    els.focusGestureTip.style.top = `${target.y + 76}px`;
-  }
   updateFocusApproxLabelGeometry();
 }
 
@@ -8448,12 +8448,26 @@ function hideMobileFocusGestureTip() {
   els.focusGestureTip?.classList.remove("is-show");
 }
 
+function positionMobileFocusGestureTip() {
+  const tip = els.focusGestureTip;
+  const target = currentFocusMaskScreenPoint() || getFocusTargetScreenPoint();
+  const maskStyle = getComputedStyle(els.focusBlur);
+  const radius = Number.parseFloat(maskStyle.getPropertyValue("--fb-radius"));
+  const feather = Number.parseFloat(maskStyle.getPropertyValue("--fb-feather"));
+  const belowCircle = target.y + radius + feather + 18;
+  const aboveHandle = sheetMetrics().peekTop - tip.offsetHeight - 12;
+
+  tip.style.left = `${target.x}px`;
+  tip.style.top = `${Math.min(belowCircle, aboveHandle)}px`;
+}
+
 function maybeShowMobileFocusGestureTip(item) {
   if (!isMobileSheet() || !els.focusGestureTip || !els.mapView?.classList.contains("is-focus-mode")) return;
   if (mobileFocusGestureTipShown || state.markerGroupFocusId) return;
   if (state.focusMarkerId !== item.id || item.blurApprox || item.approxLocation || item.category === "submission-approx") return;
   mobileFocusGestureTipShown = true;
   setFocusMaskPosition();
+  positionMobileFocusGestureTip();
   els.focusGestureTip.classList.add("is-show");
 
   const canvas = els.mapCanvas;
@@ -8632,12 +8646,10 @@ function getFocusTargetScreenPoint() {
     };
   }
   // 手机端：实测顶部胶囊栏底边与底部半开抽屉顶边，取两者正中间作为标点落点。
-  const vh = window.innerHeight;
   const topbarEl = document.querySelector(".topbar");
   const topRect = topbarEl ? topbarEl.getBoundingClientRect() : null;
   const topBottom = topRect && topRect.height > 0 ? topRect.bottom : 72;
-  const { peekPx } = sheetMetrics();
-  const sheetTop = vh - 28 - peekPx;
+  const { peekTop: sheetTop } = sheetMetrics();
   const centerY = Math.round((topBottom + sheetTop) / 2);
   return {
     x: Math.round(window.innerWidth * FOCUS_MARKER_SCREEN.xMobile),
@@ -9196,7 +9208,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=590", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=591", { updateViaCache: "none" });
   }
 }
 
