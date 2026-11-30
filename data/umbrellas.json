@@ -41161,7 +41161,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       },
       {
         "id": "IMG_8995",
@@ -41175,7 +41176,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       },
       {
         "id": "IMG_8996",
@@ -41189,7 +41191,8 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": false
+        "showWeather": false,
+        "showFileName": false
       }
     ],
     "locationLevels": [
