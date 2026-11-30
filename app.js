@@ -4381,9 +4381,16 @@ function updateSiteMarkerGroupSettings(groupId, patch) {
 function applyExpandedMarkerGroupAction(action, { render = true } = {}) {
   const currentGroupId = state.markerGroupExpanded.values().next().value || null;
   const cameraAnimating = action.cameraAnimating ?? Boolean(state.markerGroupCameraAnimating || state.isFocusCameraAnimating);
+  const focusedItem = els.mapView?.classList.contains("is-focus-mode")
+    ? state.umbrellas.find((entry) => entry.id === state.focusMarkerId || entry.id === state.selectedId)
+    : null;
+  const preserveExpanded = action.preserveExpanded ?? Boolean(
+    currentGroupId && focusedItem && markerGroupIdForSelection(focusedItem, state.umbrellas) === currentGroupId,
+  );
   const nextGroupId = nextExpandedMarkerGroup(currentGroupId, {
     ...action,
     cameraAnimating,
+    preserveExpanded,
   });
   const shouldStopPreview = shouldStopMarkerGroupPreview({
     previewActive: state.markerGroupFocusPreview,
@@ -8959,7 +8966,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=573", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=574", { updateViaCache: "none" });
   }
 }
 

@@ -130,6 +130,9 @@ export function nextExpandedMarkerGroup(currentGroupId, action = {}) {
     case "programmatic-selection":
       return typeof action.groupId === "string" && action.groupId ? action.groupId : null;
     case "map-interaction":
+      if (action.preserveExpanded && ["dragstart", "zoom_changed"].includes(action.interactionType)) {
+        return currentGroupId || null;
+      }
       return (action.cameraAnimating && action.interactionType === "zoom_changed") || !["dragstart", "zoom_changed", "click"].includes(action.interactionType)
         ? currentGroupId || null
         : null;

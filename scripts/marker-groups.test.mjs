@@ -40,6 +40,33 @@ test("collapsing expanded marker groups does not cancel an ordinary marker focus
   assert.equal(markerGroups.shouldCancelMarkerGroupCameraAnimation({ markerGroupCameraAnimating: false, markerGroupPreviewAnimating: true }), true);
 });
 
+test("dragging or zooming the map while viewing a focused group member keeps the group expanded", () => {
+  assert.equal(
+    markerGroups.nextExpandedMarkerGroup("group-a", {
+      type: "map-interaction",
+      interactionType: "dragstart",
+      preserveExpanded: true,
+    }),
+    "group-a",
+  );
+  assert.equal(
+    markerGroups.nextExpandedMarkerGroup("group-a", {
+      type: "map-interaction",
+      interactionType: "zoom_changed",
+      preserveExpanded: true,
+    }),
+    "group-a",
+  );
+  assert.equal(
+    markerGroups.nextExpandedMarkerGroup("group-a", {
+      type: "map-interaction",
+      interactionType: "click",
+      preserveExpanded: true,
+    }),
+    null,
+  );
+});
+
 test("group count is a Google Maps label over the unchanged configured marker icon", () => {
   const baseIcon = {
     url: "data:image/svg+xml;base64,existing-configured-marker",
