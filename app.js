@@ -3315,6 +3315,8 @@ function flashMapToast(message) {
   if (!toast) {
     toast = document.createElement("div");
     toast.className = "map-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
     host.appendChild(toast);
   }
   toast.textContent = message;
@@ -9174,7 +9176,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=582", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=583", { updateViaCache: "none" });
   }
 }
 

@@ -1697,11 +1697,12 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   stroke-linejoin: round;
 }
 
-/* 地图上的一次性小提示（定位失败等）：屏幕正中浮出、毛玻璃、几秒自动淡出。 */
+/* 地图上的一次性小提示（定位失败、无 GPS 等）：底部偏下居中浮出、毛玻璃、几秒自动淡出。 */
 .map-toast {
   position: fixed;
   left: 50%;
-  top: 50%;
+  top: auto;
+  bottom: calc(clamp(28px, 6vh, 56px) + env(safe-area-inset-bottom, 0px));
   z-index: 65;
   /* fixed + left:50% 会把收缩宽度限制在右半屏，导致提前换行；用 max-content 按内容定宽，
      再靠 transform 居中，max-width 才真正生效。 */
@@ -1722,14 +1723,14 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   text-align: center;
   white-space: pre-line;
   opacity: 0;
-  transform: translate(-50%, calc(-50% + 8px));
+  transform: translate(-50%, 8px);
   pointer-events: none;
   transition: opacity 200ms ease, transform 200ms ease;
 }
 
 .map-toast.is-show {
   opacity: 1;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, 0);
 }
 
 /* 地图切换按钮：双层图例，中间叠一个当前地图编号（1/2/3）。 */
