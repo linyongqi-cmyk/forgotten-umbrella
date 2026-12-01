@@ -313,6 +313,11 @@ const I18N = {
   aboutStatFieldwork: { ja: "フィールド数", en: "Fieldwork" },
   aboutStatSubmissions: { ja: "投稿数", en: "Submissions" },
   aboutStatSince: { ja: "記録開始", en: "Recording since" },
+  aboutAuthorTitle: { ja: "制作・リンク", en: "Author & Links" },
+  aboutAuthorBio: {
+    ja: "LIN YONGQI による観察プロジェクト。都市の日常に潜む、人とモノの微かな痕跡を記録しています。",
+    en: "An observation project by LIN YONGQI, exploring quiet traces between people and everyday objects in the city.",
+  },
   // 任务3：欢迎屏底部「轻触任意处进入地图」提示（仅触摸设备显示）。
   welcomeTapHint: { ja: "どこでもタップして地図へ", en: "Tap anywhere to enter the map" },
   // 任务4：地图中下方两个按钮的文字（随机跳转 / 回到最近的标点）。
@@ -9337,7 +9342,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=604", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=605", { updateViaCache: "none" });
   }
 }
 
