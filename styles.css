@@ -2378,19 +2378,6 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   pointer-events: none;
 }
 
-@keyframes focus-panel-return {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.focus-image-panel.is-returning {
-  animation: focus-panel-return 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
-}
-
 .focus-image-panel.is-expanded .focus-image-frame {
   width: var(--expanded-frame-width);
   height: var(--expanded-frame-height);

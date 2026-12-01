@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=633";
+  link.href = "editor.css?v=634";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=633");
+    const { initLocalEditor } = await import("./editor.js?v=634");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -7757,7 +7757,7 @@ function expandImageAt(index) {
   state.expandOriginRect = originRect && originRect.width > 0 && originRect.height > 0 ? originRect : null;
   state.lastExpandOriginRect = state.expandOriginRect;
   state.expandOriginIndex = nextIndex;
-  els.focusPanel.classList.remove("is-returning");
+  state.expandOriginScrollTop = document.querySelector("#focus-scroll")?.scrollTop || 0;
   state.expandedIndex = nextIndex;
   state.imageExpanded = true;
   els.focusPanel.classList.add("is-expanded");
@@ -8075,11 +8075,27 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
   }
   // Drop any in-flight FLIP transform/transition without triggering .focus-image-panel's
   // 380ms transform transition (which would bounce the left-docked panel horizontally).
+  // When returning from an animated collapse, keep opacity at 0 during layout reset and
+  // fade in once (0 → 1) so there is no 1 → 0 → 1 flash.
   if (els.focusPanel) {
     els.focusPanel.style.transition = "none";
     els.focusPanel.style.transform = "";
+    if (withReturnFade) {
+      els.focusPanel.style.opacity = "0";
+    }
     els.focusPanel.getBoundingClientRect();
-    els.focusPanel.style.transition = "";
+    if (withReturnFade) {
+      els.focusPanel.style.transition = "opacity 160ms cubic-bezier(0.23, 1, 0.32, 1)";
+      els.focusPanel.style.opacity = "";
+      const clearReturn = (event) => {
+        if (event && (event.target !== els.focusPanel || event.propertyName !== "opacity")) return;
+        els.focusPanel.style.transition = "";
+        els.focusPanel.removeEventListener("transitionend", clearReturn);
+      };
+      els.focusPanel.addEventListener("transitionend", clearReturn);
+    } else {
+      els.focusPanel.style.transition = "";
+    }
   }
   els.focusImage?.style.setProperty("--image-zoom", "1");
   els.focusImage?.style.setProperty("--image-pan-x", "0px");
@@ -8108,13 +8124,16 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
   applyFocusCrop(cover?.crop);
   // ...then scroll the detail page to the photo you were just viewing, so you land
   // where you left off rather than being yanked back to the top (#2).
+  // 若在大图里切换了别的照片，退出后滚到那张图；未切换则保留放大前的滚动位置，不重置回顶部。
   if (wasExpanded && viewedMedia) {
-    scrollDetailToMedia(viewedMedia);
-  }
-  if (withReturnFade && els.focusPanel) {
-    els.focusPanel.classList.remove("is-returning");
-    els.focusPanel.getBoundingClientRect();
-    els.focusPanel.classList.add("is-returning");
+    if (state.expandedIndex !== state.expandOriginIndex) {
+      scrollDetailToMedia(viewedMedia);
+    } else {
+      const scroll = document.querySelector("#focus-scroll");
+      if (scroll && Number.isFinite(state.expandOriginScrollTop)) {
+        scroll.scrollTop = state.expandOriginScrollTop;
+      }
+    }
   }
 }
 
@@ -9298,7 +9317,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=633", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=634", { updateViaCache: "none" });
   }
 }
 
