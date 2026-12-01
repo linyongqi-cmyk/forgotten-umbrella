@@ -7294,6 +7294,8 @@ function syncFocusSheetRaisedByImage() {
   setFocusSheetRaised(focusClearCircleCoveredByImage());
 }
 
+let sheetScrollHintTimer = 0;
+
 // 设定静止档位（清掉拖动时的内联 height/transform/opacity，让 CSS 过渡接管）。
 function setSheetState(next) {
   const panel = els.focusPanel;
@@ -7320,6 +7322,8 @@ function setSheetState(next) {
     window.setTimeout(() => panel.classList.remove("is-sheet-returning"), sheetTuning.sheetSnapMs + 80);
   }
   requestAnimationFrame(updateFocusScrollHint);
+  window.clearTimeout(sheetScrollHintTimer);
+  sheetScrollHintTimer = window.setTimeout(updateFocusScrollHint, sheetTuning.sheetSnapMs + 40);
 }
 
 // 向下拖多少像素才算“要退出”——按屏高比例（可调，sheetExitRatio），且不小于 150px。
@@ -7330,6 +7334,12 @@ function sheetExitDistance() {
 function setupSheetGestures() {
   const panel = els.focusPanel;
   if (!panel) return;
+  if (els.focusScroll && typeof ResizeObserver === "function") {
+    const scrollHintObserver = new ResizeObserver(() => {
+      updateFocusScrollHint();
+    });
+    scrollHintObserver.observe(els.focusScroll);
+  }
   let s = null;
 
   panel.addEventListener(
@@ -9296,7 +9306,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=601", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=602", { updateViaCache: "none" });
   }
 }
 
