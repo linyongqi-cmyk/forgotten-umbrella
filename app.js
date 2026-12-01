@@ -3313,10 +3313,38 @@ function nearestMarkerTo(point, items) {
   return best;
 }
 
-// 任务5：无定位时的回退视图 —— 东京 13 级，中心放在离东京站最近的标点上。
-// 没有任何带坐标的标点时退回东京站坐标。
+// 任务5：无定位时的回退视图 —— 保持东京 13 级，优先落在东京站；
+// 若东京站一屏内不足超过 5 个标点，则在东京范围（30km 内）找离东京站最近、
+// 且一屏内包含超过 5 个标点的位置作为中心。没有任何带坐标的标点时退回东京站坐标。
 function getTokyoFallbackView() {
   const items = state.umbrellas.filter(hasCoordinates);
+  const canvas = els.mapCanvas;
+  const canvasW = canvas?.clientWidth || window.innerWidth || 1280;
+  const canvasH = canvas?.clientHeight || window.innerHeight || 800;
+  const minCount = 6; // 超过 5 个标点
+
+  if (countMarkersOnScreen(DEFAULT_MAP_CENTER, TOKYO_FALLBACK_ZOOM, items, canvasW, canvasH) >= minCount) {
+    return { center: DEFAULT_MAP_CENTER, zoom: TOKYO_FALLBACK_ZOOM };
+  }
+
+  const cosLat = Math.cos((DEFAULT_MAP_CENTER.lat * Math.PI) / 180);
+  const distKm = (coord) => {
+    const dLat = (coord.lat - DEFAULT_MAP_CENTER.lat) * 111;
+    const dLng = (coord.lng - DEFAULT_MAP_CENTER.lng) * 111 * cosLat;
+    return Math.hypot(dLat, dLng);
+  };
+
+  const tokyoCandidates = items
+    .map((item) => ({ coord: item.coordinates, dist: distKm(item.coordinates) }))
+    .filter((entry) => entry.dist <= 30)
+    .sort((a, b) => a.dist - b.dist);
+
+  for (const entry of tokyoCandidates) {
+    if (countMarkersOnScreen(entry.coord, TOKYO_FALLBACK_ZOOM, items, canvasW, canvasH) >= minCount) {
+      return { center: entry.coord, zoom: TOKYO_FALLBACK_ZOOM };
+    }
+  }
+
   const nearest = nearestMarkerTo(DEFAULT_MAP_CENTER, items);
   return {
     center: nearest ? nearest.coordinates : DEFAULT_MAP_CENTER,
@@ -9306,7 +9334,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=602", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=603", { updateViaCache: "none" });
   }
 }
 
