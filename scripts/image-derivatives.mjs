@@ -1,17 +1,17 @@
-// 图片分级生成（缩略图 + 网页展示版），供 build / 编辑器后端 / 批量脚本共用。
-// 设计目标：线上不再直接下载几 MB 的原图当小图用。每张原图旁边生成两个 webp：
+// 图片分级生成（缩略图 + 网页高清版），供 build / 编辑器后端 / 批量脚本共用。
+// 设计目标：线上不再上传或下载几 MB 的相机原图。每张原图旁边生成两个 webp：
 //   NAME.thumb.webp —— 400px 宽，地图/列表/小图用（~30KB）
-//   NAME.web.webp   —— 1280px 宽，详情页展示用（~350KB）
-// 原图保留不动（放大时前端渐进式下载原图替换网页版）。
+//   NAME.web.webp   —— 长边 2400px（q75），详情页与全屏放大共用（~540KB）
+// 相机原图仅保留在本地（供出书 book:export 与重算衍生图使用）。
 import path from "node:path";
 import fs from "node:fs/promises";
 import sharp from "sharp";
 
-// 尺寸/质量：按「显示器最多 2K + 手机高清屏」定，用户 2026-07-03 拍板。
+// 尺寸/质量：第一档 400px 宽（q70），第二档长边 2400px（q75），兼顾 2K/Retina 放大锐度与加载速度。
 export const THUMB_WIDTH = 400;
-export const WEB_WIDTH = 1280;
+export const WEB_WIDTH = 2400;
 const THUMB_QUALITY = 70;
-const WEB_QUALITY = 78;
+const WEB_QUALITY = 75;
 
 // 能生成分级图的原图格式（视频不在此列，前端另行处理）。
 const IMAGE_RE = /\.(jpe?g|png|webp|tiff?|gif|avif|heic|heif)$/i;
@@ -50,8 +50,16 @@ export async function generateDerivatives(srcAbsPath, { force = false } = {}) {
   const dir = path.dirname(srcAbsPath);
   const names = derivativeNames(file);
   const jobs = [
-    { out: path.join(dir, names.web), width: WEB_WIDTH, quality: WEB_QUALITY },
-    { out: path.join(dir, names.thumb), width: THUMB_WIDTH, quality: THUMB_QUALITY },
+    {
+      out: path.join(dir, names.web),
+      resize: { width: WEB_WIDTH, height: WEB_WIDTH, fit: "inside", withoutEnlargement: true },
+      quality: WEB_QUALITY,
+    },
+    {
+      out: path.join(dir, names.thumb),
+      resize: { width: THUMB_WIDTH, withoutEnlargement: true },
+      quality: THUMB_QUALITY,
+    },
   ];
   for (const job of jobs) {
     if (!force && (await fileExists(job.out))) {
@@ -61,7 +69,7 @@ export async function generateDerivatives(srcAbsPath, { force = false } = {}) {
       // .rotate() 把 EXIF 方向烘进像素（webp 不留方向标签）。原图靠浏览器读 EXIF
       // 自动转向，两者显示方向一致，裁剪百分比也能对上。
       .rotate()
-      .resize({ width: job.width, withoutEnlargement: true })
+      .resize(job.resize)
       .webp({ quality: job.quality })
       .toFile(job.out);
   }

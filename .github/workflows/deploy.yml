@@ -74,19 +74,62 @@ jobs:
             if [ -f "$data_file" ]; then cp "$data_file" "_site/$data_file"; fi
           done
 
-          # 仅压缩线上发布的 _site/data/umbrellas.json（不改动仓库内本地文件格式）
+          # 仅拷贝公开衍生图（.thumb.webp / .web.webp）与视频，排除大体积相机原图与 record.json
+          # 线上放大直接使用第二档 .web.webp（长边 2400px），本地原图保留给 book:export 出书使用
           node -e '
             const fs = require("fs");
+            const path = require("path");
+            const srcRoot = "filebox/records";
+            const dstRoot = "_site/filebox/records";
+            const isPublicMedia = (name) => /\.(?:thumb|web)\.webp$/i.test(name) || /\.(?:mp4|mov|webm|m4v)$/i.test(name);
+            let copied = 0, skipped = 0;
+            function walk(dir) {
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const src = path.join(dir, ent.name);
+                const rel = path.relative(srcRoot, src);
+                const dst = path.join(dstRoot, rel);
+                if (ent.isDirectory()) { walk(src); continue; }
+                if (isPublicMedia(ent.name)) {
+                  fs.mkdirSync(path.dirname(dst), { recursive: true });
+                  fs.copyFileSync(src, dst);
+                  copied++;
+                } else {
+                  skipped++;
+                }
+              }
+            }
+            walk(srcRoot);
+            console.log(`Staged public record media: copied=${copied}, excluded(originals/record.json)=${skipped}`);
+          '
+          cp -R filebox/welcome-pic _site/filebox/welcome-pic
+
+          # 压缩线上 _site/data/umbrellas.json，并将 media.original 对齐到 media.src（避免线上放大请求已排除的原图 404）
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
             const p = "_site/data/umbrellas.json";
             const raw = fs.readFileSync(p, "utf8");
-            const min = JSON.stringify(JSON.parse(raw));
+            const list = JSON.parse(raw);
+            const missing = [];
+            for (const item of list) {
+              if (item.image && !fs.existsSync(path.join("_site", item.image))) missing.push(item.image);
+              for (const m of item.media || []) {
+                if (m.src && m.original && m.original !== m.src) {
+                  m.original = m.src;
+                }
+                for (const ref of [m.src, m.thumb, m.original]) {
+                  if (ref && !fs.existsSync(path.join("_site", ref))) missing.push(ref);
+                }
+              }
+            }
+            if (missing.length) {
+              console.error("Missing staged media refs:", missing.slice(0, 10));
+              process.exit(1);
+            }
+            const min = JSON.stringify(list);
             fs.writeFileSync(p, min);
-            console.log(`Minified ${p}: ${(Buffer.byteLength(raw)/1024).toFixed(1)} KB -> ${(Buffer.byteLength(min)/1024).toFixed(1)} KB`);
+            console.log(`Minified ${p}: ${(Buffer.byteLength(raw)/1024).toFixed(1)} KB -> ${(Buffer.byteLength(min)/1024).toFixed(1)} KB (0 missing media refs)`);
           '
-
-          # 公开照片与欢迎图（不拷贝 filebox/hidden、filebox/thumbs、filebox/collected）
-          cp -R filebox/records _site/filebox/records
-          cp -R filebox/welcome-pic _site/filebox/welcome-pic
 
           # 发布包完整性与隔离自检
           for required in \
