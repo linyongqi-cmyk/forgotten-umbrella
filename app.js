@@ -4218,7 +4218,7 @@ function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
     title: `${groupName} · ${members.length}`,
     icon: groupIcon,
     zIndex: markerZIndex(representative) + 1,
-    optimized: true,
+    optimized: false,
     draggable: state.editMode,
   });
   const refreshGroupHover = (isHovered) => {
@@ -4343,7 +4343,7 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
     title: group.regionLabel || "Unknown area",
     icon,
     zIndex: markerZIndex(representative) + 1,
-    optimized: true,
+    optimized: false,
   });
   marker.autoClusterData = group;
   marker.addListener("click", (event) => {
@@ -9285,10 +9285,11 @@ function markerSvgMarkup(category, options = {}) {
       "stroke-linejoin": "round",
     });
   }).join("");
+  const sizeAttrs = options.inline ? "" : ' width="40" height="40"';
   const countMarkup = options.countText
     ? `<text x="12" y="10" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="${String(options.countText).length >= 3 ? 4.8 : 6}">${escapeHtml(String(options.countText))}</text>`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}${countMarkup}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg"${sizeAttrs} viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}${countMarkup}</svg>`;
 }
 
 function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null, countText = null) {
@@ -9351,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=613", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=614", { updateViaCache: "none" });
   }
 }
 
