@@ -2372,10 +2372,23 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 .focus-image-panel.is-expanded.is-collapsing {
   opacity: 0;
-  transform: scale(0.96);
-  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform: scale(0.95);
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
   animation: none;
   pointer-events: none;
+}
+
+@keyframes focus-panel-return {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.focus-image-panel.is-returning {
+  animation: focus-panel-return 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 
 .focus-image-panel.is-expanded .focus-image-frame {
@@ -6865,9 +6878,13 @@ body.view-map.is-focus-mode .topbar-detail-title {
 
 body,
 .archive-view,
-.about-view,
-.topbar {
+.about-view {
   transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+
+.topbar {
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease,
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1), transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* 3. 大标题光学负字距 */

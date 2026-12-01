@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=631";
+  link.href = "editor.css?v=632";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=631");
+    const { initLocalEditor } = await import("./editor.js?v=632");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -7755,6 +7755,9 @@ function expandImageAt(index) {
   }
   const originRect = originEl?.getBoundingClientRect();
   state.expandOriginRect = originRect && originRect.width > 0 && originRect.height > 0 ? originRect : null;
+  state.lastExpandOriginRect = state.expandOriginRect;
+  state.expandOriginIndex = nextIndex;
+  els.focusPanel.classList.remove("is-returning");
   state.expandedIndex = nextIndex;
   state.imageExpanded = true;
   els.focusPanel.classList.add("is-expanded");
@@ -8014,14 +8017,29 @@ function closeExpandedImage(animate = false) {
     if (state.collapseTimer) return; // 已在淡出中，忽略重复触发
     state.imageExpanded = false; // 立刻挡住滑动/再次点击的处理
     state.expandOriginRect = null;
-    panel.classList.add("is-collapsing");
-    // 退出大图时同步恢复顶栏胶囊与外围控件，避免等 180ms 后才突然出现。
+    // 退出大图时同步恢复顶栏胶囊与外围控件，让顶栏与大图收起同步过渡。
     document.body.classList.remove("is-image-expanded");
     els.mapView?.classList.remove("is-image-expanded");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const targetRect =
+      !reducedMotion && state.expandedIndex === state.expandOriginIndex ? state.lastExpandOriginRect : null;
+    if (targetRect && targetRect.width > 0 && targetRect.height > 0) {
+      const currentRect = panel.getBoundingClientRect();
+      if (currentRect.width > 0 && currentRect.height > 0) {
+        const dx = targetRect.left + targetRect.width / 2 - (currentRect.left + currentRect.width / 2);
+        const dy = targetRect.top + targetRect.height / 2 - (currentRect.top + currentRect.height / 2);
+        const sx = targetRect.width / currentRect.width;
+        const sy = targetRect.height / currentRect.height;
+        panel.style.transition =
+          "transform 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms cubic-bezier(0.23, 1, 0.32, 1)";
+        panel.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+      }
+    }
+    panel.classList.add("is-collapsing");
     state.collapseTimer = window.setTimeout(() => {
       state.collapseTimer = null;
-      finalizeCloseExpanded(true, viewedMedia);
-    }, 180);
+      finalizeCloseExpanded(true, viewedMedia, true);
+    }, 210);
     return;
   }
   if (state.collapseTimer) {
@@ -8031,7 +8049,7 @@ function closeExpandedImage(animate = false) {
   finalizeCloseExpanded(wasExpanded, viewedMedia);
 }
 
-function finalizeCloseExpanded(wasExpanded, viewedMedia) {
+function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false) {
   state.imageExpanded = false;
   state.imageZoom = 1;
   state.imagePanX = 0;
@@ -8089,6 +8107,11 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia) {
   // where you left off rather than being yanked back to the top (#2).
   if (wasExpanded && viewedMedia) {
     scrollDetailToMedia(viewedMedia);
+  }
+  if (withReturnFade && els.focusPanel) {
+    els.focusPanel.classList.remove("is-returning");
+    els.focusPanel.getBoundingClientRect();
+    els.focusPanel.classList.add("is-returning");
   }
 }
 
@@ -9272,7 +9295,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=631", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=632", { updateViaCache: "none" });
   }
 }
 
