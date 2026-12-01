@@ -313,7 +313,7 @@ const I18N = {
   aboutStatFieldwork: { ja: "フィールド数", en: "Fieldwork" },
   aboutStatSubmissions: { ja: "投稿数", en: "Submissions" },
   aboutStatSince: { ja: "記録開始", en: "Recording since" },
-  aboutAuthorTitle: { ja: "制作・リンク", en: "Author & Links" },
+  aboutAuthorTitle: { ja: "作者", en: "Author" },
   aboutAuthorBio: {
     ja: "LIN YONGQI による観察プロジェクト。都市の日常に潜む、人とモノの微かな痕跡を記録しています。",
     en: "An observation project by LIN YONGQI, exploring quiet traces between people and everyday objects in the city.",
@@ -9342,7 +9342,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=608", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=609", { updateViaCache: "none" });
   }
 }
 
