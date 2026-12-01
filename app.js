@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=617", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=618", { updateViaCache: "none" });
   }
 }
 
@@ -12247,7 +12247,19 @@ function openThemeEditor() {
     buildThemeEditor();
   }
   fillThemeEditor();
-  showLeftPanelOverlay(themeEditor.overlay);
+  themeEditor.overlay.classList.add("is-right-docked");
+  document.body.classList.add("is-theme-editor-open");
+  // 若当前未打开详情页，自动打开一条有文字的真实记录作为左侧对照
+  if (!state.selectedId || !els.mapView?.classList.contains("is-focus-mode")) {
+    const sample =
+      state.umbrellas.find((u) => !u.hidden && Array.isArray(u.blocks) && u.blocks.some((b) => b.type === "text" || b.type === "dialogue")) ||
+      state.umbrellas.find((u) => !u.hidden) ||
+      state.umbrellas[0];
+    if (sample) {
+      selectUmbrella(sample.id, { focusMap: false });
+    }
+  }
+  themeEditor.overlay.hidden = false;
 }
 
 function closeThemeEditor() {
@@ -12260,6 +12272,7 @@ function closeThemeEditor() {
     }
     applyTheme(THEME);
     themeEditor.overlay.hidden = true;
+    document.body.classList.remove("is-theme-editor-open");
   }
 }
 
@@ -12359,7 +12372,7 @@ function buildThemeEditor() {
         <button type="button" class="theme-tab" data-theme-tab="color" role="tab" aria-selected="false">颜色</button>
       </div>
       <div class="texts-editor-body theme-editor-body">
-        <div class="theme-tab-pane is-active" data-theme-pane="type">${typePreviewHtml}${typeGroupsHtml}</div>
+        <div class="theme-tab-pane is-active" data-theme-pane="type">${typeGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="color" hidden>${colorPaneHtml}</div>
       </div>

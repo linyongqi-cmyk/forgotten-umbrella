@@ -10451,6 +10451,21 @@ div[aria-label="文案編集"] > footer {
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s !important;
 }
 
+.theme-editor-overlay.is-right-docked {
+  left: auto !important;
+  right: clamp(16px, 3vw, 28px) !important;
+  z-index: 1320 !important;
+}
+
+.theme-editor-overlay.is-right-docked[hidden] {
+  transform: translateX(calc(100% + 40px)) !important;
+}
+
+body.is-theme-editor-open .editor-drawer {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .workbench-drawer,
 .editor-inbox-card,
 .editor-hidden-card,
