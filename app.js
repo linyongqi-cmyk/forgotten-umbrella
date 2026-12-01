@@ -2627,13 +2627,17 @@ function updateArchiveStatsCompact() {
   }
 
   // 同步在同一帧内临时测量“展开为 5 个按钮”时的真实内容宽度，避免肉眼闪烁。
-  // 留 8px 缓冲，防止选中 Time 出现排序箭头时在临界宽度反复跳动。
+  // 用最后一个子组的右边缘减容器左边缘得到实际占用宽度（不能用 scrollWidth + 缓冲，
+  // 因为未溢出时 scrollWidth 恒等于 clientWidth），留 8px 缓冲防临界抖动。
   row.classList.add("is-measuring-expanded");
   splitButtons.forEach((btn) => {
     btn.hidden = false;
   });
   mergedButton.hidden = true;
-  const needsCompact = row.scrollWidth + 8 > row.clientWidth;
+  const rowRect = row.getBoundingClientRect();
+  const lastGroup = row.lastElementChild;
+  const neededWidth = lastGroup ? lastGroup.getBoundingClientRect().right - rowRect.left : 0;
+  const needsCompact = neededWidth + 8 > row.clientWidth;
   row.classList.remove("is-measuring-expanded");
 
   const changed = state.archiveStatsCompact !== needsCompact;
@@ -9306,7 +9310,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=598", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=599", { updateViaCache: "none" });
   }
 }
 
