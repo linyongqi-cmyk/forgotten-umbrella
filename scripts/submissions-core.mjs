@@ -294,7 +294,7 @@ export async function importSubmission(clients, submission, overrides = {}, ctx 
         /* 缩略图失败不影响导入 */
       }
     }
-    mediaHints.push({ file: filename, role: i === 0 ? "primary" : "detail" });
+    mediaHints.push({ file: filename, role: i === 0 ? "primary" : "extra" });
   }
 
   // 内容段落：收件箱可能传来用户改过的整段文字（blocksText，按空行分段）；否则用投稿原答案拼。

@@ -5454,18 +5454,9 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
   if (!media) {
     return "";
   }
-  // Caption "title, ID, time" (title omitted when empty), small + right-aligned.
-  // Per role (item 8): 插图 shows nothing; 细节 shows title (if any) + id, no
-  // time; 补充 shows title + id + time. 用户 #12: a CONTRIBUTED umbrella hides the
-  // id (filename) on 补充/细节 (own umbrellas keep it as before).
-  const showFileName =
-    typeof media.showFileName === "boolean"
-      ? media.showFileName
-      : (!opts.isContributed && media.role !== "illustration");
-  const showTime =
-    typeof media.showTime === "boolean"
-      ? media.showTime
-      : (media.role !== "illustration" && media.role !== "detail");
+  // 额外媒体图注（小标题、文件名、时间）默认全部不显示，按各自开关决定。
+  const showFileName = media.showFileName === true;
+  const showTime = media.showTime === true;
   const caption = [media.title, showFileName ? media.id : "", showTime ? formatMediaCaptionTime(media) : ""]
     .filter(Boolean)
     .join(", ");
@@ -5483,9 +5474,9 @@ function renderFocusBlockHtml(block, mediaByFile, opts = {}) {
         ${caption ? `<figcaption class="focus-video-cap">${escapeHtml(caption)}</figcaption>` : ""}
       </figure>`;
   }
-  const expandable = true;
+  const borderless = media.role !== "primary" && media.showBorder === false;
+  const expandable = !borderless;
   const expandAttrs = expandable ? ` data-expandable="1" data-media-file="${escapeHtml(media.file)}"` : "";
-  const borderless = media.showBorder === false;
   const figClass = borderless ? "focus-photo is-borderless" : "focus-photo";
   // 用户 #1: a magnifier hint (same style as the cover's) on enlargeable photos.
   const zoomBtn = "";
@@ -6775,8 +6766,8 @@ function recordHasText(item) {
 // status/colour text (that lives on the detail page now).
 function renderPhotoCard(item) {
   const media = item.media || [];
-  const extraPhotos = media.filter((m) => m.role === "supplement" || m.role === "detail").length;
-  const hasIllustration = media.some((m) => m.role === "illustration");
+  const extraPhotos = media.filter((m) => m.role !== "primary" && !isVideoFile(m.file) && m.showBorder !== false).length;
+  const hasIllustration = media.some((m) => m.role !== "primary" && !isVideoFile(m.file) && m.showBorder === false);
 
   const badges = [];
   if (extraPhotos > 0) {
@@ -7658,10 +7649,9 @@ function pauseFocusVideos() {
   });
 }
 
-// Media that can be enlarged: cover + supplement + detail (photos AND videos, 用户
-// #9), but never illustrations.
+// 可放大的媒体：封面主图、视频、以及有描边的额外图片；无描边的额外图片（插图）不可放大。
 function getExpandableMedia(item) {
-  return (item?.media || []).filter((m) => m.role !== "illustration");
+  return (item?.media || []).filter((m) => m.role === "primary" || isVideoFile(m.file) || m.showBorder !== false);
 }
 
 // Entry point from clicking the cover image — expand at the cover's position.
@@ -9310,7 +9300,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=599", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=600", { updateViaCache: "none" });
   }
 }
 
@@ -10047,9 +10037,10 @@ function setupEditor() {
       if (!block || block.kind !== "photo") return;
       if (action === "cover") {
         editor.flow.forEach((b) => {
-          if (b.kind === "photo" && b.role === "primary") b.role = "supplement";
+          if (b.kind === "photo" && b.role === "primary") b.role = "extra";
         });
         block.role = "primary";
+        delete block.showBorder;
         renderFlow();
         renderEditorPreview();
         markEditorDirty();
@@ -10062,20 +10053,17 @@ function setupEditor() {
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-file") {
-        const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
-        const cur = typeof block.showFileName === "boolean" ? block.showFileName : !isContributed;
-        block.showFileName = !cur;
+        block.showFileName = block.showFileName !== true;
         renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-time") {
-        const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
-        const cur = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "detail");
-        block.showTime = !cur;
+        block.showTime = block.showTime !== true;
         renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-border") {
+        if (block.role === "primary") return;
         block.showBorder = block.showBorder === false ? true : false;
         renderFlow();
         renderEditorPreview();
@@ -10462,11 +10450,9 @@ function previewMediaToolbarHtml(flowIndex) {
   const isCover = block.role === "primary";
   const isVideo = /\.(mp4|mov|webm|m4v)$/i.test(block.file || block.src || "");
   const weatherOn = Boolean(block.showWeather);
-  const isContributed = Array.from(editor.sourceRadios || []).find((r) => r.checked)?.value === "contributed";
-  const fileOn = typeof block.showFileName === "boolean" ? block.showFileName : !isContributed;
-  const hasTimeVal = Boolean((block.time || block.timeOverride || block.photoTime || "").trim());
-  const timeOn = typeof block.showTime === "boolean" ? block.showTime : (hasTimeVal && block.role !== "detail");
-  const borderOn = block.showBorder !== false;
+  const fileOn = block.showFileName === true;
+  const timeOn = block.showTime === true;
+  const borderOn = isCover ? true : block.showBorder !== false;
   const titleOn = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
   return `<div class="editor-preview-img-bar">
     <div class="editor-preview-img-row">
@@ -10488,7 +10474,7 @@ function previewMediaToolbarHtml(flowIndex) {
       </span>
       <button type="button" class="editor-preview-img-btn${fileOn ? " is-on" : ""}" data-preview-action="toggle-file" data-flow-index="${flowIndex}" title="显示/隐藏文件名"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg></button>`}
       <button type="button" class="editor-preview-img-btn${weatherOn ? " is-on" : ""}" data-preview-action="weather" data-flow-index="${flowIndex}" title="显示/隐藏天气"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>
-      <button type="button" class="editor-preview-img-btn${borderOn ? " is-on" : ""}" data-preview-action="toggle-border" data-flow-index="${flowIndex}" title="显示/隐藏描边与阴影"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/></svg></button>
+      ${isCover || isVideo ? "" : `<button type="button" class="editor-preview-img-btn${borderOn ? " is-on" : ""}" data-preview-action="toggle-border" data-flow-index="${flowIndex}" title="显示/隐藏描边与阴影"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/></svg></button>`}
     </div>
   </div>`;
 }
@@ -10530,7 +10516,7 @@ function renderSortPopover() {
     let label = "";
     if (block.kind === "photo") {
       const src = block.thumb || block.src || "";
-      const isPng = block.role === "illustration" || /\.png$/i.test(block.file || "");
+      const isPng = block.showBorder === false;
       thumbHtml = src
         ? `<img class="editor-sort-thumb${isPng ? " is-png-preview" : ""}" src="${escapeHtml(src)}" alt="" />`
         : `<span class="editor-sort-badge">图</span>`;
@@ -10702,7 +10688,7 @@ function renderEditorPreview() {
     if (fIdx == null) return;
     const block = editor.flow[fIdx];
     fig.classList.add("editor-preview-media-wrap");
-    if (block && (block.role === "illustration" || /\.png$/i.test(block.file || ""))) {
+    if (block && block.showBorder === false) {
       fig.classList.add("is-png-preview");
     }
     fig.insertAdjacentHTML("beforeend", previewMediaToolbarHtml(fIdx));
@@ -11110,13 +11096,12 @@ function renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit) {
 
 function renderFlowMediaBlock(item, row, moveButtons) {
   const isPrimary = item.role === "primary";
-  const isIllustration = item.role === "illustration";
-  const showFile = !isIllustration;
-  const showTitle = !isPrimary && !isIllustration;
-  const showTime = item.role === "supplement";
+  const showFile = true;
+  const showTitle = !isPrimary;
+  const showTime = !isPrimary;
   const isImg = !isVideoFile(item.file);
   const hasWeather = Boolean(item.weather && item.weather.hourly && item.weather.hourly.length);
-  const weatherControls = isIllustration || isVideoFile(item.file)
+  const weatherControls = isVideoFile(item.file)
     ? ""
     : `<div class="editor-media-weather">
         <label class="editor-media-weather-show">
@@ -11153,11 +11138,6 @@ function renderFlowMediaBlock(item, row, moveButtons) {
     return;
   }
 
-  const roleSelect = `<select class="editor-flow-role" aria-label="图片类型">
-      ${Object.entries(MEDIA_ROLE_LABELS)
-        .map(([value, label]) => `<option value="${value}" ${item.role === value ? "selected" : ""}>${label}</option>`)
-        .join("")}
-    </select>`;
   row.innerHTML = `
     <div class="editor-media-thumb">${mediaPreview}</div>
     <div class="editor-media-controls">
@@ -11170,7 +11150,6 @@ function renderFlowMediaBlock(item, row, moveButtons) {
         </div>
       </div>
       <div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>
-        ${roleSelect}
         <button type="button" class="editor-media-action-btn" data-fact="primary" title="设为封面">★ 设为封面</button>
         ${cropBtn}
       </div>

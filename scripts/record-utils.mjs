@@ -106,7 +106,7 @@ export function stringifyRecordWithComments(record) {
     lines.push(`      "id": ${JSON.stringify(item.id ?? "")},`);
     lines.push('      // 文件名。文件本体放在当前 record.json 所在文件夹里。');
     lines.push(`      "file": ${JSON.stringify(item.file ?? "")},`);
-    lines.push('      // 角色。建议使用 primary、detail、illustration。');
+    lines.push('      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。');
     lines.push(`      "role": ${JSON.stringify(item.role ?? "")},`);
     lines.push('      // 这张媒体自己的标题。没有就保持空字符串。');
     lines.push(`      "title": ${JSON.stringify(item.title ?? "")},`);
@@ -122,7 +122,7 @@ export function stringifyRecordWithComments(record) {
     lines.push('      // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}');
     lines.push(`      "weather": ${JSON.stringify(item.weather ?? null)},`);
     lines.push('      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。');
-    lines.push(`      "showWeather": ${JSON.stringify(item.showWeather ?? (item.role === "primary"))}`);
+    lines.push(`      "showWeather": ${JSON.stringify(item.showWeather ?? false)}`);
     if (typeof item.showFileName === "boolean") {
       lines[lines.length - 1] += ",";
       lines.push(`      "showFileName": ${JSON.stringify(item.showFileName)}`);
@@ -191,7 +191,7 @@ export async function mergeRecordMediaWithFolder(recordPath, record) {
     return {
       id: item.id || path.parse(item.file).name,
       file: item.file,
-      role: isPrimary ? "primary" : item.role && item.role !== "primary" ? item.role : "detail",
+      role: isPrimary ? "primary" : "extra",
       title: item.title ?? "",
       photoTime: item.photoTime ?? (isPrimary ? record.photoTime || "" : ""),
       story: item.story ?? "",
@@ -199,7 +199,7 @@ export async function mergeRecordMediaWithFolder(recordPath, record) {
       crop: item.crop ?? null,
       // 保留每张图自己的天气 + 显示开关（否则一保存就丢）。
       weather: item.weather ?? null,
-      showWeather: typeof item.showWeather === "boolean" ? item.showWeather : isPrimary,
+      showWeather: typeof item.showWeather === "boolean" ? item.showWeather : false,
       ...(typeof item.showFileName === "boolean" ? { showFileName: item.showFileName } : {}),
       ...(typeof item.showTime === "boolean" ? { showTime: item.showTime } : {}),
       ...(typeof item.showBorder === "boolean" ? { showBorder: item.showBorder } : {}),

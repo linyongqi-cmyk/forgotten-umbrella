@@ -24,7 +24,7 @@
 - 地址 `locationText` **纯英文罗马字**；`title` 双语 `{ja,en}`；`media[].title` 单语纯英文。
 - `umbrellaUnits`：每把伞一个对象 `{color,colorDetail,kind,status[],statusOther}`，是后期统计的核心。
 - `markerGroupId/Name`：集合；记录仍独立，空编号=不属于集合。
-- `blocks` 决定详情页图文顺序；`media[].role` ∈ primary/supplement/detail/illustration；天气在每张图自己的 `weather/showWeather`。
+- `blocks` 决定详情页图文顺序；`media[].role` ∈ primary/extra（按文件后缀区分图片/视频；无描边 `showBorder: false` 视为插图，不可放大且触发卡片插图角标）；天气在每张图自己的 `weather/showWeather`（新上传默认关闭）。
 - 其余字段（坐标、时间、editFlag 等）直接看现有 record.json。
 - 详情页展示：固定头部 + 可滚动文章；`object` = 数量+颜色+种类（count=1 不写 one）；类型直接显示文件夹名。字体行距在 `styles.css` 搜「详情页字体设置」。
 

@@ -27254,7 +27254,7 @@
         "story": "",
         "crop": null,
         "weather": null,
-        "showWeather": true
+        "showWeather": false
       }
     ],
     "locationLevels": [

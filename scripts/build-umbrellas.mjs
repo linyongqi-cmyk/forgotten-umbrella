@@ -107,7 +107,7 @@ async function buildUmbrellaItem(recordPath, record) {
       src: paths.src,
       thumb: paths.thumb,
       original: paths.original,
-      role: entry.role || "detail",
+      role: entry.role === "primary" ? "primary" : "extra",
       title: entry.title || "",
       photoTime: entry.photoTime || "",
       story: entry.story || "",
@@ -115,8 +115,7 @@ async function buildUmbrellaItem(recordPath, record) {
       crop: entry.crop || null,
       // 每张图自己的天气 + 是否显示（主图默认显示，补充/细节勾选才显示）。
       weather: entry.weather && typeof entry.weather === "object" ? entry.weather : null,
-      showWeather:
-        typeof entry.showWeather === "boolean" ? entry.showWeather : entry.role === "primary",
+      showWeather: typeof entry.showWeather === "boolean" ? entry.showWeather : false,
       ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
       ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
       ...(typeof entry.showBorder === "boolean" ? { showBorder: entry.showBorder } : {}),

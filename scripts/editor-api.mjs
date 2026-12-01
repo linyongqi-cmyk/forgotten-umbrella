@@ -337,7 +337,7 @@ export async function saveMarkerGroups(payload) {
   return { ok: true, updated: cleaned.size };
 }
 
-const MEDIA_ROLES = new Set(["primary", "supplement", "detail", "illustration"]);
+const MEDIA_ROLES = new Set(["primary", "extra"]);
 
 // Merge editor-supplied media metadata onto the existing entries, keeping the
 // editor's order. Anything missing falls back to the stored value.
@@ -350,7 +350,7 @@ function applyMediaMetadata(existing, incoming) {
     .map((item) => {
       const file = path.basename(item.file);
       const prev = existingByFile.get(file) || {};
-      const role = typeof item.role === "string" && MEDIA_ROLES.has(item.role) ? item.role : prev.role || "detail";
+      const role = item.role === "primary" ? "primary" : "extra";
       return {
         id: typeof item.id === "string" && item.id ? item.id : prev.id || "",
         file,
@@ -363,13 +363,13 @@ function applyMediaMetadata(existing, incoming) {
         crop: Object.prototype.hasOwnProperty.call(item, "crop") ? sanitizeCrop(item.crop) : prev.crop ?? null,
         // 天气：编辑器不回传 weather 本体（由「获取天气」接口写），保存时沿用旧值。
         weather: prev.weather ?? null,
-        // 「显示天气」勾选框：editor 回传布尔就用它，否则沿用旧值（主图默认显示）。
+        // 「显示天气」勾选框：editor 回传布尔就用它，否则沿用旧值（新上传默认关闭）。
         showWeather:
           typeof item.showWeather === "boolean"
             ? item.showWeather
             : typeof prev.showWeather === "boolean"
               ? prev.showWeather
-              : role === "primary",
+              : false,
         ...(typeof item.showTime === "boolean"
           ? { showTime: item.showTime }
           : typeof prev.showTime === "boolean"
@@ -380,9 +380,9 @@ function applyMediaMetadata(existing, incoming) {
           : typeof prev.showFileName === "boolean"
             ? { showFileName: prev.showFileName }
             : {}),
-        ...(typeof item.showBorder === "boolean"
+        ...(role !== "primary" && typeof item.showBorder === "boolean"
           ? { showBorder: item.showBorder }
-          : typeof prev.showBorder === "boolean"
+          : role !== "primary" && typeof prev.showBorder === "boolean"
             ? { showBorder: prev.showBorder }
             : {}),
       };
@@ -494,7 +494,7 @@ export async function uploadImage(payload) {
         existing.photoTime = exif.dateTime;
       }
     } else {
-      media.push({ id: path.parse(filename).name, file: filename, role: "detail", title: "", photoTime: exif.dateTime, story: "", legacyThumb: "" });
+      media.push({ id: path.parse(filename).name, file: filename, role: "extra", title: "", photoTime: exif.dateTime, story: "", legacyThumb: "", showWeather: false });
     }
     record.media = media;
     const merged = await mergeRecordMediaWithFolder(recordPath, record);

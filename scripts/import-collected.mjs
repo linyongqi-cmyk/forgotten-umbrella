@@ -198,7 +198,7 @@ async function main() {
       media.push({
         id: path.parse(destName).name,
         file: destName,
-        role: isPrimary ? "primary" : "detail",
+        role: isPrimary ? "primary" : "extra",
         title: "",
         photoTime: "",
         story: "",
