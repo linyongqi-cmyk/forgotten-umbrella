@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=621", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=622", { updateViaCache: "none" });
   }
 }
 
@@ -12259,16 +12259,19 @@ function showThemeSample(mode = themeEditor.sampleMode || "text", index = themeE
 function syncThemeSampleBar() {
   const overlay = themeEditor.overlay;
   if (!overlay) return;
-  const mode = themeEditor.sampleMode || "text";
-  const list = themeSampleList(mode);
-  const idx = list.length ? ((themeEditor.sampleIndex || 0) % list.length + list.length) % list.length : 0;
-  overlay.querySelectorAll("[data-theme-sample-mode]").forEach((btn) => {
-    btn.classList.toggle("is-active", btn.dataset.themeSampleMode === mode);
+  const activeMode = themeEditor.sampleMode || "text";
+  overlay.querySelectorAll("[data-theme-card-mode]").forEach((card) => {
+    card.classList.toggle("is-sample-active", card.dataset.themeCardMode === activeMode);
   });
-  const counter = overlay.querySelector("[data-theme-sample-counter]");
-  if (counter) {
-    counter.textContent = list.length ? `${idx + 1} / ${list.length}` : "0 / 0";
-  }
+  ["text", "dialogue"].forEach((mode) => {
+    const list = themeSampleList(mode);
+    const savedIdx = mode === activeMode ? (themeEditor.sampleIndex || 0) : (themeEditor.sampleIndexByMode?.[mode] || 0);
+    const idx = list.length ? ((savedIdx % list.length) + list.length) % list.length : 0;
+    const counter = overlay.querySelector(`[data-theme-sample-counter="${mode}"]`);
+    if (counter) {
+      counter.textContent = list.length ? `${idx + 1} / ${list.length}` : "0 / 0";
+    }
+  });
 }
 
 function openThemeEditor() {
@@ -12308,6 +12311,14 @@ function buildThemeEditor() {
   overlay.hidden = true;
 
   const renderGroupCard = (g) => {
+    const sampleMode = g.id === "para" ? "text" : g.id === "dialogue" ? "dialogue" : "";
+    const switcherHtml = sampleMode
+      ? `<div class="theme-card-switcher" data-theme-card-switcher="${sampleMode}">
+          <button type="button" class="theme-sample-step" data-theme-sample-mode="${sampleMode}" data-theme-sample-step="-1" aria-label="上一条" title="上一条"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <span class="theme-sample-counter" data-theme-sample-counter="${sampleMode}">1 / 1</span>
+          <button type="button" class="theme-sample-step" data-theme-sample-mode="${sampleMode}" data-theme-sample-step="1" aria-label="下一条" title="下一条"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>`
+      : "";
     const rows = g.fields.map((f) => {
       const r = THEME_RANGES[f.key];
       const unitHtml = `<span class="theme-row-unit">${f.unit || ""}</span>`;
@@ -12321,9 +12332,12 @@ function buildThemeEditor() {
           <button type="button" class="theme-row-reset" data-theme-reset="${f.key}" title="恢复默认（${THEME_DEFAULTS[f.key]}${f.unit}）" aria-label="恢复默认"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
         </div>`;
     }).join("");
-    return `<div class="theme-group" data-theme-group="${g.id}">
+    return `<div class="theme-group${sampleMode ? " has-sample-mode" : ""}" data-theme-group="${g.id}"${sampleMode ? ` data-theme-card-mode="${sampleMode}"` : ""}>
         <div class="theme-group-head">
-          <span class="theme-group-label">${g.title}</span>
+          <div class="theme-group-head-left">
+            <span class="theme-group-label">${g.title}</span>
+            ${switcherHtml}
+          </div>
           <button type="button" class="theme-group-reset" data-group-reset="${g.id}" title="重置本组为默认值">重置本组</button>
         </div>
         <div class="theme-group-rows">${rows}</div>
@@ -12333,20 +12347,24 @@ function buildThemeEditor() {
   const typeGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "type").map(renderGroupCard).join("");
   const iconGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "icon").map(renderGroupCard).join("");
   const colorPaneHtml = `
-    <div class="theme-group-card">
-      <div class="theme-group-title">主背景颜色</div>
-      <div class="theme-color-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0">
-        <span>浅色模式</span>
-        <div style="display:flex;align-items:center;gap:8px">
-          <input type="text" data-theme-hex="lightBg" value="${THEME.lightBg}" maxlength="7" placeholder="#e6e7dd" style="width:76px;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font-family:monospace;font-size:12px" />
-          <input type="color" data-theme-field="lightBg" value="${THEME.lightBg}" style="width:32px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" />
-        </div>
+    <div class="theme-group" data-theme-group="bgColor">
+      <div class="theme-group-head">
+        <span class="theme-group-label">主背景颜色</span>
       </div>
-      <div class="theme-color-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0">
-        <span>深色模式</span>
-        <div style="display:flex;align-items:center;gap:8px">
-          <input type="text" data-theme-hex="darkBg" value="${THEME.darkBg}" maxlength="7" placeholder="#141515" style="width:76px;height:26px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font-family:monospace;font-size:12px" />
-          <input type="color" data-theme-field="darkBg" value="${THEME.darkBg}" style="width:32px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" />
+      <div class="theme-group-rows">
+        <div class="theme-color-item">
+          <span class="theme-row-name">浅色模式</span>
+          <div class="theme-color-controls">
+            <input type="text" class="theme-color-hex" data-theme-hex="lightBg" value="${THEME.lightBg}" maxlength="7" placeholder="#e6e7dd" />
+            <input type="color" class="theme-color-picker" data-theme-field="lightBg" value="${THEME.lightBg}" aria-label="浅色模式背景色" />
+          </div>
+        </div>
+        <div class="theme-color-item">
+          <span class="theme-row-name">深色模式</span>
+          <div class="theme-color-controls">
+            <input type="text" class="theme-color-hex" data-theme-hex="darkBg" value="${THEME.darkBg}" maxlength="7" placeholder="#141515" />
+            <input type="color" class="theme-color-picker" data-theme-field="darkBg" value="${THEME.darkBg}" aria-label="深色模式背景色" />
+          </div>
         </div>
       </div>
     </div>`;
@@ -12398,20 +12416,7 @@ function buildThemeEditor() {
         <button type="button" class="theme-tab" data-theme-tab="color" role="tab" aria-selected="false">颜色</button>
       </div>
       <div class="texts-editor-body theme-editor-body">
-        <div class="theme-tab-pane is-active" data-theme-pane="type">
-          <div class="theme-sample-bar">
-            <div class="theme-sample-modes" role="group" aria-label="对照样本类型">
-              <button type="button" class="theme-sample-mode is-active" data-theme-sample-mode="text">段落</button>
-              <button type="button" class="theme-sample-mode" data-theme-sample-mode="dialogue">对话</button>
-            </div>
-            <div class="theme-sample-nav">
-              <button type="button" class="theme-sample-step" data-theme-sample-step="-1" aria-label="上一条" title="上一条"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-              <span class="theme-sample-counter" data-theme-sample-counter>1 / 1</span>
-              <button type="button" class="theme-sample-step" data-theme-sample-step="1" aria-label="下一条" title="下一条"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-            </div>
-          </div>
-          ${typeGroupsHtml}
-        </div>
+        <div class="theme-tab-pane is-active" data-theme-pane="type">${typeGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="color" hidden>${colorPaneHtml}</div>
       </div>
@@ -12437,16 +12442,29 @@ function buildThemeEditor() {
     });
   });
 
-  // 段落 / 对话对照样本切换 + 左右切换标点
-  overlay.querySelectorAll("[data-theme-sample-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      showThemeSample(btn.dataset.themeSampleMode, 0);
+  // 点击「段落」或「对话」卡片切换对应样本；点击卡片内 ‹ / › 左右切换标点
+  overlay.querySelectorAll("[data-theme-card-mode]").forEach((card) => {
+    card.addEventListener("click", (event) => {
+      if (event.target.closest("[data-theme-sample-step], [data-group-reset], [data-theme-reset]")) return;
+      const mode = card.dataset.themeCardMode;
+      if (themeEditor.sampleMode !== mode) {
+        const nextIdx = themeEditor.sampleIndexByMode?.[mode] || 0;
+        showThemeSample(mode, nextIdx);
+      }
     });
   });
   overlay.querySelectorAll("[data-theme-sample-step]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const mode = btn.dataset.themeSampleMode || themeEditor.sampleMode || "text";
       const delta = Number(btn.dataset.themeSampleStep) || 0;
-      showThemeSample(themeEditor.sampleMode || "text", (themeEditor.sampleIndex || 0) + delta);
+      const baseIdx = themeEditor.sampleMode === mode
+        ? (themeEditor.sampleIndex || 0)
+        : (themeEditor.sampleIndexByMode?.[mode] || 0);
+      themeEditor.sampleIndexByMode = themeEditor.sampleIndexByMode || {};
+      const nextIdx = baseIdx + delta;
+      themeEditor.sampleIndexByMode[mode] = nextIdx;
+      showThemeSample(mode, nextIdx);
     });
   });
 

@@ -15197,8 +15197,8 @@ body,
       rgba(0, 0, 0, 0) 0%,
       rgba(0, 0, 0, 0.4) calc(8px * var(--focus-top-fade-k, 0)),
       #000 calc(24px * var(--focus-top-fade-k, 0)),
-      #000 calc(100% - 30% * var(--focus-fade-k, 0)),
-      rgba(0, 0, 0, 0.4) calc(100% - 14% * var(--focus-fade-k, 0)),
+      #000 calc(100% - 20% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0.4) calc(100% - 10% * var(--focus-fade-k, 0)),
       rgba(0, 0, 0, 0) calc(100% - 2% * var(--focus-fade-k, 0)),
       rgba(0, 0, 0, 0) 100%
     );
@@ -15207,8 +15207,8 @@ body,
       rgba(0, 0, 0, 0) 0%,
       rgba(0, 0, 0, 0.4) calc(8px * var(--focus-top-fade-k, 0)),
       #000 calc(24px * var(--focus-top-fade-k, 0)),
-      #000 calc(100% - 30% * var(--focus-fade-k, 0)),
-      rgba(0, 0, 0, 0.4) calc(100% - 14% * var(--focus-fade-k, 0)),
+      #000 calc(100% - 20% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0.4) calc(100% - 10% * var(--focus-fade-k, 0)),
       rgba(0, 0, 0, 0) calc(100% - 2% * var(--focus-fade-k, 0)),
       rgba(0, 0, 0, 0) 100%
     );
@@ -15978,6 +15978,77 @@ body.view-map.is-focus-mode .topbar-back-btn {
   body.view-map {
     overscroll-behavior-y: none;
   }
+/* v622: 视觉设定右侧对齐顶部胶囊栏（放文件末尾避免被前方规则覆盖）+ 卡片内切换器 + 颜色页统一风格 */
+.theme-editor-overlay.is-right-docked {
+  left: auto !important;
+  right: var(--page-gutter) !important;
+  z-index: 1320 !important;
+}
+
+.theme-editor-overlay.is-right-docked[hidden] {
+  transform: translateX(calc(100% + 40px)) !important;
+}
+
+.theme-group-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-card-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.theme-group.has-sample-mode {
+  transition: border-color 160ms ease;
+}
+
+.theme-group.has-sample-mode.is-sample-active {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.theme-color-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.theme-color-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-color-hex {
+  width: 76px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.03);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+.theme-color-picker {
+  width: 32px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+}
+
   body.view-map .focus-scroll,
   body.view-map .archive-list {
     overscroll-behavior-y: contain;
