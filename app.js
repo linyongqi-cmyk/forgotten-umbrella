@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=632";
+  link.href = "editor.css?v=633";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=632");
+    const { initLocalEditor } = await import("./editor.js?v=633");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -8073,10 +8073,13 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
   if (els.focusImage) {
     els.focusImage.hidden = false;
   }
-  // Drop any in-flight FLIP transform/transition so the panel returns cleanly.
+  // Drop any in-flight FLIP transform/transition without triggering .focus-image-panel's
+  // 380ms transform transition (which would bounce the left-docked panel horizontally).
   if (els.focusPanel) {
-    els.focusPanel.style.transition = "";
+    els.focusPanel.style.transition = "none";
     els.focusPanel.style.transform = "";
+    els.focusPanel.getBoundingClientRect();
+    els.focusPanel.style.transition = "";
   }
   els.focusImage?.style.setProperty("--image-zoom", "1");
   els.focusImage?.style.setProperty("--image-pan-x", "0px");
@@ -9295,7 +9298,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=632", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=633", { updateViaCache: "none" });
   }
 }
 
