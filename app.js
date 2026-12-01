@@ -7254,13 +7254,9 @@ function sheetProgressForHeight(height, metrics = sheetMetrics()) {
   return Math.max(0, Math.min(1, (height - peekPx) / span));
 }
 
-function sheetBottomFadePxForHeight(height, metrics = sheetMetrics()) {
+function sheetBottomFadePxForHeight(_height, metrics = sheetMetrics()) {
   const { peekPx } = metrics;
-  const progress = sheetProgressForHeight(height, metrics);
-  const fontSize = Number.parseFloat(getComputedStyle(els.focusPanel || document.documentElement).fontSize) || 14;
-  const peekFade = peekPx * 0.3;
-  const fullFade = fontSize * 1.45;
-  return Math.round(peekFade + (fullFade - peekFade) * progress);
+  return Math.round(peekPx * 0.3);
 }
 
 function setSheetBottomFadeForHeight(height, metrics) {
@@ -9300,7 +9296,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=600", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=601", { updateViaCache: "none" });
   }
 }
 
