@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=624", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=625", { updateViaCache: "none" });
   }
 }
 
@@ -10250,6 +10250,11 @@ function closeOtherWorkbenchTools(keep) {
   if (keep !== "theme" && themeEditor.overlay && !themeEditor.overlay.hidden) {
     applyTheme(THEME);
     themeEditor.overlay.hidden = true;
+    document.body.classList.remove("is-theme-editor-open");
+    if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
+      closeFocusMode();
+    }
+    themeEditor.openedFocus = false;
   }
   if (keep !== "marker" && markerEditor.overlay && !markerEditor.overlay.hidden) {
     markerEditor.draft = sanitizeMarkerSettings(markerEditor.original || MARKER_SETTINGS);
@@ -12282,7 +12287,7 @@ function openThemeEditor() {
   fillThemeEditor();
   themeEditor.overlay.classList.add("is-right-docked");
   themeEditor.overlay.style.setProperty("left", "auto", "important");
-  themeEditor.overlay.style.setProperty("right", "var(--page-gutter)", "important");
+  themeEditor.overlay.style.setProperty("right", "clamp(12px, 4vw, 42px)", "important");
   document.body.classList.add("is-theme-editor-open");
   themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
   showThemeSample(themeEditor.sampleMode || "text", themeEditor.sampleIndex || 0);

@@ -10453,7 +10453,7 @@ div[aria-label="文案編集"] > footer {
 
 .theme-editor-overlay.is-right-docked {
   left: auto !important;
-  right: var(--page-gutter) !important;
+  right: clamp(12px, 4vw, 42px) !important;
   z-index: 1320 !important;
 }
 
@@ -15999,7 +15999,7 @@ body.view-map.is-focus-mode .topbar-back-btn {
 /* v623: 视觉设定右侧对齐顶部胶囊栏（放 @media 外部的文件最末尾）+ 卡片内切换器 + 颜色页统一风格 */
 .theme-editor-overlay.is-right-docked {
   left: auto !important;
-  right: var(--page-gutter) !important;
+  right: clamp(12px, 4vw, 42px) !important;
   z-index: 1320 !important;
 }
 
