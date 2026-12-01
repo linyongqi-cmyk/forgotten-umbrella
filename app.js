@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=634";
+  link.href = "editor.css?v=635";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=634");
+    const { initLocalEditor } = await import("./editor.js?v=635");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -8020,26 +8020,14 @@ function closeExpandedImage(animate = false) {
     // 退出大图时同步恢复顶栏胶囊与外围控件，让顶栏与大图收起同步过渡。
     document.body.classList.remove("is-image-expanded");
     els.mapView?.classList.remove("is-image-expanded");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const targetRect =
-      !reducedMotion && state.expandedIndex === state.expandOriginIndex ? state.lastExpandOriginRect : null;
-    if (targetRect && targetRect.width > 0 && targetRect.height > 0) {
-      const currentRect = panel.getBoundingClientRect();
-      if (currentRect.width > 0 && currentRect.height > 0) {
-        const dx = targetRect.left + targetRect.width / 2 - (currentRect.left + currentRect.width / 2);
-        const dy = targetRect.top + targetRect.height / 2 - (currentRect.top + currentRect.height / 2);
-        const sx = targetRect.width / currentRect.width;
-        const sy = targetRect.height / currentRect.height;
-        panel.style.transition =
-          "transform 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms cubic-bezier(0.23, 1, 0.32, 1)";
-        panel.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
-      }
-    }
+    // 原地轻缩淡出，不再反向飞回可能已被滚出视口/盖住顶栏的原图坐标。
+    panel.style.transition = "";
+    panel.style.transform = "";
     panel.classList.add("is-collapsing");
     state.collapseTimer = window.setTimeout(() => {
       state.collapseTimer = null;
       finalizeCloseExpanded(true, viewedMedia, true);
-    }, 210);
+    }, 180);
     return;
   }
   if (state.collapseTimer) {
@@ -8074,9 +8062,7 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
     els.focusImage.hidden = false;
   }
   // Drop any in-flight FLIP transform/transition without triggering .focus-image-panel's
-  // 380ms transform transition (which would bounce the left-docked panel horizontally).
-  // When returning from an animated collapse, keep opacity at 0 during layout reset and
-  // fade in once (0 → 1) so there is no 1 → 0 → 1 flash.
+  // 380ms transform transition. Keep opacity at 0 until scroll position & cover are restored.
   if (els.focusPanel) {
     els.focusPanel.style.transition = "none";
     els.focusPanel.style.transform = "";
@@ -8084,18 +8070,6 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
       els.focusPanel.style.opacity = "0";
     }
     els.focusPanel.getBoundingClientRect();
-    if (withReturnFade) {
-      els.focusPanel.style.transition = "opacity 160ms cubic-bezier(0.23, 1, 0.32, 1)";
-      els.focusPanel.style.opacity = "";
-      const clearReturn = (event) => {
-        if (event && (event.target !== els.focusPanel || event.propertyName !== "opacity")) return;
-        els.focusPanel.style.transition = "";
-        els.focusPanel.removeEventListener("transitionend", clearReturn);
-      };
-      els.focusPanel.addEventListener("transitionend", clearReturn);
-    } else {
-      els.focusPanel.style.transition = "";
-    }
   }
   els.focusImage?.style.setProperty("--image-zoom", "1");
   els.focusImage?.style.setProperty("--image-pan-x", "0px");
@@ -8133,6 +8107,23 @@ function finalizeCloseExpanded(wasExpanded, viewedMedia, withReturnFade = false)
       if (scroll && Number.isFinite(state.expandOriginScrollTop)) {
         scroll.scrollTop = state.expandOriginScrollTop;
       }
+    }
+  }
+  // 等滚动位置与封面图全部恢复完毕后，再单次淡入显示详情面板，避免先闪一帧顶部再跳位置。
+  if (els.focusPanel) {
+    if (withReturnFade) {
+      els.focusPanel.getBoundingClientRect();
+      els.focusPanel.style.transition = "opacity 160ms cubic-bezier(0.23, 1, 0.32, 1)";
+      els.focusPanel.style.opacity = "";
+      const clearReturn = (event) => {
+        if (event && (event.target !== els.focusPanel || event.propertyName !== "opacity")) return;
+        els.focusPanel.style.transition = "";
+        els.focusPanel.removeEventListener("transitionend", clearReturn);
+      };
+      els.focusPanel.addEventListener("transitionend", clearReturn);
+    } else {
+      els.focusPanel.style.transition = "";
+      els.focusPanel.style.opacity = "";
     }
   }
 }
@@ -9317,7 +9308,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=634", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=635", { updateViaCache: "none" });
   }
 }
 
