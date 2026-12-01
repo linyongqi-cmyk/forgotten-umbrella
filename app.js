@@ -840,7 +840,7 @@ async function loadMarkerSettings() {
 }
 const SIZE_RANGE = { min: 10, max: 24, step: 1 };
 const LINE_RANGE = { min: 1, max: 2.2, step: 0.05 };
-const WEIGHT_RANGE = { min: 300, max: 700, step: 100 };
+const WEIGHT_RANGE = { min: 100, max: 700, step: 100 };
 const THEME_RANGES = {
   iconStroke: { min: 1, max: 3, step: 0.1 },
   overlaySize: SIZE_RANGE, overlayLine: LINE_RANGE, overlayWeight: WEIGHT_RANGE,
@@ -849,7 +849,7 @@ const THEME_RANGES = {
   dialogueGap: { min: 0, max: 30, step: 1 },
   paraSize: SIZE_RANGE, paraLine: LINE_RANGE, paraWeight: WEIGHT_RANGE,
   paraGap: { min: 0, max: 30, step: 1 },
-  idSize: { min: 12, max: 32, step: 1 }, idLine: LINE_RANGE, idWeight: { min: 300, max: 800, step: 100 },
+  idSize: { min: 12, max: 32, step: 1 }, idLine: LINE_RANGE, idWeight: { min: 100, max: 800, step: 100 },
   sheetFollow: { min: 0.5, max: 1.5, step: 0.05 },
   sheetSnapRatio: { min: 0.1, max: 0.5, step: 0.02 },
   sheetExitRatio: { min: 0.1, max: 0.5, step: 0.02 },
@@ -2122,16 +2122,11 @@ function syncMarkerFilter() {
   els.mapFilterPanel.hidden = !state.markerFilterOpen;
   const settings = activeMarkerSettings();
   const groupLegendLabel = state.lang === "ja" ? "集合" : "Group";
-  const clusterLegendLabel = state.lang === "ja" ? "複数地点" : "Cluster";
   const groupLegendRows = `
     <div class="map-filter-legend-divider" role="separator"></div>
     <div class="map-filter-legend-row">
-      <span class="map-filter-swatch map-filter-swatch--group" aria-hidden="true">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: settings.markerGroupStyle })}<span class="map-filter-swatch-count">2</span></span>
+      <span class="map-filter-swatch" aria-hidden="true">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: settings.markerGroupStyle })}</span>
       <span class="map-filter-label">${escapeHtml(groupLegendLabel)}</span>
-    </div>
-    <div class="map-filter-legend-row">
-      <span class="map-filter-swatch map-filter-swatch--group" aria-hidden="true">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: settings.autoClusterStyle })}<span class="map-filter-swatch-count">2</span></span>
-      <span class="map-filter-label">${escapeHtml(clusterLegendLabel)}</span>
     </div>`;
   els.mapFilterPanel.querySelector(".map-filter-options").innerHTML = MARKER_CATEGORIES.map((cat) => {
     const on = state.markerFilter[cat] !== false;
@@ -2257,7 +2252,7 @@ const BLUR_PARAMS = [
   { key: "blurN", cssVar: "--fb-blur-n", group: "normal", label: "模糊强度", min: 0, max: 24, step: 0.5, unit: "px", def: 6 },
   { key: "radiusN", cssVar: "--fb-radius-n", group: "normal", label: "清晰圈半径", min: 40, max: 420, step: 2, unit: "px", def: 136 },
   { key: "featherN", cssVar: "--fb-feather-n", group: "normal", label: "边缘羽化", min: 0, max: 180, step: 2, unit: "px", def: 36 },
-  { key: "vignetteN", cssVar: "--fb-vignette-n", group: "normal", label: "黑色暗角", min: 0, max: 1, step: 0.02, unit: "", def: 0.3 },
+  { key: "vignetteN", cssVar: "--fb-vignette-n", group: "normal", label: "黑色暗角", min: 0, max: 3, step: 0.02, unit: "", def: 0.3 },
   { key: "blurSatN", cssVar: "--fb-sat-n", group: "normal", label: "模糊区饱和", min: 0, max: 2, step: 0.05, unit: "", def: 0.78 },
   { key: "grainN", cssVar: "--fb-grain-n", group: "normal", label: "颗粒强度", min: 0, max: 0.6, step: 0.01, unit: "", def: 0.08 },
   { key: "grainSizeN", cssVar: "--fb-grain-size-n", group: "normal", label: "颗粒大小", min: 60, max: 400, step: 10, unit: "px", def: 140 },
@@ -2266,7 +2261,7 @@ const BLUR_PARAMS = [
   { key: "radiusA", cssVar: "--fb-radius-a", group: "approx", label: "白雾圈半径", min: 40, max: 420, step: 2, unit: "px", def: 126 },
   { key: "featherA", cssVar: "--fb-feather-a", group: "approx", label: "边缘羽化", min: 0, max: 220, step: 2, unit: "px", def: 138 },
   { key: "veilA", cssVar: "--fb-veil-a", group: "approx", label: "中心白雾浓度", min: 0, max: 1, step: 0.02, unit: "", def: 0.3 },
-  { key: "vignetteA", cssVar: "--fb-vignette-a", group: "approx", label: "白色暗角", min: 0, max: 1, step: 0.02, unit: "", def: 0.35 },
+  { key: "vignetteA", cssVar: "--fb-vignette-a", group: "approx", label: "白色暗角", min: 0, max: 3, step: 0.02, unit: "", def: 0.35 },
   { key: "blurSatA", cssVar: "--fb-sat-a", group: "approx", label: "模糊区饱和", min: 0, max: 2, step: 0.05, unit: "", def: 0.85 },
   { key: "grainA", cssVar: "--fb-grain-a", group: "approx", label: "颗粒强度", min: 0, max: 0.6, step: 0.01, unit: "", def: 0.08 },
   { key: "grainSizeA", cssVar: "--fb-grain-size-a", group: "approx", label: "颗粒大小", min: 60, max: 400, step: 10, unit: "px", def: 140 },
@@ -9357,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=611", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=612", { updateViaCache: "none" });
   }
 }
 
