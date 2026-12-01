@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=619", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=620", { updateViaCache: "none" });
   }
 }
 
@@ -12181,7 +12181,7 @@ const THEME_GROUPS = [
   {
     id: "overlay",
     tab: "type",
-    title: "主图浮字（地点 / 时间 / INFO）",
+    title: "信息卡",
     fields: [
       { key: "overlaySize", label: "字号", unit: "px" },
       { key: "overlayLine", label: "行距", unit: "" },
