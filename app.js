@@ -4192,24 +4192,22 @@ function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
   const center = markerGroupPositionFor(members, siteMarkerGroupSettingsFor(groupId));
   if (!center) return;
   const representative = members[0];
+  const countText = members.length > 99 ? "99+" : String(Math.max(0, members.length));
   const visual = {
     category: "own",
     stateKey: "normal",
     hover,
     flagColor: "",
     partColors: activeMarkerSettings().markerGroupStyle,
+    countText,
   };
   const groupIcon = markerIcon(visual);
-  const markerSize = groupIcon.scaledSize.width;
-  const labelOrigin = markerGroupLabelOrigin(visual.category, markerSize);
-  const presentation = markerGroupPresentation(groupIcon, members.length, labelOrigin, { hover });
-  presentation.icon.labelOrigin = new google.maps.Point(labelOrigin.x, labelOrigin.y);
   const groupName = siteMarkerGroupName(groupId, representative.markerGroupName || groupId, null, "en");
   const existing = state.markerGroupMarkers.get(groupId);
   if (existing) {
     existing.setPosition(center);
-    existing.setIcon(presentation.icon);
-    existing.setLabel(presentation.label);
+    existing.setIcon(groupIcon);
+    existing.setLabel(null);
     existing.setTitle(`${groupName} · ${members.length}`);
     existing.setDraggable(state.editMode);
     return;
@@ -4218,8 +4216,7 @@ function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
     map: state.map,
     position: center,
     title: `${groupName} · ${members.length}`,
-    icon: presentation.icon,
-    label: presentation.label,
+    icon: groupIcon,
     zIndex: markerZIndex(representative) + 1,
     optimized: true,
     draggable: state.editMode,
@@ -4320,23 +4317,22 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
   const representativeEntity = flattenAutoGroupEntities(group).find((item) => !item.manualCollection)
     || flattenAutoGroupEntities(group)[0];
   const representative = representativeEntity?.recordItems?.[0] || representativeEntity || group.members[0];
+  const countText = group.recordCount > 99 ? "99+" : String(Math.max(0, group.recordCount));
   const visual = {
     category: "own",
     stateKey: "normal",
     hover,
     flagColor: "",
     partColors: activeMarkerSettings().autoClusterStyle,
+    countText,
   };
   const icon = markerIcon(visual);
-  const labelOrigin = markerGroupLabelOrigin(visual.category, icon.scaledSize.width);
-  const presentation = markerGroupPresentation(icon, group.recordCount, labelOrigin, { hover });
-  presentation.icon.labelOrigin = new google.maps.Point(labelOrigin.x, labelOrigin.y);
   const position = markerGroupCenter(group.members);
   const existing = state.autoMarkerGroupMarkers.get(group.id);
   if (existing) {
     existing.setPosition(position);
-    existing.setIcon(presentation.icon);
-    existing.setLabel(presentation.label);
+    existing.setIcon(icon);
+    existing.setLabel(null);
     existing.setTitle(group.regionLabel || "Unknown area");
     existing.autoClusterData = group;
     return;
@@ -4345,8 +4341,7 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
     map: state.map,
     position,
     title: group.regionLabel || "Unknown area",
-    icon: presentation.icon,
-    label: presentation.label,
+    icon,
     zIndex: markerZIndex(representative) + 1,
     optimized: true,
   });
@@ -8964,7 +8959,7 @@ function markerIcon(visualOrState = "normal", flagColor = "", category = "own") 
   const color = visual.flagColor || null;
   const size = Math.round((visual.hover ? 45 : 40) * markerStateScale(visual.stateKey));
   return {
-    url: lucideMapPinDataUrl(visual.category, color, visual.stateKey, null, visual.partColors || null),
+    url: lucideMapPinDataUrl(visual.category, color, visual.stateKey, null, visual.partColors || null, visual.countText || null),
     scaledSize: new google.maps.Size(size, size),
     anchor: new google.maps.Point(size / 2, size - 2),
   };
@@ -9290,12 +9285,15 @@ function markerSvgMarkup(category, options = {}) {
       "stroke-linejoin": "round",
     });
   }).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}</svg>`;
+  const countMarkup = options.countText
+    ? `<text x="12" y="10" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="${String(options.countText).length >= 3 ? 4.8 : 6}">${escapeHtml(String(options.countText))}</text>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}${countMarkup}</svg>`;
 }
 
-function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null) {
+function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null, countText = null) {
   const settings = activeMarkerSettings();
-  const key = JSON.stringify({ category, overrideColor, stateKey, transition, partColors, settings });
+  const key = JSON.stringify({ category, overrideColor, stateKey, transition, partColors, countText, settings });
   if (markerIconCache.has(key)) {
     return markerIconCache.get(key);
   }
@@ -9307,6 +9305,7 @@ function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal"
     fromStateKey: transition?.fromStateKey,
     progress: transition?.progress,
     partColors,
+    countText,
   });
   const url = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
   markerIconCache.set(key, url);
@@ -9352,7 +9351,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=612", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=613", { updateViaCache: "none" });
   }
 }
 
