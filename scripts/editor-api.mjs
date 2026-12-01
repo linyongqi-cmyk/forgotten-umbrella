@@ -966,7 +966,7 @@ export async function saveTexts(payload) {
 // overlay(主图浮字)/dialogue(对话)/para(段落)/id(ID) 四类，每类 size/line/weight。
 const SIZE_C = { min: 10, max: 24 };
 const LINE_C = { min: 1, max: 2.2 };
-const WEIGHT_C = { min: 300, max: 700 };
+const WEIGHT_C = { min: 100, max: 700 };
 const THEME_CLAMP = {
   iconStroke: { min: 1, max: 3, def: 1.8 },
   overlaySize: { ...SIZE_C, def: 13 },
@@ -983,7 +983,7 @@ const THEME_CLAMP = {
   paraGap: { min: 0, max: 30, def: 8 },
   idSize: { min: 12, max: 32, def: 20 },
   idLine: { ...LINE_C, def: 1.2 },
-  idWeight: { min: 300, max: 800, def: 600 },
+  idWeight: { min: 100, max: 800, def: 600 },
   // 任务6：手机端详情抽屉手势参数（范围要和 app.js THEME_RANGES 对齐，否则保存会被抹掉）。
   sheetFollow: { min: 0.5, max: 1.5, def: 1.0 },
   sheetSnapRatio: { min: 0.1, max: 0.5, def: 0.28 },
@@ -995,17 +995,26 @@ const THEME_CLAMP = {
 };
 
 export async function saveTheme(payload) {
+  let existing = {};
+  try {
+    existing = JSON.parse(await fs.readFile(themePath, "utf8")) || {};
+  } catch {
+    existing = {};
+  }
   const out = {};
   for (const [key, r] of Object.entries(THEME_CLAMP)) {
-    const n = Number(payload?.[key]);
+    const raw = payload?.[key] !== undefined ? payload[key] : existing[key];
+    const n = Number(raw);
     out[key] = Number.isFinite(n) ? Math.min(Math.max(n, r.min), r.max) : r.def;
   }
   const hexRe = /^#[0-9a-fA-F]{6}$/;
-  out.lightBg = hexRe.test(String(payload?.lightBg || "").trim())
-    ? String(payload.lightBg).trim().toLowerCase()
+  const rawLight = payload?.lightBg !== undefined ? payload.lightBg : existing.lightBg;
+  const rawDark = payload?.darkBg !== undefined ? payload.darkBg : existing.darkBg;
+  out.lightBg = hexRe.test(String(rawLight || "").trim())
+    ? String(rawLight).trim().toLowerCase()
     : "#e6e7dd";
-  out.darkBg = hexRe.test(String(payload?.darkBg || "").trim())
-    ? String(payload.darkBg).trim().toLowerCase()
+  out.darkBg = hexRe.test(String(rawDark || "").trim())
+    ? String(rawDark).trim().toLowerCase()
     : "#141515";
   await fs.writeFile(themePath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
