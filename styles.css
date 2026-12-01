@@ -3964,10 +3964,12 @@ body.editor-open .archive-view {
 /* Right-hand column: compact 2x2 hairline stats grid on top, author bio & links below. */
 .about-side {
   position: sticky;
-  top: 96px;
+  top: 112px;
   display: flex;
   flex-direction: column;
   gap: 0;
+  will-change: transform;
+  transform: translateZ(0);
 }
 
 .about-stats {
@@ -4075,6 +4077,14 @@ body.editor-open .archive-view {
 }
 
 .about-link-icon--fill {
+  fill: currentColor;
+  stroke: none;
+  margin-inline: 1.5px;
+}
+
+.about-link-icon--logo {
+  width: 18px;
+  height: 8px;
   fill: currentColor;
   stroke: none;
 }
