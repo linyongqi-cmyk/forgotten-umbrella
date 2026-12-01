@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=618", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=619", { updateViaCache: "none" });
   }
 }
 
@@ -12249,14 +12249,21 @@ function openThemeEditor() {
   fillThemeEditor();
   themeEditor.overlay.classList.add("is-right-docked");
   document.body.classList.add("is-theme-editor-open");
-  // 若当前未打开详情页，自动打开一条有文字的真实记录作为左侧对照
-  if (!state.selectedId || !els.mapView?.classList.contains("is-focus-mode")) {
-    const sample =
-      state.umbrellas.find((u) => !u.hidden && Array.isArray(u.blocks) && u.blocks.some((b) => b.type === "text" || b.type === "dialogue")) ||
-      state.umbrellas.find((u) => !u.hidden) ||
-      state.umbrellas[0];
-    if (sample) {
+  // 以非编辑模式在左侧打开真实的详情页（而不是编辑模式预览面板）
+  const sample =
+    state.umbrellas.find((u) => u.id === state.selectedId) ||
+    state.umbrellas.find((u) => !u.hidden && Array.isArray(u.blocks) && u.blocks.some((b) => b.type === "text" || b.type === "dialogue")) ||
+    state.umbrellas.find((u) => !u.hidden) ||
+    state.umbrellas[0];
+  themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
+  if (sample) {
+    const prevEditMode = state.editMode;
+    state.editMode = false;
+    try {
       selectUmbrella(sample.id, { focusMap: false });
+      openFocusMode();
+    } finally {
+      state.editMode = prevEditMode;
     }
   }
   themeEditor.overlay.hidden = false;
@@ -12273,6 +12280,10 @@ function closeThemeEditor() {
     applyTheme(THEME);
     themeEditor.overlay.hidden = true;
     document.body.classList.remove("is-theme-editor-open");
+    if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
+      closeFocusMode();
+    }
+    themeEditor.openedFocus = false;
   }
 }
 

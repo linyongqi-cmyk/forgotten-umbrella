@@ -10461,7 +10461,8 @@ div[aria-label="文案編集"] > footer {
   transform: translateX(calc(100% + 40px)) !important;
 }
 
-body.is-theme-editor-open .editor-drawer {
+body.is-theme-editor-open .editor-drawer,
+body.is-theme-editor-open .side-panel {
   visibility: hidden !important;
   pointer-events: none !important;
 }
