@@ -1110,6 +1110,7 @@ export async function saveMarkerSettings(payload) {
   const out = {
     svg: cleanMarkerSvg(payload?.svg, DEFAULT_MARKER_SVG_TEXT),
     markerGroupStyle: sanitizeMarkerGroupStyle(payload?.markerGroupStyle, payload?.markerGroupColor),
+    autoClusterStyle: sanitizeMarkerGroupStyle(payload?.autoClusterStyle, "#7a7d80"),
     strokeWidth: Number.isFinite(stroke) ? Math.min(Math.max(stroke, 0.5), 8) : 1.2,
     regionOpacity: {},
     categories: {},
