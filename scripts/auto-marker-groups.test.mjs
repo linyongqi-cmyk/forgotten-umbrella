@@ -8,34 +8,36 @@ function flattenIds(group) {
   return group.members.flatMap((item) => item.autoCluster ? flattenIds(item) : [item.id]).sort();
 }
 
-test("distant records in the same prefecture are grouped at country scale", () => {
+test("nearby records in the same prefecture get prefecture-level labels at country scale while distant records stay separate", () => {
   const items = [
     { id: "a", locationLevels: ["Kyoto", "Kyoto City", "Minami Ward"], coordinates: { lat: 0, lng: 0 } },
-    { id: "b", locationLevels: ["Kyoto", "Uji City", "Uji"], coordinates: { lat: 0, lng: 1000 } },
+    { id: "b", locationLevels: ["Kyoto", "Uji City", "Uji"], coordinates: { lat: 0, lng: 10 } },
+    { id: "far", locationLevels: ["Kyoto", "Maizuru City", "Maizuru"], coordinates: { lat: 0, lng: 1000 } },
     { id: "c", locationLevels: ["Osaka", "Osaka City", "Kita Ward"], coordinates: { lat: 0, lng: 5000 } },
   ];
 
-  const groups = autoClusterMarkerItems(items, project, { zoom: 6, maxZoom: 14, radius: 1 });
+  const groups = autoClusterMarkerItems(items, project, { zoom: 6, maxZoom: 14, radius: 20 });
 
-  const kyotoGroup = groups.find((group) => group.recordCount === 2);
-  assert.ok(kyotoGroup);
-  assert.deepEqual(flattenIds(kyotoGroup), ["a", "b"]);
-  assert.equal(kyotoGroup.areaLevel, 0);
-  assert.equal(kyotoGroup.regionLabel, "Kyoto");
+  assert.equal(groups.length, 1);
+  assert.deepEqual(flattenIds(groups[0]), ["a", "b"]);
+  assert.equal(groups[0].areaLevel, 0);
+  assert.equal(groups[0].regionLabel, "Kyoto");
 });
 
-test("zooming in refines automatic grouping from prefecture to city and ward", () => {
+test("zooming in refines automatic group labels from prefecture to city and splits when spread apart", () => {
   const items = [
     { id: "a", locationLevels: ["Kyoto", "Kyoto City", "Minami Ward"], coordinates: { lat: 0, lng: 0 } },
-    { id: "b", locationLevels: ["Kyoto", "Kyoto City", "Fushimi Ward"], coordinates: { lat: 0, lng: 500 } },
-    { id: "c", locationLevels: ["Kyoto", "Uji City", "Uji"], coordinates: { lat: 0, lng: 1000 } },
+    { id: "b", locationLevels: ["Kyoto", "Kyoto City", "Fushimi Ward"], coordinates: { lat: 0, lng: 10 } },
+    { id: "c", locationLevels: ["Kyoto", "Uji City", "Uji"], coordinates: { lat: 0, lng: 25 } },
   ];
 
-  const prefectureGroups = autoClusterMarkerItems(items, project, { zoom: 6, maxZoom: 14, radius: 1 });
-  const cityGroups = autoClusterMarkerItems(items, project, { zoom: 9, maxZoom: 14, radius: 1 });
-  const wardGroups = autoClusterMarkerItems(items.slice(0, 2), project, { zoom: 11, maxZoom: 14, radius: 1 });
+  const prefectureGroups = autoClusterMarkerItems(items, project, { zoom: 6, maxZoom: 14, radius: 30 });
+  const cityGroups = autoClusterMarkerItems(items, project, { zoom: 9, maxZoom: 14, radius: 12 });
+  const wardGroups = autoClusterMarkerItems(items.slice(0, 2), project, { zoom: 11, maxZoom: 14, radius: 5 });
 
   assert.deepEqual(prefectureGroups[0].members.map((item) => item.id), ["a", "b", "c"]);
+  assert.equal(prefectureGroups[0].areaLevel, 0);
+  assert.equal(prefectureGroups[0].regionLabel, "Kyoto");
   assert.deepEqual(cityGroups[0].members.map((item) => item.id), ["a", "b"]);
   assert.equal(cityGroups[0].areaLevel, 1);
   assert.equal(cityGroups[0].regionLabel, "Kyoto City");
@@ -65,7 +67,7 @@ test("automatic collection focus targets the group's center and next zoom level"
   assert.equal(autoMarkerGroupFocusTarget({ coordinates: { lat: 35, lng: 135 } }, 8), null);
 });
 
-test("manual collection markers join regional groups and count their records", () => {
+test("manual collection markers join nearby automatic groups and count their records", () => {
   const items = [
     { id: "single", locationLevels: ["Kyoto", "Kyoto City", "Minami Ward"], coordinates: { lat: 0, lng: 0 } },
     {
@@ -74,11 +76,11 @@ test("manual collection markers join regional groups and count their records", (
       manualCollection: true,
       recordCount: 2,
       locationLevels: ["Kyoto", "Kyoto City", "Minami Ward"],
-      coordinates: { lat: 0, lng: 1000 },
+      coordinates: { lat: 0, lng: 10 },
     },
   ];
 
-  const groups = autoClusterMarkerItems(items, project, { zoom: 11, maxZoom: 14, radius: 1 });
+  const groups = autoClusterMarkerItems(items, project, { zoom: 11, maxZoom: 14, radius: 20 });
 
   assert.equal(groups.length, 1);
   assert.deepEqual(groups[0].members.map((item) => item.id), ["single", "manual:fitness"]);
@@ -137,7 +139,7 @@ test("nearby items with incomplete address levels still use screen-distance grou
   const groups = autoClusterMarkerItems(items, project, { zoom: 11, maxZoom: 14, radius: 30 });
 
   assert.deepEqual(groups.map((group) => group.members.map((item) => item.id)), [["a", "b"]]);
-  assert.equal(groups[0].areaLevel, null);
+  assert.equal(groups[0].areaLevel, 2);
   assert.equal(groups[0].regionLabel, "Nakagyo Ward / Sakyo Ward");
 });
 

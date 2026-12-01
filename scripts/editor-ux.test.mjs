@@ -36,53 +36,56 @@ test("marker preview is a separate compact window from marker settings", () => {
   assert.match(styles, /\.marker-preview-window\s*\{/);
 });
 
-test("marker preview uses status columns and category rows with centered row labels", () => {
+test("marker preview uses status rows and category/group/auto columns with centered row labels", () => {
   const rendererStart = app.indexOf("function renderMarkerPreviewItems() {");
   const rendererEnd = app.indexOf("function updateMarkerPreview()", rendererStart);
   const renderer = app.slice(rendererStart, rendererEnd);
 
-  assert.match(renderer, /<table class="marker-preview-table">/);
-  assert.match(renderer, /<th scope="col">类别<\/th>/);
-  assert.match(renderer, /MARKER_CATEGORIES\.map\(\(cat\) => `<tr>[\s\S]*?<th scope="row">/);
-  assert.match(renderer, /\$\{rows\.map\(\(row\) => `<td>/);
+  assert.match(renderer, /<table class="marker-preview-table\$\{isDark \? " is-dark-bg" : ""\}">/);
+  assert.match(renderer, /data-marker-preview-bg-toggle/);
+  assert.match(renderer, /MARKER_CATEGORIES\.map\(\(cat\) => `<th scope="col"/);
+  assert.match(renderer, /data-marker-preview-type="group"/);
+  assert.match(renderer, /data-marker-preview-type="auto"/);
+  assert.match(renderer, /rows\.map\(\(row\) => `<tr>[\s\S]*?<th scope="row">/);
   assert.match(styles, /\.marker-preview-table tbody th\[scope="row"\][^{]*\{[^}]*text-align:\s*center/s);
   assert.match(styles, /\.marker-preview-table\s*\{/);
   assert.match(styles, /\.marker-preview-table-wrap\s*\{[^}]*overflow: auto/s);
 });
 
-test("marker preview stays compact and the editor pair is centered vertically", () => {
-  assert.match(styles, /\.marker-editor-overlay\s*\{[^}]*display:\s*grid[^}]*align-items:\s*center[^}]*align-content:\s*center/s);
-  assert.match(styles, /\.marker-preview-window\s*\{[^}]*width:\s*min\(420px,\s*20vw\)/s);
-  assert.match(styles, /\.marker-preview-table\s*\{[^}]*min-width:\s*280px/s);
+test("marker preview uses compact sidebar layout with wrapping row labels", () => {
+  assert.match(styles, /\.marker-editor-overlay\s*\{[^}]*display:\s*flex[^}]*flex-direction:\s*row/s);
+  assert.match(styles, /\.marker-preview-window\s*\{[^}]*width:\s*min\(320px,\s*30vw\)/s);
+  assert.match(styles, /\.marker-preview-table\s*\{[^}]*min-width:\s*240px/s);
   assert.match(styles, /\.marker-preview-table tbody th\[scope="row"\][^{]*\{[^}]*overflow-wrap:\s*anywhere/s);
 });
 
-test("collection marker style is grouped with the marker types", () => {
+test("collection and auto-cluster styles are grouped with marker types in the 普通 tab", () => {
   const bodyStart = app.indexOf("function renderMarkerEditorBody() {");
-  const bodyEnd = app.indexOf("function markerGroupStyleControls(", bodyStart);
+  const bodyEnd = app.indexOf("function markerGroupStyleEditor(", bodyStart);
   const body = app.slice(bodyStart, bodyEnd);
-  assert.match(body, /<summary><h3>按类型调整<\/h3>/);
-  assert.match(body, /markerGroupStyleEditor\(draft\)[\s\S]*?MARKER_CATEGORIES\.map/);
-  assert.match(app, /function markerGroupStyleEditor\(draft\)/);
+  assert.match(body, /data-marker-tab="type"[^>]*>普通<\/button>/);
+  assert.match(body, /MARKER_CATEGORIES\.map[\s\S]*?markerGroupStyleEditor\(draft,\s*"markerGroupStyle"/);
+  assert.match(body, /markerGroupStyleEditor\(draft,\s*"autoClusterStyle"/);
+  assert.match(app, /function markerGroupStyleEditor\(draft/);
 });
 
-test("status adjustment controls remain except per-category line and region colors", () => {
+test("status adjustment controls remain in the 聚焦 tab without per-category line and region colors", () => {
   const bodyStart = app.indexOf("function renderMarkerEditorBody() {");
-  const bodyEnd = app.indexOf("function markerGroupStyleControls(", bodyStart);
+  const bodyEnd = app.indexOf("function markerGroupStyleEditor(", bodyStart);
   const body = app.slice(bodyStart, bodyEnd);
   const stateEditorStart = app.indexOf("function markerStateEditor(stateKey, draft) {");
   const stateEditorEnd = app.indexOf("function markerStateRange(", stateEditorStart);
   const stateEditor = app.slice(stateEditorStart, stateEditorEnd);
-  assert.match(body, /<h3>按状态调整<\/h3>/);
-  assert.match(body, /MARKER_STATE_KEYS\.map\(\(stateKey\) => markerStateEditor/);
+  assert.match(body, /data-marker-tab="state"[^>]*>聚焦<\/button>/);
+  assert.match(body, /MARKER_STATE_KEYS\.map\(\(stateKey\) =>[\s\S]*?markerStateEditor\(stateKey, draft\)/);
   assert.match(stateEditor, /整体缩放/);
+  assert.match(stateEditor, /聚焦线宽/);
   assert.match(stateEditor, /中心点/);
-  assert.match(stateEditor, /外环/);
   assert.doesNotMatch(stateEditor, /markerStateCategoryRow/);
 });
 
 test("marker color controls use clear part names without SVG tag summaries", () => {
-  for (const label of ["外部线段", "内部线段", "外部填充", "中心填充"]) {
+  for (const label of ["外部线段", "主体颜色"]) {
     assert.ok(app.includes(label), `missing marker color label: ${label}`);
   }
   const categoryEditorStart = app.indexOf("function markerCategoryEditor(cat, draft) {");
@@ -93,18 +96,11 @@ test("marker color controls use clear part names without SVG tag summaries", () 
   assert.match(styles, /\.marker-color-row\s*\{[^}]*grid-template-columns:\s*minmax\(44px,\s*0\.9fr\)\s+26px\s+minmax\(58px,\s*1\.1fr\)/s);
 });
 
-test("collection style is part of type adjustments and other state controls remain available", () => {
-  const bodyStart = app.indexOf("function renderMarkerEditorBody() {");
-  const bodyEnd = app.indexOf("function markerGroupStyleControls(", bodyStart);
-  const body = app.slice(bodyStart, bodyEnd);
-  assert.match(body, /markerGroupStyleEditor\(draft\)/);
-  assert.match(body, /<h3>按状态调整<\/h3>/);
-  assert.match(body, /markerStateEditor\(stateKey, draft\)/);
-});
-
-test("copy editor groups editable copy under page-level headings", () => {
-  for (const heading of ["统计页面", "Type 页面", "About 页面"]) {
-    assert.ok(app.includes(heading), `missing page group: ${heading}`);
+test("copy editor groups editable copy under page-level tabs and sections", () => {
+  assert.match(app, /data-texts-filter="stats">Archive<\/button>/);
+  assert.match(app, /data-texts-filter="type">Type<\/button>/);
+  assert.match(app, /data-texts-filter="about">About<\/button>/);
+  for (const page of ["stats", "type", "about"]) {
+    assert.match(app, new RegExp(`<section class="texts-page-group" data-texts-page="${page}"`));
   }
-  assert.match(app, /class="texts-page-group"/);
 });

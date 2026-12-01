@@ -376,60 +376,6 @@ body.is-entered .welcome-screen {
   text-shadow: none !important;
 }
 
-body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 10px;
-}
-
-body.is-local:not(.edit-mode) .editor-toolbar {
-  top: 21px;
-  bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 65;
-}
-
-body.edit-mode .editor-toolbar {
-  right: auto;
-  bottom: auto;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  flex-direction: row;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid #dddddd;
-  background: #fbfbfa;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  z-index: 1400;
-}
-
-body.edit-mode .editor-toolbar > .editor-toggle,
-body.edit-mode .editor-toolbar > .editor-preview-toggle,
-body.edit-mode .editor-toolbar > .editor-history-toggle,
-body.edit-mode .editor-toolbar > .editor-workbench-toggle,
-body.edit-mode .editor-toolbar > .editor-add {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  box-shadow: none;
-}
-
-body.edit-mode .editor-toolbar > .editor-toggle svg,
-body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
-body.edit-mode .editor-toolbar > .editor-history-toggle svg,
-body.edit-mode .editor-toolbar > .editor-workbench-toggle svg,
-body.edit-mode .editor-toolbar > .editor-add svg {
-  width: 18px;
-  height: 18px;
-}
-
-.topbar .view-tabs {
-  width: auto;
-  padding-right: 10px;
-}
-
 .topbar-left .topbar-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -458,59 +404,6 @@ body.edit-mode .editor-toolbar > .editor-add svg {
   top: calc(100% + 8px);
   bottom: auto;
   left: 0;
-}
-
-body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 10px;
-}
-
-body.is-local:not(.edit-mode) .editor-toolbar {
-  top: 21px;
-  bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 65;
-}
-
-body.edit-mode .editor-toolbar {
-  right: auto;
-  bottom: auto;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  flex-direction: row;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid #dddddd;
-  background: #fbfbfa;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  z-index: 1400;
-}
-
-body.edit-mode .editor-toolbar > .editor-toggle,
-body.edit-mode .editor-toolbar > .editor-preview-toggle,
-body.edit-mode .editor-toolbar > .editor-history-toggle,
-body.edit-mode .editor-toolbar > .editor-workbench-toggle,
-body.edit-mode .editor-toolbar > .editor-add {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  box-shadow: none;
-}
-
-body.edit-mode .editor-toolbar > .editor-toggle svg,
-body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
-body.edit-mode .editor-toolbar > .editor-history-toggle svg,
-body.edit-mode .editor-toolbar > .editor-workbench-toggle svg,
-body.edit-mode .editor-toolbar > .editor-add svg {
-  width: 18px;
-  height: 18px;
-}
-
-.topbar .view-tabs {
-  width: auto;
 }
 
 .topbar .tab,
@@ -565,6 +458,8 @@ body.edit-mode .editor-toolbar > .editor-add svg {
 }
 
 .topbar .view-tabs {
+  width: auto;
+  padding-right: 10px;
   color: #000000 !important;
   font-size: 13px;
   font-weight: 300;

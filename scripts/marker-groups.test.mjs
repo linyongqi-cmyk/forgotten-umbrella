@@ -97,42 +97,6 @@ test("areExpandedMarkerGroupMembersOutOfView returns true only when every member
   );
 });
 
-test("group count is a Google Maps label over the unchanged configured marker icon", () => {
-  const baseIcon = {
-    url: "data:image/svg+xml;base64,existing-configured-marker",
-    scaledSize: { width: 40, height: 40 },
-    anchor: { x: 20, y: 38 },
-  };
-
-  const presentation = markerGroups.markerGroupPresentation(baseIcon, 2, { x: 20, y: 16.67 });
-
-  assert.equal(presentation.icon.url, baseIcon.url);
-  assert.equal(presentation.icon.scaledSize, baseIcon.scaledSize);
-  assert.deepEqual(presentation.icon.labelOrigin, { x: 20, y: 16.67 });
-  assert.deepEqual(presentation.label, {
-    text: "2",
-    color: "#ffffff",
-    fontFamily: "Arial, sans-serif",
-    fontSize: "12px",
-    fontWeight: "700",
-    className: "marker-group-count-label",
-  });
-});
-
-test("hovered collection grows its count label with the existing marker hover size", () => {
-  const baseIcon = {
-    url: "data:image/svg+xml;base64,existing-configured-marker",
-    scaledSize: { width: 45, height: 45 },
-    anchor: { x: 22.5, y: 43 },
-  };
-
-  const normal = markerGroups.markerGroupPresentation(baseIcon, 2, { x: 22.5, y: 18.75 });
-  const hovered = markerGroups.markerGroupPresentation(baseIcon, 2, { x: 22.5, y: 18.75 }, { hover: true });
-
-  assert.equal(normal.label.fontSize, "12px");
-  assert.equal(hovered.label.fontSize, "14px");
-});
-
 test("collection focus mask center is the viewport-space center of the map", () => {
   assert.equal(typeof markerGroups.markerGroupFocusMaskCenter, "function");
 

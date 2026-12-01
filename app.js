@@ -1212,6 +1212,8 @@ function closeMobileMapMenus() {
   closeMarkerFilterMenu();
 }
 
+let viewLeaveTimer = 0;
+
 function bindNavigationEvents() {
   document.querySelector("#topbar-back-to-map")?.addEventListener("click", () => {
     closeFocusMode({ resetZoom: true });
@@ -1289,18 +1291,18 @@ function bindNavigationEvents() {
       const changedView = !tab.classList.contains("is-active");
       const prevView = changedView ? Array.from(els.views).find((s) => s.classList.contains("is-active")) : null;
       applyExpandedMarkerGroupAction({ type: "view-change" });
-      if (window.__fuViewLeaveTimer) {
-        clearTimeout(window.__fuViewLeaveTimer);
-        window.__fuViewLeaveTimer = 0;
+      if (viewLeaveTimer) {
+        clearTimeout(viewLeaveTimer);
+        viewLeaveTimer = 0;
       }
       els.views.forEach((section) => section.classList.remove("is-leaving"));
       els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
       els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
       if (prevView && (prevView.id === "archive-view" || prevView.id === "about-view")) {
         prevView.classList.add("is-leaving");
-        window.__fuViewLeaveTimer = setTimeout(() => {
+        viewLeaveTimer = setTimeout(() => {
           prevView.classList.remove("is-leaving");
-          window.__fuViewLeaveTimer = 0;
+          viewLeaveTimer = 0;
         }, 200);
       }
       document.body.classList.toggle("view-map", view === "map");
@@ -2318,11 +2320,6 @@ function persistSiteSettings() {
   }, 600);
 }
 
-function formatBlurValue(key, value) {
-  const p = BLUR_PARAM_BY_KEY[key];
-  return p && p.unit ? `${value}${p.unit}` : String(value);
-}
-
 // Push the current settings onto :root as CSS variables (so .focus-blur updates).
 function applyBlurSettings() {
   if (!state.blurSettings) {
@@ -3154,17 +3151,6 @@ function closeMapSearchPopover() {
   mapSearchState.popover.hidden = true;
   els.toggleList?.setAttribute("aria-expanded", "false");
   els.toggleList?.classList.remove("is-active");
-}
-
-function togglePanel() {
-  const className = "is-list-collapsed";
-  const expandedLabel = "\u30ea\u30b9\u30c8\u3092\u9589\u3058\u308b";
-  const collapsedLabel = "\u30ea\u30b9\u30c8\u3092\u958b\u304f";
-
-  els.mapView.classList.toggle(className);
-  const isCollapsed = els.mapView.classList.contains(className);
-  updatePanelButton(els.toggleList, isCollapsed, expandedLabel, collapsedLabel);
-  updateMarkerIcons({ animate: true });
 }
 
 function collapseListPanel() {
@@ -9341,7 +9327,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=626", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=627", { updateViaCache: "none" });
   }
 }
 
@@ -9419,7 +9405,7 @@ function setupEditor() {
     editor.preview?.classList.toggle("is-open", open);
     document.body.classList.toggle("editor-preview-open", open);
     previewToggle.classList.toggle("is-active", open);
-    try { localStorage.setItem("fu-editor-preview-open", open ? "1" : "0"); } catch {}
+    try { localStorage.setItem("fu-editor-preview-open", open ? "1" : "0"); } catch { /* 隐私模式等场景下忽略本地存储写入失败 */ }
   });
   toolbar.appendChild(previewToggle);
   editor.previewToggle = previewToggle;
@@ -12651,7 +12637,6 @@ function buildMarkerEditor() {
   overlay.querySelector(".marker-editor-save").addEventListener("click", saveMarkerEditor);
   overlay.addEventListener("input", handleMarkerEditorInput);
   overlay.addEventListener("change", handleMarkerEditorChange);
-  overlay.addEventListener("click", handleMarkerEditorClick);
   overlay.addEventListener("click", (event) => {
     if (event.target === overlay) closeMarkerEditor();
   });
@@ -12662,28 +12647,6 @@ function markerDraft() {
     markerEditor.draft = sanitizeMarkerSettings(MARKER_SETTINGS);
   }
   return markerEditor.draft;
-}
-
-function markerSvgFromSettings(settings, cat) {
-  return settings.categories?.[cat]?.svg || settings.svg || DEFAULT_MARKER_SVG;
-}
-
-function markerPartSummary(svgText) {
-  const parts = parseMarkerSvg(svgText);
-  return {
-    lines: parts.lines.slice(0, 3).map((el, i) => ({ key: `line${i + 1}`, label: markerPartLabel("line", i + 1) })),
-    regions: parts.regions.slice(0, 3).map((el, i) => ({ key: `region${i + 1}`, label: markerPartLabel("region", i + 1) })),
-  };
-}
-
-function markerPartLabel(type, index) {
-  const knownLabels = {
-    line1: "外部线段",
-    line2: "内部线段",
-    region1: "外部填充",
-    region2: "中心填充",
-  };
-  return knownLabels[`${type}${index}`] || `${type === "line" ? "线段" : "区域"}${index}`;
 }
 
 const MARKER_EDITOR_CAT_LABELS = ["own", "o-t", "con", "c-t", "c-b"];
@@ -12698,11 +12661,6 @@ function renderMarkerEditorBody() {
   const body = markerEditor.overlay.querySelector(".marker-editor-body");
   const activeTab = markerEditor.activeTab === "state" ? "state" : "type";
   const activeType = markerEditor.activeType || MARKER_CATEGORIES[0];
-
-  const typeTabs = [
-    ...MARKER_CATEGORIES.map((cat) => ({ key: cat, label: markerEditorCategoryLabel(cat) })),
-    { key: "group", label: "group" },
-  ];
 
   body.innerHTML = `
     <div class="marker-tabs marker-tabs-2" role="tablist" aria-label="标点设定分类">
@@ -12830,11 +12788,6 @@ function updateMarkerPreview() {
       renderMarkerEditorBody();
     });
   });
-}
-
-function markerOpacityRow(key, label, value) {
-  const pct = Math.round(Number(value || 0) * 100);
-  return `<label class="marker-range-row"><span>${label}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-marker-opacity="${key}" /><output>${pct}%</output></label>`;
 }
 
 function markerCategoryEditor(cat, draft) {
@@ -13052,28 +13005,6 @@ function syncMarkerGroupColorInputs(targetKey, group, key, value) {
   });
   markerEditor.overlay.querySelectorAll(`[data-marker-group-target="${targetKey}"][data-marker-group-color-text="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
     input.value = value;
-  });
-}
-
-function handleMarkerEditorClick() {}
-
-function readSvgFile(file) {
-  return new Promise((resolve, reject) => {
-    if (!/svg/i.test(file.type) && !/\.svg$/i.test(file.name)) {
-      reject(new Error("请上传 SVG 文件"));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result || "").trim();
-      if (!text.startsWith("<svg")) {
-        reject(new Error("文件内容不是 SVG"));
-        return;
-      }
-      resolve(text);
-    };
-    reader.onerror = () => reject(new Error("无法读取文件"));
-    reader.readAsText(file);
   });
 }
 
@@ -13452,7 +13383,7 @@ function openEditor(id) {
   if (editor.preview) editor.preview.scrollTop = 0;
   if (editor.body) editor.body.scrollTop = 0;
   let rememberPreviewOpen = false;
-  try { rememberPreviewOpen = localStorage.getItem("fu-editor-preview-open") === "1"; } catch {}
+  try { rememberPreviewOpen = localStorage.getItem("fu-editor-preview-open") === "1"; } catch { /* 隐私模式等场景下忽略本地存储读取失败 */ }
   if (rememberPreviewOpen) {
     closeOtherWorkbenchTools("preview");
   }

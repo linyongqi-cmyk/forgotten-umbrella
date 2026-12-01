@@ -35,3 +35,7 @@ book-export/
 
 # 本机跨浏览器同步的「修改记录」（仅本机使用，不进仓库）
 data/.edit-history.json
+
+# 本地 AI/IDE 工作目录（不进仓库）
+.codebuddy/
+.workbuddy/

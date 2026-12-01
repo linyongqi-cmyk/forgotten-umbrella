@@ -146,7 +146,7 @@ const server = http.createServer((request, response) => {
       response.setHeader("Expires", "0");
     }
     if (isDevReload && filePath === path.join(root, "index.html")) {
-      const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){}})();</script></body>`;
+      const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){/* 忽略本地热更新连接异常 */}})();</script></body>`;
       response.end(body.toString("utf8").replace("</body>", inject));
       return;
     }

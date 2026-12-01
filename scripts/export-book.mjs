@@ -220,7 +220,7 @@ let missing = 0, lowres = 0, madeImg = 0, madeThumb = 0, madeExtra = 0, madeVide
 
 // 旧版扁平结构清理：images/ 根目录下若残留旧的散图文件（非文件夹），删掉（都是生成物，安全）。
 for (const e of fs.readdirSync(IMG_OUT, { withFileTypes: true })) {
-  if (e.isFile()) { try { fs.rmSync(path.join(IMG_OUT, e.name)); } catch {} }
+  if (e.isFile()) { try { fs.rmSync(path.join(IMG_OUT, e.name)); } catch (err) { console.warn('清理旧扁平散图失败:', e.name, err.message); } }
 }
 
 // 把一张原图落地到目标路径：统一烘焙 EXIF 方向，避免 InDesign 数据合并把竖图转错。
@@ -302,7 +302,7 @@ for (const rec of records) {
 
   // 清理该文件夹里不再需要的旧图（例如以前多的补充图已删除）。
   for (const e of fs.readdirSync(destDir, { withFileTypes: true })) {
-    if (e.isFile() && !expected.has(e.name)) { try { fs.rmSync(path.join(destDir, e.name)); } catch {} }
+    if (e.isFile() && !expected.has(e.name)) { try { fs.rmSync(path.join(destDir, e.name)); } catch (err) { console.warn('清理多余旧图失败:', id, e.name, err.message); } }
   }
 
   // 缩略图（索引用，保持扁平 thumbs/<ID>.jpg，从主图生成）。
@@ -314,7 +314,7 @@ for (const rec of records) {
       await sharp(primaryAbs).rotate().resize({ width: 600, height: 600, fit: 'inside', withoutEnlargement: true }).jpeg().toFile(tTemp);
       fs.copyFileSync(tTemp, tAbs);
       madeThumb++;
-    } catch {} finally { fs.rmSync(tTemp, { force: true }); }
+    } catch (err) { console.warn('生成导出缩略图失败:', id, err.message); } finally { fs.rmSync(tTemp, { force: true }); }
   }
   thumbRel[id] = fs.existsSync(tAbs) ? 'thumbs/' + tName : '';
 
@@ -435,7 +435,7 @@ const existingVersions = listVersions();
 const prevName = existingVersions.length ? existingVersions[existingVersions.length - 1].name : null;
 let prevSnap = null;
 if (prevName) {
-  try { prevSnap = JSON.parse(fs.readFileSync(path.join(VERSIONS, prevName, '_snapshot.json'), 'utf8')); } catch {}
+  try { prevSnap = JSON.parse(fs.readFileSync(path.join(VERSIONS, prevName, '_snapshot.json'), 'utf8')); } catch (err) { console.warn('读取上次导出快照失败，将按首次导出处理:', err.message); }
 }
 const changes = { added: [], changed: [], removed: [] };
 if (prevSnap) {
