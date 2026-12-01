@@ -8848,11 +8848,11 @@ const MARKER_CATEGORIES = MARKER_CATEGORY_KEYS;
 // Bilingual labels (用户 #5: Japanese in a Japanese system) for the map filter +
 // About legend.
 const MARKER_LABELS = {
-  own: { en: "Fieldwork", ja: "フィールド" },
-  "own-title": { en: "Fieldwork · titled", ja: "フィールド・題名あり" },
+  own: { en: "Fieldwork", ja: "観察" },
+  "own-title": { en: "Fieldwork · Note", ja: "観察・小文" },
   contrib: { en: "Contributed", ja: "投稿" },
-  "contrib-story": { en: "Contributed · story", ja: "投稿・物語" },
-  "contrib-blurred": { en: "Contributed · blurred", ja: "投稿・ぼかし地点" },
+  "contrib-story": { en: "Contributed · Story", ja: "投稿・物語" },
+  "contrib-blurred": { en: "Contributed · Approximate", ja: "投稿・概略地点" },
 };
 function markerLabel(cat) {
   return localize(MARKER_LABELS[cat]);
@@ -9342,7 +9342,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=609", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=610", { updateViaCache: "none" });
   }
 }
 
