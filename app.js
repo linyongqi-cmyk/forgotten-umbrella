@@ -4789,7 +4789,8 @@ function updateFocusScrollHint() {
   const isSingle = !captionInner || captionInner.children.length === 0;
   els.focusPanel?.classList.toggle("is-focus-single", isSingle);
   if (isSingle && scroll.scrollTop !== 0) scroll.scrollTop = 0;
-  const overflowing = !isSingle && hasExtraContent && scroll.scrollHeight - scroll.clientHeight > 8;
+  const scrollable = scroll.scrollHeight - scroll.clientHeight;
+  const overflowing = !isSingle && hasExtraContent && scrollable > 8;
   const hasBefore = scroll.scrollTop > 8;
   const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 8;
   const expanded = els.focusPanel?.classList.contains("is-expanded");
@@ -4798,15 +4799,18 @@ function updateFocusScrollHint() {
   els.focusPanel?.classList.toggle("has-scroll-after", overflowing && !atBottom && !expanded);
   // 底部渐变跟着「离底部还剩多少」连续变淡（0~1），不再到底时一下子消失。
   // 剩余距离 ≥ 120px 时满强度，越接近底部越淡，到底正好为 0。桌面/手机共用。
-  const remaining = Math.max(0, scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop);
+  const remaining = Math.max(0, scrollable - scroll.scrollTop);
   // 单图：仍禁止滑动，但封面比可视区高（手机抽屉常见）时保留满强度渐变，提示下方被遮住。
-  const singleCut = isSingle && scroll.scrollHeight - scroll.clientHeight > 8;
+  const singleCut = isSingle && scrollable > 8;
   // 电脑版：离底「面板高 36%」开始变淡；若可滚动总距离更短，就按总距离算（打开时仍满强度）。
   // 手机版保持 120px。
-  const scrollable = scroll.scrollHeight - scroll.clientHeight;
   const isDesktop = window.matchMedia("(min-width: 821px)").matches;
   const fadeStart = isDesktop ? Math.max(1, Math.min(scroll.clientHeight * 0.36, scrollable)) : 120;
-  const fadeK = expanded ? 0 : singleCut ? 1 : overflowing ? Math.min(1, remaining / fadeStart) : 0;
+  let fadeK = 0;
+  if (!expanded) {
+    if (singleCut) fadeK = 1;
+    else if (overflowing) fadeK = Math.min(1, remaining / fadeStart);
+  }
   scroll.style.setProperty("--focus-fade-k", fadeK.toFixed(3));
   // 顶部统一使用边缘羽化：未滚动时完整清晰，随开始滚动逐渐出现。
   // 桌面 24px、手机 16px；放大看图不显示。
@@ -9216,7 +9220,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=596", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=597", { updateViaCache: "none" });
   }
 }
 
