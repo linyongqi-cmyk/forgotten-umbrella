@@ -700,6 +700,7 @@ const MARKER_STATE_DEFAULTS = {
 const DEFAULT_MARKER_SETTINGS = {
   svg: DEFAULT_MARKER_SVG,
   markerGroupStyle: { lineColors: {}, regionColors: {} },
+  autoClusterStyle: { lineColors: { line2: "#7a7d80" }, regionColors: { region1: "#7a7d80", region2: "#7a7d80" } },
   strokeWidth: 1.2,
   regionOpacity: { region1: 0.16, region2: 0, region3: 0 },
   categories: {
@@ -764,6 +765,7 @@ function sanitizeMarkerSettings(raw) {
     out.svg = raw.svg.trim();
   }
   out.markerGroupStyle = sanitizeMarkerGroupStyle(raw.markerGroupStyle, raw.markerGroupColor);
+  out.autoClusterStyle = sanitizeMarkerGroupStyle(raw.autoClusterStyle, "#7a7d80");
   const stroke = Number(raw.strokeWidth);
   if (Number.isFinite(stroke)) {
     out.strokeWidth = Math.min(Math.max(stroke, 0.5), 8);
@@ -2118,13 +2120,26 @@ function syncMarkerFilter() {
     document.body.appendChild(els.mapFilterPanel);
   }
   els.mapFilterPanel.hidden = !state.markerFilterOpen;
+  const settings = activeMarkerSettings();
+  const groupLegendLabel = state.lang === "ja" ? "集合" : "Group";
+  const clusterLegendLabel = state.lang === "ja" ? "複数地点" : "Cluster";
+  const groupLegendRows = `
+    <div class="map-filter-legend-divider" role="separator"></div>
+    <div class="map-filter-legend-row">
+      <span class="map-filter-swatch map-filter-swatch--group" aria-hidden="true">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: settings.markerGroupStyle })}<span class="map-filter-swatch-count">2</span></span>
+      <span class="map-filter-label">${escapeHtml(groupLegendLabel)}</span>
+    </div>
+    <div class="map-filter-legend-row">
+      <span class="map-filter-swatch map-filter-swatch--group" aria-hidden="true">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: settings.autoClusterStyle })}<span class="map-filter-swatch-count">2</span></span>
+      <span class="map-filter-label">${escapeHtml(clusterLegendLabel)}</span>
+    </div>`;
   els.mapFilterPanel.querySelector(".map-filter-options").innerHTML = MARKER_CATEGORIES.map((cat) => {
     const on = state.markerFilter[cat] !== false;
     return `<button type="button" class="map-filter-row${on ? " is-on" : ""}" data-marker-cat="${cat}">
         ${markerLegendIcon(cat, "map-filter-swatch")}
         <span class="map-filter-label">${escapeHtml(markerLabel(cat))}</span>
       </button>`;
-  }).join("");
+  }).join("") + groupLegendRows;
   if (state.markerFilterOpen) positionMarkerFilter();
 }
 
@@ -2355,7 +2370,7 @@ function renderFocusApproxLabel(text, { pending = false, preview = false } = {})
     <svg class="focus-approx-label-svg" viewBox="-640 -640 1280 1280" aria-hidden="true" focusable="false">
       <defs><path id="focus-approx-label-path" /></defs>
       <text class="focus-approx-label-ring">
-        <textPath href="#focus-approx-label-path" startOffset="50%">◌ ${escapeHtml(label)}</textPath>
+        <textPath href="#focus-approx-label-path" startOffset="50%">${escapeHtml(label)}</textPath>
       </text>
     </svg>
     <span class="focus-approx-label-line">${escapeHtml(label)}</span>`;
@@ -4315,7 +4330,7 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
     stateKey: "normal",
     hover,
     flagColor: "",
-    partColors: activeMarkerSettings().markerGroupStyle,
+    partColors: activeMarkerSettings().autoClusterStyle,
   };
   const icon = markerIcon(visual);
   const labelOrigin = markerGroupLabelOrigin(visual.category, icon.scaledSize.width);
@@ -9342,7 +9357,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=610", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=611", { updateViaCache: "none" });
   }
 }
 
@@ -12661,7 +12676,8 @@ function renderMarkerEditorBody() {
       <p class="marker-type-hint">点击上方预览表标题切换需要修改的标点样式</p>
       <div class="marker-category-stack">
         ${MARKER_CATEGORIES.map((cat) => `<div class="marker-subpanel"${activeType === cat ? "" : " hidden"}>${markerCategoryEditor(cat, draft)}</div>`).join("")}
-        <div class="marker-subpanel"${activeType === "group" ? "" : " hidden"}>${markerGroupStyleEditor(draft)}</div>
+        <div class="marker-subpanel"${activeType === "group" ? "" : " hidden"}>${markerGroupStyleEditor(draft, "markerGroupStyle", "group", "手动集合共用样式")}</div>
+        <div class="marker-subpanel"${activeType === "auto" ? "" : " hidden"}>${markerGroupStyleEditor(draft, "autoClusterStyle", "auto", "自动聚合标点样式")}</div>
       </div>
     </div>
 
@@ -12696,34 +12712,35 @@ function renderMarkerEditorBody() {
   updateMarkerPreview();
 }
 
-function markerGroupStyleEditor(draft) {
+function markerGroupStyleEditor(draft, targetKey = "markerGroupStyle", title = "group", subtitle = "所有集合共用样式") {
+  const styleObj = draft[targetKey] || {};
   const bodyColor =
-    draft.markerGroupStyle.regionColors?.region1 ||
-    draft.markerGroupStyle.lineColors?.line2 ||
+    styleObj.regionColors?.region1 ||
+    styleObj.lineColors?.line2 ||
     draft.categories.own.regionColors?.region1 ||
     MARKER_COLORS.own;
   return `<details class="marker-category-editor marker-group-category-editor">
-    <summary><strong>group</strong><span>所有集合共用样式</span></summary>
+    <summary><strong>${escapeHtml(title)}</strong><span>${escapeHtml(subtitle)}</span></summary>
     <div class="marker-color-grid">
-      ${markerGroupPartColorControl(draft, "lineColors", "line1", "外部线段")}
+      ${markerGroupPartColorControl(draft, targetKey, "lineColors", "line1", "外部线段")}
       <label class="marker-color-row">
         <span>主体颜色</span>
-        <input type="color" value="${colorInputValue(bodyColor)}" data-marker-group-color="body" data-marker-group-color-key="body" />
-        <input type="text" value="${escapeHtml(bodyColor)}" data-marker-group-color-text="body" data-marker-group-color-key="body" />
+        <input type="color" value="${colorInputValue(bodyColor)}" data-marker-group-target="${targetKey}" data-marker-group-color="body" data-marker-group-color-key="body" />
+        <input type="text" value="${escapeHtml(bodyColor)}" data-marker-group-target="${targetKey}" data-marker-group-color-text="body" data-marker-group-color-key="body" />
       </label>
     </div>
   </details>`;
 }
 
-function markerGroupPartColorControl(draft, group, key, label) {
+function markerGroupPartColorControl(draft, targetKey, group, key, label) {
   const fallback = group === "lineColors"
     ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
     : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
-  const value = draft.markerGroupStyle[group]?.[key] || fallback;
+  const value = draft[targetKey]?.[group]?.[key] || fallback;
   return `<label class="marker-color-row">
     <span>${label}</span>
-    <input type="color" value="${colorInputValue(value)}" data-marker-group-color="${group}" data-marker-group-color-key="${key}" />
-    <input type="text" value="${escapeHtml(value)}" data-marker-group-color-text="${group}" data-marker-group-color-key="${key}" />
+    <input type="color" value="${colorInputValue(value)}" data-marker-group-target="${targetKey}" data-marker-group-color="${group}" data-marker-group-color-key="${key}" />
+    <input type="text" value="${escapeHtml(value)}" data-marker-group-target="${targetKey}" data-marker-group-color-text="${group}" data-marker-group-color-key="${key}" />
   </label>`;
 }
 
@@ -12740,12 +12757,16 @@ function renderMarkerPreviewItems() {
       <th scope="col">${toggleBtn}</th>
       ${MARKER_CATEGORIES.map((cat) => `<th scope="col" class="marker-preview-col-th${activeType === cat ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === cat ? " is-selected" : ""}" data-marker-preview-type="${cat}">${escapeHtml(markerEditorCategoryLabel(cat))}</button></th>`).join("")}
       <th scope="col" class="marker-preview-col-th${activeType === "group" ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === "group" ? " is-selected" : ""}" data-marker-preview-type="group">group</button></th>
+      <th scope="col" class="marker-preview-col-th${activeType === "auto" ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === "auto" ? " is-selected" : ""}" data-marker-preview-type="auto">auto</button></th>
     </tr></thead>
     <tbody>${rows.map((row) => `<tr>
       <th scope="row">${escapeHtml(row.label)}</th>
       ${MARKER_CATEGORIES.map((cat) => `<td><span class="marker-preview-icon">${markerSvgMarkup(cat, { inline: true, stateKey: row.key })}</span></td>`).join("")}
       ${row.key === "normal"
         ? `<td><span class="marker-preview-icon marker-preview-group-icon">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: markerDraft().markerGroupStyle })}<span class="marker-preview-group-count">2</span></span></td>`
+        : `<td class="marker-preview-na">—</td>`}
+      ${row.key === "normal"
+        ? `<td><span class="marker-preview-icon marker-preview-group-icon">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: markerDraft().autoClusterStyle })}<span class="marker-preview-group-count">2</span></span></td>`
         : `<td class="marker-preview-na">—</td>`}
     </tr>`).join("")}</tbody>
   </table>`;
@@ -12875,16 +12896,17 @@ function handleMarkerEditorInput(event) {
   const groupColor = event.target.closest?.("[data-marker-group-color], [data-marker-group-color-text]");
   if (groupColor) {
     if (groupColor.matches("[data-marker-group-color-text]")) return;
+    const targetKey = groupColor.dataset.markerGroupTarget || "markerGroupStyle";
     const colorGroup = groupColor.dataset.markerGroupColor;
     const key = groupColor.dataset.markerGroupColorKey;
     if (colorGroup === "body") {
-      draft.markerGroupStyle.lineColors.line2 = groupColor.value;
-      draft.markerGroupStyle.regionColors.region1 = groupColor.value;
-      draft.markerGroupStyle.regionColors.region2 = groupColor.value;
+      draft[targetKey].lineColors.line2 = groupColor.value;
+      draft[targetKey].regionColors.region1 = groupColor.value;
+      draft[targetKey].regionColors.region2 = groupColor.value;
     } else {
-      draft.markerGroupStyle[colorGroup][key] = groupColor.value;
+      draft[targetKey][colorGroup][key] = groupColor.value;
     }
-    syncMarkerGroupColorInputs(colorGroup, key, groupColor.value);
+    syncMarkerGroupColorInputs(targetKey, colorGroup, key, groupColor.value);
     applyMarkerDraft();
     return;
   }
@@ -12951,29 +12973,30 @@ function handleMarkerEditorInput(event) {
 async function handleMarkerEditorChange(event) {
   const groupColor = event.target.closest?.("[data-marker-group-color-text]");
   if (groupColor) {
+    const targetKey = groupColor.dataset.markerGroupTarget || "markerGroupStyle";
     const colorGroup = groupColor.dataset.markerGroupColorText;
     const key = groupColor.dataset.markerGroupColorKey;
     const draft = markerDraft();
     const trimmed = groupColor.value.trim();
     if (colorGroup === "body") {
-      draft.markerGroupStyle = sanitizeMarkerGroupStyle({
-        ...draft.markerGroupStyle,
-        lineColors: { ...draft.markerGroupStyle.lineColors, line2: trimmed },
-        regionColors: { ...draft.markerGroupStyle.regionColors, region1: trimmed, region2: trimmed },
+      draft[targetKey] = sanitizeMarkerGroupStyle({
+        ...draft[targetKey],
+        lineColors: { ...draft[targetKey].lineColors, line2: trimmed },
+        regionColors: { ...draft[targetKey].regionColors, region1: trimmed, region2: trimmed },
       });
       const fallback = draft.categories.own.regionColors?.region1 || MARKER_COLORS.own;
-      const value = draft.markerGroupStyle.regionColors?.region1 || fallback;
-      syncMarkerGroupColorInputs("body", "body", value);
+      const value = draft[targetKey].regionColors?.region1 || fallback;
+      syncMarkerGroupColorInputs(targetKey, "body", "body", value);
     } else {
-      draft.markerGroupStyle = sanitizeMarkerGroupStyle({
-        ...draft.markerGroupStyle,
-        [colorGroup]: { ...draft.markerGroupStyle[colorGroup], [key]: trimmed },
+      draft[targetKey] = sanitizeMarkerGroupStyle({
+        ...draft[targetKey],
+        [colorGroup]: { ...draft[targetKey][colorGroup], [key]: trimmed },
       });
       const fallback = colorGroup === "lineColors"
         ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
         : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
-      const value = draft.markerGroupStyle[colorGroup][key] || fallback;
-      syncMarkerGroupColorInputs(colorGroup, key, value);
+      const value = draft[targetKey][colorGroup][key] || fallback;
+      syncMarkerGroupColorInputs(targetKey, colorGroup, key, value);
     }
     applyMarkerDraft();
     return;
@@ -12987,11 +13010,11 @@ async function handleMarkerEditorChange(event) {
   }
 }
 
-function syncMarkerGroupColorInputs(group, key, value) {
-  markerEditor.overlay.querySelectorAll(`[data-marker-group-color="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
+function syncMarkerGroupColorInputs(targetKey, group, key, value) {
+  markerEditor.overlay.querySelectorAll(`[data-marker-group-target="${targetKey}"][data-marker-group-color="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
     input.value = colorInputValue(value);
   });
-  markerEditor.overlay.querySelectorAll(`[data-marker-group-color-text="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
+  markerEditor.overlay.querySelectorAll(`[data-marker-group-target="${targetKey}"][data-marker-group-color-text="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
     input.value = value;
   });
 }

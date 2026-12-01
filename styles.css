@@ -1082,6 +1082,41 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
   stroke-linejoin: round;
 }
 
+.map-filter-swatch--group {
+  position: relative;
+}
+
+.map-filter-swatch-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 3px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.map-filter-legend-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
+}
+
+.map-filter-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  color: var(--ink);
+  font-size: 12px;
+  opacity: 0.85;
+  cursor: default;
+  user-select: none;
+}
+
 .map-filter-label {
   white-space: nowrap;
 }

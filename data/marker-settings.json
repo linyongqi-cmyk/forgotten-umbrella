@@ -9,6 +9,15 @@
       "region2": "#2b2b29"
     }
   },
+  "autoClusterStyle": {
+    "lineColors": {
+      "line2": "#7a7d80"
+    },
+    "regionColors": {
+      "region1": "#7a7d80",
+      "region2": "#7a7d80"
+    }
+  },
   "strokeWidth": 1,
   "regionOpacity": {
     "region1": 1,
