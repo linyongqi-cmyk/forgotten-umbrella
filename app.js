@@ -70,6 +70,7 @@ const state = {
   cameraAnimationId: 0,
   projectionOverlay: null,
   archiveMode: "time",
+  archiveStatsCompact: false,
   // Archive page has two scopes toggled from the big heading: own (Fieldwork) or
   // contributed. Replaces the old separate "Archive (contributed)" nav tab.
   archiveScope: "own",
@@ -323,6 +324,7 @@ const I18N = {
   photoInfoHint: { ja: "写真情報", en: "Photo info" },
   // 任务6：档案页合并后的统计标签文字。后缀 Fieldwork/Contributed 写全（用户要求），
   // 沿用旧「Archive ( Fieldwork / Contributed )」标题里英文 scope 词的惯例。
+  archiveStats: { ja: "統計", en: "Stats" },
   archiveStatsFw: { ja: "統計 (Fieldwork)", en: "Stats (Fieldwork)" },
   archiveStatsContrib: { ja: "統計 (Contributed)", en: "Stats (Contributed)" },
 };
@@ -363,6 +365,7 @@ function applyLanguage() {
   syncMapTypeButton();
   // Re-render everything that contains per-record bilingual text.
   render();
+  updateArchiveStatsCompact();
 }
 
 // Render the About page's two sections from data/texts.json (editable copy).
@@ -509,6 +512,7 @@ const els = {
   statSubmissions: document.querySelector("#stat-submissions"),
   mapView: document.querySelector("#map-view"),
   toggleList: document.querySelector("#toggle-list"),
+  archiveTabRow: document.querySelector("#archive-tab-row"),
   archiveModeControls: document.querySelectorAll("[data-archive-mode]"),
   archiveSecondary: document.querySelector("#archive-secondary-row"),
   archiveOrderToggle: document.querySelector("#archive-order-toggle"),
@@ -1762,8 +1766,12 @@ function bindEvents() {
   els.archiveModeControls.forEach((button) => {
     button.addEventListener("click", () => {
       const mode = button.dataset.archiveMode;
-      // 再点当前的 Time 标签 → 翻转升/降序。
-      if (mode === "time" && state.archiveMode === "time") {
+      if (mode === "statsMerged") {
+        if (state.archiveMode !== "statsFw" && state.archiveMode !== "statsContrib") {
+          state.archiveMode = "statsFw";
+        }
+      } else if (mode === "time" && state.archiveMode === "time") {
+        // 再点当前的 Time 标签 → 翻转升/降序。
         state.archiveOrder = state.archiveOrder === "desc" ? "asc" : "desc";
       } else {
         state.archiveMode = mode;
@@ -1777,7 +1785,28 @@ function bindEvents() {
     });
   });
 
+  if (els.archiveTabRow && typeof ResizeObserver === "function") {
+    const archiveTabObserver = new ResizeObserver(() => {
+      updateArchiveStatsCompact();
+    });
+    archiveTabObserver.observe(els.archiveTabRow);
+  }
+  document.fonts?.ready?.then(() => {
+    updateArchiveStatsCompact();
+  });
+
   els.archiveSecondary?.addEventListener("click", (event) => {
+    const statsButton = event.target.closest?.("[data-archive-stats-sub]");
+    if (statsButton) {
+      const nextMode = statsButton.dataset.archiveStatsSub;
+      if (nextMode === "statsFw" || nextMode === "statsContrib") {
+        state.archiveMode = nextMode;
+        syncArchiveControls();
+        renderArchive();
+      }
+      return;
+    }
+
     const button = event.target.closest?.("[data-archive-subfilter]");
     if (!button) {
       return;
@@ -2585,9 +2614,50 @@ function setupPanelResizers() {
   });
 }
 
+function updateArchiveStatsCompact() {
+  const row = els.archiveTabRow;
+  if (!row || row.clientWidth === 0) {
+    return;
+  }
+
+  const splitButtons = row.querySelectorAll(".archive-stats-split");
+  const mergedButton = row.querySelector(".archive-stats-merged");
+  if (!splitButtons.length || !mergedButton) {
+    return;
+  }
+
+  // 同步在同一帧内临时测量“展开为 5 个按钮”时的真实内容宽度，避免肉眼闪烁。
+  // 留 8px 缓冲，防止选中 Time 出现排序箭头时在临界宽度反复跳动。
+  row.classList.add("is-measuring-expanded");
+  splitButtons.forEach((btn) => {
+    btn.hidden = false;
+  });
+  mergedButton.hidden = true;
+  const needsCompact = row.scrollWidth + 8 > row.clientWidth;
+  row.classList.remove("is-measuring-expanded");
+
+  const changed = state.archiveStatsCompact !== needsCompact;
+  state.archiveStatsCompact = needsCompact;
+  row.dataset.statsMeasured = "1";
+  row.classList.toggle("is-stats-compact", needsCompact);
+  splitButtons.forEach((btn) => {
+    btn.hidden = needsCompact;
+  });
+  mergedButton.hidden = !needsCompact;
+
+  if (changed) {
+    syncArchiveControls();
+    if (state.archiveMode === "statsFw" || state.archiveMode === "statsContrib") {
+      renderArchive();
+    }
+  }
+}
+
 function syncArchiveControls() {
+  const isStatsMode = state.archiveMode === "statsFw" || state.archiveMode === "statsContrib";
   els.archiveModeControls.forEach((button) => {
-    const active = button.dataset.archiveMode === state.archiveMode;
+    const m = button.dataset.archiveMode;
+    const active = m === "statsMerged" ? isStatsMode : m === state.archiveMode;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
@@ -6145,12 +6215,10 @@ function renderArchive() {
     els.contributedContent.hidden = !useContributed;
   }
   syncArchiveControls();
+  updateArchiveStatsCompact();
 
   if (useContributed) {
-    if (els.archiveSecondary) {
-      els.archiveSecondary.hidden = true;
-      els.archiveSecondary.replaceChildren();
-    }
+    renderArchiveSecondary([]);
     state.contributedMode = "stats";
     renderContributedArchive();
     return;
@@ -6478,6 +6546,24 @@ function firstPlaceGroup(groups) {
 
 function renderArchiveSecondary(items) {
   if (!els.archiveSecondary) {
+    return;
+  }
+
+  if (state.archiveStatsCompact && (state.archiveMode === "statsFw" || state.archiveMode === "statsContrib")) {
+    const statsOptions = [
+      { mode: "statsFw", label: UI_TEXT.statsScopeOwn[state.lang] || "Fieldwork" },
+      { mode: "statsContrib", label: UI_TEXT.statsScopeContributed[state.lang] || "Contributed" },
+    ];
+    els.archiveSecondary.hidden = false;
+    els.archiveSecondary.innerHTML = statsOptions
+      .map(
+        (option) => `
+          <button class="archive-subcontrol ${option.mode === state.archiveMode ? "is-active" : ""}" data-archive-stats-sub="${option.mode}" type="button" aria-pressed="${option.mode === state.archiveMode}">
+            ${option.label}
+          </button>
+        `,
+      )
+      .join("");
     return;
   }
 
@@ -9220,7 +9306,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=597", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=598", { updateViaCache: "none" });
   }
 }
 

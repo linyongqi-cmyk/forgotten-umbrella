@@ -3042,8 +3042,17 @@ body.editor-open .archive-view {
 }
 
 .archive-tab-row {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px 0;
+}
+
+.archive-tab-row .archive-toolbar-group {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.archive-tab-row .archive-control {
+  white-space: nowrap;
 }
 
 .archive-statistics-group {
@@ -3052,16 +3061,44 @@ body.editor-open .archive-view {
   border-inline-start: 1px solid var(--line);
 }
 
+.archive-tab-row.is-stats-compact .archive-stats-split {
+  display: none;
+}
+
+.archive-tab-row.is-stats-compact .archive-stats-merged {
+  display: inline-flex;
+}
+
+.archive-tab-row.is-stats-compact .archive-statistics-group {
+  margin-inline-start: 14px;
+  padding-inline-start: 14px;
+}
+
+.archive-tab-row.is-measuring-expanded .archive-stats-split {
+  display: inline-flex !important;
+}
+
+.archive-tab-row.is-measuring-expanded .archive-stats-merged {
+  display: none !important;
+}
+
+.archive-tab-row.is-measuring-expanded .archive-statistics-group {
+  margin-inline-start: 18px;
+  padding-inline-start: 18px;
+}
+
 @media (max-width: 560px) {
-  .archive-tab-row {
-    align-items: start;
-    flex-direction: column;
+  .archive-tab-row:not([data-stats-measured]) .archive-stats-split {
+    display: none;
   }
 
-  .archive-statistics-group {
-    margin-inline-start: 0;
-    padding-inline-start: 0;
-    border-inline-start: 0;
+  .archive-tab-row:not([data-stats-measured]) .archive-stats-merged {
+    display: inline-flex;
+  }
+
+  .archive-tab-row:not([data-stats-measured]) .archive-statistics-group {
+    margin-inline-start: 14px;
+    padding-inline-start: 14px;
   }
 }
 
