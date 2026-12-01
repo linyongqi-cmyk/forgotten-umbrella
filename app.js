@@ -3321,9 +3321,12 @@ function getTokyoFallbackView() {
   const canvas = els.mapCanvas;
   const canvasW = canvas?.clientWidth || window.innerWidth || 1280;
   const canvasH = canvas?.clientHeight || window.innerHeight || 800;
+  // 扣掉手机顶部地址栏/导航胶囊、底部工具栏及边缘留白，只统计真正肉眼可见的安全区。
+  const safeW = Math.round(canvasW * 0.82);
+  const safeH = Math.round(canvasH * 0.62);
   const minCount = 6; // 超过 5 个标点
 
-  if (countMarkersOnScreen(DEFAULT_MAP_CENTER, TOKYO_FALLBACK_ZOOM, items, canvasW, canvasH) >= minCount) {
+  if (countMarkersOnScreen(DEFAULT_MAP_CENTER, TOKYO_FALLBACK_ZOOM, items, safeW, safeH) >= minCount) {
     return { center: DEFAULT_MAP_CENTER, zoom: TOKYO_FALLBACK_ZOOM };
   }
 
@@ -3340,7 +3343,7 @@ function getTokyoFallbackView() {
     .sort((a, b) => a.dist - b.dist);
 
   for (const entry of tokyoCandidates) {
-    if (countMarkersOnScreen(entry.coord, TOKYO_FALLBACK_ZOOM, items, canvasW, canvasH) >= minCount) {
+    if (countMarkersOnScreen(entry.coord, TOKYO_FALLBACK_ZOOM, items, safeW, safeH) >= minCount) {
       return { center: entry.coord, zoom: TOKYO_FALLBACK_ZOOM };
     }
   }
@@ -9334,7 +9337,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=603", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=604", { updateViaCache: "none" });
   }
 }
 
