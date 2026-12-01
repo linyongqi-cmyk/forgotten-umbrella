@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=620", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=621", { updateViaCache: "none" });
   }
 }
 
@@ -12169,16 +12169,6 @@ const THEME_GROUPS = [
     ],
   },
   {
-    id: "id",
-    tab: "type",
-    title: "ID（主图左上角）",
-    fields: [
-      { key: "idSize", label: "字号", unit: "px" },
-      { key: "idLine", label: "行距", unit: "" },
-      { key: "idWeight", label: "字重", unit: "" },
-    ],
-  },
-  {
     id: "overlay",
     tab: "type",
     title: "信息卡",
@@ -12241,6 +12231,46 @@ function setupThemeEditor() {
   (editor.toolbar || document.body).appendChild(btn);
 }
 
+function themeSampleList(mode = "text") {
+  const visible = state.umbrellas.filter((u) => !u.hidden);
+  const blockType = mode === "dialogue" ? "dialogue" : "text";
+  const matched = visible.filter((u) => Array.isArray(u.blocks) && u.blocks.some((b) => b.type === blockType));
+  return matched.length ? matched : visible;
+}
+
+function showThemeSample(mode = themeEditor.sampleMode || "text", index = themeEditor.sampleIndex || 0) {
+  const list = themeSampleList(mode);
+  if (!list.length) return;
+  const safeIndex = ((index % list.length) + list.length) % list.length;
+  themeEditor.sampleMode = mode;
+  themeEditor.sampleIndex = safeIndex;
+  const sample = list[safeIndex];
+  const prevEditMode = state.editMode;
+  state.editMode = false;
+  try {
+    selectUmbrella(sample.id, { focusMap: false });
+    openFocusMode();
+  } finally {
+    state.editMode = prevEditMode;
+  }
+  syncThemeSampleBar();
+}
+
+function syncThemeSampleBar() {
+  const overlay = themeEditor.overlay;
+  if (!overlay) return;
+  const mode = themeEditor.sampleMode || "text";
+  const list = themeSampleList(mode);
+  const idx = list.length ? ((themeEditor.sampleIndex || 0) % list.length + list.length) % list.length : 0;
+  overlay.querySelectorAll("[data-theme-sample-mode]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.themeSampleMode === mode);
+  });
+  const counter = overlay.querySelector("[data-theme-sample-counter]");
+  if (counter) {
+    counter.textContent = list.length ? `${idx + 1} / ${list.length}` : "0 / 0";
+  }
+}
+
 function openThemeEditor() {
   closeOtherWorkbenchTools("theme");
   if (!themeEditor.overlay) {
@@ -12249,23 +12279,8 @@ function openThemeEditor() {
   fillThemeEditor();
   themeEditor.overlay.classList.add("is-right-docked");
   document.body.classList.add("is-theme-editor-open");
-  // 以非编辑模式在左侧打开真实的详情页（而不是编辑模式预览面板）
-  const sample =
-    state.umbrellas.find((u) => u.id === state.selectedId) ||
-    state.umbrellas.find((u) => !u.hidden && Array.isArray(u.blocks) && u.blocks.some((b) => b.type === "text" || b.type === "dialogue")) ||
-    state.umbrellas.find((u) => !u.hidden) ||
-    state.umbrellas[0];
   themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
-  if (sample) {
-    const prevEditMode = state.editMode;
-    state.editMode = false;
-    try {
-      selectUmbrella(sample.id, { focusMap: false });
-      openFocusMode();
-    } finally {
-      state.editMode = prevEditMode;
-    }
-  }
+  showThemeSample(themeEditor.sampleMode || "text", themeEditor.sampleIndex || 0);
   themeEditor.overlay.hidden = false;
 }
 
@@ -12383,7 +12398,20 @@ function buildThemeEditor() {
         <button type="button" class="theme-tab" data-theme-tab="color" role="tab" aria-selected="false">颜色</button>
       </div>
       <div class="texts-editor-body theme-editor-body">
-        <div class="theme-tab-pane is-active" data-theme-pane="type">${typeGroupsHtml}</div>
+        <div class="theme-tab-pane is-active" data-theme-pane="type">
+          <div class="theme-sample-bar">
+            <div class="theme-sample-modes" role="group" aria-label="对照样本类型">
+              <button type="button" class="theme-sample-mode is-active" data-theme-sample-mode="text">段落</button>
+              <button type="button" class="theme-sample-mode" data-theme-sample-mode="dialogue">对话</button>
+            </div>
+            <div class="theme-sample-nav">
+              <button type="button" class="theme-sample-step" data-theme-sample-step="-1" aria-label="上一条" title="上一条"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+              <span class="theme-sample-counter" data-theme-sample-counter>1 / 1</span>
+              <button type="button" class="theme-sample-step" data-theme-sample-step="1" aria-label="下一条" title="下一条"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+          </div>
+          ${typeGroupsHtml}
+        </div>
         <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
         <div class="theme-tab-pane" data-theme-pane="color" hidden>${colorPaneHtml}</div>
       </div>
@@ -12409,12 +12437,17 @@ function buildThemeEditor() {
     });
   });
 
-  // 一键打开示例详情页对照
-  overlay.querySelector("[data-theme-open-sample]")?.addEventListener("click", () => {
-    const sample = state.umbrellas.find((u) => !u.hidden) || state.umbrellas[0];
-    if (sample) {
-      selectUmbrella(sample.id, { focusMap: false });
-    }
+  // 段落 / 对话对照样本切换 + 左右切换标点
+  overlay.querySelectorAll("[data-theme-sample-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      showThemeSample(btn.dataset.themeSampleMode, 0);
+    });
+  });
+  overlay.querySelectorAll("[data-theme-sample-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const delta = Number(btn.dataset.themeSampleStep) || 0;
+      showThemeSample(themeEditor.sampleMode || "text", (themeEditor.sampleIndex || 0) + delta);
+    });
   });
 
   // 拖动滑块 / 选择颜色：实时预览 + 同步数字框与 hex 输入框
