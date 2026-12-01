@@ -12,7 +12,7 @@ const reloadClients = new Set();
 if (isDevReload) {
   let reloadTimer = null;
   const watchedByDir = new Map([
-    [root, new Set(["index.html", "app.js", "styles.css", "editor-panel-utils.js"])],
+    [root, new Set(["index.html", "app.js", "styles.css", "editor.js", "editor.css", "editor-panel-utils.js"])],
     [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],
   ]);
   const triggerReload = () => {
