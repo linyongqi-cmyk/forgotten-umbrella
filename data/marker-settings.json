@@ -12,11 +12,11 @@
   "autoClusterStyle": {
     "lineColors": {
       "line1": "#ffffff",
-      "line2": "#7a7d80"
+      "line2": "#4e4e4b"
     },
     "regionColors": {
-      "region1": "#7a7d80",
-      "region2": "#7a7d80"
+      "region1": "#4e4e4b",
+      "region2": "#4e4e4b"
     }
   },
   "strokeWidth": 1,
