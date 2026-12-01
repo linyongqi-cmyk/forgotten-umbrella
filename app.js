@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=635";
+  link.href = "editor.css?v=636";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=635");
+    const { initLocalEditor } = await import("./editor.js?v=636");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -8017,17 +8017,15 @@ function closeExpandedImage(animate = false) {
     if (state.collapseTimer) return; // 已在淡出中，忽略重复触发
     state.imageExpanded = false; // 立刻挡住滑动/再次点击的处理
     state.expandOriginRect = null;
-    // 退出大图时同步恢复顶栏胶囊与外围控件，让顶栏与大图收起同步过渡。
-    document.body.classList.remove("is-image-expanded");
-    els.mapView?.classList.remove("is-image-expanded");
-    // 原地轻缩淡出，不再反向飞回可能已被滚出视口/盖住顶栏的原图坐标。
+    // 先让居中大图在 160ms 内原地轻缩淡出并清出顶部区域，再由 finalizeCloseExpanded
+    // 同步恢复顶栏胶囊与详情面板，避免顶栏在大图还在正中时提前穿帮叠在一起。
     panel.style.transition = "";
     panel.style.transform = "";
     panel.classList.add("is-collapsing");
     state.collapseTimer = window.setTimeout(() => {
       state.collapseTimer = null;
       finalizeCloseExpanded(true, viewedMedia, true);
-    }, 180);
+    }, 160);
     return;
   }
   if (state.collapseTimer) {
@@ -9308,7 +9306,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=635", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=636", { updateViaCache: "none" });
   }
 }
 
