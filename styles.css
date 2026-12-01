@@ -7515,7 +7515,7 @@ body > #view-tabs.is-nav-popover-open {
 }
 
 body.is-entered .topbar {
-  animation: topbarEntryDrop 260ms cubic-bezier(0.23, 1, 0.32, 1) 100ms both;
+  animation: topbarEntryDrop 260ms cubic-bezier(0.23, 1, 0.32, 1) 100ms backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
