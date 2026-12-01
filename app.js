@@ -9352,7 +9352,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=623", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=624", { updateViaCache: "none" });
   }
 }
 
@@ -12281,6 +12281,8 @@ function openThemeEditor() {
   }
   fillThemeEditor();
   themeEditor.overlay.classList.add("is-right-docked");
+  themeEditor.overlay.style.setProperty("left", "auto", "important");
+  themeEditor.overlay.style.setProperty("right", "var(--page-gutter)", "important");
   document.body.classList.add("is-theme-editor-open");
   themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
   showThemeSample(themeEditor.sampleMode || "text", themeEditor.sampleIndex || 0);
