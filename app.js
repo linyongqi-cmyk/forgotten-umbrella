@@ -532,7 +532,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=630";
+  link.href = "editor.css?v=631";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -644,7 +644,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=630");
+    const { initLocalEditor } = await import("./editor.js?v=631");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -7741,7 +7741,21 @@ function expandImageAt(index) {
     state.collapseTimer = null;
   }
   els.focusPanel.classList.remove("is-collapsing");
-  state.expandedIndex = Math.min(Math.max(index, 0), list.length - 1);
+  const nextIndex = Math.min(Math.max(index, 0), list.length - 1);
+  const nextMedia = list[nextIndex];
+  // 放大前先记录原图在屏幕上的位置，用于 FLIP 从原位平滑飞入居中大图。
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let originEl = null;
+  if (!reducedMotion && nextMedia) {
+    if (nextMedia.role === "primary" || nextIndex === 0) {
+      originEl = els.focusPanel.querySelector(".focus-image-frame");
+    } else if (nextMedia.file) {
+      originEl = els.focusCaption?.querySelector(`img[data-media-file="${nextMedia.file}"]`) || els.focusPanel.querySelector(".focus-image-frame");
+    }
+  }
+  const originRect = originEl?.getBoundingClientRect();
+  state.expandOriginRect = originRect && originRect.width > 0 && originRect.height > 0 ? originRect : null;
+  state.expandedIndex = nextIndex;
   state.imageExpanded = true;
   els.focusPanel.classList.add("is-expanded");
   els.mapView.classList.add("is-image-expanded");
@@ -7999,11 +8013,15 @@ function closeExpandedImage(animate = false) {
   if (animate && wasExpanded && panel?.classList.contains("is-expanded")) {
     if (state.collapseTimer) return; // 已在淡出中，忽略重复触发
     state.imageExpanded = false; // 立刻挡住滑动/再次点击的处理
+    state.expandOriginRect = null;
     panel.classList.add("is-collapsing");
+    // 退出大图时同步恢复顶栏胶囊与外围控件，避免等 180ms 后才突然出现。
+    document.body.classList.remove("is-image-expanded");
+    els.mapView?.classList.remove("is-image-expanded");
     state.collapseTimer = window.setTimeout(() => {
       state.collapseTimer = null;
       finalizeCloseExpanded(true, viewedMedia);
-    }, 200);
+    }, 180);
     return;
   }
   if (state.collapseTimer) {
@@ -8145,10 +8163,12 @@ function setExpandedImageFrame() {
   }
 
   // FLIP: remember the current (old) box, apply the new size, then animate the
-  // box back from old→new using transform scale — composited, so no reflow jank.
+  // box back from old→new using transform — composited, so no reflow jank.
+  const originRect = state.expandOriginRect;
+  state.expandOriginRect = null;
   const animate = state.flipResize;
   state.flipResize = false;
-  const first = animate ? els.focusPanel.getBoundingClientRect() : null;
+  const first = originRect || (animate ? els.focusPanel.getBoundingClientRect() : null);
 
   state.imageFrameWidth = Math.round(width);
   state.imageFrameHeight = Math.round(height);
@@ -8158,13 +8178,15 @@ function setExpandedImageFrame() {
   els.focusImage.style.setProperty("--image-origin-x", "50%");
   els.focusImage.style.setProperty("--image-origin-y", "50%");
 
-  if (animate && first) {
+  if (originRect) {
+    flipExpandedPanel(originRect, { duration: 280, withTranslate: true });
+  } else if (animate && first) {
     flipExpandedPanel(first);
   }
 }
 
-// The "play" half of the FLIP: invert to the old size, then transition to identity.
-function flipExpandedPanel(first) {
+// The "play" half of the FLIP: invert to the old size (and optionally position), then transition to identity.
+function flipExpandedPanel(first, { duration = 240, withTranslate = false } = {}) {
   const panel = els.focusPanel;
   const last = panel.getBoundingClientRect();
   if (!last.width || !last.height) {
@@ -8172,19 +8194,20 @@ function flipExpandedPanel(first) {
   }
   const sx = first.width / last.width;
   const sy = first.height / last.height;
-  if (Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) {
+  const dx = withTranslate ? (first.left + first.width / 2) - (last.left + last.width / 2) : 0;
+  const dy = withTranslate ? (first.top + first.height / 2) - (last.top + last.height / 2) : 0;
+  if (!withTranslate && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) {
     return; // same size — nothing to morph
   }
-  // 用户 1.1：放大居中在 v127 已改成 inset:0 + margin:auto（不再靠 translate(-50%,-50%)）。
-  // 这里的 FLIP 若还带 translate(-50%,-50%) 就会把面板整体挪到左上再缩回——切换不同比例
-  // 图片时那个「跳一下再缩回」的怪动画就是它。改成纯 scale（默认 transform-origin 是中心，
-  // margin:auto 已居中，从中心缩放不会偏移）。
   panel.style.transition = "none";
-  panel.style.transform = `scale(${sx}, ${sy})`;
+  panel.style.transform = withTranslate
+    ? `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
+    : `scale(${sx}, ${sy})`;
   panel.getBoundingClientRect(); // commit the inverted state
-  panel.style.transition = "transform 240ms cubic-bezier(0.22, 1, 0.36, 1)";
-  panel.style.transform = "scale(1, 1)";
-  const clear = () => {
+  panel.style.transition = `transform ${duration}ms cubic-bezier(0.23, 1, 0.32, 1)`;
+  panel.style.transform = withTranslate ? "translate(0px, 0px) scale(1, 1)" : "scale(1, 1)";
+  const clear = (event) => {
+    if (event && (event.target !== panel || event.propertyName !== "transform")) return;
     panel.style.transition = "";
     panel.style.transform = "";
     panel.removeEventListener("transitionend", clear);
@@ -9249,7 +9272,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=630", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=631", { updateViaCache: "none" });
   }
 }
 

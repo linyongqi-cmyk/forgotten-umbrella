@@ -2372,6 +2372,8 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 .focus-image-panel.is-expanded.is-collapsing {
   opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
   animation: none;
   pointer-events: none;
 }
@@ -2489,6 +2491,26 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 
 .focus-thumbs[hidden] {
   display: none;
+}
+
+@keyframes focus-thumbs-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.focus-thumbs:not([hidden]) {
+  animation: focus-thumbs-enter 200ms cubic-bezier(0.23, 1, 0.32, 1) 80ms backwards;
+}
+
+body:not(.is-image-expanded) .focus-thumbs:not([hidden]) {
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .focus-thumb {
@@ -2707,11 +2729,15 @@ body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle 
 .nav-toggle,
 .panel-toggle-left,
 .map-layer-tools {
-  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* While an image is enlarged, all of this chrome is hidden + disabled (#4).
    Targeted off <body> because the topbar lives outside .workspace. */
+
+body.is-image-expanded .topbar {
+  transform: translateY(-8px);
+}
 
 body.is-image-expanded .topbar,
 body.is-image-expanded .view-tabs,
@@ -7531,6 +7557,15 @@ body.is-entered .topbar {
   }
   body.is-entered .topbar {
     animation: none;
+  }
+  body.is-image-expanded .topbar {
+    transform: none;
+  }
+  .focus-thumbs:not([hidden]) {
+    animation: none;
+  }
+  .focus-image-panel.is-expanded.is-collapsing {
+    transform: none;
   }
 }
 
