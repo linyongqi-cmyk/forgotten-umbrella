@@ -4808,9 +4808,10 @@ function updateFocusScrollHint() {
   const fadeStart = isDesktop ? Math.max(1, Math.min(scroll.clientHeight * 0.36, scrollable)) : 120;
   const fadeK = expanded ? 0 : singleCut ? 1 : overflowing ? Math.min(1, remaining / fadeStart) : 0;
   scroll.style.setProperty("--focus-fade-k", fadeK.toFixed(3));
-  // 桌面顶部只做 24px 边缘羽化：未滚动时完整清晰，前 24px 内随滚动逐渐出现。
-  // 手机端和放大看图保持原样，不增加顶部遮罩。
-  const topFadeK = isDesktop && !expanded ? Math.min(1, scroll.scrollTop / 24) : 0;
+  // 顶部统一使用边缘羽化：未滚动时完整清晰，随开始滚动逐渐出现。
+  // 桌面 24px、手机 16px；放大看图不显示。
+  const topFadeDistance = isDesktop ? 24 : 16;
+  const topFadeK = expanded ? 0 : Math.min(1, scroll.scrollTop / topFadeDistance);
   scroll.style.setProperty("--focus-top-fade-k", topFadeK.toFixed(3));
   // 电脑版圆角渐变要用 px（径向渐变半径不支持 %）：渐变高 = 可视区 18%。
   scroll.style.setProperty("--focus-fade-h", `${Math.round(scroll.clientHeight * 0.18)}px`);
@@ -9215,7 +9216,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=595", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=596", { updateViaCache: "none" });
   }
 }
 
