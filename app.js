@@ -13,7 +13,6 @@ import {
   includeExpandedMarkerGroupMembers,
   listMarkerGroups,
   markerGroupCenter,
-  markerGroupPresentation,
   markerGroupFocusMaskCenter,
   markerGroupFocusHandoffPoint,
   markerGroupPositionFor,
@@ -4378,16 +4377,6 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
   marker.addListener("mouseout", () => renderAutoMarkerGroupMarker(marker.autoClusterData));
   state.autoMarkerGroupMarkers.set(group.id, marker);
   animateMarkerPopIn(marker, 0);
-}
-
-function markerGroupLabelOrigin(category, size) {
-  const parts = parseMarkerSvg(markerSvgForCategory(category));
-  const [viewX, viewY, viewWidth, viewHeight] = markerViewBoxNumbers(parts.viewBox);
-  const center = markerCenterPoint(parts);
-  return {
-    x: ((center.x - viewX) / viewWidth) * size,
-    y: ((center.y - viewY) / viewHeight) * size,
-  };
 }
 
 function cancelMarkerGroupBurstAnimation() {
@@ -9352,7 +9341,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=625", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=626", { updateViaCache: "none" });
   }
 }
 
@@ -10248,13 +10237,7 @@ function closeOtherWorkbenchTools(keep) {
     textsEditor.overlay.hidden = true;
   }
   if (keep !== "theme" && themeEditor.overlay && !themeEditor.overlay.hidden) {
-    applyTheme(THEME);
-    themeEditor.overlay.hidden = true;
-    document.body.classList.remove("is-theme-editor-open");
-    if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
-      closeFocusMode();
-    }
-    themeEditor.openedFocus = false;
+    dismissThemeEditor();
   }
   if (keep !== "marker" && markerEditor.overlay && !markerEditor.overlay.hidden) {
     markerEditor.draft = sanitizeMarkerSettings(markerEditor.original || MARKER_SETTINGS);
@@ -12160,7 +12143,12 @@ async function saveTextsEditor() {
 // ---- 视觉设定: 图标线宽 + 详情页正文字号/行距 (data/theme.json) --------------
 // 本机专用。三个滑块，拖动即实时预览（改 :root 变量），保存后写回 data/theme.json，
 // 线上/别人打开也吃这套值。范围钳制在 THEME_RANGES 内。
-const themeEditor = { overlay: null };
+const themeEditor = {
+  overlay: null,
+  sampleMode: "text",
+  sampleIndexByMode: { text: 0, dialogue: 0 },
+  openedFocus: false,
+};
 const markerEditor = { overlay: null, draft: null, original: null };
 
 // 面板分组：图标线宽 + 详情页 4 类正文（每类 字号/行距/字重）。字重=CSS font-weight。
@@ -12236,19 +12224,23 @@ function setupThemeEditor() {
   (editor.toolbar || document.body).appendChild(btn);
 }
 
-function themeSampleList(mode = "text") {
-  const visible = state.umbrellas.filter((u) => !u.hidden);
+function themeSampleList(mode = "text", visible = state.umbrellas.filter((u) => !u.hidden)) {
   const blockType = mode === "dialogue" ? "dialogue" : "text";
   const matched = visible.filter((u) => Array.isArray(u.blocks) && u.blocks.some((b) => b.type === blockType));
   return matched.length ? matched : visible;
 }
 
-function showThemeSample(mode = themeEditor.sampleMode || "text", index = themeEditor.sampleIndex || 0) {
-  const list = themeSampleList(mode);
+function wrapSampleIndex(index, length) {
+  return length ? ((index % length) + length) % length : 0;
+}
+
+function showThemeSample(mode = themeEditor.sampleMode, index = themeEditor.sampleIndexByMode[mode] || 0) {
+  const visible = state.umbrellas.filter((u) => !u.hidden);
+  const list = themeSampleList(mode, visible);
   if (!list.length) return;
-  const safeIndex = ((index % list.length) + list.length) % list.length;
+  const safeIndex = wrapSampleIndex(index, list.length);
   themeEditor.sampleMode = mode;
-  themeEditor.sampleIndex = safeIndex;
+  themeEditor.sampleIndexByMode[mode] = safeIndex;
   const sample = list[safeIndex];
   const prevEditMode = state.editMode;
   state.editMode = false;
@@ -12258,10 +12250,10 @@ function showThemeSample(mode = themeEditor.sampleMode || "text", index = themeE
   } finally {
     state.editMode = prevEditMode;
   }
-  syncThemeSampleBar();
+  syncThemeSampleBar(visible);
 }
 
-function syncThemeSampleBar() {
+function syncThemeSampleBar(visible = state.umbrellas.filter((u) => !u.hidden)) {
   const overlay = themeEditor.overlay;
   if (!overlay) return;
   const activeMode = themeEditor.sampleMode || "text";
@@ -12269,9 +12261,8 @@ function syncThemeSampleBar() {
     card.classList.toggle("is-sample-active", card.dataset.themeCardMode === activeMode);
   });
   ["text", "dialogue"].forEach((mode) => {
-    const list = themeSampleList(mode);
-    const savedIdx = mode === activeMode ? (themeEditor.sampleIndex || 0) : (themeEditor.sampleIndexByMode?.[mode] || 0);
-    const idx = list.length ? ((savedIdx % list.length) + list.length) % list.length : 0;
+    const list = themeSampleList(mode, visible);
+    const idx = wrapSampleIndex(themeEditor.sampleIndexByMode[mode] || 0, list.length);
     const counter = overlay.querySelector(`[data-theme-sample-counter="${mode}"]`);
     if (counter) {
       counter.textContent = list.length ? `${idx + 1} / ${list.length}` : "0 / 0";
@@ -12285,36 +12276,37 @@ function openThemeEditor() {
     buildThemeEditor();
   }
   fillThemeEditor();
-  themeEditor.overlay.classList.add("is-right-docked");
-  themeEditor.overlay.style.setProperty("left", "auto", "important");
-  themeEditor.overlay.style.setProperty("right", "clamp(12px, 4vw, 42px)", "important");
   document.body.classList.add("is-theme-editor-open");
   themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
-  showThemeSample(themeEditor.sampleMode || "text", themeEditor.sampleIndex || 0);
+  showThemeSample();
   themeEditor.overlay.hidden = false;
 }
 
-function closeThemeEditor() {
-  if (themeEditor.overlay) {
-    const changed = JSON.stringify(sanitizeTheme(readThemeEditor())) !== JSON.stringify(sanitizeTheme(THEME));
-    const action = draftCloseAction(changed, confirmSaveEditorDraftOnClose("视觉设定", changed));
-    if (action === "save") {
-      saveThemeEditor();
-      return;
-    }
-    applyTheme(THEME);
-    themeEditor.overlay.hidden = true;
-    document.body.classList.remove("is-theme-editor-open");
-    if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
-      closeFocusMode();
-    }
-    themeEditor.openedFocus = false;
+function dismissThemeEditor() {
+  if (!themeEditor.overlay) return;
+  applyTheme(THEME);
+  themeEditor.overlay.hidden = true;
+  document.body.classList.remove("is-theme-editor-open");
+  if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
+    closeFocusMode();
   }
+  themeEditor.openedFocus = false;
+}
+
+function closeThemeEditor() {
+  if (!themeEditor.overlay) return;
+  const changed = JSON.stringify(sanitizeTheme(readThemeEditor())) !== JSON.stringify(sanitizeTheme(THEME));
+  const action = draftCloseAction(changed, confirmSaveEditorDraftOnClose("视觉设定", changed));
+  if (action === "save") {
+    saveThemeEditor();
+    return;
+  }
+  dismissThemeEditor();
 }
 
 function buildThemeEditor() {
   const overlay = document.createElement("div");
-  overlay.className = "texts-editor-overlay theme-editor-overlay";
+  overlay.className = "texts-editor-overlay theme-editor-overlay is-right-docked";
   overlay.hidden = true;
 
   const renderGroupCard = (g) => {
@@ -12373,25 +12365,6 @@ function buildThemeEditor() {
             <input type="color" class="theme-color-picker" data-theme-field="darkBg" value="${THEME.darkBg}" aria-label="深色模式背景色" />
           </div>
         </div>
-      </div>
-    </div>`;
-
-  const typePreviewHtml = `
-    <div class="theme-live-preview theme-live-type">
-      <div class="theme-live-preview-bar">
-        <span>实时排版预览</span>
-        <button type="button" class="theme-open-sample-btn" data-theme-open-sample>打开详情对照</button>
-      </div>
-      <div class="theme-sample-cover">
-        <div class="theme-sample-id">IMG_8622</div>
-        <div class="theme-sample-overlay">
-          <div>chocoZAP Kujo, Kyoto</div>
-          <div>2026.04.25 · Clear</div>
-        </div>
-      </div>
-      <div class="theme-sample-body">
-        <p class="theme-sample-para">雨のあと、傘だけが街の片隅に取り残されていた。</p>
-        <p class="theme-sample-dialogue">「誰かがまた戻ってくるのかな」</p>
       </div>
     </div>`;
 
@@ -12455,23 +12428,16 @@ function buildThemeEditor() {
       if (event.target.closest("[data-theme-sample-step], [data-group-reset], [data-theme-reset]")) return;
       const mode = card.dataset.themeCardMode;
       if (themeEditor.sampleMode !== mode) {
-        const nextIdx = themeEditor.sampleIndexByMode?.[mode] || 0;
-        showThemeSample(mode, nextIdx);
+        showThemeSample(mode);
       }
     });
   });
   overlay.querySelectorAll("[data-theme-sample-step]").forEach((btn) => {
     btn.addEventListener("click", (event) => {
       event.stopPropagation();
-      const mode = btn.dataset.themeSampleMode || themeEditor.sampleMode || "text";
+      const mode = btn.dataset.themeSampleMode || themeEditor.sampleMode;
       const delta = Number(btn.dataset.themeSampleStep) || 0;
-      const baseIdx = themeEditor.sampleMode === mode
-        ? (themeEditor.sampleIndex || 0)
-        : (themeEditor.sampleIndexByMode?.[mode] || 0);
-      themeEditor.sampleIndexByMode = themeEditor.sampleIndexByMode || {};
-      const nextIdx = baseIdx + delta;
-      themeEditor.sampleIndexByMode[mode] = nextIdx;
-      showThemeSample(mode, nextIdx);
+      showThemeSample(mode, (themeEditor.sampleIndexByMode[mode] || 0) + delta);
     });
   });
 
@@ -12851,26 +12817,19 @@ function renderMarkerPreviewItems() {
 
 function updateMarkerPreview() {
   const preview = markerEditor.previewWindow?.querySelector("[data-marker-preview]");
-  if (preview) {
-    preview.innerHTML = renderMarkerPreviewItems();
-    preview.querySelector("[data-marker-preview-bg-toggle]")?.addEventListener("click", () => {
-      markerEditor.previewDark = !markerEditor.previewDark;
-      updateMarkerPreview();
+  if (!preview) return;
+  preview.innerHTML = renderMarkerPreviewItems();
+  preview.querySelector("[data-marker-preview-bg-toggle]")?.addEventListener("click", () => {
+    markerEditor.previewDark = !markerEditor.previewDark;
+    updateMarkerPreview();
+  });
+  preview.querySelectorAll("[data-marker-preview-type]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      markerEditor.activeType = btn.dataset.markerPreviewType;
+      markerEditor.activeTab = "type";
+      renderMarkerEditorBody();
     });
-    preview.querySelectorAll("[data-marker-preview-type]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        markerEditor.activeType = btn.dataset.markerPreviewType;
-        markerEditor.activeTab = "type";
-        renderMarkerEditorBody();
-      });
-    });
-  }
-  const groupPreview = markerEditor.overlay?.querySelector("[data-marker-group-style-preview]");
-  if (groupPreview) {
-    const size = 52;
-    const origin = markerGroupLabelOrigin("own", size);
-    groupPreview.innerHTML = `<span class="marker-group-style-pin" style="width:${size}px;height:${size}px">${markerSvgMarkup("own", { inline: true, partColors: markerDraft().markerGroupStyle })}</span><span class="marker-group-style-count" style="left:${origin.x}px;top:${origin.y}px;font-size:${12 * size / 40}px">2</span>`;
-  }
+  });
 }
 
 function markerOpacityRow(key, label, value) {

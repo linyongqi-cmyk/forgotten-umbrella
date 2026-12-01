@@ -1014,7 +1014,7 @@ export async function saveTheme(payload) {
 const MARKER_CATS = ["own", "own-title", "contrib", "contrib-story", "contrib-blurred"];
 const MARKER_LINE_KEYS = ["line1", "line2", "line3"];
 const MARKER_REGION_KEYS = ["region1", "region2", "region3"];
-const DEFAULT_MARKER_SVG_TEXT = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>";
+const DEFAULT_MARKER_SVG_TEXT = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 1C7.6 1 4 4.6 4 9c0 3.2 1.7 5.5 3.4 7.7 1.7 2.2 3.3 4.5 4.2 6.8.1.3.7.3.8 0 .9-2.3 2.5-4.6 4.2-6.8C18.3 14.5 20 12.2 20 9c0-4.4-3.6-8-8-8z\"/><circle cx=\"12\" cy=\"9\" r=\"3\"/></svg>";
 const DEFAULT_MARKER_COLORS_API = {
   own: "#d95d42",
   "own-title": "#982a1f",
