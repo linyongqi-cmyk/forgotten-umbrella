@@ -118,7 +118,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8678.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "detail",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "When the editor passed the same spot on 2026.5.13",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -141,7 +141,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1475.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "detail",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "When the editor passed the same spot again on 2026.8.9",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。

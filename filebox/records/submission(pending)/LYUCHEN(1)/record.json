@@ -38,6 +38,10 @@
   "editFlag": "",
   // 关联标点：填另一个标点的 ID（如 "IMG_6383"），详情页主图右下角会显示可跳转链接。空=无。
   "linkedId": "",
+  // 地图集合编号。相同编号的多条独立记录会合成一个带数量的标点。空=不属于集合。
+  "markerGroupId": "",
+  // 地图集合名称。
+  "markerGroupName": "",
   // 来源："contributed"=外部投稿的伞（不是作者自己拍的）；"own" 或空=作者自己拍的。
   "submissionType": "contributed",
   // 投稿者署名（仅投稿伞用，详情页致谢显示）。没有就保持空字符串。
@@ -130,7 +134,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_2.mp4",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "03.29",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -145,7 +149,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -153,7 +158,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_3.jpg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "03.29",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -168,7 +173,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -176,7 +182,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_4.mp4",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "04.24",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -191,7 +197,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -199,7 +206,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_5.jpg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "04.24",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -214,7 +221,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -222,7 +230,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_6.jpg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "04.24",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -237,7 +245,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -245,7 +254,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "LYUCHEN_1_7.jpg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "05.02",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -260,7 +269,8 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showTime": true
     }
   ]
 }

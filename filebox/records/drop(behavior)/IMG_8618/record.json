@@ -174,7 +174,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_0147.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -190,7 +190,8 @@
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T19:15:08.946Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-06-25T18:47:25+09:00","hourly":[{"time":"2026-06-25T18:00","code":55,"temp":22.2}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
-      "showFileName": false
+      "showFileName": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -198,7 +199,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1929.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -214,7 +215,8 @@
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:08.630Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-09-23T19:11:28+09:00","hourly":[{"time":"2026-09-23T19:00","code":51,"temp":23.3}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
-      "showFileName": false
+      "showFileName": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -222,7 +224,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_2030.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -238,7 +240,8 @@
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:11.858Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-10-07T16:08:11+09:00","hourly":[{"time":"2026-10-07T16:00","code":0,"temp":20.6}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
-      "showFileName": false
+      "showFileName": false,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -246,7 +249,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_2531.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -262,7 +265,8 @@
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:13.904Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-11-09T18:12:36+09:00","hourly":[{"time":"2026-11-09T18:00","code":51,"temp":12.2}]},
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
-      "showFileName": false
+      "showFileName": false,
+      "showTime": true
     }
   ]
 }

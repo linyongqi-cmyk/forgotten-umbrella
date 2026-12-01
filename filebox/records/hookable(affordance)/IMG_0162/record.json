@@ -147,7 +147,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_0160.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "detail",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -170,7 +170,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_0158.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "detail",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -193,7 +193,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_0998.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -208,7 +208,9 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showFileName": true,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -216,7 +218,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1018.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -231,7 +233,9 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showFileName": true,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -239,7 +243,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1063.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -254,7 +258,9 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showFileName": true,
+      "showTime": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
@@ -262,7 +268,7 @@
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1179.jpeg",
       // 角色。建议使用 primary、detail、illustration。
-      "role": "supplement",
+      "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
       // 这张媒体自己的拍摄时间。没有就保持空字符串。
@@ -277,7 +283,9 @@
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
       // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
-      "showWeather": false
+      "showWeather": false,
+      "showFileName": true,
+      "showTime": true
     }
   ]
 }
