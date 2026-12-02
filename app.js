@@ -195,6 +195,7 @@ const RESET_ZOOM_ANIMATION_MS = 760;
 const GEOLOCATION_TIMEOUT_MS = 2500;
 // First entry into the map zooms in from a "whole main island" scale.
 const ENTRY_START_ZOOM = 5;
+const ENTRY_JAPAN_CENTER = { lat: 36.2, lng: 138.2 };
 const ENTRY_ZOOM_ANIMATION_MS = 1600;
 
 // ---- Language (日本語 / English) -------------------------------------------
@@ -286,8 +287,8 @@ const UI_TEXT = {
   contributedBadge: { ja: "投稿", en: "Contributed" },
   submitterCredit: { ja: "投稿者", en: "Contributed by" },
   approxPrefix: { ja: "約 ", en: "approx. " },
-  statsScopeOwn: { ja: "フィールド", en: "Fieldwork" },
-  statsScopeContributed: { ja: "投稿", en: "Contributed" },
+  statsScopeOwn: { ja: "Fieldwork", en: "Fieldwork" },
+  statsScopeContributed: { ja: "Contributed", en: "Contributed" },
   // Submit 标签的 hover 提示（用户 4，日英双语）。
   submitTooltip: { ja: "Googleフォームから投稿", en: "Submit via Google Form" },
 };
@@ -395,6 +396,30 @@ function renderAbout() {
     })
     .join("");
   renderLegend();
+  renderWelcomeCopy();
+}
+
+// 欢迎页简介：优先读取 data/texts.json 中 welcomeIntro（可在工作台「文案编辑」修改），无值时兜底 about.section1。
+function renderWelcomeCopy() {
+  const root = document.getElementById("welcome-intro");
+  if (!root) {
+    return;
+  }
+  const welcome = TEXTS.welcomeIntro;
+  const hasWelcome = welcome && ((welcome.en && welcome.en.length) || (welcome.ja && welcome.ja.length));
+  const enArr = hasWelcome ? welcome.en : TEXTS.about?.section1?.bodyEn;
+  const jaArr = hasWelcome ? welcome.ja : TEXTS.about?.section1?.bodyJa;
+  const renderGroup = (arr, lang) => {
+    const paras = (arr || []).map((p) => String(p).trim()).filter(Boolean);
+    if (!paras.length) {
+      return "";
+    }
+    const cls = lang === "ja" ? "welcome-para is-justify" : "welcome-para";
+    return `<div class="welcome-intro-group" lang="${lang}">${paras
+      .map((p) => `<p class="${cls}">${escapeHtml(p)}</p>`)
+      .join("")}</div>`;
+  };
+  root.innerHTML = renderGroup(enArr, "en") + renderGroup(jaArr, "ja");
 }
 
 // Map legend on the About page: marker colours + their meaning (item 15).
@@ -445,6 +470,7 @@ const COLOR_NEEDS_DETAIL = new Set(["colored", "patterned", "other"]);
 const els = {
   welcome: document.querySelector("#welcome-screen"),
   enterSite: document.querySelector("#enter-site"),
+  welcomeGpsBtn: document.querySelector("#welcome-gps-btn"),
   titleText: document.querySelector(".welcome-title-text"),
   titleLines: Array.from(document.querySelectorAll(".welcome-title-line[data-text]")),
   crosshairX: document.querySelector("#crosshair-line-x"),
@@ -506,6 +532,8 @@ const els = {
   mapLayersPanel: document.querySelector("#map-layers-panel"),
   blurAdjustToggle: document.querySelector("#blur-adjust-toggle"),
   blurAdjustPanel: document.querySelector("#blur-adjust-panel"),
+  welcomeBlurToggle: document.querySelector("#welcome-blur-toggle"),
+  welcomeBlurPanel: document.querySelector("#welcome-blur-panel"),
   statCount: document.querySelector("#stat-count"),
   statFieldwork: document.querySelector("#stat-fieldwork"),
   statSubmissions: document.querySelector("#stat-submissions"),
@@ -581,6 +609,8 @@ function createEditorContext() {
     resetBlurSettings,
     stopBlurPreview,
     syncBlurAdjust,
+    resetWelcomeBlurSettings,
+    syncWelcomeBlurAdjust,
     setupPanelResizers,
     filteredUmbrellas,
     render,
@@ -637,6 +667,7 @@ async function init() {
   state.selectedId = null;
 
   initWelcomeTitleLayout();
+  renderWelcomeCopy();
   bindEvents();
   applyLanguage();
   syncLanguageMenu();
@@ -644,7 +675,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=636");
+    const { initLocalEditor } = await import("./editor.js?v=673");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -668,7 +699,7 @@ function normalizeAboutSection(raw) {
   };
 }
 
-let TEXTS = { statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
+let TEXTS = { welcomeIntro: { ja: [], en: [] }, statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
 let locateFeedbackToken = 0;
 
 // 任务6：把 typeAllIntro 规整成 { ja:[段落], en:[段落] }（Type 标签 all 下的总说明文）。
@@ -689,6 +720,7 @@ async function loadTexts() {
         ja: String(raw?.statsIntro?.ja || ""),
         en: String(raw?.statsIntro?.en || ""),
       },
+      welcomeIntro: normalizeTypeAllIntro(raw?.welcomeIntro),
       typeAllIntro: normalizeTypeAllIntro(raw?.typeAllIntro),
       typeDescriptions: raw?.typeDescriptions && typeof raw.typeDescriptions === "object" ? raw.typeDescriptions : {},
       about: {
@@ -698,7 +730,7 @@ async function loadTexts() {
     };
   } catch (error) {
     console.error(error);
-    return { statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
+    return { welcomeIntro: { ja: [], en: [] }, statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
   }
 }
 
@@ -1485,6 +1517,7 @@ function initColorTheme() {
 
 function bindEvents() {
   els.enterSite?.addEventListener("click", enterSite);
+  els.welcomeGpsBtn?.addEventListener("click", requestWelcomeLocation);
   // Default landing view is the map (see #map-view.is-active in markup).
   document.body.classList.add("view-map");
   initWelcomeCrosshair();
@@ -1591,6 +1624,46 @@ function bindEvents() {
       stopBlurPreview();
     }
     syncBlurAdjust();
+  });
+  els.welcomeBlurToggle?.addEventListener("click", () => {
+    closeMobileMapMenus();
+    const next = !state.welcomeBlurOpen;
+    if (next) localEditor?.closeOtherWorkbenchTools("welcome-blur");
+    state.welcomeBlurOpen = next;
+    syncWelcomeBlurAdjust();
+  });
+  els.welcomeBlurPanel?.addEventListener("click", (event) => {
+    const toggle = event.target.closest?.("[data-welcome-preview-toggle]");
+    if (!toggle) return;
+    state.welcomePreviewActive = !state.welcomePreviewActive;
+    syncWelcomeBlurAdjust();
+  });
+  els.welcomeBlurPanel?.addEventListener("input", (event) => {
+    const input = event.target.closest?.("[data-blur-key], [data-blur-num]");
+    if (!input) {
+      return;
+    }
+    const isNum = input.hasAttribute("data-blur-num");
+    const key = isNum ? input.dataset.blurNum : input.dataset.blurKey;
+    const raw = Number(input.value);
+    if (!Number.isFinite(raw)) {
+      return;
+    }
+    const spec = BLUR_PARAM_BY_KEY[key];
+    if (!spec) {
+      return;
+    }
+    const val = Math.min(spec.max, Math.max(spec.min, raw));
+    if (!state.blurSettings) {
+      state.blurSettings = loadBlurSettings();
+    }
+    state.blurSettings[key] = val;
+    applyBlurSettings(state.blurSettings);
+    const pairSel = isNum ? `[data-blur-key="${key}"]` : `[data-blur-num="${key}"]`;
+    const pair = els.welcomeBlurPanel.querySelector(pairSel);
+    if (pair && pair.value !== String(val)) {
+      pair.value = String(val);
+    }
   });
   els.blurAdjustPanel?.addEventListener("input", (event) => {
     const input = event.target.closest?.("[data-blur-key], [data-blur-num]");
@@ -1843,13 +1916,7 @@ function bindEvents() {
     goToNearestMarkerOnScreen();
   });
 
-  // 任务3：触摸设备上整个欢迎屏都可轻触进入（桌面靠准星暗示点标题，触摸没有）。
-  // 标题按钮自己也会触发，enterSite 幂等，重复调用无副作用。
-  els.welcome?.addEventListener("click", () => {
-    if (isTouchDevice() && !document.body.classList.contains("is-entered")) {
-      enterSite();
-    }
-  });
+  // 新欢迎页已有独立的 Enter 胶囊按钮，桌面/触摸端统一点击按钮进入，避免小屏滑动阅读简介时误触。
 
   els.listSecondary?.addEventListener("click", (event) => {
     const button = event.target.closest?.("[data-list-subfilter]");
@@ -2331,6 +2398,16 @@ const BLUR_PARAMS = [
   { key: "grainContrastA", cssVar: "--fb-grain-contrast-a", group: "approx", label: "颗粒密度", min: 0.5, max: 3, step: 0.1, unit: "", def: 1.2 },
   { key: "labelDistanceA", cssVar: "--fb-label-distance-a", group: "label", label: "文字距离中心", min: -600, max: 600, step: 5, unit: "px", def: 260 },
   { key: "labelRotateA", cssVar: "--fb-label-rotate-a", group: "label", label: "文字旋转角度", min: -180, max: 180, step: 1, unit: "deg", def: -135 },
+  { key: "welcomeBlur", cssVar: "--welcome-blur", group: "welcome", label: "模糊强度", min: 0, max: 60, step: 1, unit: "px", def: 32 },
+  { key: "welcomeTint", cssVar: "--welcome-tint", group: "welcome", label: "雾面浓度", min: 0, max: 0.95, step: 0.02, unit: "", def: 0.48 },
+  { key: "welcomeSat", cssVar: "--welcome-sat", group: "welcome", label: "底图饱和度", min: 0, max: 2, step: 0.05, unit: "", def: 0.82 },
+  { key: "welcomeVignette", cssVar: "--welcome-vignette", group: "welcome", label: "暗角强度", min: 0, max: 1.5, step: 0.02, unit: "", def: 0.14 },
+  { key: "welcomeGrain", cssVar: "--welcome-grain", group: "welcome", label: "颗粒强度", min: 0, max: 0.6, step: 0.01, unit: "", def: 0.08 },
+  { key: "welcomeGrainSize", cssVar: "--welcome-grain-size", group: "welcome", label: "颗粒大小", min: 60, max: 400, step: 10, unit: "px", def: 140 },
+  { key: "welcomeGrainContrast", cssVar: "--welcome-grain-contrast", group: "welcome", label: "颗粒密度", min: 0.5, max: 3, step: 0.1, unit: "", def: 1.2 },
+  { key: "mapVignette", cssVar: "--map-vignette", group: "mapVignette", label: "暗角强度", min: 0, max: 1, step: 0.02, unit: "", def: 0.58 },
+  { key: "mapVignetteSpread", cssVar: "--map-vignette-spread", group: "mapVignette", label: "透明中心", min: 0, max: 90, step: 1, unit: "%", def: 35 },
+  { key: "mapVignetteFeather", cssVar: "--map-vignette-feather", group: "mapVignette", label: "边缘羽化", min: 10, max: 120, step: 1, unit: "%", def: 65 },
 ];
 const BLUR_PARAM_BY_KEY = Object.fromEntries(BLUR_PARAMS.map((p) => [p.key, p]));
 
@@ -2536,6 +2613,88 @@ function syncBlurAdjust() {
     }
     renderBlurAdjust();
   }
+}
+
+function resetWelcomeBlurSettings() {
+  if (!state.blurSettings) {
+    state.blurSettings = loadBlurSettings();
+  }
+  BLUR_PARAMS.filter((p) => p.group === "welcome" || p.group === "mapVignette").forEach((p) => {
+    state.blurSettings[p.key] = p.def;
+  });
+  applyBlurSettings(state.blurSettings);
+  renderWelcomeBlurAdjust();
+}
+
+function syncWelcomeBlurAdjust() {
+  if (!state.blurSettings) {
+    state.blurSettings = loadBlurSettings();
+  }
+  const show = IS_LOCAL;
+  const wrap = document.querySelector("#welcome-blur-adjust");
+  if (wrap) {
+    wrap.hidden = !show;
+  }
+  if (!show || !state.welcomeBlurOpen) {
+    state.welcomePreviewActive = false;
+  }
+  if (els.welcomeBlurToggle) {
+    els.welcomeBlurToggle.setAttribute("aria-expanded", String(Boolean(state.welcomeBlurOpen)));
+    els.welcomeBlurToggle.classList.toggle("is-active", Boolean(state.welcomeBlurOpen));
+  }
+  if (els.welcomeBlurPanel) {
+    els.welcomeBlurPanel.hidden = !state.welcomeBlurOpen;
+  }
+  const previewOn = Boolean(state.welcomeBlurOpen && state.welcomePreviewActive);
+  document.body.classList.toggle("is-welcome-preview", previewOn);
+  const showWelcome = previewOn || !document.body.classList.contains("is-entered");
+  if (els.welcome) {
+    els.welcome.hidden = !showWelcome;
+  }
+  if (els.welcomeBlur) {
+    els.welcomeBlur.hidden = !showWelcome;
+  }
+  if (state.googleReady) {
+    renderMapMarkers(filteredUmbrellas());
+  }
+  localEditor?.syncWorkbenchDrawers();
+  if (state.welcomeBlurOpen) {
+    renderWelcomeBlurAdjust();
+  }
+}
+
+function renderWelcomeBlurAdjust() {
+  if (!els.welcomeBlurPanel || !state.welcomeBlurOpen) {
+    return;
+  }
+  const renderRows = (group) =>
+    BLUR_PARAMS.filter((p) => p.group === group)
+      .map((p) => {
+        const val = state.blurSettings[p.key];
+        return `
+          <label class="blur-adjust-row">
+            <span>${p.label}</span>
+            <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-key="${p.key}" aria-label="${p.label}" />
+            <input class="blur-adjust-num" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-num="${p.key}" aria-label="${p.label}数值" />
+          </label>`;
+      })
+      .join("");
+  const previewOn = Boolean(state.welcomePreviewActive);
+  els.welcomeBlurPanel.innerHTML = `
+    <div class="blur-adjust-group">
+      <div class="blur-adjust-grouphead">
+        <span>欢迎页雾面 / 暗角 / 颗粒</span>
+        <button type="button" class="blur-adjust-preview${previewOn ? " is-on" : ""}" data-welcome-preview-toggle>${previewOn ? "关闭预览" : "预览欢迎页"}</button>
+      </div>
+      ${renderRows("welcome")}
+    </div>
+    <div class="blur-adjust-group">
+      <div class="blur-adjust-grouphead">
+        <span>桌面地图四角暗角</span>
+      </div>
+      ${renderRows("mapVignette")}
+    </div>
+  `;
 }
 
 function renderBlurAdjust() {
@@ -2958,12 +3117,63 @@ function lerp(a, b, n) {
   return (1 - n) * a + n * b;
 }
 
+function setWelcomeGpsState(mode) {
+  const btn = els.welcomeGpsBtn;
+  if (!btn) return;
+  if (mode === "locating") {
+    btn.disabled = true;
+    btn.classList.remove("is-failed");
+    btn.textContent = "Locating…";
+  } else if (mode === "failed") {
+    btn.disabled = true;
+    btn.classList.add("is-failed");
+    btn.textContent = "Location unavailable";
+  } else {
+    btn.disabled = false;
+    btn.classList.remove("is-failed");
+    btn.textContent = "Enable location";
+  }
+}
+
+function requestWelcomeLocation() {
+  if (!els.welcomeGpsBtn || els.welcomeGpsBtn.disabled) return;
+  if (!navigator.geolocation) {
+    setWelcomeGpsState("failed");
+    return;
+  }
+  setWelcomeGpsState("locating");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (isInsideJapan(coords)) {
+        state.entryTargetCenter = coords;
+        state.entryTargetZoom = DEFAULT_MAP_ZOOM;
+        state.entryNotice = null;
+      } else {
+        state.entryNotice = "outside";
+      }
+      if (els.welcomeGpsBtn) els.welcomeGpsBtn.hidden = true;
+      enterSite();
+    },
+    () => {
+      setWelcomeGpsState("failed");
+    },
+    { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 },
+  );
+}
+
 function enterSite() {
   state.stopWelcomeCrosshair?.();
   document.body.classList.add("is-entered");
+  window.setTimeout(() => {
+    if (document.body.classList.contains("is-entered") && !state.welcomeBlurOpen) {
+      if (els.welcome) els.welcome.hidden = true;
+    }
+  }, 960);
 
   if (state.googleReady) {
     google.maps.event.trigger(state.map, "resize");
+    renderMapMarkers(filteredUmbrellas());
     playEntryZoom();
   }
 }
@@ -2976,15 +3186,29 @@ function playEntryZoom() {
   }
   state.entryZoomPlayed = true;
 
-  const targetCenter = state.map.getCenter();
+  const startCenterObj = state.map.getCenter();
+  const startLat = startCenterObj ? startCenterObj.lat() : ENTRY_JAPAN_CENTER.lat;
+  const startLng = startCenterObj ? startCenterObj.lng() : ENTRY_JAPAN_CENTER.lng;
+  const targetCenter = state.entryTargetCenter || { lat: startLat, lng: startLng };
   const endZoom = Number.isFinite(state.entryTargetZoom) ? state.entryTargetZoom : DEFAULT_MAP_ZOOM;
+  const deltaZoom = endZoom - ENTRY_START_ZOOM;
   const startTime = performance.now();
-  // The map already sits at ENTRY_START_ZOOM from init, so we animate straight
-  // up to the resolved target zoom without snapping (no flash of the default view).
+  // 未点击 Enter 前地图停在日本列岛视角（ENTRY_JAPAN_CENTER / ENTRY_START_ZOOM），
+  // 点击后按指数缩放比例反比插值中心点，确保镜头笔直奔向目标定位点，不会先拐向东京再横移。
   const step = (now) => {
     const t = Math.min((now - startTime) / ENTRY_ZOOM_ANIMATION_MS, 1);
     const eased = easeInOutCubic(t);
-    setMapCamera(targetCenter, lerp(ENTRY_START_ZOOM, endZoom, eased));
+    const centerWeight =
+      Math.abs(deltaZoom) > 0.01
+        ? (1 - Math.pow(2, -deltaZoom * eased)) / (1 - Math.pow(2, -deltaZoom))
+        : eased;
+    setMapCamera(
+      {
+        lat: lerp(startLat, targetCenter.lat, centerWeight),
+        lng: lerp(startLng, targetCenter.lng, centerWeight),
+      },
+      lerp(ENTRY_START_ZOOM, endZoom, eased),
+    );
     if (t < 1) {
       requestAnimationFrame(step);
     } else {
@@ -3242,8 +3466,8 @@ async function initGoogleMap() {
   }
 
   state.map = new google.maps.Map(els.mapCanvas, {
-    center: DEFAULT_MAP_CENTER,
-    zoom: DEFAULT_MAP_ZOOM,
+    center: ENTRY_JAPAN_CENTER,
+    zoom: ENTRY_START_ZOOM,
     minZoom: MIN_MAP_ZOOM,
     mapTypeId: effectiveMapTypeId(),
     isFractionalZoomEnabled: true,
@@ -3286,12 +3510,15 @@ async function initGoogleMap() {
   });
 
   const initialView = await getInitialMapCenter();
-  state.map.setCenter(initialView.center);
+  state.entryTargetCenter = initialView.center;
   state.entryTargetZoom = initialView.zoom;
   state.entryNotice = initialView.notice || null;
-  // Pre-position at the whole-main-island scale so the very first frame the
-  // user sees (when they leave the welcome screen) is already the island view;
-  // playEntryZoom then zooms in. This avoids a flash of the default city view.
+  if (els.welcomeGpsBtn && state.entryNotice === "failed" && !document.body.classList.contains("is-entered")) {
+    setWelcomeGpsState("idle");
+    els.welcomeGpsBtn.hidden = false;
+  }
+  // 未点击 Enter 前保持日本列岛全局视角，不提前聚焦到定位点或东京；点击 Enter 后由 playEntryZoom 推进。
+  state.map.setCenter(ENTRY_JAPAN_CENTER);
   state.map.setZoom(ENTRY_START_ZOOM);
   syncMapTypeButton();
 
@@ -4007,6 +4234,10 @@ function sortListItems(items) {
 function renderMapMarkers(items) {
   if (!state.googleReady) {
     return;
+  }
+  // 欢迎页（未点击 Enter）或工作台「欢迎页模糊」实时预览时，不渲染地图标点，进入后再加载。
+  if (!document.body.classList.contains("is-entered") || state.welcomeBlurOpen) {
+    items = [];
   }
 
   // Search filters the sidebar and result count, but an opened collection must
@@ -9306,7 +9537,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=636", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=674", { updateViaCache: "none" });
   }
 }
 

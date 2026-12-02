@@ -9,45 +9,20 @@
     <title>忘れられた傘 | 都市の片隅の地図</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" href="assets/icons/favicon.svg?v=159" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=636" />
+    <link rel="stylesheet" href="styles.css?v=674" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
-      <div class="welcome-crosshair" id="welcome-crosshair" aria-hidden="true">
-        <svg class="crosshair-filter" focusable="false">
-          <defs>
-            <filter id="filter-noise-x">
-              <feTurbulence id="filter-x-turbulence" type="fractalNoise" baseFrequency="0.000001" numOctaves="1" />
-              <feDisplacementMap in="SourceGraphic" scale="40" />
-            </filter>
-            <filter id="filter-noise-y">
-              <feTurbulence id="filter-y-turbulence" type="fractalNoise" baseFrequency="0.000001" numOctaves="1" />
-              <feDisplacementMap in="SourceGraphic" scale="40" />
-            </filter>
-            <filter id="filter-noise-image">
-              <feTurbulence id="filter-image-turbulence" type="fractalNoise" baseFrequency="0.000001" numOctaves="1" />
-              <feDisplacementMap in="SourceGraphic" scale="13" />
-            </filter>
-          </defs>
-        </svg>
-        <span class="crosshair-line crosshair-line-x" id="crosshair-line-x"></span>
-        <span class="crosshair-line crosshair-line-y" id="crosshair-line-y"></span>
-        <span class="crosshair-ring" id="crosshair-ring"></span>
+      <div class="welcome-panel">
+        <header class="welcome-header">
+          <h1 class="welcome-heading">Forgotten Umbrellas</h1>
+        </header>
+        <div class="welcome-intro" id="welcome-intro"></div>
+        <div class="welcome-actions">
+          <button class="welcome-enter-btn" id="enter-site" type="button">Enter</button>
+          <button class="welcome-gps-btn" id="welcome-gps-btn" type="button" hidden>Enable location</button>
+        </div>
       </div>
-
-      <button class="welcome-title" id="enter-site" type="button" aria-label="enter site">
-        <span class="welcome-title-frame" aria-hidden="true">
-          <span class="welcome-title-text">
-            <span class="welcome-title-line" data-text="FORGOTTEN"></span>
-            <span class="welcome-title-line" data-text="UMBRELLAS"></span>
-          </span>
-          <span class="welcome-title-media">
-            <img class="welcome-card is-active" src="filebox/welcome-pic/2.png" alt="" />
-          </span>
-        </span>
-      </button>
-      <!-- 任务3：仅触摸设备显示（桌面有准星暗示可点，触摸没有），提示整屏可轻触进入。 -->
-      <p class="welcome-tap-hint" id="welcome-tap-hint" data-i18n="welcomeTapHint" aria-hidden="true"></p>
     </section>
 
     <div class="app-shell">
@@ -218,6 +193,16 @@
               </button>
               <div class="map-filter-panel" id="blur-adjust-panel" hidden></div>
             </div>
+
+            <div class="map-filter" id="welcome-blur-adjust" hidden>
+              <button id="welcome-blur-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="欢迎页模糊设定（编辑用）" title="欢迎页模糊设定（编辑用）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M3 9h18" />
+                </svg>
+              </button>
+              <div class="map-filter-panel" id="welcome-blur-panel" hidden></div>
+            </div>
           </div>
 
           <aside class="side-panel" id="list-panel" aria-label="location list">
@@ -386,7 +371,6 @@
               </div>
             </dl>
             <div class="about-author" id="about-author">
-              <h3 class="about-author-title" data-i18n="aboutAuthorTitle">作者</h3>
               <p class="about-author-bio" data-i18n="aboutAuthorBio">LIN YONGQI による観察プロジェクト。都市の日常に潜む、人とモノの微かな痕跡を記録しています。</p>
               <ul class="about-links">
                 <li>
@@ -415,6 +399,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=636" type="module"></script>
+    <script src="app.js?v=674" type="module"></script>
   </body>
 </html>

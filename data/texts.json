@@ -1,4 +1,12 @@
 {
+  "welcomeIntro": {
+    "ja": [
+      "雨が上がったあと、持ち主の手を離れた傘は静かに都市の一部へと変わります。駅の手すりに掛けられ、建物の角に立てかけられ、精算機の横に置き去りにされる——その佇まいの一つひとつに、日常の意識が途切れた瞬間の痕跡が残されています。\n本プロジェクトでは、日々の移動の中で偶然出会った傘を演出や介入なしにその場で撮影し、日本各地の地図上に記録しています。地図を開き、傘が現れる場所や置かれ方を通して、都市風景に潜む微細なドラマを辿ってみてください。"
+    ],
+    "en": [
+      "After the rain stops, umbrellas quietly detach from their owners and become part of the city. Hooked onto a station railing, resting in a concrete corner, or left behind at a ticket machine—each posture records a brief rupture in everyday attention.\nPhotographed spontaneously during daily movement without staging or intervention, this project maps forgotten umbrellas across Japan as field specimens. Enter the map to trace where they appear, how they rest, and the subtle dramas hidden within the urban landscape."
+    ]
+  },
   "statsIntro": {
     "ja": "本ページは、「忘れられた傘」の記録を蓄積したアーカイブである。記録は、時間・種類・場所・type の視点から横断的に閲覧できる。type は、傘がどのような状況や環境の中で残されていたかをもとに分類したものであり、「hookable」「drop」「disposal」など、周囲との関係性によって構成されている。また、統計を通して、傘の種類や状態、繰り返し現れる行動や配置の傾向を観察することができる。",
     "en": "This page is an archive accumulating records of \"Forgotten Umbrellas.\" The records can be browsed across the perspectives of time, kind, place, and type. \"Type\" classifies each umbrella by the situation and environment in which it was left behind, and is built around its relationship to the surroundings — \"hookable,\" \"drop,\" \"disposal,\" and so on. Through these statistics, one can also observe the kinds and states of umbrellas, along with recurring tendencies in behaviour and placement."

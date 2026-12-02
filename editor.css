@@ -7516,7 +7516,8 @@ div[aria-label="文案編集"] {
    20. 聚焦模糊度面板（白卡片分组 + 修复右侧数字框裁切）
    ========================================================= */
 
-#blur-adjust-panel {
+#blur-adjust-panel,
+#welcome-blur-panel {
   width: 100% !important;
   box-sizing: border-box !important;
   background: transparent !important;
@@ -7530,7 +7531,8 @@ div[aria-label="文案編集"] {
   overscroll-behavior: contain !important;
 }
 
-#blur-adjust-panel .blur-adjust-group {
+#blur-adjust-panel .blur-adjust-group,
+#welcome-blur-panel .blur-adjust-group {
   width: 100% !important;
   box-sizing: border-box !important;
   background: #ffffff !important;
@@ -7543,7 +7545,8 @@ div[aria-label="文案編集"] {
   gap: 8px !important;
 }
 
-#blur-adjust-panel .blur-adjust-grouphead {
+#blur-adjust-panel .blur-adjust-grouphead,
+#welcome-blur-panel .blur-adjust-grouphead {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -7555,7 +7558,8 @@ div[aria-label="文案編集"] {
   color: #70706c !important;
 }
 
-#blur-adjust-panel .blur-adjust-preview {
+#blur-adjust-panel .blur-adjust-preview,
+#welcome-blur-panel .blur-adjust-preview {
   height: 24px !important;
   padding: 0 10px !important;
   border-radius: 999px !important;
@@ -7569,18 +7573,21 @@ div[aria-label="文案編集"] {
 }
 
 @media (hover: hover) {
-  #blur-adjust-panel .blur-adjust-preview:hover {
+  #blur-adjust-panel .blur-adjust-preview:hover,
+  #welcome-blur-panel .blur-adjust-preview:hover {
   background: #f0f0ec !important;
 }
 }
 
-#blur-adjust-panel .blur-adjust-preview.is-on {
+#blur-adjust-panel .blur-adjust-preview.is-on,
+#welcome-blur-panel .blur-adjust-preview.is-on {
   background: #1d1d1c !important;
   border-color: #1d1d1c !important;
   color: #ffffff !important;
 }
 
-#blur-adjust-panel .blur-adjust-row {
+#blur-adjust-panel .blur-adjust-row,
+#welcome-blur-panel .blur-adjust-row {
   width: 100% !important;
   box-sizing: border-box !important;
   display: grid !important;
@@ -7590,7 +7597,8 @@ div[aria-label="文案編集"] {
   margin: 0 !important;
 }
 
-#blur-adjust-panel .blur-adjust-row > span {
+#blur-adjust-panel .blur-adjust-row > span,
+#welcome-blur-panel .blur-adjust-row > span {
   font-size: 12px !important;
   color: #4a4a47 !important;
   white-space: nowrap !important;
@@ -7598,14 +7606,16 @@ div[aria-label="文案編集"] {
   text-overflow: ellipsis !important;
 }
 
-#blur-adjust-panel .blur-adjust-row input[type="range"] {
+#blur-adjust-panel .blur-adjust-row input[type="range"],
+#welcome-blur-panel .blur-adjust-row input[type="range"] {
   width: 100% !important;
   min-width: 0 !important;
   accent-color: #1d1d1c !important;
   cursor: pointer !important;
 }
 
-#blur-adjust-panel .blur-adjust-num {
+#blur-adjust-panel .blur-adjust-num,
+#welcome-blur-panel .blur-adjust-num {
   width: 100% !important;
   min-width: 0 !important;
   box-sizing: border-box !important;
@@ -7622,12 +7632,15 @@ div[aria-label="文案編集"] {
 }
 
 #blur-adjust-panel .blur-adjust-num::-webkit-inner-spin-button,
-#blur-adjust-panel .blur-adjust-num::-webkit-outer-spin-button {
+#blur-adjust-panel .blur-adjust-num::-webkit-outer-spin-button,
+#welcome-blur-panel .blur-adjust-num::-webkit-inner-spin-button,
+#welcome-blur-panel .blur-adjust-num::-webkit-outer-spin-button {
   -webkit-appearance: none !important;
   margin: 0 !important;
 }
 
-#blur-adjust-panel .blur-adjust-num:focus {
+#blur-adjust-panel .blur-adjust-num:focus,
+#welcome-blur-panel .blur-adjust-num:focus {
   outline: none !important;
   border-color: #1d1d1c !important;
   background: #ffffff !important;

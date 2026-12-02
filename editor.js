@@ -52,6 +52,8 @@ export function initLocalEditor(ctx) {
     resetBlurSettings,
     stopBlurPreview,
     syncBlurAdjust,
+    resetWelcomeBlurSettings,
+    syncWelcomeBlurAdjust,
     setupPanelResizers,
     filteredUmbrellas,
     render,
@@ -972,6 +974,10 @@ function closeOtherWorkbenchTools(keep) {
     stopBlurPreview();
     syncBlurAdjust();
   }
+  if (keep !== "welcome-blur" && state.welcomeBlurOpen) {
+    state.welcomeBlurOpen = false;
+    syncWelcomeBlurAdjust();
+  }
   if (keep !== "inbox" && inboxState.modal && !inboxState.modal.hidden) {
     closeInbox();
   }
@@ -997,6 +1003,7 @@ function setupEditorWorkbench() {
     ["#editor-hidden-btn", "已隐藏标点"],
     ["#map-layers", "地图图层"],
     ["#blur-adjust", "聚焦模糊度"],
+    ["#welcome-blur-adjust", "氛围设定"],
     ["#marker-settings-toggle", "标点样式"],
     ["#theme-toggle", "视觉设定"],
     ["#texts-toggle", "文案编辑"],
@@ -1029,6 +1036,28 @@ function setupEditorWorkbench() {
       },
     ],
   );
+  editor.welcomeBlurDrawer = wrapPanelAsWorkbenchDrawer(
+    els.welcomeBlurPanel,
+    "氛围设定",
+    () => {
+      state.welcomeBlurOpen = false;
+      syncWelcomeBlurAdjust();
+    },
+    [
+      {
+        className: "blur-adjust-btn2",
+        label: "恢复默认",
+        iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`,
+        onClick: resetWelcomeBlurSettings,
+      },
+      {
+        className: "blur-adjust-save-header-btn",
+        label: "保存设置",
+        iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>`,
+        onClick: () => persistSiteSettings(),
+      },
+    ],
+  );
 
   editor.workbench.innerHTML = `<div class="editor-workbench-grid editor-workbench-flat"></div>`;
   attachBubbleShape(editor.workbench, { side: "bottom", radius: 18 });
@@ -1038,7 +1067,7 @@ function setupEditorWorkbench() {
     if (!control) return;
     const action = document.createElement("div");
     action.className = "editor-workbench-action";
-    const btn = control.matches("#map-layers, #blur-adjust")
+    const btn = control.matches("#map-layers, #blur-adjust, #welcome-blur-adjust")
       ? control.querySelector("button") || control
       : control;
     action.appendChild(btn);
@@ -2589,6 +2618,7 @@ function toggleEditMode() {
   // The T8 map-style tuning panel only exists in edit mode.
   syncMapLayers();
   syncBlurAdjust(); // 模糊度 adjuster (edit mode only)
+  syncWelcomeBlurAdjust(); // 欢迎页模糊 adjuster (edit mode only)
   syncEditHistory(); // 用户「修改记录」面板也只在编辑模式显示
   if (!state.editMode) {
     closeEditor();
@@ -2642,7 +2672,8 @@ function parasToText(value) {
 }
 function textToParas(text) {
   return String(text || "")
-    .split(/\n{2,}/)
+    .replace(/\r\n?/g, "\n")
+    .split(/\n[ \t]*\n+/)
     .map((p) => p.trim())
     .filter(Boolean);
 }
@@ -2720,13 +2751,23 @@ function buildTextsEditor() {
       </header>
       <div class="texts-controls-wrap">
         <div class="texts-page-filter" role="tablist" aria-label="页面筛选">
-          <button type="button" class="texts-page-tab is-active" data-texts-filter="stats">Archive</button>
+          <button type="button" class="texts-page-tab is-active" data-texts-filter="welcome">Welcome</button>
+          <button type="button" class="texts-page-tab" data-texts-filter="stats">Archive</button>
           <button type="button" class="texts-page-tab" data-texts-filter="type">Type</button>
           <button type="button" class="texts-page-tab" data-texts-filter="about">About</button>
         </div>
       </div>
       <div class="texts-editor-body">
-        <section class="texts-page-group" data-texts-page="stats">
+        <section class="texts-page-group" data-texts-page="welcome">
+          <fieldset class="texts-section" data-texts-welcome>
+            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>欢迎页简介</span></button></legend>
+            <div class="texts-section-body">
+              <label data-texts-lang="ja"><span>日本語（段落用空行分隔）</span><textarea data-texts-field="welcome-ja" rows="6"></textarea></label>
+              <label data-texts-lang="en"><span>English（段落用空行分隔）</span><textarea data-texts-field="welcome-en" rows="6"></textarea></label>
+            </div>
+          </fieldset>
+        </section>
+        <section class="texts-page-group" data-texts-page="stats" hidden>
           <fieldset class="texts-section" data-texts-stats>
             <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>state own</span></button></legend>
             <div class="texts-section-body">
@@ -2822,6 +2863,8 @@ function buildTextsEditor() {
 
 function fillTextsEditor() {
   const overlay = textsEditor.overlay;
+  overlay.querySelector('[data-texts-field="welcome-ja"]').value = parasToText(ctx.TEXTS.welcomeIntro?.ja);
+  overlay.querySelector('[data-texts-field="welcome-en"]').value = parasToText(ctx.TEXTS.welcomeIntro?.en);
   overlay.querySelector('[data-texts-field="stats-ja"]').value = ctx.TEXTS.statsIntro.ja || "";
   overlay.querySelector('[data-texts-field="stats-en"]').value = ctx.TEXTS.statsIntro.en || "";
   overlay.querySelector('[data-texts-field="typeall-ja"]').value = parasToText(ctx.TEXTS.typeAllIntro?.ja);
@@ -2844,6 +2887,10 @@ function fillTextsEditor() {
 async function saveTextsEditor() {
   const overlay = textsEditor.overlay;
   const payload = {
+    welcomeIntro: {
+      ja: textToParas(overlay.querySelector('[data-texts-field="welcome-ja"]').value),
+      en: textToParas(overlay.querySelector('[data-texts-field="welcome-en"]').value),
+    },
     statsIntro: {
       ja: overlay.querySelector('[data-texts-field="stats-ja"]').value.trim(),
       en: overlay.querySelector('[data-texts-field="stats-en"]').value.trim(),
@@ -5671,6 +5718,9 @@ function showEditorToast(message, isError = false) {
       }
       if (editor.blurAdjustDrawer) {
         editor.blurAdjustDrawer.hidden = !state.blurAdjustOpen;
+      }
+      if (editor.welcomeBlurDrawer) {
+        editor.welcomeBlurDrawer.hidden = !state.welcomeBlurOpen;
       }
     },
     onMarkerDragStart(id) {

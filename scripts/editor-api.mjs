@@ -930,6 +930,10 @@ function sanitizeAboutSection(value) {
 }
 
 export async function saveTexts(payload) {
+  const welcomeIntro = {
+    ja: sanitizeParas(payload?.welcomeIntro?.ja),
+    en: sanitizeParas(payload?.welcomeIntro?.en),
+  };
   const statsIntro = {
     ja: String(payload?.statsIntro?.ja ?? "").trim(),
     en: String(payload?.statsIntro?.en ?? "").trim(),
@@ -955,7 +959,7 @@ export async function saveTexts(payload) {
       typeDescriptions[key] = { ja: sanitizeParas(value?.ja), en: sanitizeParas(value?.en) };
     }
   }
-  const out = { statsIntro, typeAllIntro, typeDescriptions, about };
+  const out = { welcomeIntro, statsIntro, typeAllIntro, typeDescriptions, about };
   await fs.writeFile(textsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
 }
@@ -1165,6 +1169,9 @@ const SITE_BLUR_KEYS = [
   "blurA", "radiusA", "featherA", "veilA",
   "vignetteA", "blurSatA", "grainA", "grainSizeA", "grainContrastA",
   "labelDistanceA", "labelRotateA",
+  "welcomeBlur", "welcomeTint", "welcomeSat", "welcomeVignette",
+  "welcomeGrain", "welcomeGrainSize", "welcomeGrainContrast",
+  "mapVignette", "mapVignetteSpread", "mapVignetteFeather",
 ];
 
 function sanitizeZoomField(value) {

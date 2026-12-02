@@ -84,131 +84,247 @@ button {
   cursor: pointer;
 }
 
+/* 欢迎页全屏毛玻璃雾面层（单层 position: fixed 稳定结构，确保进入地图页后 iOS Safari 上下全透 100% 正常） */
 .welcome-screen {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   place-items: center;
-  overflow: hidden;
-  background: transparent;
-  color: var(--ink);
-  cursor: none;
+  padding: clamp(28px, 6vh, 64px) clamp(20px, 5vw, 48px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(18, 20, 20, var(--welcome-tint, 0.56));
+  -webkit-backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  color: #f4f1ea;
+  transition:
+    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    background-color 820ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    -webkit-backdrop-filter 820ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    backdrop-filter 820ms cubic-bezier(0.22, 1, 0.36, 1) 80ms,
+    visibility 0ms linear 920ms;
 }
 
-.welcome-title {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: clamp(260px, 30vw, 460px);
-  min-height: auto;
-  border: 0;
-  padding: 0;
-  color: var(--ink);
-  background: transparent;
-  text-align: center;
-  cursor: none;
-}
-
-.welcome-title-frame {
-  position: relative;
-  display: grid;
-  width: 100%;
-  min-height: auto;
-}
-
-.welcome-title-text,
-.welcome-title-media {
-  grid-area: 1 / 1;
-}
-
-.welcome-title-text {
-  display: grid;
-  align-content: center;
-  gap: clamp(6px, 0.65vw, 11px);
-  width: max-content;
-  max-width: 100%;
-  margin: 0 auto;
-  transition: opacity 160ms ease;
-}
-
-.welcome-title-line {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 100%;
-  gap: clamp(3px, 0.38vw, 7px);
-  overflow: visible;
-  font-size: clamp(28px, 4.05vw, 62px);
-  font-weight: 700;
-  line-height: 0.9;
-  white-space: nowrap;
-}
-
-/* Tighter letter spacing on the welcome title (smaller natural width → the
-   justified lines pack closer together). */
-
-.welcome-title-line {
-  letter-spacing: -0.05em;
-}
-
-.welcome-title-line span {
-  display: block;
-  flex: 0 0 auto;
-}
-
-.welcome-title-media {
-  position: relative;
-  width: max-content;
-  min-width: 100%;
-  max-width: 460px;
-  aspect-ratio: 3508 / 2483;
-  opacity: 0;
-  pointer-events: none;
-  filter: url(#filter-noise-image);
-  transition: opacity 160ms ease;
-}
-
-.welcome-card {
-  position: absolute;
+.welcome-screen::before {
+  content: "";
+  position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  opacity: 0;
-  transition: opacity 220ms ease;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 48%,
+    transparent 20%,
+    rgba(0, 0, 0, calc(var(--welcome-vignette, 0.14) * 0.55)) 62%,
+    rgba(0, 0, 0, calc(var(--welcome-vignette, 0.14) * 1.25)) 100%
+  );
 }
 
-.welcome-card.is-active {
+.welcome-screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--welcome-grain, 0.08);
+  filter: contrast(var(--welcome-grain-contrast, 1.2));
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: var(--welcome-grain-size, 140px) var(--welcome-grain-size, 140px);
+}
+
+/* 工作台打开「欢迎页模糊」面板时，临时浮现欢迎页供实时预览 */
+body.is-welcome-preview .welcome-screen {
   opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  background: rgba(18, 20, 20, var(--welcome-tint, 0.56));
+  -webkit-backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  transition: opacity 260ms ease, visibility 0ms linear;
 }
 
-/* In dark mode the welcome artwork is inverted (用户要求：反向处理) so it reads
-   well against the dark background. */
+body.is-welcome-preview .welcome-panel {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
 
-@media (prefers-color-scheme: dark) {
-  .welcome-card {
-    filter: invert(1);
+body.is-welcome-preview .editor-workbench-drawer {
+  z-index: 120;
+}
+
+.welcome-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 560px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 10px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.welcome-header {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.welcome-heading {
+  margin: 0;
+  font-size: clamp(11px, 2.8vw, 13px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.65;
+  color: #f4f1ea;
+}
+
+.welcome-intro {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 10px);
+}
+
+.welcome-intro-group {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 10px);
+}
+
+.welcome-para {
+  margin: 0;
+  font-size: clamp(11px, 2.8vw, 13px);
+  font-weight: 300;
+  line-height: 1.68;
+  letter-spacing: 0.01em;
+  color: #f4f1ea;
+  opacity: 0.9;
+  white-space: pre-line;
+}
+
+.welcome-para.is-justify {
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: clamp(12px, 2.2vh, 20px);
+}
+
+.welcome-gps-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: #f4f1ea;
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  opacity: 0.64;
+  transition: opacity 180ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.welcome-gps-btn[hidden] {
+  display: none;
+}
+
+.welcome-gps-btn:not(:disabled):hover {
+  opacity: 0.96;
+}
+
+.welcome-gps-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.welcome-gps-btn:disabled {
+  cursor: default;
+}
+
+.welcome-gps-btn.is-failed {
+  opacity: 0.48;
+}
+
+@media (max-width: 640px), (max-height: 760px) {
+  .welcome-screen {
+    padding: 18px 30px;
+  }
+  .welcome-panel {
+    gap: 14px;
+  }
+  .welcome-heading,
+  .welcome-para {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .welcome-enter-btn {
+    height: 34px;
+    min-width: 96px;
+    font-size: 12px;
   }
 }
 
-.welcome-title:focus-visible .welcome-title-text,
-.welcome-screen.is-title-hovered .welcome-title-text {
-  opacity: 0;
+.about-para {
+  white-space: pre-line;
 }
 
-.welcome-title:focus-visible .welcome-title-media,
-.welcome-screen.is-title-hovered .welcome-title-media {
-  opacity: 1;
+.welcome-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  height: 38px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(251, 251, 250, 0.86);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  color: #182322;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
-.welcome-title:focus-visible {
-  outline: 1px solid currentColor;
-  outline-offset: 18px;
+.welcome-enter-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
 }
 
+.welcome-enter-btn:active {
+  transform: scale(0.97);
+}
+
+.welcome-enter-btn:focus-visible {
+  outline: 1.5px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* 未点击 Enter 前：底层地图保持可见（透过毛玻璃雾面隐约可见日本列岛），只隐藏顶部栏与浮层控件并禁止交互 */
 body:not(.is-entered) .app-shell {
+  pointer-events: none;
+}
+
+body:not(.is-entered) .topbar,
+body:not(.is-entered) .map-toolbar,
+body:not(.is-entered) .map-corner-controls,
+body:not(.is-entered) .nearest-marker-fab,
+body:not(.is-entered) .entry-notice-toast {
+  opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
@@ -217,7 +333,28 @@ body.is-entered .welcome-screen {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 420ms ease, visibility 420ms ease;
+  background-color: rgba(18, 20, 20, 0);
+  -webkit-backdrop-filter: blur(0px) saturate(1);
+  backdrop-filter: blur(0px) saturate(1);
+}
+
+body.is-entered .welcome-panel {
+  opacity: 0;
+  transform: translateY(-12px);
+  filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen {
+    transition: opacity 220ms ease, visibility 0ms linear 220ms;
+  }
+  .welcome-panel {
+    transition: opacity 180ms ease;
+  }
+  body.is-entered .welcome-panel {
+    transform: none;
+    filter: none;
+  }
 }
 
 .welcome-crosshair {
@@ -566,6 +703,39 @@ body.is-entered .welcome-screen {
 
 #map-view {
   color-scheme: dark;
+}
+
+/* 普通地图态四周柔和暗角：仅在桌面精细指针设备启用，手机/触摸端不生成伪元素；欢迎页与聚焦模糊态自动隐去避免叠加 */
+@media (hover: hover) and (pointer: fine) {
+  #map-view::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 50%,
+      transparent var(--map-vignette-spread, 35%),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.04)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.2),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.16)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.4),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.38)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.6),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.68)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.8),
+      rgba(0, 0, 0, var(--map-vignette, 0.58)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%))
+    );
+    opacity: 1;
+    transition: opacity 320ms ease;
+  }
+
+  #map-toolbar {
+    z-index: 8;
+  }
+
+  body:not(.is-entered) #map-view::after,
+  body.is-welcome-preview #map-view::after,
+  #map-view.is-focus-mode::after,
+  #map-view.is-blur-preview::after {
+    opacity: 0;
+  }
 }
 
 /* …except the left sidebar and the floating map buttons, which keep following
@@ -3826,6 +3996,7 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 
 .about-para.is-justify {
   text-align: justify;
+  text-wrap: wrap;
 }
 
 /* Right-hand column: compact 2x2 hairline stats grid on top, author bio & links below. */
@@ -3833,11 +4004,12 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 .about-side {
   position: sticky;
   top: 112px;
+  align-self: start;
+  height: calc(100dvh - 112px - clamp(28px, 6vw, 70px));
   display: flex;
   flex-direction: column;
-  gap: 0;
-  will-change: transform;
-  transform: translateZ(0);
+  justify-content: space-between;
+  gap: 24px;
 }
 
 .about-stats {
@@ -3877,10 +4049,11 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 }
 
 .about-author {
-  padding-top: 22px;
+  margin-top: auto;
+  padding-top: 18px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 
 .about-author-title {
@@ -4888,21 +5061,30 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   }
 
   .about-view .about-stats {
-    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
   }
 
-  .about-view .about-stats div {
-    padding: 14px 12px 14px 0;
+  .about-view .about-stats div,
+  .about-view .about-stats div:nth-child(2n) {
+    padding: 12px 6px 12px 0;
+    border-left: none;
   }
 
-  .about-view .about-stats div:nth-child(2n) {
-    padding-left: 14px;
-    padding-right: 0;
+  .about-view .about-stats div:not(:first-child) {
+    padding-left: 10px;
+    border-left: 1px solid var(--line);
   }
 
   .about-view .about-stats dt {
-    font-size: 24px;
+    font-size: 17px;
+  }
+
+  .about-view .about-stats dd {
+    margin-top: 4px;
+    font-size: 10px;
+    line-height: 1.3;
   }
 }
 
