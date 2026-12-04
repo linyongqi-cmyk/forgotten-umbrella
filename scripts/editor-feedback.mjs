@@ -28,6 +28,7 @@ export function editorEscapeAction(state = {}) {
   if (state.themeEditorOpen) return "close-theme-editor";
   if (state.textsEditorOpen) return "close-texts-editor";
   if (state.blurAdjustOpen) return "close-blur-adjust";
+  if (state.welcomeBlurOpen) return "close-welcome-blur";
   if (state.mapLayersOpen) return "close-map-layers";
   if (state.groupPickerOpen) return "close-group-picker";
   if (state.workbenchOpen) return "close-workbench";

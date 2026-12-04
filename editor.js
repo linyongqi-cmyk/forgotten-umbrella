@@ -5697,6 +5697,10 @@ function showEditorToast(message, isError = false) {
       stopBlurPreview();
       syncBlurAdjust();
     },
+    "close-welcome-blur": () => {
+      state.welcomeBlurOpen = false;
+      syncWelcomeBlurAdjust();
+    },
     "close-map-layers": () => {
       state.mapLayersOpen = false;
       syncMapLayers();
@@ -5772,6 +5776,7 @@ function showEditorToast(message, isError = false) {
         themeEditorOpen: Boolean(themeEditor.overlay && !themeEditor.overlay.hidden),
         textsEditorOpen: Boolean(textsEditor.overlay && !textsEditor.overlay.hidden),
         blurAdjustOpen: state.blurAdjustOpen,
+        welcomeBlurOpen: state.welcomeBlurOpen,
         mapLayersOpen: state.mapLayersOpen,
         groupPickerOpen: Boolean(editor.groupPicker && !editor.groupPicker.hidden),
         workbenchOpen: state.workbenchOpen,
