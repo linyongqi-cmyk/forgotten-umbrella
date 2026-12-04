@@ -55,9 +55,9 @@ body.view-map .topbar .tab,
 body.view-map .topbar .language-toggle,
 .topbar .tab,
 .topbar .language-toggle {
-  color: #000000 !important;
-  text-shadow: none !important;
-  filter: none !important;
+  color: #000000;
+  text-shadow: none;
+  filter: none;
 }
 
 /* ============================================================================
@@ -111,11 +111,11 @@ body.view-map .topbar .language-toggle,
 
 .topbar-left .map-filter-panel,
 .map-filter-panel {
-  background: rgba(251, 251, 250, 0.72) !important;
-  backdrop-filter: blur(18px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08) !important;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  box-shadow: var(--capsule-glass-shadow);
 }
 
 /* 2. 全站悬浮面板统一 23px 圆角与定位 */
