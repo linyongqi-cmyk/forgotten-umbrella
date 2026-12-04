@@ -1,0 +1,1096 @@
+/* v122 用户 T1/T2: ONE blur system for both "普通标点" (normal) and "模糊标点"
+   (blur-approx). It's this single full-screen overlay ON TOP of the map: its
+   backdrop-filter softens everything behind it (map + all other pins), and a
+   radial mask leaves a clear/veiled circle at the focus point where the selected
+   pin shows through. No more floatPane layer + replica pin (which caused the
+   instant, un-animated look and the hover-through-the-replica bug). The two modes
+   differ ONLY in the variables below — all live-adjustable from the 模糊度 panel
+   (edit mode), and registered via @property so switching modes animates smoothly.
+     --fb-blur   backdrop blur strength (px)
+     --fb-radius clear/veil circle radius (px)   ← 白色/清晰区域半径
+     --fb-feather soft edge width (px)
+     --fb-veil   opacity AT the very centre (0 = fully clear; blur-approx raises it
+                 so even the exact spot is a bit hazy/white = vague)
+     --fb-tint   the wash colour outside the circle (white for blur-approx)
+   Defaults come from :root (--fb-*-n normal set); .is-blur-approx swaps in the
+   --fb-*-a set. */
+
+/* 「展开详情」胶囊只在手机端地图收起时出现，桌面/宽屏一律不显示。 */
+
+.focus-expand {
+  display: none;
+}
+
+.focus-blur {
+  color-scheme: dark;
+  --focus-x: 23vw;
+  --focus-y: 50vh;
+  --fb-blur: var(--fb-blur-n, 6px);
+  --fb-radius: var(--fb-radius-n, 138px);
+  --fb-feather: var(--fb-feather-n, 34px);
+  --fb-veil: 0;
+  --fb-mask-center: var(--fb-veil);
+  --fb-tint: light-dark(rgba(230, 226, 216, 0.24), rgba(0, 0, 0, 0.22));
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(var(--fb-blur));
+  -webkit-backdrop-filter: blur(var(--fb-blur));
+  background: var(--fb-tint);
+  -webkit-mask-image: radial-gradient(
+    circle at var(--focus-x) var(--focus-y),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
+    #000 calc(var(--fb-radius) + var(--fb-feather))
+  );
+  mask-image: radial-gradient(
+    circle at var(--focus-x) var(--focus-y),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
+    #000 calc(var(--fb-radius) + var(--fb-feather))
+  );
+  transition: opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    --fb-radius 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    --fb-veil 480ms ease, --fb-blur 480ms ease, --fb-feather 480ms ease,
+    --fb-tint 480ms ease, background-color 480ms ease;
+}
+
+/* Registered so the mode-switch (normal ↔ 模糊地址) TRANSITIONS smoothly instead of
+   snapping (用户 T2: switching to a nearby normal pin was abrupt). */
+
+@property --fb-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 138px;
+}
+
+@property --fb-veil {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fb-blur {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 6px;
+}
+
+@property --fb-feather {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 36px;
+}
+
+@property --fb-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgba(0, 0, 0, 0.22);
+}
+
+@property --sheet-bottom-mask {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sheet-bottom-mask-50 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sheet-bottom-mask-5 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* 模糊地址 (blur-approx) = same overlay, vaguer settings: bigger radius, a white
+   wash, and a non-zero centre veil so the exact spot stays hazy. */
+
+.workspace.is-focus-mode.is-blur-approx .focus-blur,
+.workspace.is-blur-preview.is-blur-approx .focus-blur {
+  --fb-blur: var(--fb-blur-a, 7px);
+  --fb-radius: var(--fb-radius-a, 200px);
+  --fb-feather: var(--fb-feather-a, 60px);
+  --fb-veil: var(--fb-veil-a, 0.3);
+  --fb-tint: rgba(255, 255, 255, 0.5);
+}
+
+/* 任务5（手机端）：清晰圈半径缩到约 0.664（=上版 0.83 的 80%）。配合 app.js 的
+   FOCUS_MAP_ZOOM_MOBILE 把地图拉远 1.5 倍，圈里显示的真实内容不变、只是整体缩小。桌面(>820px)保持原样。
+   --fb-radius 是在 .focus-blur 上算出来的（不是 :root 内联变量），所以这里能安全覆盖。 */
+
+@media (max-width: 820px) {
+  .focus-blur {
+    --fb-radius: calc(var(--fb-radius-n, 138px) * 0.664);
+  }
+  .workspace.is-focus-mode.is-blur-approx .focus-blur,
+  .workspace.is-blur-preview.is-blur-approx .focus-blur {
+    --fb-radius: calc(var(--fb-radius-a, 200px) * 0.664);
+  }
+}
+
+.focus-image-panel {
+  color-scheme: dark;
+  /* --ink/--muted 是在 :root 用 light-dark() 声明的，会在 :root（浅色系统）就
+     固化成黑字再继承下来，单靠 color-scheme:dark 不会重新解析。所以这里把详情
+     面板用到的文字变量直接覆写成深色模式（浅字）的值，保证 ID/标题恒为浅色。 */
+  --ink: #f4f1ea;
+  --muted: #a7aaa4;
+  --image-zoom: 1;
+  --image-pan-x: 0px;
+  --image-pan-y: 0px;
+  --image-origin-x: 50%;
+  --image-origin-y: 50%;
+  --expanded-frame-width: 520px;
+  --expanded-frame-height: 680px;
+  position: fixed;
+  /* v126: 详情面板固定顶端（不再垂直居中）。--focus-top 是导航栏下方一个舒服的留白，
+     所有标点都从这里往下排——短内容停在这个间距下面，长内容顶部也停在同一位置、往下
+     超出就内部滚动。这样每张标点顶部间距完全一致，不会像居中方案那样「内容越长顶部离
+     导航栏越近」（长横图差点贴到导航栏）。面板在图片加载完（去掉 is-loading）前一直
+     opacity:0/hidden，所以以最终高度淡入，切换记录不会「先低后跳」。 */
+  --focus-top: 80px;
+  --focus-bottom: clamp(20px, 3vh, 36px);
+  top: var(--focus-top);
+  z-index: 40;
+  /* 桌面端详情面板左边缘直接复用 --topbar-inset-x，与顶栏最左边缘 0 误差对齐 */
+  left: var(--topbar-inset-x);
+  right: auto;
+  width: min(88vw, 560px);
+  min-width: 300px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* v127 详情页排布重写：容器是「固定高宽」的框（高=视口减去上下留白）。里面 .focus-scroll
+     滚动，.focus-stage 用 margin:auto 上下居中——内容比框矮就居中放，比框高就顶到上面往下滚。
+     不再随内容高度撑大容器（那会让单张横图/短内容没有可居中的空间=旧问题B），也不会因图片
+     加载后容器变高再重新定位而下跳（旧问题C）。 */
+  overflow: hidden;
+  height: calc(100dvh - var(--focus-top) - var(--focus-bottom));
+  transform: translate(-28px, 0);
+  /* Only opacity/transform animate (both GPU-composited). Width/height are NOT
+     transitioned: animating them forces a layout on every frame, which was the
+     visible jank when expanding and when switching between differently-sized
+     photos. Size changes now apply instantly — crisp, no reflow churn (#1). */
+  transition:
+    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 手机端底部抽屉的拖动把手：桌面完全不显示（详情面板是右侧固定框，不需要抽屉）。
+   手机适配区（≤820px）里再打开并接切档。 */
+
+.focus-sheet-handle {
+  display: none;
+}
+
+.focus-sheet-close {
+  display: none;
+}
+
+.focus-mobile-back {
+  display: none;
+}
+
+/* Back-to-map affordance (用户要求 #6): a U-turn return arrow with a long tail and
+   the arrowhead pointing DOWN, plus a "Back to map" label (always English). Sits at
+   the BOTTOM-LEFT of the panel, below the scrollable content. */
+
+/* Footer row pinned below the scroll area: back-to-map on the left, the
+   scroll-for-more hint on the right (用户 #5). */
+
+.focus-footer {
+  flex-shrink: 0;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.focus-close {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.7;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+@media (hover: hover) {
+  .focus-close:hover {
+  opacity: 1;
+  transform: translateY(2px);
+}
+}
+
+.focus-close svg {
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  /* 跟随「图标线宽」设定（用户 item7）。 */
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.focus-close-label {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* Scroll-for-more hint (用户 #5): same muted style as the back button; only shown
+   when the detail content overflows and isn't scrolled to the bottom (JS toggles
+   the [hidden] attribute). The chevron bobs gently to draw the eye. */
+
+.focus-image-panel.is-focus-short .focus-scroll {
+  overflow-y: hidden;
+  touch-action: none;
+}
+
+.focus-scroll-hint {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.focus-scroll-hint[hidden] {
+  display: none;
+}
+
+.focus-scroll-hint-label {
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.focus-scroll-icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+.focus-scroll-mouse {
+  stroke-width: var(--icon-stroke, 2);
+}
+
+.focus-scroll-wheel {
+  stroke-width: var(--icon-stroke, 2);
+  stroke-dasharray: 6;
+  stroke-dashoffset: 6;
+  animation: focus-scroll-wheel 1.8s ease-in-out 2;
+}
+
+@keyframes focus-scroll-wheel {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 6;
+    transform: translateY(0);
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: translateY(3px);
+  }
+  72%, 100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* Single-column detail layout (v109): the cover image (B) with A1 (id/title) and
+   the merged A2+C info block floating over it, then the article (D1+D2) below. */
+
+.focus-stage {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* v127: 上下 auto 外边距 = 在固定高度的 .focus-scroll 里垂直居中；一旦内容比容器高，
+     auto 外边距自动塌成 0，内容顶到上面正常往下滚（不会像 justify-content:center 那样把
+     顶部裁掉）。这就是「矮则居中、高则顶端+滚动」的实现。 */
+  margin: auto 0;
+}
+
+#focus-caption:not(:empty) {
+  margin-top: 14px;
+}
+
+/* A1: id(title) floating at the TOP-LEFT over the cover (用户要求 #5). No dark
+   gradient band (用户 #2: that read as an ugly shadow) — text legibility comes from
+   a strong text-shadow on the text itself (see .focus-overlay-head/-info text). */
+
+.focus-overlay-head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+
+/* A2 + C: place/time/info floating at the BOTTOM-LEFT over the cover, same
+   label:value grid + alignment as the old information block (用户要求 #5). */
+
+.focus-overlay-info {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 14px 16px;
+  pointer-events: none;
+}
+
+.focus-overlay-info:empty {
+  display: none;
+}
+
+/* 用户 #1：主图上的 INFORMATION（尤其地址）宽度不超过图片的 85%，配合 formatAddressBreaks
+   的断点换行；overflow-wrap 兜底，万一某段超长也绝不冲出图片。 */
+
+.focus-overlay-info .focus-info {
+  max-width: 100%;
+}
+
+.focus-overlay-info .focus-info-value p {
+  overflow-wrap: anywhere;
+}
+
+/* Magnifier hint at the cover's TOP-RIGHT (用户 #5): same muted stroke style as the
+   back-to-map / scroll-for-more controls. Clicking it enlarges the photo (so does
+   clicking the photo itself). */
+
+.focus-zoom-hint {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.75;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+@media (hover: hover) {
+  .focus-zoom-hint:hover {
+  opacity: 1;
+  transform: scale(1.08);
+}
+}
+
+.focus-zoom-hint svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* Legibility without a dark band: a strong shadow on the floating overlay text. */
+
+.focus-overlay-head .focus-title,
+.focus-overlay-info .focus-info-label,
+.focus-overlay-info .focus-info-value p {
+  /* Softer than before (用户 #3: the black was too heavy). */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 6px rgba(0, 0, 0, 0.45);
+}
+
+/* 天气横轴：拍摄前 24 小时，只在「变化点+头尾」放极简线条图标；不显示温度，两端只标
+   -24h / now；连接线和图例同样粗，且只画在图例之间的空隙里（图例处断开=遮挡）。
+   用户 2.4：放回覆盖信息块底部（图片之上），长度=图片宽度的 65%、左对齐；随覆盖信息块一起
+   在放大灯箱时隐藏（顺带满足 2.1 放大页不显示天气）。 */
+
+.focus-weather {
+  width: 65%;
+  margin-top: 8px;
+  color: var(--ink);
+}
+
+.focus-weather[hidden] {
+  display: none;
+}
+
+.focus-weather .fw-track {
+  position: relative;
+  height: 28px;
+}
+
+/* 连接线段：和图例同样粗（2px），只在相邻图例之间。 */
+
+.focus-weather .fw-seg {
+  position: absolute;
+  top: 13px;
+  height: 0;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.focus-weather .fw-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.focus-weather .fw-icon {
+  display: block;
+  height: 22px;
+}
+
+.focus-weather .fw-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  /* 覆盖 svg 内联 stroke-width，跟随「图标线宽」设定（用户 item7）。 */
+  stroke-width: var(--icon-stroke, 1.7);
+}
+
+/* 两端时间标签（用户 2.2）：-24h 和 now 各自对齐到端点图例的正下方（JS 给每个标签写
+   left 百分比 = 首/尾图例的位置，这里 translateX(-50%) 让文字居中在图例下）。 */
+
+.focus-weather .fw-axis {
+  position: relative;
+  height: 12px;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.focus-weather .fw-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* 补充/细节图标题信息左边的单个天气图例：放大灯箱（2.4）和详情页图注（2.3）通用。 */
+
+.focus-expanded-caption .fw-single svg,
+.focus-photo figcaption .fw-single svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  /* 覆盖 svg 内联 stroke-width，跟随「图标线宽」设定（用户 item7）。 */
+  stroke-width: var(--icon-stroke, 1.7);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* 图注里的天气图例不要被 .fw-cap-text 挤没：固定不收缩。 */
+
+.focus-photo figcaption .fw-single,
+.focus-expanded-caption .fw-single {
+  flex-shrink: 0;
+}
+
+/* The cover fills the (wide) media column at full width; the height cap is by
+   viewport only (no px cap) and generous enough that a normal 3:4 portrait fills
+   the column width while still fitting one screen (用户 v107: was too small at
+   70vh/620px — a portrait got letterboxed narrower than the column). */
+
+.focus-image-panel #focus-image {
+  /* No height cap (用户 #3): a tall portrait used to be capped at 82vh and then
+     object-fit:contain letterboxed it, so the bottom A2+C overlay landed in the
+     transparent band BELOW the photo (text appeared "outside" the image). Now the
+     cover fills the column width at its natural height — the frame always equals the
+     photo, so the overlays sit ON the photo. Tall photos just scroll (see #5 hint). */
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.focus-image-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  /* Small pre-load reservation only; the loaded image drives the real height. Dark
+     backing so any residual letterbox band (e.g. a very wide pano shorter than this)
+     is a clean matte rather than the blurred map showing through (用户 #2/#3). */
+  min-height: clamp(160px, 30vh, 300px);
+  background: transparent;
+  overflow: hidden;
+  border: 1px solid var(--detail-media-border);
+  border-radius: var(--detail-media-radius, 22px);
+  box-shadow: var(--capsule-glass-shadow);
+}
+
+.focus-image-frame.is-cover-reserved {
+  aspect-ratio: var(--focus-cover-ar, 4/3);
+  min-height: 0;
+}
+
+.focus-image-frame.is-cover-reserved #focus-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.focus-image-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Fill the column width (no max-height letterbox) so the cover's left/right
+     edges line up with the header id and the text below it (#1). */
+  max-height: none;
+  object-fit: contain;
+  border-radius: 8px;
+  /* No drop shadow on detail-page images (用户要求 item 4). */
+  cursor: zoom-in;
+  transform: translate3d(var(--image-pan-x), var(--image-pan-y), 0)
+    scale(calc(var(--image-zoom) * var(--crop-scale, 1)));
+  transform-origin: var(--image-origin-x) var(--image-origin-y);
+  transition: transform 120ms ease;
+}
+
+.focus-image-panel img.is-gesturing {
+  transition: none;
+}
+
+/* 用户 #8: a non-destructive crop on the shared cover/lightbox #focus-image. The
+   frame becomes the crop's aspect box and the image covers it from the stored focal
+   point (--crop-x/--crop-y). A "free" crop keeps the image's own aspect (just the
+   zoom/position from --crop-scale + the focal point apply). */
+
+.focus-image-frame.is-cropped {
+  aspect-ratio: var(--crop-ar, 1);
+  min-height: 0;
+}
+
+.focus-image-frame.is-cropped.is-crop-free {
+  aspect-ratio: auto;
+}
+
+.focus-image-frame.is-cropped #focus-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+  transform-origin: var(--crop-x, 50%) var(--crop-y, 50%);
+}
+
+/* 用户 T3 (v121) BUG FIX: for a fixed/自由 aspect crop the frame gets its height from
+   `aspect-ratio` (a 2:1 box on a 4:3 photo = 560×279). But the frame is display:grid
+   / place-items:center, and a replaced <img> with its own intrinsic ratio IGNORES
+   height:100% against that aspect-ratio-derived track — it fell back to its natural
+   height (560×420), so object-fit:cover saw a same-AR box and did NO cropping; the
+   frame just clipped the top. Result: the detail cover showed a different region than
+   the crop-modal preview. Taking the img OUT of grid flow (absolute inset:0) forces it
+   to fill the definite frame box, so object-fit:cover crops exactly like the modal.
+   The 原图/free crop (is-crop-free, aspect-ratio:auto) is EXCLUDED — there the frame
+   needs the in-flow image to supply its height. */
+
+.focus-image-frame.is-cropped:not(.is-crop-free) #focus-image {
+  position: absolute;
+  inset: 0;
+}
+
+/* In the lightbox the frame is sized explicitly (JS), so the cover object-fit wins
+   there too — keep the object-position focal point. */
+
+.focus-image-panel.is-expanded .focus-image-frame.is-cropped #focus-image {
+  object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+}
+
+.focus-image-panel figcaption {
+  margin-top: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  width: 100%;
+  max-width: 100%;
+}
+
+.focus-image-panel figcaption h3,
+.focus-image-panel figcaption h4,
+.focus-image-panel figcaption p {
+  margin: 0;
+}
+
+.focus-image-panel figcaption h3 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.focus-image-panel figcaption h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.66;
+}
+
+.focus-caption-inner {
+  display: grid;
+  /* Paragraph spacing halved again per request (was 8px). */
+  gap: 4px;
+}
+
+/* Link to another point: sits at the bottom-right of the cover image (in flow,
+   not floating over it), blue + underlined. Hidden while the image is enlarged. */
+
+.focus-link {
+  width: 100%;
+  margin-top: 6px;
+  text-align: right;
+}
+
+.focus-link[hidden] {
+  display: none;
+}
+
+.focus-link-a {
+  /* 用户 #4: default white text WITH an underline that runs the full width —
+     including under the chain icon. A border-bottom (not text-decoration) spans the
+     whole inline-flex box, so the line reaches from the logo to the end of the text. */
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+}
+
+@media (hover: hover) {
+  .focus-link-a:hover {
+  opacity: 0.8;
+}
+}
+
+.focus-link-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.focus-image-panel figcaption .item-detail,
+.focus-image-panel figcaption .item-story {
+  color: inherit;
+}
+
+.focus-image-panel.is-expanded {
+  /* v127 修问题D：放大居中改用 inset:0 + margin:auto（固定宽高的框在视口正中），不再靠
+     transform:translate(-50%,-50%)。这样面板的 transform 只留给入场滑动，放大时不会用
+     900ms 慢慢从停靠位滑到画面中央（那就是原来「动画奇怪」）。放大只做一个快速淡入。 */
+  inset: 0;
+  margin: auto;
+  z-index: 70;
+  display: flex;
+  width: var(--expanded-frame-width);
+  min-width: 0;
+  max-width: 80vw;
+  height: var(--expanded-frame-height);
+  max-height: 90vh;
+  overflow: visible;
+  transform: none;
+  transition: opacity 200ms ease;
+  animation: focus-expand-pop 220ms ease;
+}
+
+/* 用户 🅑：进入放大做完整淡入（0→1，不再从 0.5 起=看不出）。 */
+
+@keyframes focus-expand-pop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 用户 🅑：退出放大先淡出再收起。closeExpandedImage 先加 .is-collapsing 让放大态原地
+   opacity→0（仍 is-expanded=保持大图居中不跳），~200ms 后再真正摘 is-expanded 收回详情页。 */
+
+.focus-image-panel.is-expanded.is-collapsing {
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: none;
+  pointer-events: none;
+}
+
+.focus-image-panel.is-expanded .focus-image-frame {
+  width: var(--expanded-frame-width);
+  height: var(--expanded-frame-height);
+  max-width: 80vw;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.focus-image-panel.is-expanded img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.focus-image-panel.is-expanded img:active {
+  cursor: grabbing;
+}
+
+/* #9: the enlarged video (never the img) — fill the box, contain (never crop), and
+   keep the browser controls usable (no drag-to-pan). */
+
+.focus-expanded-video {
+  display: none;
+  width: 100%;
+  border-radius: 8px;
+  background: #000;
+}
+
+.focus-image-panel.is-expanded .focus-expanded-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Toggle between the enlarged image and the enlarged video. */
+
+#focus-image[hidden],
+.focus-expanded-video[hidden] {
+  display: none !important;
+}
+
+/* #3: keep the lightbox invisible until an enlarged video knows its size, so it
+   never flashes at the wrong position first. */
+
+.focus-image-panel.is-expanded.is-media-sizing {
+  opacity: 0;
+}
+
+/* In the enlarged lightbox only the photo (and the side thumbnail rail) remain:
+   drop the floating A1/A2/C overlays, the article, the link and the close button. */
+
+.focus-image-panel.is-expanded .focus-overlay-head,
+.focus-image-panel.is-expanded .focus-overlay-info,
+.focus-image-panel.is-expanded .focus-zoom-hint,
+.focus-image-panel.is-expanded #focus-caption,
+.focus-image-panel.is-expanded .focus-link,
+.focus-image-panel.is-expanded .focus-footer {
+  display: none;
+}
+
+.focus-image-panel.is-expanded .focus-scroll {
+  overflow: visible;
+}
+
+/* The cover-height cap is for the in-panel layout only — let the lightbox use its
+   own large frame sizing. */
+
+.focus-image-panel.is-expanded #focus-image {
+  max-height: none;
+}
+
+/* The enlarged-image caption (id/title/time) shares its look with the detail
+   photo caption — see the combined `.focus-photo figcaption, .focus-expanded-caption`
+   rule further down. Only its hidden toggle lives here. */
+
+.focus-expanded-caption[hidden] {
+  display: none;
+}
+
+/* Vertical thumbnail rail shown just to the right of the enlarged image (#2a).
+   Its `left` is set in JS from the image's real right edge (positionFocusThumbs);
+   this fixed fallback keeps it on-screen if JS hasn't run yet. */
+
+.focus-thumbs {
+  position: fixed;
+  left: auto;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  /* Glide to the new spot in step with the image's FLIP morph (#1). */
+  transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 86vh;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* The rail container is click-through: only the thumbnails themselves catch
+     clicks, so the gaps/padding around them still close the lightbox (#3). */
+  pointer-events: none;
+}
+
+.focus-thumbs[hidden] {
+  display: none;
+}
+
+@keyframes focus-thumbs-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.focus-thumbs:not([hidden]) {
+  animation: focus-thumbs-enter 200ms cubic-bezier(0.23, 1, 0.32, 1) 80ms backwards;
+}
+
+body:not(.is-image-expanded) .focus-thumbs:not([hidden]) {
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.focus-thumb {
+  pointer-events: auto;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(20, 26, 25, 0.5);
+  cursor: pointer;
+}
+
+.focus-thumb img,
+.focus-thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* #9: little play triangle badge on a video thumbnail. */
+
+.focus-thumb {
+  position: relative;
+}
+
+.focus-thumb-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 0 7px 12px;
+  border-color: transparent transparent transparent rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.focus-thumb.is-active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+.workspace.is-focus-mode .focus-blur {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.workspace.is-marker-group-focus .focus-blur {
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* 模糊度 preview (v122 T1): show the blur overlay while tuning sliders, WITHOUT a
+   detail page. Same overlay, so what you see is exactly the real effect. */
+
+.workspace.is-blur-preview .focus-blur {
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* 模糊地点说明文字：桌面保持圆环文字；手机端在断点里改成标点下方直线文字。 */
+
+.focus-approx-label {
+  position: fixed;
+  z-index: 31;
+  width: 1280px;
+  height: 1280px;
+  transform: translate(-50%, -50%) rotate(var(--label-rotate, 0deg));
+  transform-origin: 50% 50%;
+  color: #fff;
+  pointer-events: none;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.focus-approx-label[hidden] {
+  display: none;
+}
+
+.focus-approx-label-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.focus-approx-label-ring {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+.focus-approx-label-line {
+  display: none;
+}
+
+/* Item 3: hidden until the map settles on the point (JS removes is-pending in the
+   camera animation's completion), so the text never flashes mid-pan/zoom. */
+
+.focus-approx-label.is-pending {
+  opacity: 0;
+}
+
+/* When the user pans/zooms (blur suppressed), fade the label out too. */
+
+.workspace.is-focus-mode.is-focus-map-active .focus-approx-label {
+  opacity: 0;
+}
+
+.workspace.is-focus-mode.is-focus-map-active .focus-blur {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 820px) {
+  .focus-approx-label {
+    width: auto;
+    height: auto;
+    max-width: min(72vw, 360px);
+    transform: translate(-50%, 34px);
+    text-align: center;
+  }
+
+  .workspace.is-marker-group-focus .focus-approx-label:not(.is-preview) {
+    width: calc(100vw - 48px);
+    max-width: none;
+    overflow-wrap: anywhere;
+    /* Leave space below the feathered edge and keep long names above the bottom bar. */
+    transform: translate(-50%, min(
+      calc(var(--group-label-offset) + clamp(16px, 3dvh, 28px)),
+      calc(50dvh - max(72px, calc(env(safe-area-inset-bottom, 0px) + 48px)))
+    ));
+  }
+
+  .focus-approx-label-svg {
+    display: none;
+  }
+
+  .focus-approx-label-line {
+    display: block;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+
+  .workspace.is-focus-mode:not(.is-blur-approx) .focus-blur {
+    --fb-radius: calc(var(--fb-radius-n, 114px) * (1 - var(--focus-sheet-progress, 0)));
+    --fb-feather: calc(var(--fb-feather-n, 28px) * (1 - var(--focus-sheet-progress, 0)));
+  }
+
+  .workspace.is-focus-mode.is-focus-map-active .map-toolbar {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.workspace.is-focus-mode.is-image-expanded .focus-blur {
+  --fb-radius: 0px;
+  --fb-feather: 0px;
+  pointer-events: auto;
+}
+
+.workspace.is-focus-mode .focus-image-panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, 0);
+}
+
+.workspace.is-focus-mode .focus-image-panel.is-loading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* 用户 #2: hide INSTANTLY (no 900ms fade-out) while the cover loads. A slow
+     contributed/模糊地址 image used to load while the panel was still partly visible,
+     so the frame grew from its short pre-load size up to the full photo height — the
+     image "appeared lower, then jumped up ~0.5s later". Snapping to 0 keeps the panel
+     invisible until the photo is ready, then it fades in (base transition) at full
+     size — no reflow. */
+  transition: none;
+}
+
+.workspace.is-focus-mode .focus-image-panel.is-expanded {
+  /* v127：焦点模式下这条特异性最高，同样用 inset:0+margin:auto 居中、transform 归零，
+     覆盖 .is-focus-mode .focus-image-panel 的 translate，放大不再滑动。 */
+  inset: 0;
+  transform: none;
+  transition: opacity 200ms ease;
+}
