@@ -4598,12 +4598,6 @@ body.editor-open .editor-workbench {
   flex: 0 0 auto;
 }
 
-#map-layers-panel .map-layer-seg {
-  flex: 0 0 auto;
-  min-width: 56px;
-  padding: 4px 12px;
-}
-
 /* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
 
 .editor-icon-btn,
@@ -7441,64 +7435,65 @@ div[aria-label="文案編集"] {
    ========================================================= */
 
 #map-layers-panel {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 12px 14px 20px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  overscroll-behavior: contain !important;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
 }
 
 #map-layers-panel .map-layer-row {
-  display: block !important;
-  width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 #map-layers-panel .map-layer-name {
-  font-size: 13px !important;
-  color: #1d1d1c !important;
-  text-align: left !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+  font-size: 13px;
+  color: #1d1d1c;
+  text-align: left;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #map-layers-panel .map-layer-seg {
-  height: 26px !important;
-  min-width: 48px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+  flex: 0 0 auto;
+  height: 26px;
+  min-width: 48px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 #map-layers-panel .map-layer-row[data-vis="show"] .map-layer-seg {
-  background: #1d1d1c !important;
-  border: 1px solid #1d1d1c !important;
-  color: #ffffff !important;
+  background: #1d1d1c;
+  border: 1px solid #1d1d1c;
+  color: #ffffff;
 }
 
 #map-layers-panel .map-layer-row[data-vis="hide"] .map-layer-seg {
-  background: #f0f0ec !important;
-  border: 1px solid #e6e6e2 !important;
-  color: #8a8a84 !important;
+  background: #f0f0ec;
+  border: 1px solid #e6e6e2;
+  color: #8a8a84;
 }
 
 #map-layers-panel .map-layer-row[data-vis="fade"] .map-layer-seg,
 #map-layers-panel .map-layer-row[data-vis="auto"] .map-layer-seg {
-  background: #ffffff !important;
-  border: 1px solid #cfcfc9 !important;
-  color: #1d1d1c !important;
+  background: #ffffff;
+  border: 1px solid #cfcfc9;
+  color: #1d1d1c;
 }
 
 /* =========================================================
