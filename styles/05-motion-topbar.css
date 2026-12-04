@@ -164,11 +164,11 @@ body > #view-tabs.is-nav-popover-open .tab.tab-submit {
 }
 
 #focus-info-block,
-.focus-image-frame .focus-overlay-info {
-  background: var(--capsule-glass-bg) !important;
-  border: 1px solid var(--capsule-glass-border) !important;
-  color: var(--muted) !important;
-  text-shadow: none !important;
+.focus-image-panel .focus-image-frame .focus-overlay-info {
+  background: var(--capsule-glass-bg);
+  border: 1px solid var(--capsule-glass-border);
+  color: var(--muted);
+  text-shadow: none;
 }
 
 #focus-info-block *,
@@ -176,13 +176,13 @@ body > #view-tabs.is-nav-popover-open .tab.tab-submit {
 #focus-info-block .focus-info-label,
 #focus-info-block .fw-axis,
 #focus-info-block .fw-axis span {
-  color: var(--muted) !important;
-  text-shadow: none !important;
+  color: var(--muted);
+  text-shadow: none;
 }
 
 #focus-info-block svg {
-  stroke: var(--muted) !important;
-  filter: none !important;
+  stroke: var(--muted);
+  filter: none;
 }
 
 /* ============================================================================
@@ -578,40 +578,17 @@ body.view-archive .topbar-left .archive-topbar-tools {
     visibility 220ms;
 }
 
-.topbar-left .archive-topbar-btn {
-  position: relative !important;
+.topbar-left .topbar-pill-btn.archive-topbar-btn {
+  position: relative;
   gap: 6px;
-  padding: 0 8px !important;
+  padding: 0 8px;
   cursor: pointer;
-  background: transparent !important;
-  border-color: transparent !important;
+  background: transparent;
+  border-color: transparent;
   transition:
     color 160ms ease,
     opacity 160ms ease,
     transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.topbar-left .archive-topbar-btn::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 4px;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 180ms ease;
-}
-
-.topbar-left .archive-topbar-btn.is-active::after {
-  transform: scaleX(1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .topbar-left .archive-topbar-btn:hover::after {
-    transform: scaleX(1);
-  }
 }
 
 .topbar-left .archive-topbar-btn .sort-arrow {
@@ -643,11 +620,11 @@ body.view-archive .topbar-left .archive-topbar-tools {
   display: none;
 }
 
-.topbar.is-compact-search .archive-topbar-btn[data-archive-mode="statsMerged"],
-.topbar.is-compact-layer .archive-topbar-btn[data-archive-mode="time"],
-.topbar.is-compact-filter .archive-topbar-btn[data-archive-mode="place"],
-.topbar.is-compact-type .archive-topbar-btn[data-archive-mode="type"] {
-  padding: 0 9px !important;
+.topbar.is-compact-search .topbar-pill-btn.archive-topbar-btn[data-archive-mode="statsMerged"],
+.topbar.is-compact-layer .topbar-pill-btn.archive-topbar-btn[data-archive-mode="time"],
+.topbar.is-compact-filter .topbar-pill-btn.archive-topbar-btn[data-archive-mode="place"],
+.topbar.is-compact-type .topbar-pill-btn.archive-topbar-btn[data-archive-mode="type"] {
+  padding: 0 9px;
   gap: 0;
 }
 
@@ -716,7 +693,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
 
 #archive-secondary-row .archive-subcontrol {
   padding: 7px 14px;
-  border: 1px solid transparent !important;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -732,9 +709,9 @@ body.view-archive .topbar-left .archive-topbar-tools {
 @media (hover: hover) {
   #archive-secondary-row .archive-subcontrol:not(.is-active):hover {
     color: var(--ink);
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 }
 
@@ -743,7 +720,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
   color: var(--ink);
   font-weight: 500;
   background: var(--capsule-glass-bg);
-  border-color: var(--capsule-glass-border) !important;
+  border-color: var(--capsule-glass-border);
   box-shadow: var(--capsule-glass-shadow);
 }
 
@@ -775,7 +752,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
   align-items: baseline;
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid transparent !important;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -792,9 +769,9 @@ body.view-archive .topbar-left .archive-topbar-tools {
 @media (hover: hover) {
   .archive-toolbar.is-type-layout .archive-subcontrol:not(.is-active):hover {
     color: var(--ink);
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 }
 
@@ -802,7 +779,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
 .archive-toolbar.is-type-layout .archive-subcontrol:active {
   color: var(--ink);
   background: var(--capsule-glass-bg);
-  border-color: var(--capsule-glass-border) !important;
+  border-color: var(--capsule-glass-border);
   box-shadow: var(--capsule-glass-shadow);
 }
 
@@ -960,28 +937,28 @@ body.view-archive .topbar-left .archive-topbar-tools {
 
 /* 档案页全端（桌面+手机）所有字重超过 500 的元素统一降为 500 */
 .archive-view :is(h1, h2, h3, h4, h5, th, strong, b, .stats-table thead th, .stats-table tbody th, .stats-total, .stats-heading, .stats-section-title, .stats-overview td:first-child, .overview-filter-btn, .overview-filter-option.is-active, .archive-group-title, .archive-subcontrol.is-active) {
-  font-weight: 500 !important;
+  font-weight: 500;
 }
 
 /* 手机端关于页：顶栏左侧显示完整日/英切换，右侧折叠为菜单+汉堡按钮，汉堡展开栏内隐藏重复语言切换 */
-.topbar-left .about-topbar-lang {
-  display: none !important;
+.topbar-left .topbar-pill-btn.about-topbar-lang {
+  display: none;
 }
 
 @media (max-width: 820px) {
   body.view-about #topbar-left {
-    display: flex !important;
+    display: flex;
   }
 
   body.view-about .topbar {
     justify-content: space-between;
   }
 
-  body.view-about .topbar-left .about-topbar-lang {
-    display: inline-flex !important;
+  body.view-about .topbar-left .topbar-pill-btn.about-topbar-lang {
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 0 8px !important;
+    padding: 0 8px;
   }
 
   body.view-about .topbar-left .about-topbar-lang .language-globe {
