@@ -5082,21 +5082,7 @@ div[aria-label="文案編集"] {
   margin-bottom: 10px;
 }
 
-/* 10. 聚焦模糊度数字输入框 & 工作台扁平化等宽网格 */
-
-#blur-adjust-panel .blur-adjust-num {
-  width: 60px;
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid #d5d5d2;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #202020;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  box-sizing: border-box;
-}
+/* 10. 工作台扁平化等宽网格 */
 
 .editor-workbench-flat {
   display: grid !important;
@@ -7502,132 +7488,132 @@ div[aria-label="文案編集"] {
 
 #blur-adjust-panel,
 #welcome-blur-panel {
-  width: 100% !important;
-  box-sizing: border-box !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  padding: 12px 14px 20px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  overscroll-behavior: contain !important;
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
 }
 
 #blur-adjust-panel .blur-adjust-group,
 #welcome-blur-panel .blur-adjust-group {
-  width: 100% !important;
-  box-sizing: border-box !important;
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 #blur-adjust-panel .blur-adjust-grouphead,
 #welcome-blur-panel .blur-adjust-grouphead {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  margin: 0 0 2px 0 !important;
-  padding: 0 !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #70706c !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 2px 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
 }
 
 #blur-adjust-panel .blur-adjust-preview,
 #welcome-blur-panel .blur-adjust-preview {
-  height: 24px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  border: 1px solid #dcdcd7 !important;
-  background: #ffffff !important;
-  color: #1d1d1c !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #dcdcd7;
+  background: #ffffff;
+  color: #1d1d1c;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 @media (hover: hover) {
   #blur-adjust-panel .blur-adjust-preview:hover,
   #welcome-blur-panel .blur-adjust-preview:hover {
-  background: #f0f0ec !important;
-}
+    background: #f0f0ec;
+  }
 }
 
 #blur-adjust-panel .blur-adjust-preview.is-on,
 #welcome-blur-panel .blur-adjust-preview.is-on {
-  background: #1d1d1c !important;
-  border-color: #1d1d1c !important;
-  color: #ffffff !important;
+  background: #1d1d1c;
+  border-color: #1d1d1c;
+  color: #ffffff;
 }
 
 #blur-adjust-panel .blur-adjust-row,
 #welcome-blur-panel .blur-adjust-row {
-  width: 100% !important;
-  box-sizing: border-box !important;
-  display: grid !important;
-  grid-template-columns: 78px minmax(0, 1fr) 54px !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin: 0 !important;
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
 #blur-adjust-panel .blur-adjust-row > span,
 #welcome-blur-panel .blur-adjust-row > span {
-  font-size: 12px !important;
-  color: #4a4a47 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 12px;
+  color: #4a4a47;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #blur-adjust-panel .blur-adjust-row input[type="range"],
 #welcome-blur-panel .blur-adjust-row input[type="range"] {
-  width: 100% !important;
-  min-width: 0 !important;
-  accent-color: #1d1d1c !important;
-  cursor: pointer !important;
+  width: 100%;
+  min-width: 0;
+  accent-color: #1d1d1c;
+  cursor: pointer;
 }
 
 #blur-adjust-panel .blur-adjust-num,
 #welcome-blur-panel .blur-adjust-num {
-  width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-  height: 26px !important;
-  padding: 0 6px !important;
-  border-radius: 7px !important;
-  border: 1px solid #e2e2de !important;
-  background: #fafaf8 !important;
-  font-size: 12px !important;
-  font-variant-numeric: tabular-nums !important;
-  color: #1d1d1c !important;
-  text-align: right !important;
-  -moz-appearance: textfield !important;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #1d1d1c;
+  text-align: right;
+  -moz-appearance: textfield;
 }
 
 #blur-adjust-panel .blur-adjust-num::-webkit-inner-spin-button,
 #blur-adjust-panel .blur-adjust-num::-webkit-outer-spin-button,
 #welcome-blur-panel .blur-adjust-num::-webkit-inner-spin-button,
 #welcome-blur-panel .blur-adjust-num::-webkit-outer-spin-button {
-  -webkit-appearance: none !important;
-  margin: 0 !important;
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 #blur-adjust-panel .blur-adjust-num:focus,
 #welcome-blur-panel .blur-adjust-num:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
-  background: #ffffff !important;
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
 }
 
 /* =========================================================
