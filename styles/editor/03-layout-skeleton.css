@@ -214,15 +214,15 @@ div[aria-label="文案編集"] > footer > button:first-child {
 }
 
 div[aria-label="文案編集"] > footer {
-  position: absolute !important;
-  top: 10px !important;
-  right: 14px !important;
-  bottom: auto !important;
-  border: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  display: flex !important;
-  gap: 6px !important;
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  bottom: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  gap: 6px;
 }
 
 /* 6. 工作台 7 个子面板统一为与左侧预览/修改记录一致的从左侧滑出弹出式窗口 */
