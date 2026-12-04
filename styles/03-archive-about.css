@@ -1493,18 +1493,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
       opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 
-  /* 档案键(1)：顶部横幅居中（用户）。用 .workspace(.is-list-collapsed) 前缀
-     压过 line 570/576 那两条更具体的桌面定位规则。 */
-  .workspace .panel-toggle-left,
-  .workspace.is-list-collapsed .panel-toggle-left {
-    top: 12px;
-    bottom: auto;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 48px;
-    height: 48px;
-  }
-
   .archive-list {
     padding-bottom: 6px;
   }
@@ -1522,20 +1510,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
     min-height: 100dvh;
   }
 
-  .map-toolbar {
-    right: 18px;
-    bottom: 32px;
-  }
-
-  /* 地图切换(4)+筛选(2)：顶部横幅靠左，排成一行（DOM 顺序=4 在前，2 在后）。 */
-  .map-layer-tools {
-    top: 12px;
-    left: 12px;
-    bottom: auto;
-    flex-direction: row;
-    gap: 2px;
-  }
-
   /* ── 手机顶部横幅：所有导航按钮去掉圆形背景（用户）。──
      覆盖各页汉堡 + 地图页横幅里的 map 按钮/档案键。 */
   .nav-toggle,
@@ -1545,19 +1519,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
     background: transparent;
     box-shadow: none;
     backdrop-filter: none;
-  }
-
-  /* 地图页这些按钮浮在底图上：白图标 + 深色投影，卫星/普通底图都可读。 */
-  body.view-map .nav-toggle,
-  body.view-map .map-layer-btn,
-  body.view-map .panel-toggle-left {
-    z-index: 40;
-  }
-
-  body.view-map .nav-toggle svg,
-  body.view-map .map-layer-btn svg,
-  body.view-map .panel-toggle-left span svg {
-    filter: none;
   }
 
   body.view-map .topbar,
@@ -1572,19 +1533,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   body.view-map.is-focus-sheet-raised .map-layer-tools,
   body.view-map.is-focus-sheet-raised .panel-toggle-left {
     pointer-events: none;
-  }
-
-  /* 非地图页（Archive/About 浅底）：汉堡用深色。 */
-  body:not(.view-map) .nav-toggle {
-    color: var(--ink);
-  }
-
-  /* 手机筛选/图层按钮激活时不再显示红色圆形背景（用户 item11）——顶部横幅按钮已去圆底，
-     激活状态改成图标高亮（不透明）即可，避免和横幅风格违和。 */
-  .map-layer-btn.is-active {
-    color: #fff;
-    background: transparent;
-    border-color: transparent;
   }
 
   /* 筛选面板改成「向下弹」（原来是向右弹）：钉在按钮正下方 + 一个下滑淡入动画。 */

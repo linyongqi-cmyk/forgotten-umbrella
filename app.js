@@ -601,7 +601,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=808");
+    const { initLocalEditor } = await import("./editor.js?v=811");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -9757,7 +9757,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=810", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=811", { updateViaCache: "none" });
   }
 }
 
