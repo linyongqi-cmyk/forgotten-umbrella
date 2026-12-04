@@ -770,62 +770,6 @@ body.view-map .view-tabs {
   color-scheme: dark;
 }
 
-/* v125: 地图页导航文字加"自适应阴影"。未选中的 tab 是浅灰(--muted)，在明亮/杂乱
-   的卫星底图或模糊标点上容易糊在一起。这里给文字加一层半透明的深色 drop-shadow：
-   它类似 PS 里的图层效果——底色明亮时深阴影垫在浅字后面，对比立刻变清楚(明显)；
-   底色本来就深时，深阴影和深背景融为一体，几乎看不见(不明显)。所以"需要时明显、
-   不需要时几乎无阴影"是天然实现的，不用真的切换。选中(ink 亮字)时阴影更实一点。 */
-
-body.view-map .view-tabs .tab,
-body.view-map .view-tabs .language-toggle {
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    0 0 6px rgba(0, 0, 0, 0.35);
-}
-
-body.view-map .view-tabs .tab.is-active,
-body.view-map .view-tabs .language-switcher.is-open .language-toggle {
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.6),
-    0 0 8px rgba(0, 0, 0, 0.4);
-}
-
-@media (hover: hover) {
-  body.view-map .view-tabs .tab:hover,
-  body.view-map .view-tabs .language-toggle:hover {
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.6),
-    0 0 8px rgba(0, 0, 0, 0.4);
-}
-}
-
-/* 普通路网底图是浅色瓷砖、文字本身是黑的，深阴影帮不上忙——这里换成浅色发光，
-   在深色路名/建筑块上也能把黑字托出来；浅底上浅光同样"几乎看不见"。 */
-
-body.view-map.is-roadmap .view-tabs .tab,
-body.view-map.is-roadmap .view-tabs .language-toggle {
-  text-shadow:
-    0 0 3px rgba(255, 255, 255, 0.7),
-    0 0 8px rgba(255, 255, 255, 0.5);
-}
-
-body.view-map.is-roadmap .view-tabs .tab,
-body.view-map.is-roadmap .view-tabs .language-toggle {
-  color: rgba(0, 0, 0, 0.6);
-}
-
-body.view-map.is-roadmap .view-tabs .tab.is-active,
-body.view-map.is-roadmap .view-tabs .language-switcher.is-open .language-toggle {
-  color: #000;
-}
-
-@media (hover: hover) {
-  body.view-map.is-roadmap .view-tabs .tab:hover,
-  body.view-map.is-roadmap .view-tabs .language-toggle:hover {
-  color: #000;
-}
-}
-
 .language-switcher {
   position: relative;
 }
