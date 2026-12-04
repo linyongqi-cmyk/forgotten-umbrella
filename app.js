@@ -583,7 +583,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=794";
+  link.href = "editor.css?v=795";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -698,7 +698,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=794");
+    const { initLocalEditor } = await import("./editor.js?v=795");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -9945,7 +9945,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=794", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=795", { updateViaCache: "none" });
   }
 }
 

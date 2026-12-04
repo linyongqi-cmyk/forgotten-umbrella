@@ -1535,28 +1535,28 @@ body.view-map.is-focus-sheet-raised .topbar {
 
 .focus-image-panel.is-expanded .focus-info-toggle,
 .focus-image-panel.is-expanded .focus-overlay-info {
-  display: none !important;
+  display: none;
 }
 
 .focus-image-frame:has(#focus-info-block:empty) .focus-info-toggle {
-  display: none !important;
+  display: none;
 }
 
 .focus-image-frame .focus-overlay-info {
-  position: absolute !important;
-  left: 46px !important;
-  bottom: 14px !important;
-  right: auto !important;
+  position: absolute;
+  left: 46px;
+  bottom: 14px;
+  right: auto;
   max-width: calc(100% - 60px);
-  padding: 10px 14px !important;
-  border-radius: 14px !important;
-  background: rgba(251, 251, 250, 0.86) !important;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(251, 251, 250, 0.86);
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.65);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  color: #182322 !important;
-  text-shadow: none !important;
+  color: #182322;
+  text-shadow: none;
   opacity: 0;
   transform: scale(0.94);
   transform-origin: bottom left;
@@ -1566,22 +1566,22 @@ body.view-map.is-focus-sheet-raised .topbar {
 }
 
 :root[data-theme="dark"] .focus-image-frame .focus-overlay-info {
-  background: rgba(24, 26, 26, 0.86) !important;
+  background: rgba(24, 26, 26, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
-  color: #f4f1ea !important;
+  color: #f4f1ea;
 }
 
 .focus-image-frame .focus-overlay-info .focus-info-label,
 .focus-image-frame .focus-overlay-info .focus-info-value p,
 .focus-image-frame .focus-overlay-info .focus-weather,
 .focus-image-frame .focus-overlay-info .fw-axis {
-  color: inherit !important;
-  text-shadow: none !important;
+  color: inherit;
+  text-shadow: none;
 }
 
 .focus-image-frame .focus-overlay-info .fw-seg {
-  background: currentColor !important;
+  background: currentColor;
   opacity: 0.35;
 }
 
