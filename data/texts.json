@@ -8,15 +8,21 @@
     ]
   },
   "statsIntro": {
-    "ja": "本ページは、「忘れられた傘」の記録を蓄積したアーカイブである。記録は、時間・種類・場所・type の視点から横断的に閲覧できる。type は、傘がどのような状況や環境の中で残されていたかをもとに分類したものであり、「hookable」「drop」「disposal」など、周囲との関係性によって構成されている。また、統計を通して、傘の種類や状態、繰り返し現れる行動や配置の傾向を観察することができる。",
-    "en": "This page is an archive accumulating records of \"Forgotten Umbrellas.\" The records can be browsed across the perspectives of time, kind, place, and type. \"Type\" classifies each umbrella by the situation and environment in which it was left behind, and is built around its relationship to the surroundings — \"hookable,\" \"drop,\" \"disposal,\" and so on. Through these statistics, one can also observe the kinds and states of umbrellas, along with recurring tendencies in behaviour and placement."
+    "ja": "本ページでは、これまでに収集した「忘れられた傘」の記録を統計と一覧にまとめている。\nフィールドワークによる観察記録（Fieldwork）と、寄せられた投稿記録（Contributed）に分けて収録しており、傘の種類・状態・場所ごとの傾向を横断的に読み解くことができる。",
+    "en": "This page summarizes the collected records of \"Forgotten Umbrellas\" as cross-tabulated statistics and an overview index. \nDivided into the author's own Fieldwork and Contributed submissions, it allows readers to observe recurring patterns across umbrella kinds, conditions, and locations."
+  },
+  "timeIntro": {
+    "ja": "本プロジェクトは2025年3月3日に始まり、現在も継続中である。現在の収録範囲は、最古が {earliest}（投稿を含む）、最新が {latest} までの全 {count} 件。撮影時期ごとに時系列で閲覧できる。",
+    "en": "Started on March 3, 2025 and still ongoing. The archive currently spans {count} records from {earliest} (including submissions) to {latest}, arranged chronologically by capture date."
   },
   "typeAllIntro": {
     "ja": [
-      "ここは「type（タイプ）」の一覧である。傘がどのような状況・環境の中で残されていたか、その周囲との関係にもとづいて分類している。上のタイプ名を選ぶと、それぞれの詳しい説明が表示される。（この文はあとで自由に書き換えられます。）"
+      "本ページでは、フィールドワークによって記録した「忘れられた傘」を、それがどのような状況や環境の中で残されていたかという周囲との関係性にもとづいて分類している。傘そのものの形状や色ではなく、持ち主の手を離れる瞬間に生じた行為や空間の構造に着目することで、都市の中で繰り返される「遺忘」のパターンを浮かび上がらせる試みである。",
+      "分類は大きく、人の動きや判断に由来する「behavior（行動）」、手すりや角など空間の形状が誘発する「affordance（アフォーダンス）」、そして特定の機能空間に結びつく「place（場所）」の三つの視点から構成されている。各タイプを選ぶと、それぞれの定義と該当する記録を閲覧できる。"
     ],
     "en": [
-      "This is the list of \"types.\" Each umbrella is classified by the situation and environment in which it was left behind, based on its relationship to the surroundings. Select a type above to read its full description. (This text can be freely edited later.)"
+      "This section classifies \"Forgotten Umbrellas\" documented through fieldwork according to the situations and environments in which they were left behind. Rather than focusing on the shape or color of the umbrella itself, it examines the actions and spatial structures at the moment an umbrella leaves its owner's hand, tracing recurring patterns of forgetfulness across the city.",
+      "The taxonomy is organized around three perspectives: \"behavior,\" rooted in human movement and decisions; \"affordance,\" induced by physical features such as handrails or corners; and \"place,\" tied to specific functional spaces. Select any type to read its definition and browse the corresponding records."
     ]
   },
   "typeDescriptions": {
@@ -86,7 +92,7 @@
     },
     "corner(affordance)": {
       "ja": [
-        "「角部型」は、建物の外壁の角、塀と塀の接合部、路地の折れ曲がりといった、空間の“角”に位置する場所で発見される傘である。",
+        "「角部型」は、建物の外壁の角、塀と塀の接合部、路地の折れ曲がりといった、空間の「角」に位置する場所で発見される傘である。",
         "これらの場所は、視線や動線がぶつかり、わずかな滞留や躊躇が生じやすい「空間の節点」とも言える。そのため、傘は意図的に置かれたというよりも、身体の動きの流れの中で自然に手から離れ、そのまま角へと収束するように残される。多くの場合、壁に沿うように立てかけられたり、角に差し込まれるように寄りかかっており、完全に無秩序に投げ捨てられているわけではない点が特徴的である。ここでは、手すりのように単に引っ掛けるのではなく、わずかに角度や位置を調整しながら置かれるため、ごく微弱ながらも配置への意識が介在しているとも考えられる。角という場所は、中心でも通過点でもなく、空間の余白でありながら、同時に力が集まる場所でもある。そこに残された傘は、都市の中で見過ごされがちな微細な行動の痕跡を可視化し、無意識と意識のあいだにある曖昧な選択を示している。"
       ],
       "en": [
@@ -118,28 +124,20 @@
       "titleJa": "観察のきっかけ",
       "titleEn": "Observation Trigger",
       "bodyJa": [
-        "四季があり、雨の多い日本では、傘は日常に深く入り込んだ道具である。特に透明のビニール傘は安価で、どこでも手に入るため、街の至る所で忘れられている。",
-        "私は母国にいた頃、傘、特に長傘を持ち歩く習慣がほとんどなかった。だからこそ、日本の街に自然に溶け込む「忘れられた傘」の存在に強く惹かれた。",
-        "本プロジェクトでは、移動の中で見つけた傘を記録し、その状態や置かれ方を観察している。忘れられた傘は単なる忘れ物ではなく、人の行動や都市の記憶が残された痕跡でもある。この観察を通じて、現代における人とモノの関係性や、都市風景に潜む微細なドラマを再提示することを試みる。"
+        "四季があり、雨の多い日本では、傘は日常に深く入り込んだ道具である。特に透明のビニール傘は安価で、どこでも手に入るため、街の至る所で忘れられている。\n私は母国にいた頃、傘、特に長傘を持ち歩く習慣がほとんどなかった。だからこそ、日本の街に自然に溶け込む「忘れられた傘」の存在に強く惹かれた。\n本プロジェクトでは、移動の中で見つけた傘を記録し、その状態や置かれ方を観察している。忘れられた傘は単なる忘れ物ではなく、人の行動や都市の記憶が残された痕跡でもある。この観察を通じて、現代における人とモノの関係性や、都市風景に潜む微細なドラマを再提示することを試みる。"
       ],
       "bodyEn": [
-        "In Japan, where the four seasons are distinct and rain is frequent, umbrellas are deeply embedded in everyday life. Transparent plastic umbrellas in particular are inexpensive and easily available, and as a result, are often forgotten throughout the city.",
-        "When I lived in my home country, I rarely carried an umbrella, especially a long umbrella. Perhaps because of this, I became strongly drawn to the presence of “forgotten umbrellas” quietly blending into the streets of Japan.",
-        "This project records umbrellas encountered during everyday movement, observing their conditions and the ways they were left behind. Forgotten umbrellas are not simply lost items, but traces containing human behavior and fragments of urban memory. Through this observation, the project attempts to reframe the relationship between people and objects in contemporary life, as well as the subtle dramas hidden within the urban landscape."
+        "In Japan, where the four seasons are distinct and rain is frequent, umbrellas are deeply embedded in everyday life. Transparent plastic umbrellas in particular are inexpensive and easily available, and as a result, are often forgotten throughout the city.\nWhen I lived in my home country, I rarely carried an umbrella, especially a long umbrella. Perhaps because of this, I became strongly drawn to the presence of “forgotten umbrellas” quietly blending into the streets of Japan.\nThis project records umbrellas encountered during everyday movement, observing their conditions and the ways they were left behind. Forgotten umbrellas are not simply lost items, but traces containing human behavior and fragments of urban memory. Through this observation, the project attempts to reframe the relationship between people and objects in contemporary life, as well as the subtle dramas hidden within the urban landscape."
       ]
     },
     "section2": {
       "titleJa": "記録の作法",
       "titleEn": "Methods of Recording",
       "bodyJa": [
-        "本プロジェクトは、日常の移動の中で行われた観察の記録である。すべての画像は現場においてスマートフォンで即時に撮影され、介入や再構成は行っていない。画像の識別番号は、端末によって自動生成されたファイル名をそのまま用いている。時刻は撮影時点の記録に基づき、位置情報は端末のGPSデータを参照して整理した。",
-        "記録はあらかじめ経路や対象を設定せず、移動の過程においてのみ行われる。採用の可否は、その場における「忘れられた状態」の判断に基づく。",
-        "本サイトに収録されている内容は、特定の期間における観察行為の断片である。収集した記録に対して一定の分類や整理は行っているが、網羅的な統計を目的としたものではない。"
+        "本プロジェクトは、日常の移動の中で行われた観察の記録である。すべての画像は現場においてスマートフォンで即時に撮影され、介入や再構成は行っていない。画像の識別番号は、端末によって自動生成されたファイル名をそのまま用いている。時刻は撮影時点の記録に基づき、位置情報は端末のGPSデータを参照して整理した。\n記録はあらかじめ経路や対象を設定せず、移動の過程においてのみ行われる。採用の可否は、その場における「忘れられた状態」の判断に基づく。\n本サイトに収録されている内容は、特定の期間における観察行為の断片である。収集した記録に対して一定の分類や整理は行っているが、網羅的な統計を目的としたものではない。"
       ],
       "bodyEn": [
-        "This project is a record of observations made during everyday movement. All images were photographed immediately on site using a smartphone, without intervention or reconstruction. Image identification numbers are based directly on the file names automatically generated by the device. Timestamps are recorded according to the moment of capture, and location data was organized using the device’s GPS information.",
-        "Observations were conducted without predetermined routes or targets, and occurred only in the course of movement. The decision to include a record was based on whether the umbrella appeared to be in a “forgotten” state at that moment.",
-        "The contents collected in this site consists of fragments of observational activity during a specific period of time. Although the records have been categorized and organized to a certain extent, this project is not intended as a comprehensive statistical survey."
+        "This project is a record of observations made during everyday movement. All images were photographed immediately on site using a smartphone, without intervention or reconstruction. Image identification numbers are based directly on the file names automatically generated by the device. Timestamps are recorded according to the moment of capture, and location data was organized using the device’s GPS information.\nObservations were conducted without predetermined routes or targets, and occurred only in the course of movement. The decision to include a record was based on whether the umbrella appeared to be in a “forgotten” state at that moment.\nThe contents collected in this site consists of fragments of observational activity during a specific period of time. Although the records have been categorized and organized to a certain extent, this project is not intended as a comprehensive statistical survey."
       ]
     }
   }

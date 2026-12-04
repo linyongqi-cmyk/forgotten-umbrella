@@ -1,6 +1,12 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
+
+const MOBILE_VIEWPORT_QUERY = "(max-width: 820px)";
+function isMobileViewport() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.(MOBILE_VIEWPORT_QUERY)?.matches);
+}
 import { attachBubbleShape } from "./popover-bubble.js?v=517";
 import {
+  DEFAULT_AUTO_MARKER_CLUSTER_MAX_ZOOM,
   autoClusterMarkerItems,
   autoMarkerGroupFocusTarget,
   sanitizeAutoMarkerClusterMaxZoom,
@@ -64,8 +70,8 @@ const state = {
   cameraAnimationFrame: null,
   cameraAnimationId: 0,
   projectionOverlay: null,
-  archiveMode: "time",
-  archiveStatsCompact: false,
+  archiveMode: "statsFw",
+  archiveStatsCompact: true,
   // Archive page has two scopes toggled from the big heading: own (Fieldwork) or
   // contributed. Replaces the old separate "Archive (contributed)" nav tab.
   archiveScope: "own",
@@ -78,9 +84,9 @@ const state = {
   contributedPlaceSelectedKey: "",
   contributedPlaceCollapsedKeys: new Set(),
   mobileArchivePendingCardId: "",
-  // 統計 cross-tab: which dimension on each axis (#5). Default type × object (#3).
-  statsX: "type",
-  statsY: "object",
+  // 統計 cross-tab: 桌面端默认 columns=type / rows=object，手机端（<=820px）默认 columns=object / rows=type。
+  statsX: isMobileViewport() ? "object" : "type",
+  statsY: isMobileViewport() ? "type" : "object",
   statsScope: "own",
   // Contributed Archive (item 3): grid sort mode (submission/photo/location) or
   // the stats overview, plus the overview's own sort key/dir.
@@ -311,7 +317,7 @@ const I18N = {
   aboutStatSince: { ja: "記録開始", en: "Recording since" },
   aboutAuthorTitle: { ja: "作者", en: "Author" },
   aboutAuthorBio: {
-    ja: "LIN YONGQI による観察プロジェクト。都市の日常に潜む、人とモノの微かな痕跡を記録しています。",
+    ja: "LIN YONGQI による観察プロジェクト。\n都市の日常に潜む、人とモノの微かな痕跡を記録しています。",
     en: "An observation project by LIN YONGQI, exploring quiet traces between people and everyday objects in the city.",
   },
   // 任务3：欢迎屏底部「轻触任意处进入地图」提示（仅触摸设备显示）。
@@ -371,6 +377,25 @@ function applyLanguage() {
 
 // Render the About page's two sections from data/texts.json (editable copy).
 // Japanese justifies both edges; English stays left-aligned ([[text-justify-rule]]).
+// 空行分段，段内的单个换行保留为普通换行。
+function splitTextParagraphs(input) {
+  const arr = Array.isArray(input) ? input : [input];
+  const out = [];
+  for (const item of arr) {
+    if (item == null) continue;
+    const parts = String(item).replace(/\r\n?/g, "\n").split(/\n[ \t]*\n+/);
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (trimmed) out.push(trimmed);
+    }
+  }
+  return out;
+}
+
+function renderCopyParagraph(text) {
+  return escapeHtml(text).replace(/\n/g, "<br>");
+}
+
 function renderAbout() {
   const root = document.getElementById("about-copy");
   if (!root) {
@@ -384,10 +409,8 @@ function renderAbout() {
     .map((sec) => {
       const title = (lang === "ja" ? sec.titleJa : sec.titleEn) || sec.titleJa || "";
       const bodyArr = lang === "ja" ? sec.bodyJa : sec.bodyEn?.length ? sec.bodyEn : sec.bodyJa;
-      const bodyHtml = (bodyArr || [])
-        .map((p) => String(p).trim())
-        .filter(Boolean)
-        .map((p) => `<p class="about-para${justify}">${escapeHtml(p)}</p>`)
+      const bodyHtml = splitTextParagraphs(bodyArr)
+        .map((p) => `<p class="about-para${justify}">${renderCopyParagraph(p)}</p>`)
         .join("");
       return `<section class="about-section">
           ${title ? `<h3 class="about-section-title">${escapeHtml(title)}</h3>` : ""}
@@ -410,13 +433,13 @@ function renderWelcomeCopy() {
   const enArr = hasWelcome ? welcome.en : TEXTS.about?.section1?.bodyEn;
   const jaArr = hasWelcome ? welcome.ja : TEXTS.about?.section1?.bodyJa;
   const renderGroup = (arr, lang) => {
-    const paras = (arr || []).map((p) => String(p).trim()).filter(Boolean);
+    const paras = splitTextParagraphs(arr);
     if (!paras.length) {
       return "";
     }
     const cls = lang === "ja" ? "welcome-para is-justify" : "welcome-para";
     return `<div class="welcome-intro-group" lang="${lang}">${paras
-      .map((p) => `<p class="${cls}">${escapeHtml(p)}</p>`)
+      .map((p) => `<p class="${cls}">${renderCopyParagraph(p)}</p>`)
       .join("")}</div>`;
   };
   root.innerHTML = renderGroup(enArr, "en") + renderGroup(jaArr, "ja");
@@ -560,7 +583,7 @@ function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
-  link.href = "editor.css?v=636";
+  link.href = "editor.css?v=786";
   link.dataset.localEditorCss = "1";
   document.head.appendChild(link);
 }
@@ -675,7 +698,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=673");
+    const { initLocalEditor } = await import("./editor.js?v=786");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -699,7 +722,18 @@ function normalizeAboutSection(raw) {
   };
 }
 
-let TEXTS = { welcomeIntro: { ja: [], en: [] }, statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
+function emptyTexts() {
+  return {
+    welcomeIntro: { ja: [], en: [] },
+    statsIntro: { ja: "", en: "" },
+    timeIntro: { ja: "", en: "" },
+    typeAllIntro: { ja: [], en: [] },
+    typeDescriptions: {},
+    about: emptyAbout(),
+  };
+}
+
+let TEXTS = emptyTexts();
 let locateFeedbackToken = 0;
 
 // 任务6：把 typeAllIntro 规整成 { ja:[段落], en:[段落] }（Type 标签 all 下的总说明文）。
@@ -720,6 +754,10 @@ async function loadTexts() {
         ja: String(raw?.statsIntro?.ja || ""),
         en: String(raw?.statsIntro?.en || ""),
       },
+      timeIntro: {
+        ja: String(raw?.timeIntro?.ja || ""),
+        en: String(raw?.timeIntro?.en || ""),
+      },
       welcomeIntro: normalizeTypeAllIntro(raw?.welcomeIntro),
       typeAllIntro: normalizeTypeAllIntro(raw?.typeAllIntro),
       typeDescriptions: raw?.typeDescriptions && typeof raw.typeDescriptions === "object" ? raw.typeDescriptions : {},
@@ -730,7 +768,7 @@ async function loadTexts() {
     };
   } catch (error) {
     console.error(error);
-    return { welcomeIntro: { ja: [], en: [] }, statsIntro: { ja: "", en: "" }, typeAllIntro: { ja: [], en: [] }, typeDescriptions: {}, about: emptyAbout() };
+    return emptyTexts();
   }
 }
 
@@ -771,10 +809,10 @@ async function loadSiteSettings() {
 // 已拆成 overlay/dialogue/para 三套；ID 单独一套。旧字段若还留在 theme.json 里会被忽略。
 const THEME_DEFAULTS = {
   iconStroke: 1.8,
-  overlaySize: 13, overlayLine: 1.45, overlayWeight: 400, overlayGap: 5,
-  dialogueSize: 13, dialogueLine: 1.45, dialogueWeight: 400, dialogueGap: 5,
-  paraSize: 13, paraLine: 1.45, paraWeight: 400, paraGap: 8,
-  idSize: 20, idLine: 1.2, idWeight: 600,
+  overlaySize: 13, overlayLine: 1.45, overlayWeight: 300, overlayGap: 5,
+  dialogueSize: 14, dialogueLine: 1.45, dialogueWeight: 300, dialogueGap: 5,
+  paraSize: 14, paraLine: 1.45, paraWeight: 300, paraGap: 8,
+  idSize: 20, idLine: 1.2, idWeight: 500,
   // 任务6：手机端详情抽屉手势的可调参数（存进 data/theme.json，手机打开线上就吃这套值）。
   // sheetFollow=跟手系数(拖动位移倍率,1=1:1)；sheetSnapRatio=换档吸附阈值(占 peek↔full 行程比)；
   // sheetExitRatio=下滑退出距离(占屏高比,另有 150px 下限)；sheetSnapMs=吸附/回弹动画时长；
@@ -961,7 +999,7 @@ async function loadMarkerSettings() {
 }
 const SIZE_RANGE = { min: 10, max: 24, step: 1 };
 const LINE_RANGE = { min: 1, max: 2.2, step: 0.05 };
-const WEIGHT_RANGE = { min: 100, max: 700, step: 100 };
+const WEIGHT_RANGE = { min: 300, max: 500, step: 200 };
 const THEME_RANGES = {
   iconStroke: { min: 1, max: 3, step: 0.1 },
   overlaySize: SIZE_RANGE, overlayLine: LINE_RANGE, overlayWeight: WEIGHT_RANGE,
@@ -970,7 +1008,7 @@ const THEME_RANGES = {
   dialogueGap: { min: 0, max: 30, step: 1 },
   paraSize: SIZE_RANGE, paraLine: LINE_RANGE, paraWeight: WEIGHT_RANGE,
   paraGap: { min: 0, max: 30, step: 1 },
-  idSize: { min: 12, max: 32, step: 1 }, idLine: LINE_RANGE, idWeight: { min: 100, max: 800, step: 100 },
+  idSize: { min: 12, max: 32, step: 1 }, idLine: LINE_RANGE, idWeight: WEIGHT_RANGE,
   sheetFollow: { min: 0.5, max: 1.5, step: 0.05 },
   sheetSnapRatio: { min: 0.1, max: 0.5, step: 0.02 },
   sheetExitRatio: { min: 0.1, max: 0.5, step: 0.02 },
@@ -994,6 +1032,7 @@ function clampThemeValue(key, value) {
   if (!r || !Number.isFinite(n)) {
     return THEME_DEFAULTS[key];
   }
+  if (r === WEIGHT_RANGE) return n < 500 ? 300 : 500;
   return Math.min(Math.max(n, r.min), r.max);
 }
 
@@ -1211,42 +1250,56 @@ function syncTopbarCollapse() {
   if (!els.topbar) return;
   const avail = Math.max(0, els.topbar.clientWidth - 32);
   const inMap = document.body.classList.contains("view-map");
+  const inArchive = document.body.classList.contains("view-archive");
+  const inAbout = document.body.classList.contains("view-about");
   const inFocus = document.body.classList.contains("is-focus-mode");
   const navLabel = document.querySelector("#nav-toggle-label");
   if (navLabel) {
     navLabel.textContent = state.lang === "ja" ? "メニュー" : "Menu";
   }
 
-  // 单一 6 档状态机（0 全展开 → 1 折导航 → 2 缩搜索 → 3 缩菜单 → 4 缩卫星 → 5 缩筛选）
-  // 全程使用静态阈值 + 10px 滞回缓冲，绝不读取动画中的按钮宽度，彻底杜绝抖动与跳级。
-  if (inMap && !inFocus) {
+  // 手机端关于页：左侧显示完整日/英切换，右侧折叠为「メニュー/Menu + 汉堡按钮」。
+  if (inAbout && !isDesktopAboutModal()) {
+    topbarCompactLevel = 1;
+    els.topbar.classList.add("is-nav-collapsed");
+    els.topbar.classList.remove("is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter", "is-compact-type", "is-back-compact");
+    els.topbar.dataset.langMode = "full";
+    return;
+  }
+
+  // 单一 6 档状态机（0 全展开 → 1 折导航 → 2 缩菜单为纯图标 → 3 缩首个按钮 → 4 缩次个按钮 → 5 缩更多按钮）
+  // 地图页（非聚焦）与档案页共用同一套静态阈值 + 10px 滞回缓冲，左右最小呼吸间距 24px。
+  if ((inMap && !inFocus) || inArchive) {
     const isEn = state.lang === "en";
     const nearestBtn = document.querySelector("#nearest-marker");
-    const hasNearest = Boolean(nearestBtn && !nearestBtn.hidden);
-    const baseLeft = isEn ? 305 : 285;
-    const extraNearest = hasNearest ? (isEn ? 88 : 84) : 0;
+    const hasNearest = inMap && Boolean(nearestBtn && !nearestBtn.hidden);
+    const baseLeft = inArchive ? (isEn ? 262 : 246) : (isEn ? 328 : 310);
+    const extraNearest = hasNearest ? (isEn ? 102 : 98) : 0;
     const t1 = baseLeft + extraNearest + 465; // 折右侧完整导航 → メニュー
-    const t2 = baseLeft + extraNearest + 128; // 保证左右分组清晰呼吸间距（≥44px），不足即先缩搜索文字
-    const t3 = t2 - 36;                       // 缩菜单文字
-    const t4 = t3 - 42;                       // 缩卫星文字
-    const t5 = t4 - 36;                       // 缩筛选文字
-    const thresholds = [t1, t2, t3, t4, t5];
+    const t2 = baseLeft + extraNearest + 100; // 右侧メニュー(84px) + 呼吸间距(16px)，不足先缩菜单文字为纯图标
+    const t3 = baseLeft + extraNearest + 52;  // 纯汉堡图标(36px) + 呼吸间距(16px)，不足再缩左侧第1个按钮文字
+    const t4 = t3 - 42;                       // 缩左侧第2个按钮文字
+    const t5 = t4 - 36;                       // 缩左侧第3个按钮文字
+    const t6 = t5 - 36;                       // 缩左侧第4个按钮文字（档案页 タイプ）
+    const thresholds = inArchive ? [t1, t2, t3, t4, t5, t6] : [t1, t2, t3, t4, t5];
+    const maxLevel = thresholds.length;
     const thresholdChanged = hasNearest !== topbarLastHasNearest || state.lang !== topbarLastLang;
     topbarLastHasNearest = hasNearest;
     topbarLastLang = state.lang;
     const hyst = thresholdChanged ? 0 : 10;
 
-    let level = topbarCompactLevel;
-    while (level < 5 && avail < thresholds[level]) level += 1;
+    let level = Math.min(topbarCompactLevel, maxLevel);
+    while (level < maxLevel && avail < thresholds[level]) level += 1;
     while (level > 0 && avail > thresholds[level - 1] + hyst) level -= 1;
     topbarCompactLevel = level;
 
     const shouldCollapse = level >= 1;
     els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
-    els.topbar.classList.toggle("is-compact-search", level >= 2);
-    els.topbar.classList.toggle("is-compact-menu", level >= 3);
+    els.topbar.classList.toggle("is-compact-menu", level >= 2);
+    els.topbar.classList.toggle("is-compact-search", level >= 3);
     els.topbar.classList.toggle("is-compact-layer", level >= 4);
     els.topbar.classList.toggle("is-compact-filter", level >= 5);
+    els.topbar.classList.toggle("is-compact-type", inArchive && level >= 6);
     els.topbar.classList.remove("is-back-compact");
     // 语言切换按钮三形态：宽栏 Ja/En+地球 → 中栏 当前语言+地球 → 窄栏 纯地球（折叠进汉堡菜单后恢复完整）
     const langMode = shouldCollapse
@@ -1266,8 +1319,19 @@ function syncTopbarCollapse() {
   // 档案、关于和地图详情使用行内导航。
   topbarCompactLevel = 0;
   closeNavMenu();
-  els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter");
-  els.topbar.classList.toggle("is-back-compact", inMap && inFocus && avail < 440);
+  els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter", "is-compact-type");
+  els.topbar.classList.remove("is-back-compact");
+  if (inMap && inFocus && isMobileViewport()) {
+    const titleEl = document.querySelector("#topbar-detail-title");
+    const titleTextEl = titleEl?.querySelector(".topbar-detail-title-text");
+    const overflowed = Boolean(
+      (titleEl && titleEl.scrollWidth > titleEl.clientWidth + 1) ||
+      (titleTextEl && titleTextEl.scrollWidth > titleTextEl.clientWidth + 1),
+    );
+    if (overflowed) {
+      els.topbar.classList.add("is-back-compact");
+    }
+  }
   els.topbar.dataset.langMode = avail >= 470 ? "full" : avail >= 390 ? "single" : "icon";
 }
 
@@ -1276,7 +1340,7 @@ let navPopoverCloseTimer = 0;
 function syncNavPopoverMount(open) {
   const nav = document.querySelector("#view-tabs");
   if (!nav || !els.topbar) return;
-  open = open && document.body.classList.contains("view-map")
+  open = open && (document.body.classList.contains("view-map") || document.body.classList.contains("view-archive") || document.body.classList.contains("view-about"))
     && els.topbar.classList.contains("is-nav-collapsed");
   els.topbar.classList.toggle("is-nav-open", open);
   els.navToggle?.setAttribute("aria-expanded", String(open));
@@ -1335,10 +1399,84 @@ function closeMobileMapMenus() {
 }
 
 let viewLeaveTimer = 0;
+let aboutModalOpen = false;
+let aboutModalReturnView = "map";
+
+function isDesktopAboutModal() {
+  return !isMobileViewport();
+}
+
+function closeAllOverlaysForAbout() {
+  closeMobileMapMenus();
+  closeMapSearchPopover();
+  if (state.imageExpanded) {
+    closeExpandedImage(false);
+  }
+  if (els.mapView?.classList.contains("is-focus-mode")) {
+    closeFocusMode({ resetZoom: false });
+  }
+  if (els.mapView && !els.mapView.classList.contains("is-list-collapsed")) {
+    collapseListPanel();
+  }
+  applyExpandedMarkerGroupAction({ type: "view-change" });
+}
+
+function openAboutModal() {
+  const aboutView = document.getElementById("about-view");
+  if (!aboutView) return;
+  const currentActive = Array.from(els.views).find((s) => s.classList.contains("is-active") && s.id !== "about-view");
+  aboutModalReturnView = currentActive?.id === "archive-view" ? "archive" : "map";
+
+  closeAllOverlaysForAbout();
+  if (viewLeaveTimer) {
+    clearTimeout(viewLeaveTimer);
+    viewLeaveTimer = 0;
+  }
+  aboutView.classList.remove("is-leaving");
+  aboutView.setAttribute("role", "dialog");
+  aboutView.setAttribute("aria-modal", "true");
+  aboutView.classList.add("is-active");
+  document.body.classList.add("is-about-modal-open");
+  aboutModalOpen = true;
+
+  const panel = document.getElementById("about-modal-panel");
+  if (panel) panel.scrollTop = 0;
+
+  els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === "about"));
+}
+
+function clearAboutModalState({ deactivateView = true } = {}) {
+  const aboutView = document.getElementById("about-view");
+  aboutModalOpen = false;
+  document.body.classList.remove("is-about-modal-open");
+  if (aboutView) {
+    if (deactivateView) {
+      aboutView.classList.remove("is-active", "is-leaving");
+    }
+    aboutView.removeAttribute("role");
+    aboutView.removeAttribute("aria-modal");
+  }
+}
+
+function closeAboutModal({ restoreTab = true } = {}) {
+  if (!aboutModalOpen) return;
+  clearAboutModalState({ deactivateView: true });
+  if (restoreTab) {
+    els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === aboutModalReturnView));
+  }
+}
 
 function bindNavigationEvents() {
   document.querySelector("#topbar-back-to-map")?.addEventListener("click", () => {
     closeFocusMode({ resetZoom: true });
+  });
+
+  document.querySelector("#topbar-detail-random")?.addEventListener("click", () => {
+    els.randomMarker?.click();
+  });
+
+  document.querySelector("#topbar-detail-nearest")?.addEventListener("click", () => {
+    goToNextNearestUmbrella();
   });
 
   const infoToggle = document.querySelector("#focus-info-toggle");
@@ -1362,6 +1500,12 @@ function bindNavigationEvents() {
     syncNavPopoverMount(open);
   });
 
+  document.getElementById("about-view")?.addEventListener("click", (event) => {
+    if (aboutModalOpen && event.target === event.currentTarget) {
+      closeAboutModal();
+    }
+  });
+
   window.addEventListener("resize", () => {
     syncTopbarCollapse();
     if (els.topbar?.classList.contains("is-nav-open")) {
@@ -1369,6 +1513,13 @@ function bindNavigationEvents() {
     }
     if (state.markerFilterOpen) positionMarkerFilter();
     if (mapSearchState.open) positionMapSearchPopover();
+    if (aboutModalOpen && !isDesktopAboutModal()) {
+      clearAboutModalState({ deactivateView: false });
+      els.views.forEach((section) => section.classList.toggle("is-active", section.id === "about-view"));
+      document.body.classList.remove("view-map", "view-archive");
+      document.body.classList.add("view-about");
+      syncTopbarCollapse();
+    }
   });
   if (els.mapFilterPanel) attachBubbleShape(els.mapFilterPanel);
   requestAnimationFrame(syncTopbarCollapse);
@@ -1405,6 +1556,20 @@ function bindNavigationEvents() {
         return;
       }
 
+      // 桌面端 About 作为居中毛玻璃弹窗打开，不切换底层视图；再点一次 About 关闭弹窗。
+      if (view === "about" && isDesktopAboutModal()) {
+        if (aboutModalOpen) {
+          closeAboutModal();
+        } else {
+          openAboutModal();
+        }
+        return;
+      }
+
+      if (aboutModalOpen) {
+        closeAboutModal({ restoreTab: false });
+      }
+
       // Switching views from an open detail page closes it first (#4).
       if (els.mapView?.classList.contains("is-focus-mode")) {
         closeFocusMode({ resetZoom: false });
@@ -1428,6 +1593,8 @@ function bindNavigationEvents() {
         }, 200);
       }
       document.body.classList.toggle("view-map", view === "map");
+      document.body.classList.toggle("view-archive", view === "archive");
+      document.body.classList.toggle("view-about", view === "about");
       syncTopbarCollapse();
       if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
 
@@ -1448,6 +1615,10 @@ function bindNavigationEvents() {
   });
 
   // v155: 语言按钮点一下就在 ja↔en 之间循环切换（只有两种语言，等于 toggle）。
+  document.querySelector("#about-lang-toggle")?.addEventListener("click", () => {
+    els.languageToggle?.click();
+  });
+
   els.languageToggle?.addEventListener("click", () => {
     state.lang = state.lang === "ja" ? "en" : "ja";
     try {
@@ -1457,6 +1628,7 @@ function bindNavigationEvents() {
     }
     applyLanguage();
     syncLanguageMenu();
+    syncTopbarCollapse();
   });
 
   initColorTheme();
@@ -1935,10 +2107,7 @@ function bindEvents() {
         if (state.archiveMode !== "statsFw" && state.archiveMode !== "statsContrib") {
           state.archiveMode = "statsFw";
         }
-      } else if (mode === "time" && state.archiveMode === "time") {
-        // 再点当前的 Time 标签 → 翻转升/降序。
-        state.archiveOrder = state.archiveOrder === "desc" ? "asc" : "desc";
-      } else {
+      } else if (mode !== "time" || state.archiveMode !== "time") {
         state.archiveMode = mode;
         state.archiveSubfilter = "all";
         if (mode === "place") {
@@ -1961,6 +2130,16 @@ function bindEvents() {
   });
 
   els.archiveSecondary?.addEventListener("click", (event) => {
+    const timeOrderButton = event.target.closest?.("[data-archive-time-order]");
+    if (timeOrderButton) {
+      const nextOrder = timeOrderButton.dataset.archiveTimeOrder === "asc" ? "asc" : "desc";
+      if (state.archiveOrder !== nextOrder) {
+        state.archiveOrder = nextOrder;
+        syncArchiveControls();
+        renderArchive();
+      }
+      return;
+    }
     const statsButton = event.target.closest?.("[data-archive-stats-sub]");
     if (statsButton) {
       const nextMode = statsButton.dataset.archiveStatsSub;
@@ -2172,6 +2351,10 @@ const PUBLIC_ESCAPE_HANDLERS = {
       return;
     }
     if (event.key !== "Escape") {
+      return;
+    }
+    if (aboutModalOpen) {
+      closeAboutModal();
       return;
     }
     if (mapSearchState.open) {
@@ -2883,7 +3066,7 @@ function syncArchiveControls() {
     button.setAttribute("aria-pressed", String(active));
   });
 
-  // Time 标签在选中时显示 ↓（新→旧）/ ↑（旧→新）。
+  // Time 标签默认显示 Lucide 排序箭头，通过旋转切换降序（↓）/升序（↑）。
   els.archiveModeControls.forEach((button) => {
     const m = button.dataset.archiveMode;
     if (m !== "time") {
@@ -2893,11 +3076,7 @@ function syncArchiveControls() {
     if (!arrow) {
       return;
     }
-    if (state.archiveMode !== m) {
-      arrow.textContent = "";
-    } else {
-      arrow.textContent = state.archiveOrder === "asc" ? " ↑" : " ↓";
-    }
+    arrow.classList.toggle("is-asc", state.archiveOrder === "asc");
   });
 }
 
@@ -2969,7 +3148,7 @@ function syncSearchBox() {
 
 // v155: 「JA / EN」两段里，把当前语言那段加粗（is-active），另一段变淡。
 function syncLanguageMenu() {
-  els.languageToggle?.querySelectorAll(".lang-opt").forEach((opt) => {
+  document.querySelectorAll("#language-toggle .lang-opt, #about-lang-toggle .lang-opt").forEach((opt) => {
     const isActive = opt.dataset.lang === state.lang;
     opt.classList.toggle("is-active", isActive);
     opt.setAttribute("aria-current", isActive ? "true" : "false");
@@ -3811,27 +3990,42 @@ function goToNearestMarkerOnScreen() {
   if (!nearest) {
     return;
   }
-  // The zoom below may emit a zoom_changed event, which intentionally closes
-  // expanded collections. Open the destination collection only once the map
-  // has finished moving, so that event cannot immediately collapse it again.
-  applyExpandedMarkerGroupAction({ type: "other-marker-click" });
-  google.maps.event.addListenerOnce(state.map, "idle", () => {
-    const settledCenter = state.map.getCenter();
-    if (
-      settledCenter &&
-      Math.abs(settledCenter.lat() - nearest.coordinates.lat) < 0.001 &&
-      Math.abs(settledCenter.lng() - nearest.coordinates.lng) < 0.001
-    ) {
-      revealMarkerGroupForSelection(nearest);
-    }
-  });
-  // 用户 item7：要动画移动过去，不要瞬移。先把 zoom 定好（比默认远就拉回默认级），
-  // 再 panTo —— 顺序很关键：panTo 是动画，若在它之后再 setZoom 会打断动画导致中心不动。
-  const z = state.map.getZoom() || DEFAULT_MAP_ZOOM;
-  if (z < DEFAULT_MAP_ZOOM) {
-    state.map.setZoom(DEFAULT_MAP_ZOOM);
+  if (state.nearestWalkVisited) {
+    state.nearestWalkVisited.clear();
   }
-  state.map.panTo(nearest.coordinates);
+  selectUmbrella(nearest.id, { focus: true });
+}
+
+// 详情页「最近标点」漫步：以当前聚焦的伞为起点，找地理距离最近且未逛过的下一把伞并切过去（不走回头路）。
+function goToNextNearestUmbrella() {
+  if (!state.googleReady) {
+    return;
+  }
+  const cur = currentFocusedItem();
+  if (!cur || !hasCoordinates(cur)) {
+    goToNearestMarkerOnScreen();
+    return;
+  }
+  if (!state.nearestWalkVisited) {
+    state.nearestWalkVisited = new Set();
+  }
+  state.nearestWalkVisited.add(cur.id);
+  const all = filteredUmbrellas().filter(hasCoordinates);
+  if (all.length <= 1) {
+    return;
+  }
+  let candidates = all.filter((item) => !state.nearestWalkVisited.has(item.id));
+  if (!candidates.length) {
+    state.nearestWalkVisited.clear();
+    state.nearestWalkVisited.add(cur.id);
+    candidates = all.filter((item) => item.id !== cur.id);
+  }
+  const next = nearestMarkerTo(cur.coordinates, candidates);
+  if (!next) {
+    return;
+  }
+  state.nearestWalkVisited.add(next.id);
+  selectUmbrella(next.id, { focus: true });
 }
 
 // 任务4：地图每次停下(idle)时判断当前画面里有没有标点，没有就露出「回到最近」按钮。
@@ -4777,7 +4971,7 @@ function expandMarkerGroup(groupId, members, { focusMaskHandoffStartPoint = null
 }
 
 function adaptMarkerGroupSettingsForViewport(settings) {
-  if (!settings || !window.matchMedia("(max-width: 820px)").matches) return settings;
+  if (!settings || !isMobileViewport()) return settings;
   const maxRadius = Math.max(60, Math.floor(window.innerWidth / 2 - 24));
   const baseRadius = Number(settings.radius) || 0;
   if (baseRadius <= maxRadius) return settings;
@@ -5933,15 +6127,8 @@ function renderStats() {
     els.archiveContent.querySelectorAll(".stats-table-wrap"),
     (table) => table.scrollLeft,
   );
-  // Intro paragraph (bilingual) lives in data/texts.json now (item 12).
-  const intro = TEXTS.statsIntro[state.lang] || TEXTS.statsIntro.ja || TEXTS.statsIntro.en || "";
-  // 大段正文：日语两边对齐，英语左对齐（[[text-justify-rule]]）。
-  const introJustify = state.lang === "ja" ? " is-justify" : "";
-  // The main Archive stats now cover the author's own (Original) umbrellas only;
-  // contributed umbrellas have their own "Archive (contributed)" view.
   const ownItems = statsScopeItems("own");
   els.archiveContent.innerHTML = `
-    <p class="stats-intro${introJustify}">${escapeHtml(intro)}</p>
     ${renderStatsPivot(buildStatsUnits(ownItems))}
     ${renderStatsOverview(ownItems)}
   `;
@@ -6515,6 +6702,14 @@ function renderArchive() {
   const fieldwork = state.umbrellas.filter((item) => item.submissionType !== "contributed");
   renderArchiveSecondary(fieldwork);
 
+  const toolbarEl = document.getElementById("archive-own-toolbar");
+  const wasTypeLayout = Boolean(toolbarEl?.classList.contains("is-type-layout"));
+  const prevToolbarHeight = wasTypeLayout && mode === "type" ? toolbarEl.getBoundingClientRect().height : 0;
+  toolbarEl?.classList.toggle("is-type-layout", mode === "type");
+
+  const modeIntroEl = document.getElementById("archive-mode-intro");
+  const typeDescChanged = updateArchiveModeIntro(modeIntroEl, mode, wasTypeLayout);
+
   if (mode === "statsFw") {
     renderStats();
     return;
@@ -6522,14 +6717,17 @@ function renderArchive() {
 
   if (mode === "type") {
     const sorted = sortArchiveItems(filterArchiveItems(fieldwork));
-    // all → 总说明文（可在「文案編集」里改）；选了具体 type → 该 type 的说明文。
-    const desc = state.archiveSubfilter === "all" ? TEXTS.typeAllIntro : TEXTS.typeDescriptions[state.archiveSubfilter];
     els.archiveContent.innerHTML = `
-      ${renderTypeIntro(desc)}
-      <div class="photo-grid">
+      <div class="photo-grid${typeDescChanged ? " is-type-entering" : ""}">
         ${sorted.map((item) => renderPhotoCard(item)).join("")}
       </div>
     `;
+    syncTypeDescUnifiedWidth();
+    if (typeDescChanged && toolbarEl && prevToolbarHeight > 0) {
+      animateTypeToolbarHeight(toolbarEl, prevToolbarHeight);
+      const descEl = modeIntroEl?.querySelector(".archive-type-desc");
+      if (descEl) descEl.classList.add("is-type-entering");
+    }
     return;
   }
 
@@ -6560,14 +6758,187 @@ function renderArchive() {
   bindMobilePlaceGroupToggles(els.archiveContent, renderArchive);
 }
 
+function renderStatsIntroHtml(text) {
+  const introJustify = state.lang === "ja" ? " is-justify" : "";
+  const paras = splitTextParagraphs(text);
+  return paras.map((p) => `<p class="stats-intro${introJustify}">${renderCopyParagraph(p)}</p>`).join("");
+}
+
+function updateArchiveModeIntro(modeIntroEl, mode, wasTypeLayout) {
+  if (!modeIntroEl) return false;
+  let html = "";
+  if (mode === "statsFw" || mode === "statsContrib") {
+    const intro = TEXTS.statsIntro[state.lang] || TEXTS.statsIntro.ja || TEXTS.statsIntro.en || "";
+    html = renderStatsIntroHtml(intro);
+  } else if (mode === "time") {
+    const tpl = TEXTS.timeIntro?.[state.lang] || TEXTS.timeIntro?.ja || TEXTS.timeIntro?.en || "";
+    const range = getArchiveTimeRange(state.umbrellas);
+    const intro = tpl
+      .replace("{earliest}", range.earliest)
+      .replace("{latest}", range.latest)
+      .replace("{count}", String(state.umbrellas.length));
+    html = renderStatsIntroHtml(intro);
+  } else if (mode === "type") {
+    const desc = state.archiveSubfilter === "all"
+      ? TEXTS.typeAllIntro
+      : TEXTS.typeDescriptions[state.archiveSubfilter];
+    html = renderTypeIntro(desc);
+  }
+  const typeDescChanged = mode === "type" && wasTypeLayout && modeIntroEl.innerHTML !== html;
+  modeIntroEl.innerHTML = html;
+  modeIntroEl.hidden = !html;
+  return typeDescChanged;
+}
+
 // 类型说明文渲染（all 总说明 / 单个 type 说明共用）。日语两端对齐、英语左对齐。
 function renderTypeIntro(desc) {
-  const paras = desc ? desc[state.lang] || desc.ja || desc.en || [] : [];
-  if (!Array.isArray(paras) || !paras.length) {
+  const raw = desc ? desc[state.lang] || desc.ja || desc.en || [] : [];
+  const paras = splitTextParagraphs(raw);
+  if (!paras.length) {
     return "";
   }
   const justifyClass = state.lang === "ja" ? " is-justify" : "";
-  return `<div class="archive-type-desc${justifyClass}">${paras.map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>`;
+  return `<div class="archive-type-desc${justifyClass}">${paras.map((p) => `<p>${renderCopyParagraph(p)}</p>`).join("")}</div>`;
+}
+
+// 方案1：切换 type 时平滑过渡顶部工具区高度（避免下方照片网格瞬间上下跳位），支持快速连点打断。
+let typeToolbarHeightTimer = 0;
+function animateTypeToolbarHeight(toolbarEl, prevHeight) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+  if (typeToolbarHeightTimer) {
+    clearTimeout(typeToolbarHeightTimer);
+    typeToolbarHeightTimer = 0;
+  }
+  toolbarEl.style.transition = "none";
+  toolbarEl.style.height = "auto";
+  const nextHeight = toolbarEl.getBoundingClientRect().height;
+  if (Math.abs(nextHeight - prevHeight) <= 1) {
+    toolbarEl.style.height = "";
+    toolbarEl.style.transition = "";
+    toolbarEl.style.overflow = "";
+    return;
+  }
+  toolbarEl.style.height = `${prevHeight}px`;
+  toolbarEl.style.overflow = "hidden";
+  void toolbarEl.offsetHeight;
+  toolbarEl.style.transition = "height 240ms cubic-bezier(0.23, 1, 0.32, 1)";
+  toolbarEl.style.height = `${nextHeight}px`;
+  typeToolbarHeightTimer = setTimeout(() => {
+    toolbarEl.style.height = "";
+    toolbarEl.style.transition = "";
+    toolbarEl.style.overflow = "";
+    typeToolbarHeightTimer = 0;
+  }, 260);
+}
+
+// 方案1：实测左侧筛选栏高度，二分反推当前语言下所有 type 说明都能不超过该高度的最小统一宽度。
+let lastTypeDescMeasureKey = "";
+function syncTypeDescUnifiedWidth(force = false) {
+  const toolbarEl = document.getElementById("archive-own-toolbar");
+  const modeIntroEl = document.getElementById("archive-mode-intro");
+  if (!toolbarEl || !modeIntroEl || !els.archiveSecondary || !toolbarEl.classList.contains("is-type-layout")) {
+    return;
+  }
+  if (isMobileViewport()) {
+    toolbarEl.style.removeProperty("--type-desc-width");
+    lastTypeDescMeasureKey = "";
+    return;
+  }
+  const filterHeight = Math.floor(els.archiveSecondary.getBoundingClientRect().height);
+  const availWidth = Math.floor(modeIntroEl.getBoundingClientRect().width);
+  if (filterHeight <= 0 || availWidth <= 0) return;
+
+  const key = `${state.lang}|${filterHeight}|${availWidth}`;
+  if (!force && key === lastTypeDescMeasureKey) return;
+
+  const allDescs = [TEXTS.typeAllIntro, ...Object.values(TEXTS.typeDescriptions || {})]
+    .map((d) => {
+      const paras = splitTextParagraphs(d ? d[state.lang] || d.ja || d.en || [] : []);
+      return paras.length ? paras : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.join("").length - a.join("").length);
+
+  if (!allDescs.length) return;
+
+  const probe = document.createElement("div");
+  probe.className = `archive-type-desc${state.lang === "ja" ? " is-justify" : ""}`;
+  probe.style.cssText = "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;max-width:none;";
+  const prevPos = modeIntroEl.style.position;
+  if (getComputedStyle(modeIntroEl).position === "static") {
+    modeIntroEl.style.position = "relative";
+  }
+  modeIntroEl.appendChild(probe);
+
+  const htmlList = allDescs.map((paras) => paras.map((p) => `<p>${renderCopyParagraph(p)}</p>`).join(""));
+  const fits = (w) => {
+    probe.style.width = `${w}px`;
+    for (const html of htmlList) {
+      probe.innerHTML = html;
+      if (probe.getBoundingClientRect().height > filterHeight + 1) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  let lo = Math.min(260, availWidth);
+  let hi = availWidth;
+  let best = hi;
+  if (fits(lo)) {
+    best = lo;
+  } else if (fits(hi)) {
+    while (hi - lo > 4) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (fits(mid)) {
+        best = mid;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    best = Math.min(availWidth, best + 4);
+  }
+
+  probe.remove();
+  modeIntroEl.style.position = prevPos;
+  toolbarEl.style.setProperty("--type-desc-width", `${best}px`);
+  lastTypeDescMeasureKey = key;
+}
+
+window.addEventListener("resize", () => {
+  if (state.archiveMode === "type" && document.body.classList.contains("view-archive")) {
+    syncTypeDescUnifiedWidth();
+  }
+});
+document.fonts?.ready?.then(() => {
+  if (state.archiveMode === "type" && document.body.classList.contains("view-archive")) {
+    syncTypeDescUnifiedWidth(true);
+  }
+});
+
+// 时间页引言用：扫描全部记录，找出最早与最新日期（优先 YYYY/MM/DD，缺失则降级为 YYYY/MM 或 YYYY）。
+function getArchiveTimeRange(items) {
+  const parsed = [];
+  for (const item of items || []) {
+    const raw = String(item.time || item.photoTime || "").trim();
+    if (!raw) continue;
+    const m = raw.match(/(\d{4})(?:[\/.\-年](\d{1,2})(?:[\/.\-月](\d{1,2}))?)?/);
+    if (!m) continue;
+    const y = Number(m[1]);
+    const mo = m[2] ? Number(m[2]) : null;
+    const d = m[3] ? Number(m[3]) : null;
+    if (!Number.isFinite(y) || y < 2000 || y > 2100) continue;
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const label = d != null ? `${y}/${pad2(mo)}/${pad2(d)}` : mo != null ? `${y}/${pad2(mo)}` : String(y);
+    const sortKey = y * 10000 + (mo ?? 0) * 100 + (d ?? 0);
+    parsed.push({ sortKey, label });
+  }
+  if (!parsed.length) return { earliest: "—", latest: "—" };
+  parsed.sort((a, b) => a.sortKey - b.sortKey);
+  return { earliest: parsed[0].label, latest: parsed[parsed.length - 1].label };
 }
 
 // 任务6：Time 合并分组 —— fieldwork(ISO time) 和 contributed(宽松 time) 用同一个
@@ -6702,13 +7073,17 @@ function renderArchivePlaceDesktop(groups, options = {}) {
     }
     desktopRoot.querySelectorAll(".archive-place-tree-children").forEach((box) => {
       const ownerKey = box.dataset.childrenOf || "";
+      let isOpen;
       if (toggleKey && ownerKey === toggleKey) {
-        box.hidden = !box.hidden;
+        isOpen = !box.classList.contains("is-open");
       } else {
-        box.hidden = !ancestorKeys.has(ownerKey);
+        isOpen = ancestorKeys.has(ownerKey);
       }
+      box.classList.toggle("is-open", isOpen);
+      box.setAttribute("aria-hidden", String(!isOpen));
+      if ("inert" in box) box.inert = !isOpen;
       const ownerRow = desktopRoot.querySelector(`.archive-place-tree-row[data-row-key="${CSS.escape(ownerKey)}"]`);
-      ownerRow?.classList.toggle("is-expanded", !box.hidden);
+      ownerRow?.classList.toggle("is-expanded", isOpen);
     });
   };
 
@@ -6744,9 +7119,9 @@ function renderArchivePlaceTreeRow(group, selectedKey, depth) {
   const active = group.key === selectedKey;
   const children = group.children || [];
   const childrenHtml = children.length
-    ? `<div class="archive-place-tree-children" data-children-of="${escapeHtml(group.key)}" hidden>${children
+    ? `<div class="archive-place-tree-children" data-children-of="${escapeHtml(group.key)}" aria-hidden="true"><div class="archive-place-tree-children-inner">${children
         .map((child) => renderArchivePlaceTreeRow(child, selectedKey, depth + 1))
-        .join("")}</div>`
+        .join("")}</div></div>`
     : "";
   return `
     <div class="archive-place-tree-row ${active ? "is-active" : ""}" data-row-key="${escapeHtml(group.key)}" data-depth="${depth}" style="--tree-depth:${depth}">
@@ -6852,6 +7227,32 @@ function renderArchiveSecondary(items) {
     return;
   }
 
+  if (state.archiveMode === "time") {
+    const timeOptions = [
+      {
+        order: "desc",
+        label: state.lang === "ja" ? "新しい順" : "Newest",
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>',
+      },
+      {
+        order: "asc",
+        label: state.lang === "ja" ? "古い順" : "Oldest",
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+      },
+    ];
+    els.archiveSecondary.hidden = false;
+    els.archiveSecondary.innerHTML = timeOptions
+      .map(
+        (option) => `
+          <button class="archive-subcontrol has-sort-ico ${option.order === state.archiveOrder ? "is-active" : ""}" data-archive-time-order="${option.order}" type="button" aria-pressed="${option.order === state.archiveOrder}">
+            <span>${option.label}</span>${option.icon}
+          </button>
+        `,
+      )
+      .join("");
+    return;
+  }
+
   if (state.archiveMode !== "type") {
     els.archiveSecondary.hidden = true;
     els.archiveSecondary.replaceChildren();
@@ -6861,8 +7262,8 @@ function renderArchiveSecondary(items) {
   const field = "type";
   const counts = countByField(items, field);
   const options = [
-    { key: "all", label: `all (${items.length})` },
-    ...Array.from(counts.entries()).map(([key, count]) => ({ key, label: `${key} (${count})` })),
+    { key: "all", name: "All", count: items.length },
+    ...Array.from(counts.entries()).map(([key, count]) => ({ key, name: key, count })),
   ];
 
   els.archiveSecondary.hidden = false;
@@ -6870,7 +7271,8 @@ function renderArchiveSecondary(items) {
     .map(
       (option) => `
         <button class="archive-subcontrol ${option.key === state.archiveSubfilter ? "is-active" : ""}" data-archive-subfilter="${option.key}" type="button">
-          ${option.label}
+          <span class="archive-type-filter-label">${escapeHtml(option.name)}</span>
+          <span class="archive-type-filter-count">${option.count}</span>
         </button>
       `,
     )
@@ -7295,6 +7697,7 @@ function groupByPlace(items) {
 function switchToMapView() {
   els.tabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.view === "map"));
   els.views.forEach((section) => section.classList.toggle("is-active", section.id === "map-view"));
+  document.body.classList.remove("view-archive", "view-about");
   document.body.classList.add("view-map");
   syncTopbarCollapse();
   if (state.googleReady) {
@@ -7902,6 +8305,9 @@ function closeFocusMode(options = {}) {
 
   state.focusPositionedId = null;
   state.focusMarkerId = null;
+  if (state.nearestWalkVisited) {
+    state.nearestWalkVisited.clear();
+  }
   setFocusSheetRaised(false);
   setSheetChromeProgress(0);
   setFocusBlurSuppressed(false);
@@ -7921,6 +8327,8 @@ function closeFocusMode(options = {}) {
   }
   els.focusPanel?.setAttribute("aria-hidden", "true");
   els.focusPanel?.classList.remove("is-loading");
+  els.focusPanel?.querySelectorAll(".focus-overlay-info.is-open").forEach((el) => el.classList.remove("is-open"));
+  els.focusPanel?.querySelectorAll("[aria-expanded='true']").forEach((btn) => btn.setAttribute("aria-expanded", "false"));
   if (state.focusImageReadyFrame) {
     cancelAnimationFrame(state.focusImageReadyFrame);
     state.focusImageReadyFrame = 0;
@@ -8157,7 +8565,7 @@ function positionFocusThumbs() {
   if (!els.focusThumbs || els.focusThumbs.hidden) {
     return;
   }
-  if (window.matchMedia("(max-width: 820px)").matches) {
+  if (isMobileViewport()) {
     // On narrow screens the CSS pins it to the screen edge — don't override.
     els.focusThumbs.style.left = "";
     return;
@@ -8417,8 +8825,8 @@ function setExpandedImageFrame() {
     ? null
     : cropAspectRatioNumber((state.focusMediaList || [])[state.expandedIndex]?.crop);
   const ratio = cropAr || naturalWidth / naturalHeight;
-  const maxWidth = window.innerWidth * (window.matchMedia("(max-width: 820px)").matches ? 0.86 : 0.8);
-  const maxHeight = window.innerHeight * (window.matchMedia("(max-width: 820px)").matches ? 0.86 : 0.9);
+  const maxWidth = window.innerWidth * (isMobileViewport() ? 0.86 : 0.8);
+  const maxHeight = window.innerHeight * (isMobileViewport() ? 0.86 : 0.9);
   let width = maxHeight * ratio;
   let height = maxHeight;
 
@@ -8962,7 +9370,7 @@ function revealApproxLabel() {
 }
 
 function getFocusTargetScreenPoint() {
-  const isMobile = window.matchMedia("(max-width: 820px)").matches;
+  const isMobile = isMobileViewport();
   if (!isMobile) {
     return {
       x: Math.round(window.innerWidth * FOCUS_MARKER_SCREEN.xDesktop),
@@ -9000,7 +9408,7 @@ function fitMapToItems(items) {
 
   const bounds = new google.maps.LatLngBounds();
   itemsWithCoordinates.forEach((item) => bounds.extend(item.coordinates));
-  const isMobile = window.matchMedia("(max-width: 820px)").matches;
+  const isMobile = isMobileViewport();
   state.map.fitBounds(bounds, isMobile ? { top: 76, right: 20, bottom: 56, left: 20 } : 72);
 }
 
@@ -9537,7 +9945,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=674", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=786", { updateViaCache: "none" });
   }
 }
 
@@ -9837,7 +10245,7 @@ const SATELLITE_BASE_STYLES = [
 (() => {
   const MOBILE_TOP_BLEED_PX = 180;
   const isMobileMapView = () =>
-    document.body.classList.contains("view-map") && window.matchMedia("(max-width: 820px)").matches;
+    document.body.classList.contains("view-map") && isMobileViewport();
 
   const lockMobileMapScroll = () => {
     if (!isMobileMapView()) return;

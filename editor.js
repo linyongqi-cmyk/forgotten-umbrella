@@ -2652,6 +2652,18 @@ function confirmSaveEditorDraftOnClose(label, hasChanges) {
   return !hasChanges || window.confirm(`${label}有尚未保存的修改。\n点「确定」保存并关闭，点「取消」放弃修改并关闭。`);
 }
 
+function handleCopyParagraphEnter(event) {
+  const field = event.target;
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229 ||
+      event.altKey || event.ctrlKey || event.metaKey || !field.matches("textarea[data-texts-field]")) return;
+
+  event.preventDefault();
+  // Native insertion preserves the textarea's undo history where supported.
+  if (document.execCommand?.("insertText", false, "\n\n")) return;
+  field.setRangeText("\n\n", field.selectionStart, field.selectionEnd, "end");
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function setupTextsEditor() {
   const btn = document.createElement("button");
   btn.type = "button";
@@ -2750,6 +2762,7 @@ function buildTextsEditor() {
         <div class="marker-panel-actions"><button type="button" class="texts-lang-cycle" data-texts-lang-cycle title="${langCycleOrder[0].title}" aria-label="切换语言视图">${langCycleOrder[0].icon}</button><button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button><button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
       </header>
       <div class="texts-controls-wrap">
+        <p class="texts-editor-hint">回车分段，Shift + 回车只换行。</p>
         <div class="texts-page-filter" role="tablist" aria-label="页面筛选">
           <button type="button" class="texts-page-tab is-active" data-texts-filter="welcome">Welcome</button>
           <button type="button" class="texts-page-tab" data-texts-filter="stats">Archive</button>
@@ -2762,8 +2775,8 @@ function buildTextsEditor() {
           <fieldset class="texts-section" data-texts-welcome>
             <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>欢迎页简介</span></button></legend>
             <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>日本語（段落用空行分隔）</span><textarea data-texts-field="welcome-ja" rows="6"></textarea></label>
-              <label data-texts-lang="en"><span>English（段落用空行分隔）</span><textarea data-texts-field="welcome-en" rows="6"></textarea></label>
+              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="welcome-ja" rows="6"></textarea></label>
+              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="welcome-en" rows="6"></textarea></label>
             </div>
           </fieldset>
         </section>
@@ -2780,7 +2793,7 @@ function buildTextsEditor() {
           <fieldset class="texts-section is-collapsed" data-texts-typeall>
             <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>type intro</span></button></legend>
             <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>日本語（段落用空行分隔）</span><textarea data-texts-field="typeall-ja" rows="4"></textarea></label>
+              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="typeall-ja" rows="4"></textarea></label>
               <label data-texts-lang="en"><span>English</span><textarea data-texts-field="typeall-en" rows="4"></textarea></label>
             </div>
           </fieldset>
@@ -2792,7 +2805,7 @@ function buildTextsEditor() {
             <div class="texts-section-body">
               <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
               <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
-              <label data-texts-lang="ja"><span>本文 日本語（段落用空行分隔）</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
+              <label data-texts-lang="ja"><span>本文 日本語</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
               <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
             </div>
           </fieldset>
@@ -2801,7 +2814,7 @@ function buildTextsEditor() {
             <div class="texts-section-body">
               <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
               <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
-              <label data-texts-lang="ja"><span>本文 日本語（段落用空行分隔）</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
+              <label data-texts-lang="ja"><span>本文 日本語</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
               <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
             </div>
           </fieldset>
@@ -2812,6 +2825,7 @@ function buildTextsEditor() {
 
   document.body.appendChild(overlay);
   textsEditor.overlay = overlay;
+  overlay.addEventListener("keydown", handleCopyParagraphEnter);
   let langCycleIdx = 0;
   overlay.querySelector("[data-texts-lang-cycle]")?.addEventListener("click", (event) => {
     langCycleIdx = (langCycleIdx + 1) % langCycleOrder.length;
@@ -2920,8 +2934,8 @@ async function saveTextsEditor() {
 
   showEditorToast("保存中…");
   try {
-    await apiPost("/api/save-texts", payload);
-    ctx.TEXTS = payload;
+    const result = await apiPost("/api/save-texts", payload);
+    ctx.TEXTS = result.texts ?? { ...ctx.TEXTS, ...payload };
     textsEditor.savedSnapshot = snapshotEditorFields(overlay);
     renderAbout();
     render();

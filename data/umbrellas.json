@@ -11857,8 +11857,11 @@
       "lng": 139.70600833
     },
     "locationCoordinates": null,
-    "locationText": "parking lot, next to Tokyo Institute of Language, Japanese Language Center, Ikebukuro, Toshima City, Tokyo",
-    "title": "",
+    "locationText": "parking lot, next to Tokyo Institute of Japanese Language Center, Ikebukuro, Toshima City, Tokyo",
+    "title": {
+      "ja": "",
+      "en": ""
+    },
     "displayId": "",
     "umbrellaType": "",
     "umbrellaColor": "",
@@ -51348,7 +51351,7 @@
       },
       {
         "color": "patterned",
-        "colorDetail": "transparent & patterned",
+        "colorDetail": "patterned",
         "kind": "long umbrella",
         "status": [
           "deteriorated"

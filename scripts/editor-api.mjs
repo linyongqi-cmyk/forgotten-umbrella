@@ -929,6 +929,17 @@ function sanitizeAboutSection(value) {
   };
 }
 
+async function resolveTimeIntro(incoming) {
+  if (incoming && typeof incoming === "object") {
+    return {
+      ja: String(incoming.ja ?? "").trim(),
+      en: String(incoming.en ?? "").trim(),
+    };
+  }
+  const existing = JSON.parse(await fs.readFile(textsPath, "utf8"))?.timeIntro;
+  return { ja: String(existing?.ja ?? ""), en: String(existing?.en ?? "") };
+}
+
 export async function saveTexts(payload) {
   const welcomeIntro = {
     ja: sanitizeParas(payload?.welcomeIntro?.ja),
@@ -959,9 +970,11 @@ export async function saveTexts(payload) {
       typeDescriptions[key] = { ja: sanitizeParas(value?.ja), en: sanitizeParas(value?.en) };
     }
   }
-  const out = { welcomeIntro, statsIntro, typeAllIntro, typeDescriptions, about };
+  // 时间页引言 timeIntro 目前没有编辑器输入框：请求里没带就保留磁盘上已有的，避免保存文案时被抹掉。
+  const timeIntro = await resolveTimeIntro(payload?.timeIntro);
+  const out = { welcomeIntro, statsIntro, timeIntro, typeAllIntro, typeDescriptions, about };
   await fs.writeFile(textsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
-  return { ok: true };
+  return { ok: true, texts: out };
 }
 
 // Save the visual theme (icon stroke width + detail-page 4-category font size/line
@@ -970,24 +983,24 @@ export async function saveTexts(payload) {
 // overlay(主图浮字)/dialogue(对话)/para(段落)/id(ID) 四类，每类 size/line/weight。
 const SIZE_C = { min: 10, max: 24 };
 const LINE_C = { min: 1, max: 2.2 };
-const WEIGHT_C = { min: 100, max: 700 };
+const WEIGHT_C = { min: 300, max: 500, fontWeight: true };
 const THEME_CLAMP = {
   iconStroke: { min: 1, max: 3, def: 1.8 },
   overlaySize: { ...SIZE_C, def: 13 },
   overlayLine: { ...LINE_C, def: 1.45 },
-  overlayWeight: { ...WEIGHT_C, def: 400 },
+  overlayWeight: { ...WEIGHT_C, def: 300 },
   overlayGap: { min: 0, max: 30, def: 5 },
-  dialogueSize: { ...SIZE_C, def: 13 },
+  dialogueSize: { ...SIZE_C, def: 14 },
   dialogueLine: { ...LINE_C, def: 1.45 },
-  dialogueWeight: { ...WEIGHT_C, def: 400 },
+  dialogueWeight: { ...WEIGHT_C, def: 300 },
   dialogueGap: { min: 0, max: 30, def: 5 },
-  paraSize: { ...SIZE_C, def: 13 },
+  paraSize: { ...SIZE_C, def: 14 },
   paraLine: { ...LINE_C, def: 1.45 },
-  paraWeight: { ...WEIGHT_C, def: 400 },
+  paraWeight: { ...WEIGHT_C, def: 300 },
   paraGap: { min: 0, max: 30, def: 8 },
   idSize: { min: 12, max: 32, def: 20 },
   idLine: { ...LINE_C, def: 1.2 },
-  idWeight: { min: 100, max: 800, def: 600 },
+  idWeight: { ...WEIGHT_C, def: 500 },
   // 任务6：手机端详情抽屉手势参数（范围要和 app.js THEME_RANGES 对齐，否则保存会被抹掉）。
   sheetFollow: { min: 0.5, max: 1.5, def: 1.0 },
   sheetSnapRatio: { min: 0.1, max: 0.5, def: 0.28 },
@@ -1009,7 +1022,13 @@ export async function saveTheme(payload) {
   for (const [key, r] of Object.entries(THEME_CLAMP)) {
     const raw = payload?.[key] !== undefined ? payload[key] : existing[key];
     const n = Number(raw);
-    out[key] = Number.isFinite(n) ? Math.min(Math.max(n, r.min), r.max) : r.def;
+    if (!Number.isFinite(n)) {
+      out[key] = r.def;
+    } else if (r.fontWeight) {
+      out[key] = n < 500 ? 300 : 500;
+    } else {
+      out[key] = Math.min(Math.max(n, r.min), r.max);
+    }
   }
   const hexRe = /^#[0-9a-fA-F]{6}$/;
   const rawLight = payload?.lightBg !== undefined ? payload.lightBg : existing.lightBg;

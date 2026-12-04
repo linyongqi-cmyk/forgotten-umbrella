@@ -1,9 +1,5 @@
 /* Local-only editor styles (loaded lazily when IS_LOCAL is true) */
 
-body.is-local:not(.edit-mode) .topbar .view-tabs {
-  padding-right: 10px;
-}
-
 body.is-local:not(.edit-mode) .editor-toolbar {
   top: 21px;
   bottom: auto;
@@ -66,7 +62,7 @@ body.edit-mode .editor-toolbar > .editor-add svg {
 
 .blur-adjust-head {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink);
   margin-bottom: 6px;
 }
@@ -80,7 +76,7 @@ body.edit-mode .editor-toolbar > .editor-add svg {
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   margin: 6px 0 3px;
 }
@@ -392,7 +388,7 @@ body:not(.edit-mode) .editor-workbench-toggle {
   background: #ffffff;
   color: #202020;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
 }
 
 .editor-workbench-action > span {
@@ -408,7 +404,7 @@ body:not(.edit-mode) .editor-workbench-toggle {
   color: #707070;
   font-size: 10px;
   line-height: 1.25;
-  font-weight: 400;
+  font-weight: 300;
 }
 
 body.view-map .editor-workbench-action .map-layer-btn,
@@ -662,7 +658,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   color: var(--ink, #141a19);
   background: transparent;
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -925,7 +921,7 @@ body:not(.edit-mode) .marker-settings-toggle {
 .marker-category-editor summary strong {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .marker-advanced-section > summary,
@@ -942,7 +938,7 @@ body:not(.edit-mode) .marker-settings-toggle {
 .marker-category-editor > summary span {
   color: var(--muted);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
 }
 
 .marker-advanced-section > summary h3 {
@@ -1090,7 +1086,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   gap: 16px;
   padding: 0 4px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .marker-state-subgrid {
@@ -1222,7 +1218,7 @@ body:not(.edit-mode) .marker-settings-toggle {
   border: 0;
   background: transparent;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   color: var(--ink, #141a19);
   cursor: pointer;
@@ -1351,7 +1347,7 @@ body.edit-mode .map-stage {
 .editor-head #editor-title {
   order: -2;
   font-size: 15px;
-  font-weight: 400;
+  font-weight: 300;
   letter-spacing: -0.01em;
   color: var(--local-edit-ink, #202020);
   min-width: 0;
@@ -1397,7 +1393,7 @@ body.edit-mode .map-stage {
   border-radius: 2px;
   background: #ffffff;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.2;
   color: #555555;
   cursor: pointer;
@@ -1526,7 +1522,7 @@ body.edit-mode .map-stage {
 .editor-group-settings-title {
   color: #263938;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .editor-group-zoom-row,
@@ -1662,7 +1658,7 @@ body.edit-mode .map-stage {
 }
 
 .editor-umbrella-toggle {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .editor-umbrella-toggle input,
@@ -1810,7 +1806,7 @@ body.edit-mode .map-stage {
 
 .editor-row > span {
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 300;
   letter-spacing: 0.01em;
   color: #777777;
 }
@@ -1960,7 +1956,7 @@ body.edit-mode .map-stage {
   background: #fbfbfa;
   padding: 5px 10px;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 300;
   color: #444444;
   cursor: pointer;
   white-space: nowrap;
@@ -2017,7 +2013,7 @@ body.edit-mode .map-stage {
   background: #fbfbfa;
   border: 1px solid #d5d5d2;
   color: #444444;
-  font-weight: 400;
+  font-weight: 300;
 }
 
 @media (hover: hover) {
@@ -2043,7 +2039,7 @@ body.edit-mode .map-stage {
   box-shadow: var(--capsule-glass-shadow);
   color: #1d1d1c;
   color-scheme: light;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   opacity: 0;
   pointer-events: none;
@@ -2199,7 +2195,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 }
 
 .editor-inbox-item-title {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -2238,7 +2234,7 @@ body:not(.edit-mode) .editor-hidden-btn {
   padding: 6px 8px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.03em;
   color: rgba(31, 45, 45, 0.72);
 }
@@ -2308,7 +2304,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-inbox-photo-exif {
   width: 100%;
   padding: 4px 6px 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
   color: rgba(31, 45, 45, 0.72);
   word-break: break-word;
@@ -2324,7 +2320,7 @@ body:not(.edit-mode) .editor-hidden-btn {
   border-radius: 5px;
   background: #fff;
   padding: 1px 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -2509,7 +2505,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 }
 
 .editor-hidden-item-title {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   word-break: break-all;
 }
@@ -3388,7 +3384,7 @@ body:not(.edit-mode) .editor-hidden-btn {
   background: #fbfbfa;
   color: #202020;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.5;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
   pointer-events: none;
@@ -3859,7 +3855,7 @@ body:not(.edit-mode) .editor-hidden-btn {
 .editor-block-tag {
   align-self: flex-start;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: #6f8f86;
   padding-top: 4px;
 }
@@ -4082,7 +4078,7 @@ body:not(.edit-mode) .editor-hidden-btn {
   justify-content: center;
   padding: 7px 12px;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.2;
   color: #555555;
   border: 1px dashed #d4d4d1;
@@ -4137,7 +4133,7 @@ body:not(.edit-mode) .editor-hidden-btn {
   color-scheme: light;
   /* 预览内容整体缩小一档（用户: 对话/段落字号太大）。字号缩小，字重跟随面板设定继承。 */
   --detail-meta-size: 10px;
-  --detail-caption-size: 10px;
+  --detail-caption-size: 13px;
   --detail-overlay-size: 11px;
   --detail-dialogue-size: 11px;
   --detail-para-size: 11px;
@@ -4442,7 +4438,7 @@ body.editor-open .panel-resizer {
 
 .editor-preview h3.focus-title {
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
   margin: 0;
   color: var(--local-edit-ink, #202020);
 }
@@ -4608,13 +4604,6 @@ body.editor-open .editor-workbench {
   padding: 4px 12px;
 }
 
-#map-layers-panel .map-layer-zoom {
-  flex: 1 1 0;
-  width: auto;
-  min-width: 68px;
-  padding: 4px 8px;
-}
-
 /* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
 
 .editor-icon-btn,
@@ -4690,7 +4679,7 @@ div[aria-label="文案編集"] > footer > button:first-child {
 
 .marker-panel-head strong {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .marker-panel-actions,
@@ -4828,8 +4817,8 @@ div[aria-label="文案編集"] > footer {
 
 body.is-theme-editor-open .editor-drawer,
 body.is-theme-editor-open .side-panel {
-  visibility: hidden !important;
-  pointer-events: none !important;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .workbench-drawer,
@@ -4945,7 +4934,7 @@ div[aria-label="文案編集"] {
   top: 42%;
   transform: translate(-50%, -50%);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1;
   color: #ffffff;
   pointer-events: none;
@@ -5092,11 +5081,11 @@ div[aria-label="文案編集"] {
 
 .marker-editor-overlay .marker-category-actions,
 .marker-editor-overlay .marker-state-head {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin-bottom: 10px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
 }
 
 /* 10. 聚焦模糊度数字输入框 & 工作台扁平化等宽网格 */
@@ -5153,7 +5142,7 @@ div[aria-label="文案編集"] {
 
 .editor-preview .focus-inline-figure,
 .editor-preview .focus-media-block {
-  margin: 6px 0 !important;
+  margin: 6px 0;
 }
 
 .editor-preview .focus-caption-inner svg,
@@ -5169,7 +5158,7 @@ div[aria-label="文案編集"] {
 .editor-history-badge {
   border-radius: 999px !important;
   padding: 2px 8px !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 .editor-history-badge.is-create {
@@ -5295,7 +5284,7 @@ div[aria-label="文案編集"] {
 .editor-drawer .editor-source > label:has(input:checked) {
   background: #ffffff !important;
   color: #202020 !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
 }
 
@@ -5307,7 +5296,7 @@ div[aria-label="文案編集"] {
 
 .editor-preview-content-head {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: #555552;
   margin-bottom: 10px;
 }
@@ -5413,7 +5402,7 @@ div[aria-label="文案編集"] {
   background: #e8e8e5;
   color: #444442;
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   flex: none;
 }
 
@@ -5498,7 +5487,7 @@ div[aria-label="文案編集"] {
 
 .editor-preview-img-pill {
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 999px;
   background: #202020;
@@ -5851,7 +5840,7 @@ div[aria-label="文案編集"] {
 
 .editor-meta-title {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: #444442;
 }
 
@@ -6178,9 +6167,9 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-col-left {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .editor-optional-pills {
@@ -6434,14 +6423,14 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-group-editor-note {
-  margin: 0 !important;
-  padding: 8px 11px !important;
-  border-radius: 10px !important;
-  background: rgba(255, 255, 255, 0.72) !important;
-  border: 1px solid #e7e7e3 !important;
-  font-size: 11.5px !important;
-  line-height: 1.5 !important;
-  color: #70706c !important;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #e7e7e3;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #70706c;
 }
 
 .editor-drawer .editor-group-settings {
@@ -6455,21 +6444,21 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-group-card {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .editor-drawer .editor-group-card-title {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  color: #70706c !important;
-  letter-spacing: 0.02em !important;
-  margin: 0 0 2px 0 !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  letter-spacing: 0.02em;
+  margin: 0 0 2px 0;
 }
 
 .editor-drawer .editor-group-name-row {
@@ -6480,7 +6469,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-group-name-row > span {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: #70706c !important;
 }
 
@@ -6554,7 +6543,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-group-range-row > output {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-variant-numeric: tabular-nums !important;
   color: #70706c !important;
   text-align: right !important;
@@ -6562,11 +6551,11 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-group-preview-wrap {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding-top: 2px !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
 }
 
 .editor-drawer .editor-group-preview {
@@ -6632,16 +6621,16 @@ div[aria-label="文案編集"] {
 
 .editor-create-head > strong {
   font-size: 14px !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: #1d1d1c !important;
   margin: 0 !important;
 }
 
 .editor-create-body {
-  padding: 14px 16px 16px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 14px !important;
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .editor-create-section {
@@ -6666,7 +6655,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-create-section .editor-row > span {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   color: #70706c !important;
 }
@@ -6692,7 +6681,7 @@ div[aria-label="文案編集"] {
   border: none !important;
   border-radius: 7px !important;
   background: transparent !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
   color: #70706c !important;
   cursor: pointer !important;
@@ -6792,15 +6781,15 @@ div[aria-label="文案編集"] {
 }
 
 .theme-tabs-bar {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 4px !important;
-  margin: 10px 14px 0 !important;
-  padding: 3px !important;
-  border-radius: 10px !important;
-  background: #eaeae5 !important;
-  border: 1px solid #e2e2dd !important;
-  flex-shrink: 0 !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 14px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
 }
 
 .theme-tab {
@@ -6840,21 +6829,21 @@ div[aria-label="文案編集"] {
 }
 
 .theme-live-preview {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  overflow: hidden !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
 .theme-live-preview-bar {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 8px 12px !important;
-  background: #fafaf8 !important;
-  border-bottom: 1px solid #eeeeea !important;
-  font-size: 11px !important;
-  color: #70706c !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #fafaf8;
+  border-bottom: 1px solid #eeeeea;
+  font-size: 11px;
+  color: #70706c;
 }
 
 .theme-sample-icon-row {
@@ -6882,17 +6871,17 @@ div[aria-label="文案編集"] {
 }
 
 .theme-group-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px !important;
-  margin-bottom: 2px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 
 .theme-group-label {
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
-  color: #70706c !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
 }
 
 .theme-group-reset {
@@ -6949,10 +6938,10 @@ div[aria-label="文案編集"] {
 }
 
 .theme-row-num-wrap {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 3px !important;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
 }
 
 .theme-row-num {
@@ -6962,7 +6951,7 @@ div[aria-label="文案編集"] {
   border-radius: 6px !important;
   border: 1px solid transparent !important;
   background: #f5f5f2 !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-variant-numeric: tabular-nums !important;
   color: #1d1d1c !important;
   text-align: right !important;
@@ -6982,11 +6971,11 @@ div[aria-label="文案編集"] {
 }
 
 .theme-row-unit {
-  font-size: 10.5px !important;
-  color: #8a8a85 !important;
-  width: 16px !important;
-  text-align: left !important;
-  flex-shrink: 0 !important;
+  font-size: 11px;
+  color: #8a8a85;
+  width: 16px;
+  text-align: left;
+  flex-shrink: 0;
 }
 
 .theme-editor .theme-row-reset {
@@ -7032,12 +7021,12 @@ div[aria-label="文案編集"] {
 }
 
 .texts-controls-wrap {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  padding: 10px 14px 0 !important;
-  background: #f4f4f1 !important;
-  flex-shrink: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 0;
+  background: #f4f4f1;
+  flex-shrink: 0;
 }
 
 .texts-copy-editor .texts-page-filter {
@@ -7136,8 +7125,8 @@ div[aria-label="文案編集"] {
   gap: 6px !important;
   background: transparent !important;
   border: none !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
   color: #1d1d1c !important;
   cursor: pointer !important;
 }
@@ -7173,7 +7162,7 @@ div[aria-label="文案編集"] {
   border-radius: 8px !important;
   border: 1px solid #e2e2de !important;
   background: #fafaf8 !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   line-height: 1.55 !important;
   color: #1d1d1c !important;
   resize: vertical !important;
@@ -7225,9 +7214,9 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-head-left .editor-inbox-title {
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editor-inbox-back[hidden] {
@@ -7323,8 +7312,8 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-thumb-ph {
-  font-size: 10px !important;
-  color: #9a9a94 !important;
+  font-size: 10px;
+  color: #9a9a94;
 }
 
 @media (hover: hover) {
@@ -7335,16 +7324,16 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-item-main {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 3px !important;
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .editor-inbox-item-title {
   font-size: 13px !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
   color: #1d1d1c !important;
   display: flex !important;
   align-items: center !important;
@@ -7352,7 +7341,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-item-sub {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: #70706c !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -7360,9 +7349,9 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-item-arrow {
-  font-size: 16px !important;
-  color: #a0a09a !important;
-  flex-shrink: 0 !important;
+  font-size: 16px;
+  color: #a0a09a;
+  flex-shrink: 0;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-photos {
@@ -7400,7 +7389,7 @@ div[aria-label="文案編集"] {
   gap: 8px !important;
   padding: 0 !important;
   border: none !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row dt {
@@ -7472,7 +7461,7 @@ div[aria-label="文案編集"] {
 }
 
 #map-layers-panel .map-layer-name {
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   color: #1d1d1c !important;
   text-align: left !important;
   flex: 1 1 auto !important;
@@ -7487,7 +7476,7 @@ div[aria-label="文案編集"] {
   min-width: 48px !important;
   padding: 0 10px !important;
   border-radius: 999px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
@@ -7553,8 +7542,8 @@ div[aria-label="文案編集"] {
   gap: 8px !important;
   margin: 0 0 2px 0 !important;
   padding: 0 !important;
-  font-size: 11.5px !important;
-  font-weight: 600 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
   color: #70706c !important;
 }
 
@@ -7566,7 +7555,7 @@ div[aria-label="文案編集"] {
   border: 1px solid #dcdcd7 !important;
   background: #ffffff !important;
   color: #1d1d1c !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
@@ -8055,7 +8044,7 @@ body.editor-ui-hidden .editor-workbench {
 /* 标点预览表横轴可点切换 + 提示文案（v428） */
 
 .marker-preview-col-th {
-  padding: 4px 2px !important;
+  padding: 4px 2px;
 }
 
 .marker-preview-col-btn {

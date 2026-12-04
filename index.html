@@ -6,16 +6,34 @@
          maximum-scale=1 + user-scalable=no 关掉浏览器页面缩放；Google 地图自有手势不受影响。 -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1f2d2d" />
-    <title>忘れられた傘 | 都市の片隅の地図</title>
+    <title>ForgottenUmbrellas — Urban Umbrella Archive</title>
+    <meta name="description" content="A map archive of forgotten umbrellas in city corners." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="ForgottenUmbrellas — Urban Umbrella Archive" />
+    <meta property="og:description" content="A map archive of forgotten umbrellas in city corners." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="ForgottenUmbrellas — Urban Umbrella Archive" />
+    <meta name="twitter:description" content="A map archive of forgotten umbrellas in city corners." />
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" href="assets/icons/favicon.svg?v=159" type="image/svg+xml" />
-    <link rel="stylesheet" href="styles.css?v=674" />
+    <link rel="icon" id="site-favicon" href="assets/icons/favicon.png?v=705" type="image/png" />
+    <script>
+      (() => {
+        const link = document.getElementById("site-favicon");
+        const mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+        const sync = () => {
+          if (link && mq) link.href = (mq.matches ? "assets/icons/favicon-dark.png" : "assets/icons/favicon.png") + "?v=705";
+        };
+        sync();
+        if (mq && mq.addEventListener) mq.addEventListener("change", sync);
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css?v=786" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
       <div class="welcome-panel">
         <header class="welcome-header">
-          <h1 class="welcome-heading">Forgotten Umbrellas</h1>
+          <h1 class="welcome-heading">ForgottenUmbrellas</h1>
         </header>
         <div class="welcome-intro" id="welcome-intro"></div>
         <div class="welcome-actions">
@@ -28,13 +46,31 @@
     <div class="app-shell">
       <header class="topbar" aria-label="top navigation">
         <div class="topbar-detail-title" id="topbar-detail-title" aria-live="polite"></div>
-        <button class="topbar-back-btn" id="topbar-back-to-map" type="button" aria-label="back to map">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M9 14 4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-          </svg>
-          <span>Back to map</span>
-        </button>
+        <div class="topbar-detail-actions">
+          <button class="topbar-back-btn topbar-detail-random" id="topbar-detail-random" type="button" aria-label="random umbrella" title="random umbrella">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M19.914 11.105A7.298 7.298 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738" />
+              <circle cx="12" cy="10" r="3" />
+              <path d="M17.4 16.2a1.7 1.7 0 1 1 2.5 1.5c-.55.36-.9.72-.9 1.3" />
+              <path d="M19 20.6h.01" />
+            </svg>
+            <span data-i18n="randomMarker"></span>
+          </button>
+          <button class="topbar-back-btn topbar-detail-nearest" id="topbar-detail-nearest" type="button" aria-label="nearest umbrella" title="nearest umbrella">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span data-i18n="nearestMarker"></span>
+          </button>
+          <button class="topbar-back-btn" id="topbar-back-to-map" type="button" aria-label="back to map">
+            <span>Back to map</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M9 14 4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+            </svg>
+          </button>
+        </div>
         <div class="topbar-left" id="topbar-left">
           <button
             id="toggle-list"
@@ -84,6 +120,56 @@
               <circle cx="12" cy="10" r="3" />
             </svg>
             <span data-i18n="nearestMarker"></span>
+          </button>
+          <div class="archive-topbar-tools" id="archive-topbar-tools" role="group" aria-label="archive controls">
+            <button class="topbar-pill-btn archive-topbar-btn is-active" data-archive-mode="statsMerged" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M13 17V9" />
+                <path d="M18 17v-3" />
+                <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+                <path d="M8 17V5" />
+              </svg>
+              <span class="topbar-btn-label" data-i18n="archiveStats">統計</span>
+            </button>
+            <button class="topbar-pill-btn archive-topbar-btn" data-archive-mode="time" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+              <span class="topbar-btn-label" data-i18n="sortTime">時間</span>
+            </button>
+            <button class="topbar-pill-btn archive-topbar-btn" data-archive-mode="place" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0" />
+                <path d="M4.474 15h-.197a1 1 0 0 0-.969.753l-1.097 4.35a1.5 1.5 0 0 0 1.444 1.898L20.344 22a1.5 1.5 0 0 0 1.446-1.897l-1.098-4.35a1 1 0 0 0-.969-.753h-.197" />
+                <circle cx="12" cy="8" r="2" />
+              </svg>
+              <span class="topbar-btn-label" data-i18n="sortPlace">場所</span>
+            </button>
+            <button class="topbar-pill-btn archive-topbar-btn" data-archive-mode="type" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M11 17a4 4 0 0 1-8 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2Z" />
+                <path d="M16.7 13H19a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7" />
+                <path d="M7 17h.01" />
+                <path d="m11 8 2.3-2.3a2.4 2.4 0 0 1 3.404.004L18.6 7.6a2.4 2.4 0 0 1 .026 3.434L9.9 19.8" />
+              </svg>
+              <span class="topbar-btn-label" data-i18n="sortType">タイプ</span>
+            </button>
+          </div>
+          <button
+            id="about-lang-toggle"
+            class="topbar-pill-btn about-topbar-lang language-toggle"
+            type="button"
+            aria-label="switch language"
+          >
+            <svg class="language-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+              <path d="M2 12h20" />
+            </svg>
+            <span class="lang-opt" data-lang="ja">Ja</span>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <span class="lang-opt" data-lang="en">En</span>
           </button>
         </div>
         <button
@@ -325,23 +411,8 @@
         </section>
 
         <section class="archive-view view" id="archive-view" aria-label="archive view">
-          <div class="section-heading">
-            <h2 class="archive-scope-heading">Archive</h2>
-          </div>
-
           <div class="archive-toolbar" id="archive-own-toolbar" aria-label="archive controls">
-            <div class="archive-primary-row archive-tab-row" id="archive-tab-row">
-              <div class="archive-toolbar-group" role="group" aria-label="Browse records">
-                <button class="archive-control is-active" data-archive-mode="time" type="button"><span data-i18n="sortTime">時間</span><span class="sort-arrow" aria-hidden="true"></span></button>
-                <button class="archive-control" data-archive-mode="place" type="button"><span data-i18n="sortPlace">場所</span></button>
-                <button class="archive-control" data-archive-mode="type" type="button"><span data-i18n="sortType">タイプ</span></button>
-              </div>
-              <div class="archive-toolbar-group archive-statistics-group" role="group" aria-label="Statistics">
-                <button class="archive-control archive-stats-split" data-archive-mode="statsFw" type="button"><span data-i18n="archiveStatsFw">統計 (Fieldwork)</span></button>
-                <button class="archive-control archive-stats-split" data-archive-mode="statsContrib" type="button"><span data-i18n="archiveStatsContrib">統計 (Contributed)</span></button>
-                <button class="archive-control archive-stats-merged" data-archive-mode="statsMerged" type="button" hidden><span data-i18n="archiveStats">統計</span></button>
-              </div>
-            </div>
+            <div class="archive-mode-intro" id="archive-mode-intro" hidden></div>
             <div class="archive-secondary-row" id="archive-secondary-row" hidden></div>
           </div>
 
@@ -350,26 +421,9 @@
         </section>
 
         <section class="about-view view" id="about-view" aria-label="about project">
-          <div class="about-copy" id="about-copy"></div>
-          <aside class="about-side">
-            <dl class="about-stats">
-              <div>
-                <dt id="stat-count">0</dt>
-                <dd data-i18n="aboutStatLocations">記録された地点</dd>
-              </div>
-              <div>
-                <dt id="stat-fieldwork">0</dt>
-                <dd data-i18n="aboutStatFieldwork">フィールド数</dd>
-              </div>
-              <div>
-                <dt id="stat-submissions">0</dt>
-                <dd data-i18n="aboutStatSubmissions">投稿数</dd>
-              </div>
-              <div>
-                <dt id="stat-since">2025.03</dt>
-                <dd data-i18n="aboutStatSince">記録開始</dd>
-              </div>
-            </dl>
+          <div class="about-modal-panel" id="about-modal-panel">
+            <div class="about-main">
+            <div class="about-copy" id="about-copy"></div>
             <div class="about-author" id="about-author">
               <p class="about-author-bio" data-i18n="aboutAuthorBio">LIN YONGQI による観察プロジェクト。都市の日常に潜む、人とモノの微かな痕跡を記録しています。</p>
               <ul class="about-links">
@@ -393,12 +447,33 @@
                 </li>
               </ul>
             </div>
+          </div>
+          <aside class="about-side">
+            <dl class="about-stats">
+              <div>
+                <dt id="stat-count">0</dt>
+                <dd data-i18n="aboutStatLocations">記録された地点</dd>
+              </div>
+              <div>
+                <dt id="stat-fieldwork">0</dt>
+                <dd data-i18n="aboutStatFieldwork">フィールド数</dd>
+              </div>
+              <div>
+                <dt id="stat-submissions">0</dt>
+                <dd data-i18n="aboutStatSubmissions">投稿数</dd>
+              </div>
+              <div>
+                <dt id="stat-since">2025.03</dt>
+                <dd data-i18n="aboutStatSince">記録開始</dd>
+              </div>
+            </dl>
           </aside>
+          </div>
         </section>
 
       </main>
     </div>
 
-    <script src="app.js?v=674" type="module"></script>
+    <script src="app.js?v=786" type="module"></script>
   </body>
 </html>
