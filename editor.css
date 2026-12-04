@@ -6518,7 +6518,7 @@ div[aria-label="文案編集"] {
 
 .editor-drawer .editor-group-range-row > input[type="range"] {
   width: 100% !important;
-  accent-color: #1d1d1c !important;
+  accent-color: #1d1d1c;
   cursor: pointer !important;
 }
 
@@ -6526,7 +6526,7 @@ div[aria-label="文案編集"] {
   font-size: 12px !important;
   font-variant-numeric: tabular-nums !important;
   color: #70706c !important;
-  text-align: right !important;
+  text-align: right;
   white-space: nowrap !important;
 }
 
@@ -6570,7 +6570,7 @@ div[aria-label="文案編集"] {
 .editor-drawer .editor-group-settings-hint {
   font-size: 11px !important;
   color: #9a9a95 !important;
-  text-align: center !important;
+  text-align: center;
 }
 
 /* =========================================================
@@ -6578,32 +6578,32 @@ div[aria-label="文案編集"] {
    ========================================================= */
 
 .editor-create-dialog .editor-create-card {
-  width: min(340px, calc(100vw - 32px)) !important;
-  padding: 0 !important;
+  width: min(340px, calc(100vw - 32px));
+  padding: 0;
   border-radius: 16px !important;
-  background: #ffffff !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16) !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 0 !important;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
 .editor-create-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 12px 14px !important;
-  background: #fbfbfa !important;
-  border-bottom: 1px solid #ecece8 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #ecece8;
 }
 
 .editor-create-head > strong {
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  color: #1d1d1c !important;
-  margin: 0 !important;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d1d1c;
+  margin: 0;
 }
 
 .editor-create-body {
@@ -6614,18 +6614,18 @@ div[aria-label="文案編集"] {
 }
 
 .editor-create-section {
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 12px !important;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .editor-create-section .editor-row {
   display: flex !important;
-  flex-direction: column !important;
+  flex-direction: column;
   gap: 6px !important;
   margin: 0 !important;
 }
@@ -6635,9 +6635,9 @@ div[aria-label="文案編集"] {
 }
 
 .editor-create-section .editor-row > span {
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #70706c !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
 }
 
 .editor-create-section .editor-source {
@@ -6651,21 +6651,21 @@ div[aria-label="文案編集"] {
 }
 
 .editor-create-section .editor-source label {
-  position: relative !important;
+  position: relative;
   display: flex !important;
-  align-items: center !important;
+  align-items: center;
   justify-content: center !important;
-  height: 30px !important;
+  height: 30px;
   margin: 0 !important;
   padding: 0 !important;
   border: none !important;
   border-radius: 7px !important;
   background: transparent !important;
-  font-size: 13px !important;
+  font-size: 13px;
   font-weight: 500 !important;
   color: #70706c !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .editor-create-section .editor-source label:has(input:checked) {
@@ -6675,75 +6675,75 @@ div[aria-label="文案編集"] {
 }
 
 .editor-create-section .editor-source input[type="radio"] {
-  position: absolute !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .editor-create-section .editor-create-type {
-  width: 100% !important;
-  height: 36px !important;
-  padding: 0 10px !important;
-  border-radius: 8px !important;
-  border: 1px solid #e2e2de !important;
-  background: #fafaf8 !important;
-  font-size: 13px !important;
-  color: #1d1d1c !important;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 13px;
+  color: #1d1d1c;
 }
 
 .editor-create-section .editor-create-type:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
-  background: #ffffff !important;
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
 }
 
 .editor-create-actions {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
 }
 
 .editor-create-actions .editor-create-pick {
-  flex: 1 1 auto !important;
-  height: 38px !important;
-  border-radius: 10px !important;
-  border: 1px solid #1d1d1c !important;
-  background: #1d1d1c !important;
-  color: #ffffff !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  transition: opacity 0.15s ease !important;
+  flex: 1 1 auto;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #1d1d1c;
+  background: #1d1d1c;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
 }
 
 @media (hover: hover) {
   .editor-create-actions .editor-create-pick:hover {
-  opacity: 0.9 !important;
+  opacity: 0.9;
 }
 }
 
 .editor-create-actions .editor-create-cancel {
-  width: 38px !important;
-  height: 38px !important;
-  flex-shrink: 0 !important;
-  border-radius: 10px !important;
-  border: 1px solid #e2e2de !important;
-  background: #f5f5f2 !important;
-  color: #4a4a47 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease !important;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid #e2e2de;
+  background: #f5f5f2;
+  color: #4a4a47;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 @media (hover: hover) {
   .editor-create-actions .editor-create-cancel:hover {
-  background: #eaeae5 !important;
-  color: #1d1d1c !important;
+  background: #eaeae5;
+  color: #1d1d1c;
 }
 }
 
@@ -6752,12 +6752,12 @@ div[aria-label="文案編集"] {
    ========================================================= */
 
 .theme-editor {
-  background: #f4f4f1 !important;
+  background: #f4f4f1;
 }
 
 .theme-editor .texts-editor-head {
-  background: #fbfbfa !important;
-  border-bottom: 1px solid #e6e6e2 !important;
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
 }
 
 .theme-tabs-bar {
@@ -6773,35 +6773,35 @@ div[aria-label="文案編集"] {
 }
 
 .theme-tab {
-  height: 28px !important;
-  border: none !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #70706c !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .theme-tab.is-active {
   background: #ffffff !important;
   color: #1d1d1c !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .theme-editor-body {
-  padding: 10px 14px 18px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  background: #f4f4f1 !important;
+  padding: 10px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f4f4f1;
 }
 
 .theme-tab-pane {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .theme-tab-pane[hidden] {
@@ -6827,27 +6827,27 @@ div[aria-label="文案編集"] {
 }
 
 .theme-sample-icon-row {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-around !important;
-  padding: 16px 12px !important;
-  color: #1d1d1c !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 16px 12px;
+  color: #1d1d1c;
 }
 
 .theme-sample-icon-row svg {
-  width: 22px !important;
-  height: 22px !important;
+  width: 22px;
+  height: 22px;
 }
 
 .theme-editor .theme-group {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .theme-group-head {
@@ -6865,56 +6865,56 @@ div[aria-label="文案編集"] {
 }
 
 .theme-group-reset {
-  border: none !important;
-  background: transparent !important;
-  padding: 2px 6px !important;
-  border-radius: 6px !important;
-  font-size: 11px !important;
-  color: #70706c !important;
-  cursor: pointer !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity 0.15s ease, background-color 0.15s ease !important;
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #70706c;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
 .theme-group-reset.is-modified {
-  opacity: 1 !important;
-  pointer-events: auto !important;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (hover: hover) {
   .theme-group-reset:hover {
-  background: #f0f0ec !important;
-  color: #1d1d1c !important;
+  background: #f0f0ec;
+  color: #1d1d1c;
 }
 }
 
 .theme-editor .theme-group-rows {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .theme-editor .theme-row {
-  display: grid !important;
-  grid-template-columns: 74px minmax(0, 1fr) 68px 22px !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin: 0 !important;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 68px 22px;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
 }
 
 .theme-editor .theme-row-name {
-  font-size: 12px !important;
-  color: #4a4a47 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 12px;
+  color: #4a4a47;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .theme-editor .theme-row input[type="range"] {
-  width: 100% !important;
-  accent-color: #1d1d1c !important;
-  cursor: pointer !important;
+  width: 100%;
+  accent-color: #1d1d1c;
+  cursor: pointer;
 }
 
 .theme-row-num-wrap {
@@ -6925,29 +6925,29 @@ div[aria-label="文案編集"] {
 }
 
 .theme-row-num {
-  width: 48px !important;
-  height: 24px !important;
-  padding: 0 6px !important;
-  border-radius: 6px !important;
-  border: 1px solid transparent !important;
-  background: #f5f5f2 !important;
-  font-size: 12px !important;
-  font-variant-numeric: tabular-nums !important;
-  color: #1d1d1c !important;
-  text-align: right !important;
-  -moz-appearance: textfield !important;
+  width: 48px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #f5f5f2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #1d1d1c;
+  text-align: right;
+  -moz-appearance: textfield;
 }
 
 .theme-row-num::-webkit-inner-spin-button,
 .theme-row-num::-webkit-outer-spin-button {
-  -webkit-appearance: none !important;
-  margin: 0 !important;
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .theme-row-num:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
-  background: #ffffff !important;
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
 }
 
 .theme-row-unit {
@@ -6959,31 +6959,31 @@ div[aria-label="文案編集"] {
 }
 
 .theme-editor .theme-row-reset {
-  width: 22px !important;
-  height: 22px !important;
-  padding: 0 !important;
-  border-radius: 6px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: #70706c !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #70706c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .theme-editor .theme-row-reset.is-modified {
-  opacity: 1 !important;
-  pointer-events: auto !important;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (hover: hover) {
   .theme-editor .theme-row-reset:hover {
-  background: #f0f0ec !important;
-  color: #1d1d1c !important;
+  background: #f0f0ec;
+  color: #1d1d1c;
 }
 }
 
@@ -6992,12 +6992,12 @@ div[aria-label="文案編集"] {
    ========================================================= */
 
 .texts-copy-editor {
-  background: #f4f4f1 !important;
+  background: #f4f4f1;
 }
 
 .texts-copy-editor .texts-editor-head {
-  background: #fbfbfa !important;
-  border-bottom: 1px solid #e6e6e2 !important;
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
 }
 
 .texts-controls-wrap {
@@ -7010,70 +7010,70 @@ div[aria-label="文案編集"] {
 }
 
 .texts-copy-editor .texts-page-filter {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 4px !important;
-  margin: 0 !important;
-  padding: 3px !important;
-  border-radius: 10px !important;
-  background: #eaeae5 !important;
-  border: 1px solid #e2e2dd !important;
-  border-bottom: 1px solid #e2e2dd !important;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  border-bottom: 1px solid #e2e2dd;
 }
 
 .texts-copy-editor .texts-page-tab {
-  height: 28px !important;
-  padding: 0 !important;
-  border: none !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  color: #70706c !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease !important;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .texts-copy-editor .texts-page-tab.is-active {
   background: #ffffff !important;
   color: #1d1d1c !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .texts-lang-cycle {
-  width: 28px !important;
-  height: 28px !important;
-  padding: 0 !important;
-  border-radius: 999px !important;
-  border: 1px solid #e2e2de !important;
-  background: #ffffff !important;
-  color: #1d1d1c !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #e2e2de;
+  background: #ffffff;
+  color: #1d1d1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 @media (hover: hover) {
   .texts-lang-cycle:hover {
-  background: #f0f0ec !important;
-  border-color: #d2d2cc !important;
+  background: #f0f0ec;
+  border-color: #d2d2cc;
 }
 }
 
 .texts-copy-editor .texts-editor-body {
-  padding: 10px 14px 18px !important;
-  background: #f4f4f1 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  padding: 10px 14px 18px;
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .texts-copy-editor .texts-page-group {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .texts-copy-editor .texts-page-group[hidden] {
@@ -7081,84 +7081,84 @@ div[aria-label="文案編集"] {
 }
 
 .texts-copy-editor .texts-section {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: hidden !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
 }
 
 .texts-copy-editor .texts-section > legend {
-  width: 100% !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  display: block !important;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  display: block;
 }
 
 .texts-copy-editor .texts-section-toggle {
-  width: 100% !important;
-  padding: 11px 14px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 6px !important;
-  background: transparent !important;
-  border: none !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  color: #1d1d1c !important;
-  cursor: pointer !important;
+  width: 100%;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1c;
+  cursor: pointer;
 }
 
 .texts-copy-editor .texts-section-body {
-  padding: 0 14px 14px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .texts-copy-editor .texts-section.is-collapsed .texts-section-body {
-  display: none !important;
+  display: none;
 }
 
 .texts-copy-editor .texts-section-body label {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 5px !important;
-  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
 }
 
 .texts-copy-editor .texts-section-body label > span {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  color: #70706c !important;
+  font-size: 11px;
+  font-weight: 500;
+  color: #70706c;
 }
 
 .texts-copy-editor .texts-section-body input[type="text"],
 .texts-copy-editor .texts-section-body textarea {
-  width: 100% !important;
-  padding: 8px 10px !important;
-  border-radius: 8px !important;
-  border: 1px solid #e2e2de !important;
-  background: #fafaf8 !important;
-  font-size: 13px !important;
-  line-height: 1.55 !important;
-  color: #1d1d1c !important;
-  resize: vertical !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1d1d1c;
+  resize: vertical;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .texts-copy-editor .texts-section-body input[type="text"]:focus,
 .texts-copy-editor .texts-section-body textarea:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
-  background: #ffffff !important;
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
 }
 
 .texts-copy-editor[data-lang-mode="ja"] [data-texts-lang="en"],
 .texts-copy-editor[data-lang-mode="en"] [data-texts-lang="ja"] {
-  display: none !important;
+  display: none;
 }
 
 /* =========================================================
@@ -7178,19 +7178,19 @@ div[aria-label="文案編集"] {
    ========================================================= */
 
 .editor-inbox-card:not(.editor-hidden-card) {
-  background: #f4f4f1 !important;
+  background: #f4f4f1;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-head {
-  background: #fbfbfa !important;
-  border-bottom: 1px solid #e6e6e2 !important;
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
 }
 
 .editor-inbox-head-left {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  min-width: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .editor-inbox-head-left .editor-inbox-title {
@@ -7204,91 +7204,91 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-body {
-  display: flex !important;
-  flex-direction: column !important;
-  grid-template-columns: 1fr !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: 1fr;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-list {
   width: 100% !important;
   max-width: none !important;
-  border-right: none !important;
-  padding: 12px 14px 20px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  flex: 1 1 auto !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain !important;
-  background: transparent !important;
+  border-right: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-detail {
-  display: none !important;
+  display: none;
 }
 
 .editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-list {
-  display: none !important;
+  display: none;
 }
 
 .editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-detail {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  padding: 12px 14px 20px !important;
-  flex: 1 1 auto !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain !important;
-  background: transparent !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 20px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-group-body {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
-  margin-top: 6px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item {
   width: 100% !important;
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  padding: 10px 12px !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
   border-radius: 12px !important;
   border: 1px solid #e7e7e3 !important;
-  border-left: 1px solid #e7e7e3 !important;
-  background: #ffffff !important;
-  text-align: left !important;
+  border-left: 1px solid #e7e7e3;
+  background: #ffffff;
+  text-align: left;
   transition: border-color 0.15s ease, background-color 0.15s ease !important;
 }
 
 .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item.is-active {
-  border-left: 1px solid #e7e7e3 !important;
+  border-left: 1px solid #e7e7e3;
 }
 
 .editor-inbox-item-thumb {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: 8px !important;
-  overflow: hidden !important;
-  background: #ecece7 !important;
-  flex-shrink: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ecece7;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .editor-inbox-item-thumb img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  display: block !important;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .editor-inbox-thumb-ph {
@@ -7298,8 +7298,8 @@ div[aria-label="文案編集"] {
 
 @media (hover: hover) {
   .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
-  border-color: #cfcfc8 !important;
-  background: #fafaf8 !important;
+  border-color: #cfcfc8;
+  background: #fafaf8;
 }
 }
 
@@ -7312,20 +7312,20 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-item-title {
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  color: #1d1d1c !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .editor-inbox-item-sub {
-  font-size: 12px !important;
-  color: #70706c !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+  font-size: 12px;
+  color: #70706c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editor-inbox-item-arrow {
@@ -7335,58 +7335,58 @@ div[aria-label="文案編集"] {
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-photos {
-  background: #ffffff !important;
+  background: #ffffff;
   border: 1px solid #e7e7e3 !important;
   border-radius: 14px !important;
-  padding: 10px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-photos img {
   width: 100% !important;
   max-height: 220px !important;
-  object-fit: cover !important;
+  object-fit: cover;
   border-radius: 10px !important;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info,
 .editor-inbox-card.is-detail-view .editor-inbox-content {
-  background: #ffffff !important;
+  background: #ffffff;
   border: 1px solid #e7e7e3 !important;
   border-radius: 14px !important;
-  padding: 12px 14px !important;
+  padding: 12px 14px;
   margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row {
-  display: grid !important;
-  grid-template-columns: 74px minmax(0, 1fr) !important;
-  gap: 8px !important;
-  padding: 0 !important;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  padding: 0;
   border: none !important;
-  font-size: 13px !important;
+  font-size: 13px;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row dt {
-  color: #70706c !important;
+  color: #70706c;
   margin: 0 !important;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row dd {
-  color: #1d1d1c !important;
+  color: #1d1d1c;
   margin: 0 !important;
-  word-break: break-word !important;
+  word-break: break-word;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-actions {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0 !important;
 }
 
@@ -7395,25 +7395,25 @@ div[aria-label="文案編集"] {
   height: 38px !important;
   border-radius: 10px !important;
   border: 1px solid #1d1d1c !important;
-  background: #1d1d1c !important;
-  color: #ffffff !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  cursor: pointer !important;
+  background: #1d1d1c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 @media (hover: hover) {
   .editor-inbox-card.is-detail-view .ib-import:hover {
-  opacity: 0.9 !important;
+  opacity: 0.9;
 }
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-hint {
   margin: 0 !important;
-  font-size: 11px !important;
-  line-height: 1.5 !important;
-  color: #8a8a85 !important;
-  text-align: center !important;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #8a8a85;
+  text-align: center;
 }
 
 /* =========================================================
@@ -7628,21 +7628,21 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay > .marker-panel-head {
-  flex: 0 0 auto !important;
+  flex: 0 0 auto;
   background: #fbfbfa !important;
-  border-bottom: 1px solid #e6e6e2 !important;
+  border-bottom: 1px solid #e6e6e2;
 }
 
 .marker-editor-overlay > .marker-preview-window {
-  flex: 0 0 auto !important;
+  flex: 0 0 auto;
   width: 100% !important;
   min-width: 0 !important;
   height: auto !important;
   max-height: none !important;
   padding: 12px 14px 10px !important;
   background: #f4f4f1 !important;
-  border-right: none !important;
-  border-bottom: 1px solid #e6e6e2 !important;
+  border-right: none;
+  border-bottom: 1px solid #e6e6e2;
   box-shadow: none !important;
   overflow: visible !important;
 }
@@ -7667,7 +7667,7 @@ div[aria-label="文案編集"] {
 .marker-editor-overlay .marker-preview-table thead th {
   padding: 8px 4px !important;
   height: auto !important;
-  line-height: 1.25 !important;
+  line-height: 1.25;
 }
 
 .marker-editor-overlay .marker-preview-table tbody td {
@@ -7759,13 +7759,13 @@ div[aria-label="文案編集"] {
 /* 颜色卡片：颜色选择器置顶，单类型 SVG 覆盖弱化到底部 */
 
 .marker-editor .marker-category-editor {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .marker-editor .marker-category-editor > summary {
@@ -7775,14 +7775,14 @@ div[aria-label="文案編集"] {
 /* 聚焦卡片：去掉三层 fieldset 套娃，改为单张清爽白卡片 */
 
 .marker-editor .marker-state-editor {
-  background: #ffffff !important;
-  border: 1px solid #e7e7e3 !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  margin: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* =========================================================
@@ -7791,31 +7791,31 @@ div[aria-label="文案編集"] {
 
 body.is-local:not(.edit-mode) .topbar .view-tabs,
 body.edit-mode .topbar .view-tabs {
-  margin-left: 0 !important;
+  margin-left: 0;
   transform: none !important;
 }
 
 body.is-local:not(.edit-mode) .editor-toolbar,
 body.edit-mode .editor-toolbar,
 body.editor-open .editor-toolbar {
-  position: fixed !important;
+  position: fixed;
   top: auto !important;
   bottom: 20px !important;
   left: 50% !important;
   right: auto !important;
   transform: translateX(-50%) !important;
-  z-index: 1350 !important;
+  z-index: 1350;
   display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
+  align-items: center;
+  gap: 6px;
   padding: 5px !important;
   border-radius: 999px !important;
   background: var(--capsule-glass-bg) !important;
-  backdrop-filter: var(--capsule-glass-filter) !important;
-  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
   border: 1px solid var(--capsule-glass-border) !important;
   box-shadow: var(--capsule-glass-shadow) !important;
-  color-scheme: light !important;
+  color-scheme: light;
   overflow: visible !important;
 }
 
@@ -7861,18 +7861,18 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
 }
 
 .editor-workbench .editor-workbench-action {
-  background: rgba(255, 255, 255, 0.56) !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 12px !important;
-  padding: 7px 10px !important;
-  gap: 8px !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+  padding: 7px 10px;
+  gap: 8px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 @media (hover: hover) {
   .editor-workbench .editor-workbench-action:hover {
-  background: rgba(255, 255, 255, 0.86) !important;
-  border-color: rgba(255, 255, 255, 0.85) !important;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.85);
 }
 }
 
@@ -7884,29 +7884,29 @@ body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-wor
 .editor-workbench .editor-workbench-action .editor-toggle,
 .editor-workbench .editor-workbench-action .map-layer-btn,
 body.view-map .editor-workbench-action .map-layer-btn {
-  width: 28px !important;
-  height: 28px !important;
-  min-width: 28px !important;
-  padding: 0 !important;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
   border-radius: 999px !important;
-  border: 1px solid rgba(0, 0, 0, 0.06) !important;
-  background: rgba(255, 255, 255, 0.85) !important;
-  color: #1d1d1c !important;
-  box-shadow: none !important;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d1d1c;
+  box-shadow: none;
   display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-shrink: 0 !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .editor-workbench .editor-workbench-action svg {
-  width: 15px !important;
-  height: 15px !important;
-  stroke-width: var(--icon-stroke, 1.7) !important;
+  width: 15px;
+  height: 15px;
+  stroke-width: var(--icon-stroke, 1.7);
 }
 
 .editor-toast {
-  bottom: 82px !important;
+  bottom: 82px;
 }
 
 /* 地址层级：2×2 网格排版，节省标点表单纵向空间 */
@@ -7919,7 +7919,7 @@ body.view-map .editor-workbench-action .map-layer-btn {
 
 .editor-drawer .editor-levels-row > span,
 .editor-drawer .editor-levels-row > .lvl-other {
-  grid-column: 1 / -1 !important;
+  grid-column: 1 / -1;
 }
 
 .editor-drawer .editor-levels-row > [hidden],
@@ -7973,7 +7973,7 @@ body.view-map .editor-workbench-action .map-layer-btn {
 .hidden-panel-overlay,
 .create-dialog,
 .editor-toast {
-  color-scheme: light !important;
+  color-scheme: light;
   --capsule-glass-bg: rgba(251, 251, 250, 0.82);
   --capsule-glass-border: rgba(255, 255, 255, 0.65);
   --capsule-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -8002,7 +8002,7 @@ body.editor-ui-hidden .editor-workbench {
 /* 修改记录「清空」与下方「撤回」按钮左右精确对齐 */
 
 .editor-history-head {
-  padding: 10px 19px 8px 18px !important;
+  padding: 10px 19px 8px 18px;
 }
 
 .editor-history-clear,
@@ -8180,9 +8180,9 @@ body.editor-ui-hidden .editor-workbench {
 /* 聚焦模糊度右上角规范圆形黑色保存按钮（与详细编辑抽屉保存按钮一致）（v464） */
 
 .blur-adjust-save-header-btn {
-  background: #1d1d1c !important;
-  border-color: #1d1d1c !important;
-  color: #ffffff !important;
+  background: #1d1d1c;
+  border-color: #1d1d1c;
+  color: #ffffff;
 }
 
 @media (hover: hover) {
