@@ -1,0 +1,2413 @@
+.editor-inbox-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1550;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+  color-scheme: light;
+}
+
+.editor-inbox-modal[hidden] {
+  display: none;
+}
+
+.editor-inbox-card {
+  pointer-events: auto;
+  width: min(860px, 94vw);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fbfbfa;
+  color: #202020;
+  border: 0;
+  border-right: 1px solid #dddddd;
+  border-radius: 0;
+  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.editor-hidden-card {
+  width: min(360px, 92vw);
+}
+
+.editor-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #dddddd;
+}
+
+.editor-inbox-head strong {
+  font-size: 16px;
+}
+
+.editor-inbox-head-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-inbox-refresh,
+.editor-inbox-close {
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  background: #f4f3ed;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: #1f2d2d;
+}
+
+.editor-inbox-close {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 8px;
+}
+
+.editor-inbox-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 0;
+}
+
+.editor-inbox-list {
+  border-right: 1px solid #e4e4e1;
+  background: #f4f4f2;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.editor-inbox-empty,
+.editor-inbox-hint {
+  color: #777777;
+  font-size: 12px;
+  padding: 12px;
+}
+
+.editor-inbox-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 2px;
+  cursor: pointer;
+  color: #202020;
+  transition: background-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-inbox-item:hover {
+  background: #eaeae6;
+}
+}
+
+.editor-inbox-item.is-active {
+  background: #ededea;
+  box-shadow: inset 2px 0 #242424;
+}
+
+.editor-inbox-item.is-imported {
+  opacity: 0.55;
+}
+
+.editor-inbox-item-title {
+  font-weight: 500;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  word-break: break-all;
+}
+
+.editor-inbox-item-sub {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.6);
+}
+
+.editor-inbox-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: #b4502f;
+  border: 1px solid rgba(180, 80, 47, 0.4);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+/* 收件箱左列：按投稿月份分组、可折叠（用户 1.2） */
+
+.editor-inbox-group {
+  margin-bottom: 2px;
+}
+
+.editor-inbox-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(31, 45, 45, 0.72);
+}
+
+@media (hover: hover) {
+  .editor-inbox-group-head:hover {
+  background: rgba(31, 45, 45, 0.05);
+}
+}
+
+.editor-inbox-group-caret {
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.editor-inbox-group.is-collapsed .editor-inbox-group-caret {
+  transform: rotate(-90deg);
+}
+
+.editor-inbox-group-count {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(31, 45, 45, 0.08);
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.editor-inbox-group.is-collapsed .editor-inbox-group-body {
+  display: none;
+}
+
+.editor-inbox-detail {
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-inbox-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.editor-inbox-photo {
+  width: 120px;
+  min-height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #f4f3ed;
+  font-size: 12px;
+  text-align: center;
+  color: rgba(31, 45, 45, 0.6);
+}
+
+.editor-inbox-photo img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+}
+
+.editor-inbox-photo-exif {
+  width: 100%;
+  padding: 4px 6px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(31, 45, 45, 0.72);
+  word-break: break-word;
+}
+
+.editor-inbox-photo-exif.is-empty {
+  color: rgba(31, 45, 45, 0.4);
+}
+
+.editor-inbox-photo-exif .ib-photo-gps {
+  margin-top: 2px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 5px;
+  background: #fff;
+  padding: 1px 5px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.editor-inbox-photo.is-heic {
+  background: #fbeee9;
+  color: #b4502f;
+  line-height: 1.5;
+}
+
+.editor-inbox-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.editor-inbox-field span {
+  color: rgba(31, 45, 45, 0.7);
+}
+
+.editor-inbox-field input,
+.editor-inbox-field textarea {
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  color: #1f2d2d;
+  background: #fff;
+}
+
+.editor-inbox-coords {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.editor-inbox-coords > span {
+  color: rgba(31, 45, 45, 0.7);
+}
+
+.editor-inbox-coords input {
+  width: 130px;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.editor-inbox-coords .ib-use-center,
+.editor-inbox-actions .ib-import,
+.editor-inbox-actions .ib-open {
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  background: #f4f3ed;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: #1f2d2d;
+}
+
+.editor-inbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.editor-inbox-actions .ib-import {
+  background: #1f2d2d;
+  color: #f4f3ed;
+  border-color: #1f2d2d;
+}
+
+.editor-inbox-actions .ib-import:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 收件箱右侧「只看信息」的整齐排布（用户 1.3） */
+
+.editor-inbox-info {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-inbox-info-row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(31, 45, 45, 0.08);
+}
+
+.editor-inbox-info-row dt {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.55);
+}
+
+.editor-inbox-info-row dd {
+  margin: 0;
+  font-size: 13px;
+  color: #1f2d2d;
+  word-break: break-word;
+}
+
+.editor-inbox-content {
+  margin-top: 4px;
+}
+
+.editor-inbox-content dt {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.55);
+  margin-bottom: 4px;
+}
+
+.editor-inbox-content p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1f2d2d;
+}
+
+.editor-inbox-actions .ib-status {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 已隐藏标点面板（仅本机编辑模式）。复用收件箱弹窗的遮罩/卡片样式，单栏列表。 */
+
+.editor-hidden-card {
+  width: min(96vw, 620px);
+  height: min(84vh, 640px);
+}
+
+.editor-hidden-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.editor-hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-hidden-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(31, 45, 45, 0.04);
+}
+
+.editor-hidden-thumb {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: rgba(31, 45, 45, 0.1);
+}
+
+.editor-hidden-thumb.is-empty {
+  display: inline-block;
+}
+
+.editor-hidden-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.editor-hidden-item-title {
+  font-weight: 500;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.editor-hidden-item-sub {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.6);
+  word-break: break-all;
+}
+
+.editor-hidden-restore {
+  flex: none;
+  border: 1px solid rgba(180, 80, 47, 0.4);
+  background: #fff;
+  color: #b4502f;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .editor-hidden-restore:hover {
+  background: rgba(180, 80, 47, 0.1);
+}
+}
+
+.editor-hidden-refresh,
+.editor-hidden-close {
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  background: #f4f3ed;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: #1f2d2d;
+}
+
+.editor-hidden-close {
+  border: none;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  padding: 2px 8px;
+}
+
+/* "新增" popup: pick 来源 + 类型 before choosing a photo (item 12). */
+
+.editor-create-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20, 20, 20, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  color-scheme: light;
+}
+
+/* 用户 #8: crop editor modal. */
+
+.crop-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 20, 20, 0.52);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  color-scheme: light;
+}
+
+.crop-modal-inner {
+  width: min(92vw, 420px);
+  max-height: 92vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dddddd;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #202020;
+  box-shadow: 0 16px 70px rgba(0, 0, 0, 0.18);
+}
+
+.crop-stage {
+  align-self: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #111111;
+  touch-action: none;
+  cursor: grab;
+}
+
+.crop-stage:active {
+  cursor: grabbing;
+}
+
+.crop-img {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* 用户 T4: the free-form (自由) resize handle at the crop box's bottom-right corner. */
+
+.crop-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background:
+    linear-gradient(-45deg, transparent 45%, rgba(255, 255, 255, 0.95) 46%, rgba(255, 255, 255, 0.95) 54%, transparent 55%),
+    linear-gradient(-45deg, transparent 62%, rgba(255, 255, 255, 0.95) 63%, rgba(255, 255, 255, 0.95) 71%, transparent 72%);
+  z-index: 2;
+}
+
+.crop-stage.is-custom {
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -1px;
+}
+
+.crop-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crop-ratios button {
+  flex: 1;
+  min-width: 46px;
+  padding: 5px 8px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  background: #fbfbfa;
+  color: #444444;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .crop-ratios button:hover {
+  background: #ffffff;
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.crop-ratios button.is-active {
+  background: #202020;
+  color: #ffffff;
+  border-color: #202020;
+}
+
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #555555;
+}
+
+.crop-zoom-row input {
+  flex: 1;
+  accent-color: #202020;
+}
+
+.crop-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crop-actions button {
+  padding: 7px 14px;
+  border-radius: 2px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #444444;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .crop-actions button:hover {
+  background: #ffffff;
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.crop-actions .crop-reset {
+  margin-right: auto;
+  color: #9a6767;
+  border-color: #e0e0dd;
+}
+
+@media (hover: hover) {
+  .crop-actions .crop-reset:hover {
+  color: #990000;
+  border-color: #cc9999;
+  background: rgba(170, 34, 34, 0.06);
+}
+}
+
+.crop-actions .crop-save {
+  background: #202020;
+  color: #ffffff;
+  border-color: #202020;
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .crop-actions .crop-save:hover {
+  background: #444444;
+  border-color: #444444;
+  color: #ffffff;
+}
+}
+
+.editor-create-dialog[hidden] {
+  display: none;
+}
+
+.editor-create-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(360px, 100%);
+  padding: 20px;
+  background: #fbfbfa;
+  color: #202020;
+  border: 1px solid #dddddd;
+  border-radius: 2px;
+  box-shadow: 0 18px 70px rgba(0, 0, 0, 0.18);
+}
+
+.editor-create-card .editor-row {
+  color: #4d5a56;
+}
+
+.editor-create-type-row[hidden] {
+  display: none;
+}
+
+.editor-create-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.editor-create-actions button {
+  flex: 1;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.editor-create-pick {
+  background: #1f2d2d;
+  color: #f4f3ed;
+}
+
+.editor-create-cancel {
+  background: rgba(31, 45, 45, 0.1);
+  color: #1f2d2d;
+}
+
+/* 本地编辑区统一规范：参考 Portfolio Manager 画廊极简工作室风，记录抽屉、
+   参数面板、工作台和弹窗共用同一套暖灰纸白、1px 细线、2px 微圆角与黑白灰主次规范。 */
+
+.editor-toolbar,
+.editor-drawer,
+.editor-workbench,
+.editor-preview,
+.editor-history,
+.texts-editor-overlay,
+.editor-inbox-modal,
+.editor-create-dialog,
+.crop-modal,
+#blur-adjust-panel {
+  --local-edit-panel: #fbfbfa;
+  --local-edit-panel-alt: #f4f4f2;
+  --local-edit-canvas: #ececea;
+  --local-edit-elevated: #fbfbfa;
+  --local-edit-card: #ffffff;
+  --local-edit-hover: #f0f0ee;
+  --local-edit-active: #ededea;
+  --local-edit-ink: #202020;
+  --local-edit-ink-2: #555555;
+  --local-edit-muted: #777777;
+  --local-edit-subtle: #999999;
+  --local-edit-line: #e4e4e1;
+  --local-edit-line-shell: #dddddd;
+  --local-edit-line-strong: #d5d5d2;
+  --local-edit-accent: #202020;
+  --local-edit-accent-hover: #444444;
+  --local-edit-accent-soft: #ededea;
+  --local-edit-focus: #8ca9ca;
+  --local-edit-teal: #202020;
+  --local-edit-teal-soft: #f4f4f2;
+  --local-edit-danger: #990000;
+  --local-edit-danger-muted: #9a6767;
+  --local-edit-danger-soft: rgba(170, 34, 34, 0.06);
+  --local-edit-r-sm: 2px;
+  --local-edit-r-md: 2px;
+  --local-edit-r-lg: 2px;
+  font-family:
+    Inter, "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+
+.editor-workbench,
+.editor-workbench-action,
+.editor-drawer,
+.texts-editor,
+.editor-inbox-card,
+.editor-create-card {
+  color: var(--local-edit-ink, #202020);
+}
+
+.editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-drawer select,
+.editor-drawer textarea,
+.texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.texts-editor select,
+.texts-editor textarea,
+.editor-inbox-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-inbox-card select,
+.editor-inbox-card textarea,
+.editor-create-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-create-card select,
+.editor-create-card textarea {
+  border: 1px solid #d8d8d5;
+  border-radius: var(--local-edit-r-md, 2px);
+  background: #ffffff;
+  color: var(--local-edit-ink, #202020);
+  font: inherit;
+  font-size: 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+  .editor-drawer select:hover,
+  .editor-drawer textarea:hover,
+  .texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+  .texts-editor select:hover,
+  .texts-editor textarea:hover {
+  border-color: #999999;
+}
+}
+
+.editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.editor-drawer select:focus,
+.editor-drawer textarea:focus,
+.texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.texts-editor select:focus,
+.texts-editor textarea:focus,
+.editor-inbox-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.editor-inbox-card select:focus,
+.editor-inbox-card textarea:focus,
+.editor-create-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.editor-create-card select:focus,
+.editor-create-card textarea:focus {
+  border-color: var(--local-edit-accent, #202020);
+  box-shadow: 0 0 0 2px rgba(140, 169, 202, 0.28);
+  outline: none;
+}
+
+.editor-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-drawer select,
+.editor-inbox-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-inbox-card select,
+.editor-create-card input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.editor-create-card select {
+  min-height: 32px;
+  padding: 6px 9px;
+}
+
+.texts-editor input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.texts-editor select,
+.texts-editor textarea,
+.editor-inbox-card textarea,
+.editor-create-card textarea {
+  padding: 7px 9px;
+}
+
+.editor-drawer input[type="checkbox"],
+.editor-drawer input[type="radio"],
+.editor-drawer input[type="range"],
+.texts-editor input[type="range"],
+.editor-workbench input[type="range"],
+#blur-adjust-panel input[type="range"] {
+  accent-color: #202020;
+}
+
+.editor-toolbar button,
+.editor-workbench button,
+.editor-drawer button,
+.texts-editor button,
+.editor-inbox-card button,
+.editor-create-card button {
+  font-family: inherit;
+}
+
+.editor-workbench button:focus-visible,
+.editor-drawer button:focus-visible,
+.editor-drawer input:focus-visible,
+.editor-drawer select:focus-visible,
+.editor-drawer textarea:focus-visible,
+.texts-editor button:focus-visible,
+.texts-editor input:focus-visible,
+.texts-editor select:focus-visible,
+.texts-editor textarea:focus-visible,
+.editor-inbox-card button:focus-visible,
+.editor-inbox-card input:focus-visible,
+.editor-inbox-card select:focus-visible,
+.editor-inbox-card textarea:focus-visible,
+.editor-create-card button:focus-visible,
+.editor-create-card input:focus-visible,
+.editor-create-card select:focus-visible,
+#blur-adjust-panel button:focus-visible {
+  outline: 2px solid var(--local-edit-focus, #8ca9ca);
+  outline-offset: 1px;
+}
+
+.texts-editor {
+  background: var(--local-edit-panel, #fbfbfa);
+  color: var(--local-edit-ink, #202020);
+}
+
+.marker-editor {
+  --ink: #202020;
+  --muted: #777777;
+  --line: #e4e4e1;
+  background: var(--local-edit-panel, #fbfbfa);
+  color: var(--local-edit-ink, #202020);
+}
+
+.marker-editor .texts-editor-hint,
+.marker-editor-section {
+  color: var(--local-edit-ink, #202020);
+  border-color: var(--local-edit-line, #e4e4e1);
+}
+
+.texts-editor-actions,
+.editor-actions {
+  align-items: center;
+}
+
+.texts-editor-actions button,
+.editor-actions > button,
+.editor-create-actions button,
+.editor-group-preview {
+  min-height: 34px;
+  border-radius: 2px;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.texts-editor-save,
+.editor-actions .editor-save,
+.editor-create-pick {
+  background: #202020;
+  border: 1px solid #202020;
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .texts-editor-save:hover,
+  .editor-create-pick:hover {
+  background: #444444;
+  border-color: #444444;
+}
+}
+
+.texts-editor-cancel,
+.texts-editor-reset,
+.editor-actions .editor-cancel,
+.editor-create-cancel {
+  background: #fbfbfa;
+  border: 1px solid #d5d5d2;
+  color: #444444;
+}
+
+@media (hover: hover) {
+  .texts-editor-cancel:hover,
+  .texts-editor-reset:hover,
+  .editor-create-cancel:hover {
+  border-color: #333333;
+  color: #111111;
+  background: #ffffff;
+}
+}
+
+.editor-workbench-action {
+  min-height: 44px;
+  border: 1px solid var(--local-edit-line, #e4e4e1);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-workbench-action:hover {
+  border-color: var(--local-edit-line-strong, #d5d5d2);
+  background: var(--local-edit-hover, #f0f0ee);
+  box-shadow: none;
+}
+}
+
+.editor-workbench-section h2,
+.texts-editor-hint,
+.editor-group-settings-hint {
+  color: var(--local-edit-muted, #68736e);
+}
+
+.editor-group-settings-hint {
+  font-size: 11px;
+}
+
+.editor-flags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.editor-flag {
+  padding: 5px 9px;
+  border: 1px solid rgba(31, 45, 45, 0.3);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editor-flag.flag-yellow {
+  background: #f2c200;
+  color: #1a1a1a;
+}
+
+.editor-flag.flag-black {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.editor-flag.flag-white {
+  background: #fff;
+  color: #1a1a1a;
+}
+
+.editor-flag.flag-clear {
+  background: #f4f3ed;
+  color: #4d5a56;
+}
+
+.editor-flag.is-active {
+  outline: 2px solid #b4502f;
+  outline-offset: 1px;
+}
+
+.editor-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-media-item {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(31, 45, 45, 0.16);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.editor-media-item img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.editor-media-controls {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-media-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.editor-media-top .editor-media-badge {
+  flex: 0 0 auto;
+}
+
+.editor-media-badge {
+  padding: 1px 6px;
+  border: 1px solid #d5d5d2;
+  border-radius: 2px;
+  background: #f4f4f2;
+  font-size: 11px;
+  font-weight: 500;
+  color: #202020;
+}
+
+.editor-media-toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.editor-media-toolbar .editor-flow-role {
+  width: auto;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #202020;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.editor-media-toolbar button {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  background: #fbfbfa;
+  color: #555555;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-media-toolbar button:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.editor-media-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor-media-role {
+  padding: 4px 6px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.editor-media-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.editor-media-buttons button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  background: #f4f3ed;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.editor-media-buttons button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor-media-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #4d5a56;
+}
+
+.editor-media-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  font: inherit;
+}
+
+/* 用户 2.2/2.4：每张图的「获取天气」按钮 +「显示天气」勾选框，放在这张图的修改栏里。 */
+
+.editor-media-weather {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.editor-media-weather-btn {
+  padding: 3px 8px;
+  border: 1px solid #d5d5d2;
+  border-radius: 2px;
+  background: #fbfbfa;
+  color: #444444;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-media-weather-btn:hover {
+  background: #ffffff;
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.editor-media-weather-btn.has-weather {
+  border-color: #202020;
+  color: #111111;
+  background: #ededea;
+}
+
+.editor-media-weather-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #4d5a56;
+  cursor: pointer;
+  user-select: none;
+}
+
+.editor-media-weather-show input {
+  margin: 0;
+  cursor: pointer;
+}
+
+.editor-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(31, 45, 45, 0.4);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #1f2d2d;
+  cursor: pointer;
+}
+
+.editor-danger {
+  margin-top: 4px;
+}
+
+/* Delete is an icon-only (trash) button to the right of 保存/取消 (item 9). */
+
+.editor-delete-record {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #e0e0dd;
+  border-radius: 2px;
+  background: #fbfbfa;
+  color: #9a6767;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.editor-delete-record:focus-visible {
+  background: rgba(170, 34, 34, 0.06);
+  border-color: #cc9999;
+  color: #990000;
+}
+
+@media (hover: hover) {
+  .editor-delete-record:hover {
+  background: rgba(170, 34, 34, 0.06);
+  border-color: #cc9999;
+  color: #990000;
+}
+}
+
+.editor-row select,
+.editor-drawer select,
+.texts-editor select,
+.editor-inbox-card select,
+.editor-create-card select,
+.editor-group-picker select {
+  border-radius: 0 !important;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 12px;
+}
+
+.editor-umbrella-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-umbrella-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #c8c8c4;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  color: #666662;
+  background: #fbfbfa;
+  cursor: help;
+  user-select: none;
+}
+
+.editor-umbrella-tooltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 260px;
+  padding: 8px 10px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .editor-umbrella-help:hover .editor-umbrella-tooltip {
+  display: block;
+}
+}
+
+.editor-unit-card {
+  border: 1px solid #e2e2df;
+  background: #ffffff;
+}
+
+.editor-unit-card + .editor-unit-card {
+  margin-top: 6px;
+}
+
+.editor-unit-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #202020;
+  background: #fbfbfa;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.editor-unit-summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-unit-summary::after {
+  content: "▸";
+  font-size: 11px;
+  color: #666662;
+  transition: transform 120ms ease;
+}
+
+.editor-unit-card[open] > .editor-unit-summary::after {
+  transform: rotate(90deg);
+}
+
+.editor-unit-summary-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-unit-body {
+  padding: 8px 10px 10px;
+  border-top: 1px solid #ededeb;
+  display: grid;
+  gap: 8px;
+}
+
+.editor-unit-sublabel {
+  font-size: 11px;
+  color: #777772;
+  margin-bottom: 4px;
+}
+
+.editor-unit-card .editor-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.editor-unit-card .editor-unit select,
+.editor-unit-card .editor-unit input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.editor-unit-card .editor-unit .unit-detail {
+  grid-column: 1 / -1;
+}
+
+.editor-text-more-btn {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #444440;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.editor-dlg-summary-card {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #e2e2df;
+  background: #ffffff;
+}
+
+.editor-dlg-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.editor-dlg-open-btn {
+  padding: 3px 10px;
+  border: 1px solid #d5d5d2;
+  background: #fbfbfa;
+  color: #202020;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.editor-dlg-summary-preview {
+  font-size: 11px;
+  color: #666662;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-count-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-count-wrap select {
+  flex: 1;
+}
+
+.editor-count-custom {
+  width: 84px;
+  padding: 6px 8px;
+  border-radius: 0;
+}
+
+.editor-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #8a948f;
+}
+
+.editor-units {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-unit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.editor-unit .unit-color,
+.editor-unit .unit-kind {
+  padding: 6px 8px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+}
+
+.editor-unit .unit-detail {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.editor-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+
+.editor-status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #4d5a56;
+}
+
+.editor-status-item:has(input[type="checkbox"]:disabled) span {
+  opacity: 0.4;
+}
+
+.editor-status-other {
+  margin-top: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 8px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.editor-statuses {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-status-group {
+  padding: 8px 0;
+  border-top: 1px solid rgba(31, 45, 45, 0.1);
+}
+
+.editor-status-group:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.editor-status-glabel {
+  font-size: 11px;
+  color: #8a948f;
+  margin-bottom: 4px;
+}
+
+/* Content flow editor (paragraphs + photos) */
+
+.editor-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid #e2e2de;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow: none;
+  transition: border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-block:hover {
+  border-color: #bbbbbb;
+  box-shadow: none;
+}
+}
+
+.editor-block-text {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+/* Bilingual paragraph editor: 日本語 box above, English box below. */
+
+.editor-block-langs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-block-text-ja,
+.editor-block-text-en {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  font: inherit;
+  font-size: 13px;
+  /* Auto-grow to show all text; long ones can be folded (item 6). */
+  resize: none;
+  field-sizing: content;
+  min-height: 2.6em;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.editor-block-text-en {
+  border-style: dashed;
+}
+
+.editor-block-photo {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: #4d5a56;
+}
+
+/* Filename shown to the left of the role dropdown, truncated (item 10). */
+
+.editor-media-file {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #8a948f;
+}
+
+/* Action buttons stacked vertically on the right of the block (item 2/11). */
+
+.editor-block-buttons-vertical {
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+/* Clean thumbnail frame without overlapping corner buttons. */
+
+.editor-media-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 1px solid #e4e4e1;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #f4f4f2;
+}
+
+.editor-media-thumb img,
+.editor-media-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.editor-media-thumb video {
+  pointer-events: none;
+}
+
+.editor-media-toolbar .editor-media-del {
+  color: #9a6767;
+}
+
+@media (hover: hover) {
+  .editor-media-toolbar .editor-media-del:hover {
+  background: rgba(170, 34, 34, 0.06);
+  border-color: #cc9999;
+  color: #990000;
+}
+}
+
+.editor-media-settings-btn svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.editor-media-toolbar .editor-media-settings-btn.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.editor-media-settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid #e4e4e1;
+  border-radius: 2px;
+  background: #f4f4f2;
+}
+
+.editor-media-settings-bar[hidden] {
+  display: none;
+}
+
+.editor-media-settings-bar .editor-flow-role {
+  width: auto;
+  min-height: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #202020;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.editor-media-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #d8d8d5;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #444444;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-media-action-btn:hover {
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.editor-media-action-btn.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+.editor-weather-done {
+  font-size: 10px;
+  color: #666666;
+  padding: 1px 5px;
+  border: 1px solid #e0e0dd;
+  border-radius: 2px;
+  background: #f4f4f2;
+}
+
+.editor-media-crop svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.editor-media-toolbar .editor-media-crop.is-active {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+
+/* "对话" tag on a dialogue block in the editor (item 12). */
+
+.editor-block-tag {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6f8f86;
+  padding-top: 4px;
+}
+
+/* 用户 #6: dialogue tag on top, dialogue lines below it (a column). */
+
+.editor-dlg-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 用户 #5: collapsed dialogue hides its lines + add button, shows a peek count. */
+
+.editor-dlg.is-collapsed .editor-dlg-line,
+.editor-dlg.is-collapsed .editor-dlg-add {
+  display: none;
+}
+
+.editor-dlg-folded {
+  font-size: 12px;
+  color: #8a8f88;
+  padding: 2px 0;
+}
+
+/* Structured dialogue editor: one row per line = speaker selector + ja/en body
+   (item 9). */
+
+.editor-dlg {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Each line stacks vertically (speaker + delete on top, then ja, then en) so
+   the textareas stay full-width even in a narrow editor column (item 9). */
+
+.editor-dlg-line {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Extra left padding = a gutter for the per-line delete/up/down tools (用户 #4). */
+  padding: 5px 5px 5px 28px;
+  border: 1px solid rgba(31, 45, 45, 0.14);
+  border-radius: 6px;
+  background: #faf9f4;
+}
+
+/* Per-line tool column in the left gutter: delete (✕) on top, then up/down to
+   reorder single lines (用户 #4). */
+
+.editor-dlg-line-tools {
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.editor-dlg-line-tools button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 50%;
+  background: #fff;
+  color: #6a6f68;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.editor-dlg-line-tools .editor-dlg-del {
+  color: #b4502f;
+}
+
+.editor-dlg-line-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor-dlg-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.editor-dlg-speaker {
+  flex: 0 0 auto;
+  width: auto;
+  box-sizing: border-box;
+  padding: 4px 6px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+}
+
+.editor-dlg-ja,
+.editor-dlg-en {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  resize: none;
+  field-sizing: content;
+  min-height: 2.2em;
+  overflow-y: hidden;
+}
+
+.editor-dlg-en {
+  border-style: dashed;
+}
+
+.editor-dlg-add {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border: 1px dashed rgba(31, 45, 45, 0.4);
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editor-add-dialogue {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(31, 45, 45, 0.4);
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.editor-block-buttons {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.editor-block-buttons button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  border-radius: 6px;
+  background: #f4f3ed;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.editor-block-buttons button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.editor-add-para {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(31, 45, 45, 0.4);
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Status checkboxes: label text left, checkbox right (item 4) */
+
+.editor-status-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-status-item span {
+  line-height: 1.25;
+}
+
+/* Unified content flow (photos + paragraphs) */
+
+.editor-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-flow-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* All three "＋ …" buttons share the same box so they line up (item 4). */
+
+.editor-flow-actions > .editor-add-para,
+.editor-flow-actions > .editor-add-dialogue,
+.editor-flow-actions > .editor-upload {
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.2;
+  color: #555555;
+  border: 1px dashed #d4d4d1;
+  border-radius: 2px;
+  background: #fbfbfa;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-flow-actions > .editor-add-para:hover,
+  .editor-flow-actions > .editor-add-dialogue:hover,
+  .editor-flow-actions > .editor-upload:hover {
+  background: #f4f4f2;
+  border-color: #333333;
+  color: #111111;
+}
+}
+
+.editor-block.editor-block-photo > img,
+.editor-block.editor-block-photo > video {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.editor-flow-role {
+  padding: 4px 6px;
+  border: 1px solid rgba(31, 45, 45, 0.25);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  background: #fff;
+  /* Options are 2 chars — keep it narrow, don't stretch (item 10). */
+  flex-shrink: 0;
+  width: auto;
+}
+
+/* Live detail preview on the left while editing */
+
+.editor-preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--preview-w);
+  box-sizing: border-box;
+  padding: 12px 14px;
+  /* Always light mode (用户要求) — keeps the rendered detail preview readable. */
+  color-scheme: light;
+  /* 预览内容整体缩小一档（用户: 对话/段落字号太大）。字号缩小，字重跟随面板设定继承。 */
+  --detail-meta-size: 10px;
+  --detail-caption-size: 13px;
+  --detail-overlay-size: 11px;
+  --detail-dialogue-size: 11px;
+  --detail-para-size: 11px;
+  --detail-id-size: 15px;
+  background: var(--local-edit-canvas, #ececea);
+  border-right: 1px solid var(--local-edit-line-shell, #dddddd);
+  border-bottom: 1px solid var(--local-edit-line-shell, #dddddd);
+  box-shadow: none;
+  transform: translateX(-100%);
+  transition: transform 0.22s ease;
+  z-index: 1290;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* 用户 T4 (v122): the preview / history split is a draggable divider — its Y is
+   --preview-split (default 40vh). Preview takes the top, history the rest. */
+
+.editor-preview {
+  height: 100dvh;
+}
+
+.editor-preview.is-open {
+  transform: translateX(0);
+  pointer-events: auto !important;
+  overflow-y: auto !important;
+  touch-action: pan-y !important;
+}
+
+.editor-preview::-webkit-scrollbar {
+  display: none;
+}
+
+/* 用户「修改记录」面板：预览栏下方，同宽，占剩余高度。只在编辑模式显示。 */
+
+.editor-history {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--preview-w);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  color-scheme: light;
+  background: var(--local-edit-panel, #fbfbfa);
+  border-right: 1px solid var(--local-edit-line-shell, #dddddd);
+  box-shadow: none;
+  z-index: 1289;
+  color: var(--local-edit-ink, #202020);
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
+}
+
+.editor-history.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+/* 用户 T4 (v122): drag handles to resize the panels like desktop windows. They only
+   exist while the editor drawer is open. Thin invisible strips with a hover tint. */
+
+.panel-resizer {
+  position: fixed;
+  z-index: 1310;
+  display: none;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+body.editor-open .panel-resizer {
+  display: block;
+}
+
+.panel-resizer::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 99px;
+  background: #bbbbbb;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.panel-resizer.resizer-col::after,
+.panel-resizer.resizer-editor::after {
+  width: 2px;
+  height: 28px;
+}
+
+.panel-resizer.resizer-split::after {
+  width: 28px;
+  height: 2px;
+}
+
+.panel-resizer.is-dragging::after {
+  opacity: 1;
+  background: #202020;
+}
+
+@media (hover: hover) {
+  .panel-resizer:hover::after {
+  opacity: 1;
+  background: #202020;
+}
+}
+
+.panel-resizer.is-dragging {
+  background: rgba(140, 169, 202, 0.24);
+}
+
+@media (hover: hover) {
+  .panel-resizer:hover {
+  background: rgba(140, 169, 202, 0.24);
+}
+}
+
+/* Left column (preview + history) right edge — drag to change its width. */
+
+.panel-resizer.resizer-col {
+  left: calc(var(--preview-w) - 3px);
+  top: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+/* Divider between preview (top) and history (bottom) — drag to change the split. */
+
+.panel-resizer.resizer-split {
+  left: 0;
+  top: calc(var(--preview-split, 40vh) - 3px);
+  width: var(--preview-w);
+  height: 6px;
+  cursor: row-resize;
+}
+
+/* Editor drawer left edge — drag to change the drawer width. */
+
+.panel-resizer.resizer-editor {
+  right: calc(var(--editor-w) - 3px);
+  top: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.editor-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 8px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #e4e4e1;
+}
+
+.editor-history-title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #777777;
+}
+
+.editor-history-clear {
+  font-size: 11px;
+  color: #666666;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid #d5d5d2;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-history-clear:hover {
+  background: rgba(170, 34, 34, 0.05);
+  border-color: #cc9999;
+  color: #990000;
+}
+}
+
+.editor-history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 10px 14px;
+  scrollbar-width: thin;
+}
+
+.editor-history-empty {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #707070;
+  text-align: center;
+  margin: 24px 8px;
+}
+
+.editor-history-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 2px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-history-row:hover {
+  background: #f0f0ee;
+  border-color: #e4e4e1;
+}
+}
+
+.editor-history-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 2px;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.editor-history-badge.is-create {
+  background: #3a6b54;
+}
+
+.editor-history-badge.is-modify {
+  background: #555555;
+}
+
+.editor-history-badge.is-delete {
+  background: #9a4a4a;
+}
+
+.editor-history-row.is-delete .editor-history-label {
+  text-decoration: line-through;
+  color: #9a6767;
+}
+
+.editor-history-label {
+  font-size: 12px;
+  line-height: 1.3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-history-time {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #888888;
+  white-space: nowrap;
+}
+
+.editor-history-undo {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid #d5d5d2;
+  background: #ffffff;
+  color: #444444;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-history-undo:hover:not(:disabled) {
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
+}
+}
+
+.editor-history-undo:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.editor-preview-cover img {
+  width: 100%;
+  border-radius: var(--detail-media-radius, 22px);
+  display: block;
+}
+
+.editor-preview .focus-caption-inner {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.editor-preview h3.focus-title {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--local-edit-ink, #202020);
+}
+
+.editor-preview .item-detail,
+.editor-preview .item-story {
+  /* 用户: 预览里的段落文字太大 → 调小。 */
+  font-size: 11px;
+  line-height: 1.45;
+  color: #1f2d2d;
+  margin: 0;
+}
+
+/* 预览里也让「段落间距」如实生效（换行后段落之间），和详情页一致（用户 item6）。 */
+
+.editor-preview .item-story {
+  margin-bottom: var(--detail-para-gap, 8px);
+}
+
+.editor-preview .item-story:last-child {
+  margin-bottom: 0;
+}
+
+/* 用户: 预览里的对话文字也太大 → 一并调小（详情页真身不受影响）。 */
+
+.editor-preview .focus-dialogue,
+.editor-preview .focus-dialogue-line,
+.editor-preview .focus-dialogue-body,
+.editor-preview .focus-dialogue-speaker {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.editor-preview .focus-photo {
+  margin: 8px 0 0;
+}
+
+.editor-preview .focus-photo img {
+  width: 100%;
+  border-radius: var(--detail-media-radius, 22px);
+  display: block;
+}

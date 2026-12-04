@@ -581,11 +581,19 @@ let mobileFocusGestureTipShown = false;
 
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "editor.css?v=801";
-  link.dataset.localEditorCss = "1";
-  document.head.appendChild(link);
+  const files = [
+    "styles/editor/01-toolbar-forms.css?v=802",
+    "styles/editor/02-panels-preview.css?v=802",
+    "styles/editor/03-layout-skeleton.css?v=802",
+    "styles/editor/04-cards-dock.css?v=802",
+  ];
+  for (const href of files) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    link.dataset.localEditorCss = "1";
+    document.head.appendChild(link);
+  }
 }
 
 function createEditorContext() {
@@ -698,7 +706,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=801");
+    const { initLocalEditor } = await import("./editor.js?v=802");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -9945,7 +9953,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=801", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=802", { updateViaCache: "none" });
   }
 }
 

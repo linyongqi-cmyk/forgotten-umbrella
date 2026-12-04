@@ -12,7 +12,7 @@ const reloadClients = new Set();
 if (isDevReload) {
   let reloadTimer = null;
   const watchedByDir = new Map([
-    [root, new Set(["index.html", "app.js", "editor.js", "editor.css", "editor-panel-utils.js"])],
+    [root, new Set(["index.html", "app.js", "editor.js", "editor-panel-utils.js"])],
     [
       path.join(root, "styles"),
       new Set([
@@ -21,6 +21,15 @@ if (isDevReload) {
         "03-archive-about.css",
         "04-theme-polish.css",
         "05-motion-topbar.css",
+      ]),
+    ],
+    [
+      path.join(root, "styles", "editor"),
+      new Set([
+        "01-toolbar-forms.css",
+        "02-panels-preview.css",
+        "03-layout-skeleton.css",
+        "04-cards-dock.css",
       ]),
     ],
     [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],

@@ -1,0 +1,1928 @@
+/* =========================================================
+   13. 集合编辑面板（与标点表单统一的白色卡片风）
+   ========================================================= */
+
+.editor-drawer .editor-group-editor {
+  padding: 12px 14px 20px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  overflow-y: auto !important;
+  flex: 1 1 auto !important;
+}
+
+.editor-drawer .editor-group-editor-note {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid #e7e7e3;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #70706c;
+}
+
+.editor-drawer .editor-group-settings {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.editor-drawer .editor-group-card {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-drawer .editor-group-card-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  letter-spacing: 0.02em;
+  margin: 0 0 2px 0;
+}
+
+.editor-drawer .editor-group-name-row {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-name-row > span {
+  font-size: 12px !important;
+  color: #70706c !important;
+}
+
+.editor-drawer .editor-group-name-row > input {
+  width: 100% !important;
+  height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 13px !important;
+  color: #1d1d1c !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.editor-drawer .editor-group-name-row > input:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.editor-drawer .editor-group-zoom-row {
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-zoom-row > span {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+}
+
+.editor-drawer .editor-group-zoom-row > input {
+  width: 100% !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+  font-size: 13px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #1d1d1c !important;
+}
+
+.editor-drawer .editor-group-zoom-row > input:focus {
+  outline: none !important;
+  border-color: #1d1d1c !important;
+  background: #ffffff !important;
+}
+
+.editor-drawer .editor-group-range-row {
+  display: grid !important;
+  grid-template-columns: 78px minmax(0, 1fr) 48px !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+
+.editor-drawer .editor-group-range-row > span {
+  font-size: 12px !important;
+  color: #4a4a47 !important;
+  white-space: nowrap !important;
+}
+
+.editor-drawer .editor-group-range-row > input[type="range"] {
+  width: 100% !important;
+  accent-color: #1d1d1c;
+  cursor: pointer !important;
+}
+
+.editor-drawer .editor-group-range-row > output {
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: #70706c !important;
+  text-align: right;
+  white-space: nowrap !important;
+}
+
+.editor-drawer .editor-group-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.editor-drawer .editor-group-preview {
+  width: 100% !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #1d1d1c !important;
+  background: #1d1d1c !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+}
+
+@media (hover: hover) {
+  .editor-drawer .editor-group-preview:hover {
+  opacity: 0.9 !important;
+}
+}
+
+.editor-drawer .editor-group-preview.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  border-color: #1d1d1c !important;
+}
+
+.editor-drawer .editor-group-settings-hint {
+  font-size: 11px !important;
+  color: #9a9a95 !important;
+  text-align: center;
+}
+
+/* =========================================================
+   14. 新增标点弹窗（与标点表单统一的卡片与分段胶囊风）
+   ========================================================= */
+
+.editor-create-dialog .editor-create-card {
+  width: min(340px, calc(100vw - 32px));
+  padding: 0;
+  border-radius: 16px !important;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.editor-create-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #fbfbfa;
+  border-bottom: 1px solid #ecece8;
+}
+
+.editor-create-head > strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1d1d1c;
+  margin: 0;
+}
+
+.editor-create-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editor-create-section {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editor-create-section .editor-row {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+.editor-create-section .editor-row[hidden] {
+  display: none !important;
+}
+
+.editor-create-section .editor-row > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+}
+
+.editor-create-section .editor-source {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  background: #f0f0ec !important;
+  border: 1px solid #e6e6e2 !important;
+}
+
+.editor-create-section .editor-source label {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center !important;
+  height: 30px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  font-size: 13px;
+  font-weight: 500 !important;
+  color: #70706c !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editor-create-section .editor-source label:has(input:checked) {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+
+.editor-create-section .editor-source input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.editor-create-section .editor-create-type {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 13px;
+  color: #1d1d1c;
+}
+
+.editor-create-section .editor-create-type:focus {
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
+}
+
+.editor-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.editor-create-actions .editor-create-pick {
+  flex: 1 1 auto;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #1d1d1c;
+  background: #1d1d1c;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+@media (hover: hover) {
+  .editor-create-actions .editor-create-pick:hover {
+  opacity: 0.9;
+}
+}
+
+.editor-create-actions .editor-create-cancel {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid #e2e2de;
+  background: #f5f5f2;
+  color: #4a4a47;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .editor-create-actions .editor-create-cancel:hover {
+  background: #eaeae5;
+  color: #1d1d1c;
+}
+}
+
+/* =========================================================
+   15. 视觉设定面板（3 分段标签 + 实时预览 + 白色卡片风）
+   ========================================================= */
+
+.theme-editor {
+  background: #f4f4f1;
+}
+
+.theme-editor .texts-editor-head {
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.theme-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 14px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
+}
+
+.theme-tab {
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-tab.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.theme-editor-body {
+  padding: 10px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f4f4f1;
+}
+
+.theme-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.theme-tab-pane[hidden] {
+  display: none !important;
+}
+
+.theme-live-preview {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.theme-live-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #fafaf8;
+  border-bottom: 1px solid #eeeeea;
+  font-size: 11px;
+  color: #70706c;
+}
+
+.theme-sample-icon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 16px 12px;
+  color: #1d1d1c;
+}
+
+.theme-sample-icon-row svg {
+  width: 22px;
+  height: 22px;
+}
+
+.theme-editor .theme-group {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.theme-group-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+}
+
+.theme-group-reset {
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #70706c;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-group-reset.is-modified {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .theme-group-reset:hover {
+  background: #f0f0ec;
+  color: #1d1d1c;
+}
+}
+
+.theme-editor .theme-group-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-editor .theme-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 68px 22px;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.theme-editor .theme-row-name {
+  font-size: 12px;
+  color: #4a4a47;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-editor .theme-row input[type="range"] {
+  width: 100%;
+  accent-color: #1d1d1c;
+  cursor: pointer;
+}
+
+.theme-row-num-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.theme-row-num {
+  width: 48px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #f5f5f2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #1d1d1c;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+.theme-row-num::-webkit-inner-spin-button,
+.theme-row-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.theme-row-num:focus {
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
+}
+
+.theme-row-unit {
+  font-size: 11px;
+  color: #8a8a85;
+  width: 16px;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.theme-editor .theme-row-reset {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #70706c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-editor .theme-row-reset.is-modified {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .theme-editor .theme-row-reset:hover {
+  background: #f0f0ec;
+  color: #1d1d1c;
+}
+}
+
+/* =========================================================
+   16. 文案編集面板（分段标签 + 双语/Ja/En切换 + 白色卡片风）
+   ========================================================= */
+
+.texts-copy-editor {
+  background: #f4f4f1;
+}
+
+.texts-copy-editor .texts-editor-head {
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.texts-controls-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 0;
+  background: #f4f4f1;
+  flex-shrink: 0;
+}
+
+.texts-copy-editor .texts-page-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  border-bottom: 1px solid #e2e2dd;
+}
+
+.texts-copy-editor .texts-page-tab {
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.texts-copy-editor .texts-page-tab.is-active {
+  background: #ffffff !important;
+  color: #1d1d1c !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.texts-lang-cycle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #e2e2de;
+  background: #ffffff;
+  color: #1d1d1c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .texts-lang-cycle:hover {
+  background: #f0f0ec;
+  border-color: #d2d2cc;
+}
+}
+
+.texts-copy-editor .texts-editor-body {
+  padding: 10px 14px 18px;
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-copy-editor .texts-page-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-copy-editor .texts-page-group[hidden] {
+  display: none !important;
+}
+
+.texts-copy-editor .texts-section {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.texts-copy-editor .texts-section > legend {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  display: block;
+}
+
+.texts-copy-editor .texts-section-toggle {
+  width: 100%;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1c;
+  cursor: pointer;
+}
+
+.texts-copy-editor .texts-section-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-copy-editor .texts-section.is-collapsed .texts-section-body {
+  display: none;
+}
+
+.texts-copy-editor .texts-section-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+}
+
+.texts-copy-editor .texts-section-body label > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: #70706c;
+}
+
+.texts-copy-editor .texts-section-body input[type="text"],
+.texts-copy-editor .texts-section-body textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1d1d1c;
+  resize: vertical;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.texts-copy-editor .texts-section-body input[type="text"]:focus,
+.texts-copy-editor .texts-section-body textarea:focus {
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
+}
+
+.texts-copy-editor[data-lang-mode="ja"] [data-texts-lang="en"],
+.texts-copy-editor[data-lang-mode="en"] [data-texts-lang="ja"] {
+  display: none;
+}
+
+/* =========================================================
+   17. 无障碍焦点与抽屉滚动隔离（Web Interface Guidelines）
+   ========================================================= */
+
+.editor-drawer .editor-body,
+.editor-drawer .editor-group-editor,
+.editor-preview,
+.theme-editor-body,
+.texts-copy-editor .texts-editor-body {
+  overscroll-behavior: contain;
+}
+
+/* =========================================================
+   18. 投稿收件箱（360px 单列钻取 + 白色卡片风）
+   ========================================================= */
+
+.editor-inbox-card:not(.editor-hidden-card) {
+  background: #f4f4f1;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-head {
+  background: #fbfbfa;
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.editor-inbox-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editor-inbox-head-left .editor-inbox-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-inbox-back[hidden] {
+  display: none !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-body {
+  display: flex;
+  flex-direction: column;
+  grid-template-columns: 1fr;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-list {
+  width: 100% !important;
+  max-width: none !important;
+  border-right: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-detail {
+  display: none;
+}
+
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-list {
+  display: none;
+}
+
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 20px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item {
+  width: 100% !important;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px !important;
+  border: 1px solid #e7e7e3 !important;
+  border-left: 1px solid #e7e7e3;
+  background: #ffffff;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item.is-active {
+  border-left: 1px solid #e7e7e3;
+}
+
+.editor-inbox-item-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ecece7;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editor-inbox-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.editor-inbox-thumb-ph {
+  font-size: 10px;
+  color: #9a9a94;
+}
+
+@media (hover: hover) {
+  .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
+  border-color: #cfcfc8;
+  background: #fafaf8;
+}
+}
+
+.editor-inbox-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.editor-inbox-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1d1d1c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-inbox-item-sub {
+  font-size: 12px;
+  color: #70706c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-inbox-item-arrow {
+  font-size: 16px;
+  color: #a0a09a;
+  flex-shrink: 0;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos {
+  background: #ffffff;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos img {
+  width: 100% !important;
+  max-height: 220px !important;
+  object-fit: cover;
+  border-radius: 10px !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info,
+.editor-inbox-card.is-detail-view .editor-inbox-content {
+  background: #ffffff;
+  border: 1px solid #e7e7e3 !important;
+  border-radius: 14px !important;
+  padding: 12px 14px;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  padding: 0;
+  border: none !important;
+  font-size: 13px;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dt {
+  color: #70706c;
+  margin: 0 !important;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dd {
+  color: #1d1d1c;
+  margin: 0 !important;
+  word-break: break-word;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 !important;
+}
+
+.editor-inbox-card.is-detail-view .ib-import {
+  width: 100% !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  border: 1px solid #1d1d1c !important;
+  background: #1d1d1c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .editor-inbox-card.is-detail-view .ib-import:hover {
+  opacity: 0.9;
+}
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-hint {
+  margin: 0 !important;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #8a8a85;
+  text-align: center;
+}
+
+/* =========================================================
+   19. 地图图层面板（白卡片分组 + 左右对齐 + 悬停缩放气泡）
+   ========================================================= */
+
+#map-layers-panel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
+}
+
+#map-layers-panel .map-layer-row {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+#map-layers-panel .map-layer-name {
+  font-size: 13px;
+  color: #1d1d1c;
+  text-align: left;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#map-layers-panel .map-layer-seg {
+  flex: 0 0 auto;
+  height: 26px;
+  min-width: 48px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#map-layers-panel .map-layer-row[data-vis="show"] .map-layer-seg {
+  background: #1d1d1c;
+  border: 1px solid #1d1d1c;
+  color: #ffffff;
+}
+
+#map-layers-panel .map-layer-row[data-vis="hide"] .map-layer-seg {
+  background: #f0f0ec;
+  border: 1px solid #e6e6e2;
+  color: #8a8a84;
+}
+
+#map-layers-panel .map-layer-row[data-vis="fade"] .map-layer-seg,
+#map-layers-panel .map-layer-row[data-vis="auto"] .map-layer-seg {
+  background: #ffffff;
+  border: 1px solid #cfcfc9;
+  color: #1d1d1c;
+}
+
+/* =========================================================
+   20. 聚焦模糊度面板（白卡片分组 + 修复右侧数字框裁切）
+   ========================================================= */
+
+#blur-adjust-panel,
+#welcome-blur-panel {
+  width: 100%;
+  box-sizing: border-box;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
+}
+
+#blur-adjust-panel .blur-adjust-group,
+#welcome-blur-panel .blur-adjust-group {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#blur-adjust-panel .blur-adjust-grouphead,
+#welcome-blur-panel .blur-adjust-grouphead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 2px 0;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #70706c;
+}
+
+#blur-adjust-panel .blur-adjust-preview,
+#welcome-blur-panel .blur-adjust-preview {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #dcdcd7;
+  background: #ffffff;
+  color: #1d1d1c;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  #blur-adjust-panel .blur-adjust-preview:hover,
+  #welcome-blur-panel .blur-adjust-preview:hover {
+    background: #f0f0ec;
+  }
+}
+
+#blur-adjust-panel .blur-adjust-preview.is-on,
+#welcome-blur-panel .blur-adjust-preview.is-on {
+  background: #1d1d1c;
+  border-color: #1d1d1c;
+  color: #ffffff;
+}
+
+#blur-adjust-panel .blur-adjust-row,
+#welcome-blur-panel .blur-adjust-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+#blur-adjust-panel .blur-adjust-row > span,
+#welcome-blur-panel .blur-adjust-row > span {
+  font-size: 12px;
+  color: #4a4a47;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#blur-adjust-panel .blur-adjust-row input[type="range"],
+#welcome-blur-panel .blur-adjust-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: #1d1d1c;
+  cursor: pointer;
+}
+
+#blur-adjust-panel .blur-adjust-num,
+#welcome-blur-panel .blur-adjust-num {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid #e2e2de;
+  background: #fafaf8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #1d1d1c;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+#blur-adjust-panel .blur-adjust-num::-webkit-inner-spin-button,
+#blur-adjust-panel .blur-adjust-num::-webkit-outer-spin-button,
+#welcome-blur-panel .blur-adjust-num::-webkit-inner-spin-button,
+#welcome-blur-panel .blur-adjust-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#blur-adjust-panel .blur-adjust-num:focus,
+#welcome-blur-panel .blur-adjust-num:focus {
+  outline: none;
+  border-color: #1d1d1c;
+  background: #ffffff;
+}
+
+/* =========================================================
+   21. 标点设定面板（修复滚动与预览遮盖 + 极简 2 分组 + 白卡片风）
+   ========================================================= */
+
+.marker-editor-overlay {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: #f4f4f1 !important;
+}
+
+.marker-editor-overlay > .marker-panel-head {
+  flex: 0 0 auto;
+  background: #fbfbfa !important;
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.marker-editor-overlay > .marker-preview-window {
+  flex: 0 0 auto;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 12px 14px 10px !important;
+  background: #f4f4f1 !important;
+  border-right: none;
+  border-bottom: 1px solid #e6e6e2;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.marker-editor-overlay .marker-preview-table-wrap {
+  border-radius: 12px;
+  border: 1px solid #e7e7e3;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.marker-editor-overlay .marker-preview-table th,
+.marker-editor-overlay .marker-preview-table td {
+  padding: 6px 4px !important;
+  font-size: 11px !important;
+}
+
+.marker-editor-overlay .marker-preview-table th:first-child {
+  width: 50px;
+}
+
+.marker-editor-overlay .marker-preview-table thead th {
+  padding: 8px 4px !important;
+  height: auto !important;
+  line-height: 1.25;
+}
+
+.marker-editor-overlay .marker-preview-table tbody td {
+  padding: 12px 4px;
+  height: 56px;
+}
+
+.marker-editor-overlay .marker-preview-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.marker-editor-overlay .marker-preview-icon svg {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.marker-editor-overlay .marker-preview-group-count {
+  font-size: 12px;
+}
+
+/* 预览表黑白反色：整张表格统一反色（仅保留标点图标原色） */
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg {
+  background: #1a1a19;
+  color: #e6e6e2;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg thead th,
+.marker-editor-overlay .marker-preview-table.is-dark-bg tbody th {
+  background: #232321;
+  color: #dcdcd7;
+  border-color: #333330;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg tbody td {
+  background: #1a1a19 !important;
+  border-color: #333330 !important;
+  color: #8a8a84 !important;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg .marker-preview-bg-toggle {
+  background: #ffffff;
+  color: #1d1d1c;
+  border-color: #ffffff;
+}
+
+.marker-editor-overlay > .marker-editor {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.marker-editor-overlay .marker-editor-body {
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 28px;
+  gap: 10px;
+}
+
+.marker-tabs.marker-tabs-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
+}
+
+.marker-tabs.marker-tabs-2 .marker-tab {
+  height: 28px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+/* 颜色卡片：颜色选择器置顶，单类型 SVG 覆盖弱化到底部 */
+
+.marker-editor .marker-category-editor {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.marker-editor .marker-category-editor > summary {
+  display: none;
+}
+
+/* 聚焦卡片：去掉三层 fieldset 套娃，改为单张清爽白卡片 */
+
+.marker-editor .marker-state-editor {
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* =========================================================
+   23. 本地编辑模式底部居中毛玻璃 Dock + 工作台向上气泡面板
+   ========================================================= */
+
+body.is-local:not(.edit-mode) .topbar .view-tabs,
+body.edit-mode .topbar .view-tabs {
+  margin-left: 0;
+  transform: none !important;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar,
+body.edit-mode .editor-toolbar,
+body.editor-open .editor-toolbar {
+  position: fixed;
+  top: auto !important;
+  bottom: 20px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 1350;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 5px !important;
+  border-radius: 999px !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border) !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  color-scheme: light;
+  overflow: visible !important;
+}
+
+body.is-local:not(.edit-mode) .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-toggle,
+body.edit-mode .editor-toolbar > .editor-preview-toggle,
+body.edit-mode .editor-toolbar > .editor-history-toggle,
+body.edit-mode .editor-toolbar > .editor-workbench-toggle,
+body.edit-mode .editor-toolbar > .editor-add {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+/* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 共用向下尖角轮廓 */
+
+.editor-workbench,
+body.edit-mode .editor-workbench,
+body.editor-open .editor-workbench,
+body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-workbench {
+  position: fixed !important;
+  top: auto !important;
+  bottom: 78px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 1360 !important;
+  width: min(320px, calc(100vw - 24px)) !important;
+  padding: 10px 10px calc(10px + var(--bubble-arrow-height, 0px)) !important;
+  border-radius: 0 !important;
+  background: var(--capsule-glass-bg) !important;
+  backdrop-filter: var(--capsule-glass-filter) !important;
+  -webkit-backdrop-filter: var(--capsule-glass-filter) !important;
+  border: 0 !important;
+  box-shadow: var(--capsule-glass-shadow) !important;
+  color-scheme: light !important;
+  overflow: visible !important;
+}
+
+.editor-workbench[hidden] {
+  display: none !important;
+}
+
+.editor-workbench .editor-workbench-action {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px !important;
+  padding: 7px 10px;
+  gap: 8px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .editor-workbench .editor-workbench-action:hover {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+}
+
+/* 工作台内 7 个小项图标：去掉旧直角灰方框，统一为 28×28 圆形图标徽章 */
+
+.editor-workbench .editor-workbench-action .editor-add,
+.editor-workbench .editor-workbench-action .editor-inbox-btn,
+.editor-workbench .editor-workbench-action .editor-hidden-btn,
+.editor-workbench .editor-workbench-action .editor-toggle,
+.editor-workbench .editor-workbench-action .map-layer-btn,
+body.view-map .editor-workbench-action .map-layer-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-radius: 999px !important;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d1d1c;
+  box-shadow: none;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.editor-workbench .editor-workbench-action svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: var(--icon-stroke, 1.7);
+}
+
+.editor-toast {
+  bottom: 82px;
+}
+
+/* 地址层级：2×2 网格排版，节省标点表单纵向空间 */
+
+.editor-drawer .editor-levels-row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.editor-drawer .editor-levels-row > span,
+.editor-drawer .editor-levels-row > .lvl-other {
+  grid-column: 1 / -1;
+}
+
+.editor-drawer .editor-levels-row > [hidden],
+.editor-drawer .editor-levels-row > datalist {
+  display: none !important;
+}
+
+/* 隐藏编辑面板内所有原生 select / datalist 浏览器默认下拉黑三角 */
+
+.editor-drawer select,
+.editor-create-card select,
+.editor-preview select,
+.texts-editor select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: none !important;
+}
+
+.editor-drawer input::-webkit-calendar-picker-indicator,
+.editor-create-card input::-webkit-calendar-picker-indicator {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* 每把伞属性折叠框：补齐 overflow: hidden 并统一为与上方输入框一致的圆角细边框 */
+
+.editor-drawer .editor-unit-card {
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  border: 1px solid #e2e2de !important;
+  background: #fafaf8 !important;
+}
+
+.editor-drawer .editor-unit-card > .editor-unit-summary {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+}
+
+/* 编辑模式全套组件永远保持浅色模式（不受访客深色模式影响） */
+
+.editor-drawer,
+.editor-toolbar,
+.editor-workbench,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay,
+.submissions-overlay,
+.map-layers-overlay,
+.blur-adjust-overlay,
+.hidden-panel-overlay,
+.create-dialog,
+.editor-toast {
+  color-scheme: light;
+  --capsule-glass-bg: rgba(251, 251, 250, 0.82);
+  --capsule-glass-border: rgba(255, 255, 255, 0.65);
+  --capsule-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* 右上角缩放读数点击后彻底隐藏底部编辑入口（放文件末尾以覆盖底部 Dock 的 !important 规则） */
+
+body.editor-ui-hidden .editor-toolbar,
+body.is-local.editor-ui-hidden .editor-toolbar,
+body.editor-ui-hidden .editor-workbench {
+  display: none !important;
+}
+
+/* 修改记录新增「隐藏 / 恢复」标签色 */
+
+.editor-history-badge.is-hide {
+  background: #f0ece2;
+  color: #7a5c2e;
+}
+
+.editor-history-badge.is-unhide {
+  background: #e6f2ec;
+  color: #246848;
+}
+
+/* 修改记录「清空」与下方「撤回」按钮左右精确对齐 */
+
+.editor-history-head {
+  padding: 10px 19px 8px 18px;
+}
+
+.editor-history-clear,
+.editor-history-undo {
+  min-width: 44px;
+  text-align: center;
+  padding: 2px 8px;
+}
+
+/* 标点设定「普通」面板内的整体线宽白卡片 */
+
+.marker-stroke-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 12px;
+}
+
+/* 标点预览表横轴可点切换 + 提示文案（v428） */
+
+.marker-preview-col-th {
+  padding: 4px 2px;
+}
+
+.marker-preview-col-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+@media (hover: hover) {
+  .marker-preview-col-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+}
+
+.marker-preview-col-btn.is-selected {
+  background: #1d1d1c;
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .marker-preview-table.is-dark-bg .marker-preview-col-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+}
+
+.marker-preview-table.is-dark-bg .marker-preview-col-btn.is-selected {
+  background: #ffffff;
+  color: #1d1d1c;
+}
+
+.marker-stroke-card {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.marker-type-hint {
+  margin: 2px 2px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #7a7a75;
+}
+
+/* 投稿伞（con）独立白色卡片 + 双列排版 + 现代滑块开关（v431） */
+
+.editor-drawer .editor-contrib-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+}
+
+.editor-drawer .editor-contrib-card[hidden] {
+  display: none !important;
+}
+
+.editor-drawer .editor-contrib-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.editor-drawer .editor-contrib-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.editor-drawer .editor-contrib-field > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: #7a7a75;
+}
+
+.editor-drawer .editor-label-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-drawer .editor-blur-extra {
+  margin-top: 8px;
+}
+
+.editor-drawer .editor-blur-extra[hidden] {
+  display: none !important;
+}
+
+/* 投稿日期旁「同拍摄」小按钮（v432） */
+
+.editor-drawer .editor-contrib-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.editor-drawer .editor-sync-date-btn {
+  padding: 1px 6px;
+  border: 1px solid #d9d9d4;
+  border-radius: 999px;
+  background: #f5f5f2;
+  color: #555550;
+  font-size: 10px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+@media (hover: hover) {
+  .editor-drawer .editor-sync-date-btn:hover {
+  background: #1d1d1c;
+  border-color: #1d1d1c;
+  color: #ffffff;
+}
+}
+
+/* 工作台左右侧面板定位总控（统一变量，无 !important，后续调位置只改这里） */
+
+:root {
+  --editor-panel-top: 70px;
+  --editor-panel-bottom: 16px;
+  --editor-panel-inset-x: clamp(12px, 4vw, 42px);
+  --editor-panel-width: 360px;
+}
+
+.editor-drawer {
+  right: var(--editor-panel-inset-x);
+}
+
+.editor-preview,
+.editor-history,
+.workbench-drawer-overlay,
+.marker-editor-overlay,
+.texts-editor-overlay,
+.submissions-overlay,
+.map-layers-overlay,
+.blur-adjust-overlay,
+.hidden-panel-overlay,
+.editor-inbox-modal,
+.editor-hidden-modal {
+  left: var(--editor-panel-inset-x);
+}
+
+/* 聚焦模糊度右上角规范圆形黑色保存按钮（与详细编辑抽屉保存按钮一致）（v464） */
+
+.blur-adjust-save-header-btn {
+  background: #1d1d1c;
+  border-color: #1d1d1c;
+  color: #ffffff;
+}
+
+@media (hover: hover) {
+  .blur-adjust-save-header-btn:hover {
+  opacity: 0.85;
+}
+}
+
+/* =========================================================================
+   Apple Design 细节精修：按下触感 + 主题平滑过渡 + 降低透明度适配 + 大标题光学字距（v473）
+   ========================================================================= */
+
+/* 1. 按下瞬间微缩触感反馈（pointer-down instant response） */
+
+.editor-toolbar button:active,
+.editor-icon-btn:active,
+.blur-adjust-save-header-btn:active {
+  transform: scale(0.95);
+  transition: transform 100ms ease-out;
+}
+
+/* 4. 无障碍「降低透明度」适配：退化为近实心高对比底色并关闭模糊 */
+
+@media (prefers-reduced-transparency: reduce) {
+.editor-toolbar,
+.editor-workbench {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: light-dark(#fbfbfa, #1a1b1b) !important;
+  }
+}
+
+/* ============================================================================
+ * 共用 SVG 气泡（popover-bubble.js）
+ * ============================================================================ */
+
+.editor-workbench.fu-bubble-shaped {
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: var(--bubble-clip);
+}
+
+/* v623: 视觉设定右侧对齐顶部胶囊栏（放 @media 外部的文件最末尾）+ 卡片内切换器 + 颜色页统一风格 */
+
+.theme-editor-overlay.is-right-docked {
+  left: auto;
+  right: var(--editor-panel-inset-x);
+  z-index: 1320;
+}
+
+.theme-editor-overlay.is-right-docked[hidden] {
+  transform: translateX(calc(100% + 40px)) !important;
+}
+
+.theme-group-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.theme-card-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.theme-group.has-sample-mode {
+  transition: border-color 160ms ease;
+}
+
+.theme-group.has-sample-mode.is-sample-active {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.theme-color-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.theme-color-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-color-hex {
+  width: 76px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.03);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+.theme-color-picker {
+  width: 32px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+}
+
+/* Migrated from styles/04-theme-polish.css (editor-only rules) */
+aside.editor-preview:not(.is-open) {
+  transform: translateX(calc(-100% - 40px)) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+button[aria-label="删除此标点"] svg {
+  width: 15px;
+  height: 15px;
+}
