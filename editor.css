@@ -8317,3 +8317,15 @@ body.editor-ui-hidden .editor-workbench {
   position: relative;
   z-index: 2;
 }
+
+/* Migrated from styles/04-theme-polish.css (editor-only rules) */
+aside.editor-preview:not(.is-open) {
+  transform: translateX(calc(-100% - 40px)) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+button[aria-label="删除此标点"] svg {
+  width: 15px;
+  height: 15px;
+}

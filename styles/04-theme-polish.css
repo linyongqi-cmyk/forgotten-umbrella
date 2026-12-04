@@ -126,17 +126,6 @@ body.view-map .topbar .language-toggle,
   border-radius: 23px !important;
 }
 
-aside.editor-preview:not(.is-open) {
-  transform: translateX(calc(-100% - 40px)) !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-button[aria-label="删除此标点"] svg {
-  width: 15px;
-  height: 15px;
-}
-
 /* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
 
 button[aria-label="关闭"] {
@@ -162,53 +151,6 @@ button[aria-label="关闭"] > svg {
   height: 14px;
   display: block;
   flex-shrink: 0;
-}
-
-.marker-subtabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.marker-subtab {
-  border: 1px solid #dcdcda;
-  background: #ffffff;
-  color: #555552;
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.marker-subtab.is-active {
-  background: #202020;
-  border-color: #202020;
-  color: #ffffff;
-}
-
-.marker-card-block {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  background: #ffffff;
-  border: 1px solid #e4e4e1;
-  border-radius: 12px;
-}
-
-.marker-card-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.marker-card-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #202020;
 }
 
 /* 筛选气泡面板：移出顶栏平级挂载，100% 复用顶部栏真毛玻璃 + 使用共用气泡轮廓 */
@@ -430,49 +372,6 @@ a:focus-visible,
 .map-layer-zoom-sep {
   color: #a0a09a;
   font-size: 11px;
-}
-
-.marker-advanced-details {
-  margin-top: 2px;
-  background: #ffffff;
-  border: 1px solid #e7e7e3;
-  border-radius: 14px;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.marker-advanced-details > summary {
-  padding: 11px 14px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #70706c;
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.marker-advanced-details > summary::-webkit-details-marker {
-  display: none;
-}
-
-.marker-advanced-details > summary::after {
-  content: "▸";
-  font-size: 11px;
-  color: #9a9a94;
-  transition: transform 0.15s ease;
-}
-
-.marker-advanced-details[open] > summary::after {
-  transform: rotate(90deg);
-}
-
-.marker-advanced-body {
-  padding: 0 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 /* =========================================================
