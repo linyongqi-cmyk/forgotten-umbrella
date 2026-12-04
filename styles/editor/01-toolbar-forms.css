@@ -1849,7 +1849,7 @@ body.edit-mode .map-stage {
 /* Checkboxes/radios must keep their natural size — the 100% above made them
    stretch full-width and squash the label (items 3/4). */
 
-.editor-row input[type="checkbox"],
+.editor-row input[type="checkbox"]:not(.editor-umbrella-check),
 .editor-row input[type="radio"] {
   width: auto;
 }

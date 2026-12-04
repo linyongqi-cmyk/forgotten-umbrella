@@ -1754,7 +1754,7 @@ div[aria-label="文案編集"] {
   opacity: 1;
 }
 
-.editor-drawer .editor-umbrella-check {
+.editor-drawer input[type="checkbox"].editor-umbrella-check {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
@@ -1768,7 +1768,7 @@ div[aria-label="文案編集"] {
   flex: none;
 }
 
-.editor-drawer .editor-umbrella-check::after {
+.editor-drawer input[type="checkbox"].editor-umbrella-check::after {
   content: "";
   position: absolute;
   top: 2px;
@@ -1781,11 +1781,11 @@ div[aria-label="文案編集"] {
   transition: transform 0.16s ease;
 }
 
-.editor-drawer .editor-umbrella-check:checked {
+.editor-drawer input[type="checkbox"].editor-umbrella-check:checked {
   background: #202020;
 }
 
-.editor-drawer .editor-umbrella-check:checked::after {
+.editor-drawer input[type="checkbox"].editor-umbrella-check:checked::after {
   transform: translateX(14px);
 }
 
