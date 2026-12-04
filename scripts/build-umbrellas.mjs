@@ -198,7 +198,7 @@ builtItems.sort((a, b) => {
 });
 
 const outputItems = builtItems.map(({ item }) => item);
-await fs.writeFile(outputPath, `${JSON.stringify(outputItems, null, 2)}\n`, "utf8");
+await fs.writeFile(outputPath, `${JSON.stringify(outputItems)}\n`, "utf8");
 
 // 顺带重生成两张总览表格（导出表格/*.csv），随记录内容自动同步。失败不影响主构建。
 let tableStats = null;
