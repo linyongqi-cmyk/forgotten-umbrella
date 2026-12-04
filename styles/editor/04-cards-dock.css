@@ -3,12 +3,12 @@
    ========================================================= */
 
 .editor-drawer .editor-group-editor {
-  padding: 12px 14px 20px !important;
+  padding: 12px 14px 20px;
   display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  overflow-y: auto !important;
-  flex: 1 1 auto !important;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  flex: 1 1 auto;
 }
 
 .editor-drawer .editor-group-editor-note {
@@ -24,10 +24,10 @@
 
 .editor-drawer .editor-group-settings {
   display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
   border: none !important;
   background: transparent !important;
 }
@@ -52,91 +52,91 @@
 
 .editor-drawer .editor-group-name-row {
   display: flex !important;
-  flex-direction: column !important;
-  gap: 4px !important;
-  margin: 0 !important;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
 }
 
 .editor-drawer .editor-group-name-row > span {
-  font-size: 12px !important;
+  font-size: 12px;
   color: #70706c !important;
 }
 
 .editor-drawer .editor-group-name-row > input {
   width: 100% !important;
-  height: 34px !important;
-  padding: 0 10px !important;
+  height: 34px;
+  padding: 0 10px;
   border-radius: 8px !important;
   border: 1px solid #e2e2de !important;
   background: #fafaf8 !important;
-  font-size: 13px !important;
+  font-size: 13px;
   color: #1d1d1c !important;
-  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .editor-drawer .editor-group-name-row > input:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
+  outline: none;
+  border-color: #1d1d1c;
   background: #ffffff !important;
 }
 
 .editor-drawer .editor-group-zoom-row {
   display: grid !important;
-  grid-template-columns: 78px minmax(0, 1fr) !important;
-  align-items: center !important;
-  gap: 10px !important;
-  margin: 0 !important;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
 }
 
 .editor-drawer .editor-group-zoom-row > span {
-  font-size: 12px !important;
+  font-size: 12px;
   color: #4a4a47 !important;
 }
 
 .editor-drawer .editor-group-zoom-row > input {
   width: 100% !important;
-  height: 32px !important;
-  padding: 0 10px !important;
+  height: 32px;
+  padding: 0 10px;
   border-radius: 8px !important;
   border: 1px solid #e2e2de !important;
   background: #fafaf8 !important;
-  font-size: 13px !important;
-  font-variant-numeric: tabular-nums !important;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: #1d1d1c !important;
 }
 
 .editor-drawer .editor-group-zoom-row > input:focus {
-  outline: none !important;
-  border-color: #1d1d1c !important;
+  outline: none;
+  border-color: #1d1d1c;
   background: #ffffff !important;
 }
 
 .editor-drawer .editor-group-range-row {
   display: grid !important;
-  grid-template-columns: 78px minmax(0, 1fr) 48px !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin: 0 !important;
+  grid-template-columns: 78px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
 .editor-drawer .editor-group-range-row > span {
-  font-size: 12px !important;
+  font-size: 12px;
   color: #4a4a47 !important;
-  white-space: nowrap !important;
+  white-space: nowrap;
 }
 
 .editor-drawer .editor-group-range-row > input[type="range"] {
   width: 100% !important;
   accent-color: #1d1d1c;
-  cursor: pointer !important;
+  cursor: pointer;
 }
 
 .editor-drawer .editor-group-range-row > output {
-  font-size: 12px !important;
-  font-variant-numeric: tabular-nums !important;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: #70706c !important;
   text-align: right;
-  white-space: nowrap !important;
+  white-space: nowrap;
 }
 
 .editor-drawer .editor-group-preview-wrap {
@@ -149,24 +149,24 @@
 
 .editor-drawer .editor-group-preview {
   width: 100% !important;
-  height: 38px !important;
+  height: 38px;
   border-radius: 10px !important;
   border: 1px solid #1d1d1c !important;
   background: #1d1d1c !important;
   color: #ffffff !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
+  font-size: 13px;
+  font-weight: 500;
   display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  cursor: pointer !important;
-  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 @media (hover: hover) {
   .editor-drawer .editor-group-preview:hover {
-  opacity: 0.9 !important;
+  opacity: 0.9;
 }
 }
 
@@ -177,7 +177,7 @@
 }
 
 .editor-drawer .editor-group-settings-hint {
-  font-size: 11px !important;
+  font-size: 11px;
   color: #9a9a95 !important;
   text-align: center;
 }
@@ -233,10 +233,10 @@
 }
 
 .editor-create-section .editor-row {
-  display: flex !important;
+  display: flex;
   flex-direction: column;
-  gap: 6px !important;
-  margin: 0 !important;
+  gap: 6px;
+  margin: 0;
 }
 
 .editor-create-section .editor-row[hidden] {
@@ -250,37 +250,37 @@
 }
 
 .editor-create-section .editor-source {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 4px !important;
-  padding: 3px !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
   border-radius: 10px !important;
-  background: #f0f0ec !important;
-  border: 1px solid #e6e6e2 !important;
+  background: #f0f0ec;
+  border: 1px solid #e6e6e2;
 }
 
 .editor-create-section .editor-source label {
   position: relative;
-  display: flex !important;
+  display: flex;
   align-items: center;
-  justify-content: center !important;
+  justify-content: center;
   height: 30px;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: none !important;
+  margin: 0;
+  padding: 0;
+  border: none;
   border-radius: 7px !important;
-  background: transparent !important;
+  background: transparent;
   font-size: 13px;
-  font-weight: 500 !important;
-  color: #70706c !important;
+  font-weight: 500;
+  color: #70706c;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .editor-create-section .editor-source label:has(input:checked) {
-  background: #ffffff !important;
-  color: #1d1d1c !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  background: #ffffff;
+  color: #1d1d1c;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .editor-create-section .editor-source input[type="radio"] {
@@ -945,7 +945,7 @@
 
 .editor-inbox-card.is-detail-view .editor-inbox-photos {
   background: #ffffff;
-  border: 1px solid #e7e7e3 !important;
+  border: 1px solid #e7e7e3;
   border-radius: 14px !important;
   padding: 10px;
   display: flex;
@@ -954,8 +954,8 @@
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-photos img {
-  width: 100% !important;
-  max-height: 220px !important;
+  width: 100%;
+  max-height: 220px;
   object-fit: cover;
   border-radius: 10px !important;
 }
@@ -963,10 +963,10 @@
 .editor-inbox-card.is-detail-view .editor-inbox-info,
 .editor-inbox-card.is-detail-view .editor-inbox-content {
   background: #ffffff;
-  border: 1px solid #e7e7e3 !important;
+  border: 1px solid #e7e7e3;
   border-radius: 14px !important;
   padding: 12px 14px;
-  margin: 0 !important;
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -977,18 +977,18 @@
   grid-template-columns: 74px minmax(0, 1fr);
   gap: 8px;
   padding: 0;
-  border: none !important;
+  border: none;
   font-size: 13px;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row dt {
   color: #70706c;
-  margin: 0 !important;
+  margin: 0;
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-info-row dd {
   color: #1d1d1c;
-  margin: 0 !important;
+  margin: 0;
   word-break: break-word;
 }
 
@@ -996,14 +996,14 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 0 !important;
+  margin: 0;
 }
 
 .editor-inbox-card.is-detail-view .ib-import {
-  width: 100% !important;
-  height: 38px !important;
+  width: 100%;
+  height: 38px;
   border-radius: 10px !important;
-  border: 1px solid #1d1d1c !important;
+  border: 1px solid #1d1d1c;
   background: #1d1d1c;
   color: #ffffff;
   font-size: 13px;
@@ -1018,7 +1018,7 @@
 }
 
 .editor-inbox-card.is-detail-view .editor-inbox-hint {
-  margin: 0 !important;
+  margin: 0;
   font-size: 11px;
   line-height: 1.5;
   color: #8a8a85;
@@ -1231,29 +1231,29 @@
 
 .marker-editor-overlay {
   display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  background: #f4f4f1 !important;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f4f4f1;
 }
 
 .marker-editor-overlay > .marker-panel-head {
   flex: 0 0 auto;
-  background: #fbfbfa !important;
+  background: #fbfbfa;
   border-bottom: 1px solid #e6e6e2;
 }
 
 .marker-editor-overlay > .marker-preview-window {
   flex: 0 0 auto;
-  width: 100% !important;
-  min-width: 0 !important;
-  height: auto !important;
-  max-height: none !important;
-  padding: 12px 14px 10px !important;
-  background: #f4f4f1 !important;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  padding: 12px 14px 10px;
+  background: #f4f4f1;
   border-right: none;
   border-bottom: 1px solid #e6e6e2;
-  box-shadow: none !important;
-  overflow: visible !important;
+  box-shadow: none;
+  overflow: visible;
 }
 
 .marker-editor-overlay .marker-preview-table-wrap {
@@ -1265,8 +1265,8 @@
 
 .marker-editor-overlay .marker-preview-table th,
 .marker-editor-overlay .marker-preview-table td {
-  padding: 6px 4px !important;
-  font-size: 11px !important;
+  padding: 6px 4px;
+  font-size: 11px;
 }
 
 .marker-editor-overlay .marker-preview-table th:first-child {
@@ -1274,8 +1274,8 @@
 }
 
 .marker-editor-overlay .marker-preview-table thead th {
-  padding: 8px 4px !important;
-  height: auto !important;
+  padding: 8px 4px;
+  height: auto;
   line-height: 1.25;
 }
 
@@ -1290,8 +1290,8 @@
 }
 
 .marker-editor-overlay .marker-preview-icon svg {
-  width: 30px !important;
-  height: 30px !important;
+  width: 30px;
+  height: 30px;
 }
 
 .marker-editor-overlay .marker-preview-group-count {
@@ -1313,9 +1313,9 @@
 }
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg tbody td {
-  background: #1a1a19 !important;
-  border-color: #333330 !important;
-  color: #8a8a84 !important;
+  background: #1a1a19;
+  border-color: #333330;
+  color: #8a8a84;
 }
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg .marker-preview-bg-toggle {
@@ -1522,8 +1522,8 @@ body.view-map .editor-workbench-action .map-layer-btn {
 
 .editor-drawer .editor-levels-row {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 6px !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .editor-drawer .editor-levels-row > span,
@@ -1550,13 +1550,13 @@ body.view-map .editor-workbench-action .map-layer-btn {
 .editor-drawer input::-webkit-calendar-picker-indicator,
 .editor-create-card input::-webkit-calendar-picker-indicator {
   display: none !important;
-  opacity: 0 !important;
+  opacity: 0;
 }
 
 /* 每把伞属性折叠框：补齐 overflow: hidden 并统一为与上方输入框一致的圆角细边框 */
 
 .editor-drawer .editor-unit-card {
-  overflow: hidden !important;
+  overflow: hidden;
   border-radius: 10px !important;
   border: 1px solid #e2e2de !important;
   background: #fafaf8 !important;
