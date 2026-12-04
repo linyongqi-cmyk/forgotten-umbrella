@@ -782,10 +782,9 @@ body.view-map .view-tabs {
 .lang-opt {
   display: inline-block;
   /* 够装下粗体两字母、防止 400↔700 切换时抖动即可；再大就会在 Ja / En 之间
-     留出多余空隙（用户 item3）。 */
+     留出多余空隙（用户 item3）。不加 color 过渡，避免切换深浅色模式时慢半拍闪烁。 */
   min-width: 1.5em;
   text-align: center;
-  transition: color 160ms ease;
 }
 
 .lang-opt.is-active {

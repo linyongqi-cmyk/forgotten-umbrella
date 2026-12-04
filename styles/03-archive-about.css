@@ -1551,7 +1551,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   body.view-map .nav-toggle,
   body.view-map .map-layer-btn,
   body.view-map .panel-toggle-left {
-    color: #fff;
     z-index: 40;
   }
 
