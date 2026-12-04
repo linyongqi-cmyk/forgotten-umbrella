@@ -478,10 +478,10 @@ let mobileFocusGestureTipShown = false;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=807",
-    "styles/editor/02-panels-preview.css?v=807",
-    "styles/editor/03-layout-skeleton.css?v=807",
-    "styles/editor/04-cards-dock.css?v=807",
+    "styles/editor/01-toolbar-forms.css?v=808",
+    "styles/editor/02-panels-preview.css?v=808",
+    "styles/editor/03-layout-skeleton.css?v=808",
+    "styles/editor/04-cards-dock.css?v=808",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -601,7 +601,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=807");
+    const { initLocalEditor } = await import("./editor.js?v=808");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -4353,12 +4353,13 @@ function renderMapMarkers(items) {
       if (!pos || pos.lat() !== displayPosition.lat || pos.lng() !== displayPosition.lng) {
         existing.setPosition(displayPosition);
       }
-      setMarkerVisual(existing, item, { animate: true });
-      existing.setZIndex(markerZIndex(item));
       const draggable = Boolean(state.editMode && state.editingId === item.id);
-      if (existing.getDraggable() !== draggable) {
+      const draggableChanged = existing.getDraggable() !== draggable;
+      if (draggableChanged) {
         existing.setDraggable(draggable);
       }
+      setMarkerVisual(existing, item, { animate: !draggableChanged, force: draggableChanged });
+      existing.setZIndex(markerZIndex(item));
       if (state.editingId === item.id) {
         localEditor?.syncEditingBadgeMarker();
       }
@@ -9756,7 +9757,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=807", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=808", { updateViaCache: "none" });
   }
 }
 

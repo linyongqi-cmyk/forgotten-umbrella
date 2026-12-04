@@ -4295,12 +4295,13 @@ function syncMarkerDraggables() {
   syncEditingBadgeMarker();
   state.markers.forEach((m, mid) => {
     const canDrag = Boolean(state.editMode && state.editingId === mid);
-    if (m.getDraggable() !== canDrag) {
+    const draggableChanged = m.getDraggable() !== canDrag;
+    if (draggableChanged) {
       m.setDraggable(canDrag);
     }
     const it = state.umbrellas.find((entry) => entry.id === mid);
     if (it) {
-      setMarkerVisual(m, it, { animate: true });
+      setMarkerVisual(m, it, { animate: !draggableChanged, force: draggableChanged });
     }
   });
 }
