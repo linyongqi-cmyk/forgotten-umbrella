@@ -4513,20 +4513,11 @@ body.editor-open .map-fab-row {
 .editor-drawer,
 .editor-history,
 .editor-preview {
-  top: 70px !important;
-  bottom: 16px !important;
-  height: auto !important;
-  overflow: hidden !important;
+  top: var(--editor-panel-top, 70px);
+  bottom: var(--editor-panel-bottom, 16px);
+  height: auto;
+  overflow: hidden;
   border: 1px solid #dddddd !important;
-}
-
-.editor-drawer {
-  right: clamp(16px, 3vw, 28px) !important;
-}
-
-.editor-preview,
-.editor-history {
-  left: clamp(16px, 3vw, 28px) !important;
 }
 
 .editor-drawer[hidden],
@@ -4726,17 +4717,17 @@ div[aria-label="文案編集"] > footer {
 .marker-editor-overlay,
 .theme-editor-overlay,
 .texts-editor-overlay {
-  position: fixed !important;
-  top: 70px !important;
-  bottom: 16px !important;
-  left: clamp(16px, 3vw, 28px) !important;
-  right: auto !important;
-  width: 360px !important;
-  max-width: calc(100vw - 32px) !important;
-  height: auto !important;
-  max-height: none !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  position: fixed;
+  top: var(--editor-panel-top, 70px);
+  bottom: var(--editor-panel-bottom, 16px);
+  left: var(--editor-panel-inset-x, clamp(12px, 4vw, 42px));
+  right: auto;
+  width: var(--editor-panel-width, 360px);
+  max-width: calc(100vw - 32px);
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   background: var(--local-edit-panel, #fbfbfa) !important;
   border: 1px solid #dddddd !important;
   border-radius: 23px !important;
@@ -4748,7 +4739,7 @@ div[aria-label="文案編集"] > footer {
   align-items: stretch !important;
   justify-content: flex-start !important;
   overflow: hidden !important;
-  z-index: 1295 !important;
+  z-index: 1295;
   transform: translateX(0) !important;
   visibility: visible !important;
   pointer-events: auto !important;
@@ -8157,10 +8148,17 @@ body.editor-ui-hidden .editor-workbench {
 }
 }
 
-/* 全站左右侧编辑面板与顶部胶囊栏（clamp(12px, 4vw, 42px)）严格左右对齐（v451） */
+/* 工作台左右侧面板定位总控（统一变量，无 !important，后续调位置只改这里） */
+
+:root {
+  --editor-panel-top: 70px;
+  --editor-panel-bottom: 16px;
+  --editor-panel-inset-x: clamp(12px, 4vw, 42px);
+  --editor-panel-width: 360px;
+}
 
 .editor-drawer {
-  right: clamp(12px, 4vw, 42px) !important;
+  right: var(--editor-panel-inset-x);
 }
 
 .editor-preview,
@@ -8174,7 +8172,7 @@ body.editor-ui-hidden .editor-workbench {
 .hidden-panel-overlay,
 .editor-inbox-modal,
 .editor-hidden-modal {
-  left: clamp(12px, 4vw, 42px) !important;
+  left: var(--editor-panel-inset-x);
 }
 
 /* 聚焦模糊度右上角规范圆形黑色保存按钮（与详细编辑抽屉保存按钮一致）（v464） */
@@ -8228,9 +8226,9 @@ body.editor-ui-hidden .editor-workbench {
 /* v623: 视觉设定右侧对齐顶部胶囊栏（放 @media 外部的文件最末尾）+ 卡片内切换器 + 颜色页统一风格 */
 
 .theme-editor-overlay.is-right-docked {
-  left: auto !important;
-  right: clamp(12px, 4vw, 42px) !important;
-  z-index: 1320 !important;
+  left: auto;
+  right: var(--editor-panel-inset-x);
+  z-index: 1320;
 }
 
 .theme-editor-overlay.is-right-docked[hidden] {
