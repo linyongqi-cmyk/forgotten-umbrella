@@ -1014,12 +1014,7 @@ div[aria-label="文案編集"] {
 }
 }
 
-/* 14. 第3阶段：隐藏废弃的面板拉伸条 + 段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
-
-body.editor-open .panel-resizer,
-.panel-resizer {
-  display: none;
-}
+/* 14. 第3阶段：段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
 
 .editor-preview .editor-preview-content-head,
 .editor-preview .editor-flow {
