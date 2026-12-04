@@ -2130,10 +2130,6 @@
 /* 用户 T4 (v122): drag handles to resize the panels like desktop windows. They only
    exist while the editor drawer is open. Thin invisible strips with a hover tint. */
 
-.panel-resizer {
-  display: none;
-}
-
 .editor-history-head {
   display: flex;
   align-items: center;

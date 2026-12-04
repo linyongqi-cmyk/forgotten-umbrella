@@ -54,7 +54,6 @@ export function initLocalEditor(ctx) {
     syncBlurAdjust,
     resetWelcomeBlurSettings,
     syncWelcomeBlurAdjust,
-    setupPanelResizers,
     filteredUmbrellas,
     render,
     renderMapMarkers,
@@ -909,7 +908,6 @@ function setupEditor() {
   editor.historyList.addEventListener("click", onEditHistoryClick);
   syncEditHistory();
 
-  setupPanelResizers();
 
   // Local-only zoom readout, top-right edge (item 6) — never on the live site
   // since setupEditor only runs when IS_LOCAL.
