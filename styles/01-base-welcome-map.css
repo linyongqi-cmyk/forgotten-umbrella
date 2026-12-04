@@ -923,7 +923,6 @@ body.view-map .view-tabs {
   stroke-width: var(--icon-stroke, 1.7);
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
 }
 
 /* 展开栏图标（用户 item10）：桌面/手机各一套，收起=open、展开=close 两种。
@@ -1009,7 +1008,6 @@ body.view-map .view-tabs {
   stroke-width: var(--icon-stroke, 1.8);
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
 }
 
 .map-layer-btn[hidden] {

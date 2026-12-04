@@ -1558,7 +1558,7 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   body.view-map .nav-toggle svg,
   body.view-map .map-layer-btn svg,
   body.view-map .panel-toggle-left span svg {
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+    filter: none;
   }
 
   body.view-map .topbar,
