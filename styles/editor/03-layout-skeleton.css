@@ -1016,6 +1016,7 @@ div[aria-label="文案編集"] {
 
 /* 14. 第3阶段：隐藏废弃的面板拉伸条 + 段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
 
+body.editor-open .panel-resizer,
 .panel-resizer {
   display: none;
 }
@@ -1501,7 +1502,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-optional-pills .editor-head-check input[type="checkbox"] {
-  display: none;
+  display: none !important;
 }
 
 .editor-optional-pills .editor-head-check:has(input:checked) {
@@ -1728,7 +1729,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-mini-check input[type="checkbox"] {
-  display: none;
+  display: none !important;
 }
 
 .editor-drawer .editor-mini-check:has(input:checked) {
