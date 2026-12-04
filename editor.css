@@ -7648,10 +7648,10 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-table-wrap {
-  border-radius: 12px !important;
-  border: 1px solid #e7e7e3 !important;
-  background: #ffffff !important;
-  overflow: hidden !important;
+  border-radius: 12px;
+  border: 1px solid #e7e7e3;
+  background: #ffffff;
+  overflow: hidden;
 }
 
 .marker-editor-overlay .marker-preview-table th,
@@ -7661,7 +7661,7 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-table th:first-child {
-  width: 50px !important;
+  width: 50px;
 }
 
 .marker-editor-overlay .marker-preview-table thead th {
@@ -7671,13 +7671,13 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-table tbody td {
-  padding: 12px 4px !important;
-  height: 56px !important;
+  padding: 12px 4px;
+  height: 56px;
 }
 
 .marker-editor-overlay .marker-preview-icon {
-  width: 34px !important;
-  height: 34px !important;
+  width: 34px;
+  height: 34px;
 }
 
 .marker-editor-overlay .marker-preview-icon svg {
@@ -7686,21 +7686,21 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-group-count {
-  font-size: 12px !important;
+  font-size: 12px;
 }
 
 /* 预览表黑白反色：整张表格统一反色（仅保留标点图标原色） */
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg {
-  background: #1a1a19 !important;
-  color: #e6e6e2 !important;
+  background: #1a1a19;
+  color: #e6e6e2;
 }
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg thead th,
 .marker-editor-overlay .marker-preview-table.is-dark-bg tbody th {
-  background: #232321 !important;
-  color: #dcdcd7 !important;
-  border-color: #333330 !important;
+  background: #232321;
+  color: #dcdcd7;
+  border-color: #333330;
 }
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg tbody td {
@@ -7710,50 +7710,50 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-table.is-dark-bg .marker-preview-bg-toggle {
-  background: #ffffff !important;
-  color: #1d1d1c !important;
-  border-color: #ffffff !important;
+  background: #ffffff;
+  color: #1d1d1c;
+  border-color: #ffffff;
 }
 
 .marker-editor-overlay > .marker-editor {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  width: 100% !important;
-  height: auto !important;
-  max-height: none !important;
-  background: #f4f4f1 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .marker-editor-overlay .marker-editor-body {
-  background: #f4f4f1 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain !important;
-  padding: 12px 14px 28px !important;
-  gap: 10px !important;
+  background: #f4f4f1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 28px;
+  gap: 10px;
 }
 
 .marker-tabs.marker-tabs-2 {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 4px !important;
-  padding: 3px !important;
-  border-radius: 10px !important;
-  background: #eaeae5 !important;
-  border: 1px solid #e2e2dd !important;
-  flex-shrink: 0 !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #eaeae5;
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
 }
 
 .marker-tabs.marker-tabs-2 .marker-tab {
-  height: 28px !important;
-  border-radius: 7px !important;
-  font-size: 12px !important;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 12px;
 }
 
 /* 颜色卡片：颜色选择器置顶，单类型 SVG 覆盖弱化到底部 */
@@ -7769,7 +7769,7 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor .marker-category-editor > summary {
-  display: none !important;
+  display: none;
 }
 
 /* 聚焦卡片：去掉三层 fieldset 套娃，改为单张清爽白卡片 */
