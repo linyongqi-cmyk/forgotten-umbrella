@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v812";
+const CACHE_NAME = "forgotten-umbrella-v813";
 const ASSETS = [
   ".",
   "index.html",
@@ -10,6 +10,7 @@ const ASSETS = [
   "app.js",
   "ui-constants.mjs",
   "weather.mjs",
+  "stats.mjs",
   "popover-bubble.js",
   "marker-groups.mjs",
   "auto-marker-groups.mjs",
