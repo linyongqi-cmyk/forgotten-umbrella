@@ -603,7 +603,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=816");
+    const { initLocalEditor } = await import("./editor.js?v=817");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -3220,26 +3220,7 @@ function flashEntryNotice() {
   }
 }
 
-// ---- 左上角毛玻璃气泡搜索框（已拆出至 search-popover.mjs） ---------------------
-const {
-  mapSearchState,
-  positionMapSearchPopover,
-  toggleMapSearchPopover,
-  closeMapSearchPopover,
-} = createMapSearchPopover({
-  state,
-  els,
-  MARKER_COLORS,
-  attachBubbleShape,
-  escapeHtml,
-  hasCoordinates,
-  closeFocusMode,
-  animateMarkerToFocus,
-  selectUmbrella,
-  markerCategory,
-  closeNavMenu,
-  closeMarkerFilterMenu,
-});
+// ---- 左上角毛玻璃气泡搜索框（已拆出至 search-popover.mjs，在文件末尾初始化） ----
 
 function collapseListPanel() {
   if (els.mapView.classList.contains("is-list-collapsed")) {
@@ -5381,18 +5362,7 @@ function renderFocusArticle(item) {
   `;
 }
 
-// ---- 統計 (statistics) page (#5) — 已拆出至 stats.mjs -----------------------
-const { renderStats, positionOverviewMenu } = createStatsRenderer({
-  state,
-  els,
-  escapeHtml,
-  statsMonthKey,
-  applyUnitInheritance,
-  renderChevronIcon,
-  formatDateTime,
-  getTimeValue,
-  displayUmbrellaId,
-});
+// ---- 統計 (statistics) page (#5) — 已拆出至 stats.mjs（在文件末尾初始化） ------
 
 // Parse a loose date string (ISO, "2026.04.23 22:36", "2024.10",
 // "2026.04.23, around 18:00", …) into its parts. Used for both display and sort.
@@ -6897,32 +6867,7 @@ function syncFocusMapInteractionLock(item) {
   });
 }
 
-// ── 手机端底部抽屉手势（已拆出至 focus-sheet.mjs）────────────────────────────
-const {
-  isMobileSheet,
-  isTouchDevice,
-  sheetCanExpand,
-  sheetMetrics,
-  updateSheetMetrics,
-  setSheetChromeProgress,
-  setFocusSheetRaised,
-  syncFocusSheetRaisedByImage,
-  setSheetState,
-  setupSheetGestures,
-  setupMobileListPanelPullToCollapse,
-  resetListPanelDrag,
-} = createFocusSheetController({
-  mobileSheetQuery,
-  els,
-  state,
-  sheetTuning,
-  getFocusTargetScreenPoint,
-  syncFocusMapInteractionLock,
-  updateFocusScrollHint,
-  collapseListPanel,
-  hideMobileFocusGestureTip,
-  closeFocusMode,
-});
+// ── 手机端底部抽屉手势（已拆出至 focus-sheet.mjs，在文件末尾初始化）────────────
 
 function closeFocusMode(options = {}) {
   stopMarkerGroupFocus();
@@ -8575,7 +8520,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=816", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=817", { updateViaCache: "none" });
   }
 }
 
@@ -8936,5 +8881,63 @@ const SATELLITE_BASE_STYLES = [
   requestAnimationFrame(lockMobileMapScroll);
   window.setTimeout(lockMobileMapScroll, 120);
 })();
+
+const {
+  mapSearchState,
+  positionMapSearchPopover,
+  toggleMapSearchPopover,
+  closeMapSearchPopover,
+} = createMapSearchPopover({
+  state,
+  els,
+  MARKER_COLORS,
+  attachBubbleShape,
+  escapeHtml,
+  hasCoordinates,
+  closeFocusMode,
+  animateMarkerToFocus,
+  selectUmbrella,
+  markerCategory,
+  closeNavMenu,
+  closeMarkerFilterMenu,
+});
+
+const { renderStats, positionOverviewMenu } = createStatsRenderer({
+  state,
+  els,
+  escapeHtml,
+  statsMonthKey,
+  applyUnitInheritance,
+  renderChevronIcon,
+  formatDateTime,
+  getTimeValue,
+  displayUmbrellaId,
+});
+
+const {
+  isMobileSheet,
+  isTouchDevice,
+  sheetCanExpand,
+  sheetMetrics,
+  updateSheetMetrics,
+  setSheetChromeProgress,
+  setFocusSheetRaised,
+  syncFocusSheetRaisedByImage,
+  setSheetState,
+  setupSheetGestures,
+  setupMobileListPanelPullToCollapse,
+  resetListPanelDrag,
+} = createFocusSheetController({
+  mobileSheetQuery,
+  els,
+  state,
+  sheetTuning,
+  getFocusTargetScreenPoint,
+  syncFocusMapInteractionLock,
+  updateFocusScrollHint,
+  collapseListPanel,
+  hideMobileFocusGestureTip,
+  closeFocusMode,
+});
 
 init();
