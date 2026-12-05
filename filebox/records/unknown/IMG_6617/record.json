@@ -100,7 +100,7 @@
       "id": "IMG_6617",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_6617.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -123,7 +123,7 @@
       "id": "_______",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "_______.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
