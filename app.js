@@ -578,8 +578,6 @@ function createEditorContext() {
   };
 }
 
-init();
-
 async function init() {
   if (IS_LOCAL) {
     loadLocalEditorStyles();
@@ -605,7 +603,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=815");
+    const { initLocalEditor } = await import("./editor.js?v=816");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -8577,7 +8575,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=815", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=816", { updateViaCache: "none" });
   }
 }
 
@@ -8938,3 +8936,5 @@ const SATELLITE_BASE_STYLES = [
   requestAnimationFrame(lockMobileMapScroll);
   window.setTimeout(lockMobileMapScroll, 120);
 })();
+
+init();
