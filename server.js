@@ -12,7 +12,7 @@ const reloadClients = new Set();
 if (isDevReload) {
   let reloadTimer = null;
   const watchedByDir = new Map([
-    [root, new Set(["index.html", "app.js", "ui-constants.mjs", "weather.mjs", "stats.mjs", "focus-sheet.mjs", "search-popover.mjs", "blur-adjust.mjs", "editor.js", "editor-panel-utils.js"])],
+    [root, new Set(["index.html", "app.js", "ui-constants.mjs", "weather.mjs", "stats.mjs", "focus-sheet.mjs", "search-popover.mjs", "blur-adjust.mjs", "welcome-crosshair.mjs", "editor.js", "editor-panel-utils.js"])],
     [
       path.join(root, "styles"),
       new Set([
