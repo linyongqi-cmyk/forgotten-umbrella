@@ -27,11 +27,11 @@
         if (mq && mq.addEventListener) mq.addEventListener("change", sync);
       })();
     </script>
-    <link rel="stylesheet" href="styles/01-base-welcome-map.css?v=829" />
-    <link rel="stylesheet" href="styles/02-detail-lightbox.css?v=829" />
-    <link rel="stylesheet" href="styles/03-archive-about.css?v=829" />
-    <link rel="stylesheet" href="styles/04-theme-polish.css?v=829" />
-    <link rel="stylesheet" href="styles/05-motion-topbar.css?v=829" />
+    <link rel="stylesheet" href="styles/01-base-welcome-map.css?v=830" />
+    <link rel="stylesheet" href="styles/02-detail-lightbox.css?v=830" />
+    <link rel="stylesheet" href="styles/03-archive-about.css?v=830" />
+    <link rel="stylesheet" href="styles/04-theme-polish.css?v=830" />
+    <link rel="stylesheet" href="styles/05-motion-topbar.css?v=830" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
@@ -295,34 +295,6 @@
             </div>
           </div>
 
-          <aside class="side-panel" id="list-panel" aria-label="location list">
-            <div class="panel-heading">
-              <h2>Archive</h2>
-            </div>
-
-            <div class="search-shell">
-              <button id="search-toggle" class="search-toggle" type="button" aria-expanded="false" aria-label="open search">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.34-4.34" />
-                </svg>
-              </button>
-            </div>
-            <label class="search-box" hidden>
-              <input id="search-input" type="search" placeholder="ID, place, type, story..." />
-            </label>
-
-            <div class="filter-row" aria-label="map archive sorting">
-              <button class="chip is-active" data-list-sort="time" type="button"><span data-i18n="sortTime">時間</span><span class="sort-arrow" aria-hidden="true"></span></button>
-              <button class="chip" data-list-sort="place" type="button"><span data-i18n="sortPlace">場所</span></button>
-              <button class="chip" data-list-sort="type" type="button"><span data-i18n="sortType">タイプ</span></button>
-            </div>
-
-            <div class="list-secondary-row" id="list-secondary-row" hidden></div>
-
-            <div class="archive-list" id="archive-list" aria-live="polite"></div>
-          </aside>
-
           <div class="map-toolbar" id="map-toolbar">
             <button id="locate-me" class="map-locate-btn" type="button" aria-label="go to my location" title="go to my location">
               <svg class="locate-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -478,6 +450,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=829" type="module"></script>
+    <script src="app.js?v=830" type="module"></script>
   </body>
 </html>

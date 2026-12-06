@@ -614,7 +614,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=829");
+    const { initLocalEditor } = await import("./editor.js?v=830");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -3339,7 +3339,6 @@ function render() {
     state.focusMarkerId = null;
   }
 
-  renderList(items);
   renderMapMarkers(items);
   renderFocusImage();
   // 任务6：renderArchive 现在是统一分发器（内部按标签决定渲染 fieldwork/合并/投稿），
@@ -3420,84 +3419,6 @@ function handleMobileArchiveCardClick(event) {
     clearMobileArchivePending();
   }, 2200);
   return true;
-}
-
-function renderList(items) {
-  if (!els.list) {
-    return;
-  }
-
-  // Keep the expanded map list aligned with Archive: Time/Place include all
-  // records, while Type only uses Fieldwork records.
-  const listBase = state.listSort === "type" ? items.filter((it) => it.submissionType !== "contributed") : items;
-  syncListControls(listBase);
-  const sortedItems = sortListItems(filterListItems(listBase));
-
-  els.list.innerHTML = sortedItems
-    .map(
-      (item) => `
-        <button class="location-button ${item.id === state.selectedId ? "is-active" : ""}" data-id="${item.id}" type="button">
-          <img src="${item.thumb}" alt="${escapeHtml(displayUmbrellaId(item))}" loading="lazy" decoding="async" />
-          <span class="location-copy">
-            <span class="location-idrow">
-              <strong>${escapeHtml(displayUmbrellaId(item))}</strong>
-              ${localize(item.title) ? `<span class="location-title">${escapeHtml(localize(item.title))}</span>` : ""}
-            </span>
-            <span class="location-meta">
-              <span class="location-meta-place">${escapeHtml(item.location || "—")}</span>
-              <span class="location-meta-time">${escapeHtml(formatListDate(item.time) || "")}</span>
-            </span>
-          </span>
-        </button>
-      `,
-    )
-    .join("");
-
-  els.list.querySelectorAll(".location-button").forEach((button) => {
-    button.addEventListener("click", () => {
-      const id = button.dataset.id;
-      const now = Date.now();
-      // Double-click (same item within 350ms): jump to it AND open its detail
-      // page. Single click just pans/selects on the map.
-      if (listLastClick.id === id && now - listLastClick.t < 350) {
-        listLastClick = { id: null, t: 0 };
-        selectUmbrella(id, { focus: true });
-      } else {
-        listLastClick = { id, t: now };
-        selectUmbrella(id, { panMap: true });
-      }
-    });
-  });
-}
-
-function filterListItems(items) {
-  if ((state.listSort !== "type" && state.listSort !== "place") || state.listSubfilter === "all") {
-    return items;
-  }
-
-  const field = state.listSort === "type" ? "type" : "prefecture";
-  return items.filter((item) => item[field] === state.listSubfilter);
-}
-
-function sortListItems(items) {
-  if (state.listSort === "time") {
-    return sortByTime(items, state.listOrder);
-  }
-
-  if (state.listSort === "type") {
-    return sortByCount(items, "type");
-  }
-
-  if (state.listSort === "place") {
-    return items.toSorted(
-      (a, b) =>
-        String(a.prefecture).localeCompare(String(b.prefecture)) ||
-        String(a.adminArea).localeCompare(String(b.adminArea)) ||
-        getTimeValue(b) - getTimeValue(a),
-    );
-  }
-
-  return [...items];
 }
 
 function renderMapMarkers(items) {
@@ -6961,7 +6882,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=829", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=830", { updateViaCache: "none" });
   }
 }
 
