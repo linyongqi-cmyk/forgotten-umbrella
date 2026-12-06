@@ -373,44 +373,6 @@ body.is-entered .welcome-panel {
   }
 }
 
-/* 任务3：欢迎屏底部「轻触任意处进入地图」提示。桌面(有准星暗示)不显示，
-   只在触摸设备(pointer:coarse，含平板横屏)显示，轻微呼吸提示可点。 */
-
-.welcome-tap-hint {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .welcome-tap-hint {
-    display: block;
-    position: absolute;
-    left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
-    transform: translateX(-50%);
-    z-index: 2;
-    margin: 0;
-    padding: 0 16px;
-    font-size: 13px;
-    font-weight: 300;
-    letter-spacing: 0.05em;
-    white-space: nowrap;
-    color: var(--ink);
-    opacity: 0.66;
-    pointer-events: none;
-    animation: welcome-tap-breathe 2.6s ease-in-out 2 forwards;
-  }
-}
-
-@keyframes welcome-tap-breathe {
-  0%,
-  100% {
-    opacity: 0.42;
-  }
-  50% {
-    opacity: 0.78;
-  }
-}
-
 .app-shell {
   min-height: 100dvh;
 }

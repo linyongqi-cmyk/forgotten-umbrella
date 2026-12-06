@@ -319,7 +319,6 @@ function applyLanguage() {
   syncMapTypeButton();
   // Re-render everything that contains per-record bilingual text.
   render();
-  updateArchiveStatsCompact();
 }
 
 function renderCopyParagraph(text) {
@@ -395,8 +394,6 @@ const els = {
   welcome: document.querySelector("#welcome-screen"),
   enterSite: document.querySelector("#enter-site"),
   welcomeGpsBtn: document.querySelector("#welcome-gps-btn"),
-  titleText: document.querySelector(".welcome-title-text"),
-  titleLines: Array.from(document.querySelectorAll(".welcome-title-line[data-text]")),
   focusImageFrame: document.querySelector(".focus-image-frame"),
   tabs: document.querySelectorAll(".tab"),
   views: document.querySelectorAll(".view"),
@@ -405,7 +402,6 @@ const els = {
   searchToggle: document.querySelector("#search-toggle"),
   chips: document.querySelectorAll("[data-list-sort]"),
   listSecondary: document.querySelector("#list-secondary-row"),
-  listOrderToggle: document.querySelector("#list-order-toggle"),
   listPanel: document.querySelector("#list-panel"),
   list: document.querySelector("#archive-list"),
   mapCanvas: document.querySelector("#google-map"),
@@ -441,7 +437,6 @@ const els = {
   locateMe: document.querySelector("#locate-me"),
   randomMarker: document.querySelector("#random-marker"),
   nearestMarker: document.querySelector("#nearest-marker"),
-  welcomeTapHint: document.querySelector("#welcome-tap-hint"),
   mapFilter: document.querySelector("#map-filter"),
   mapFilterToggle: document.querySelector("#map-filter-toggle"),
   mapFilterPanel: document.querySelector("#map-filter-panel"),
@@ -457,10 +452,8 @@ const els = {
   statSubmissions: document.querySelector("#stat-submissions"),
   mapView: document.querySelector("#map-view"),
   toggleList: document.querySelector("#toggle-list"),
-  archiveTabRow: document.querySelector("#archive-tab-row"),
   archiveModeControls: document.querySelectorAll("[data-archive-mode]"),
   archiveSecondary: document.querySelector("#archive-secondary-row"),
-  archiveOrderToggle: document.querySelector("#archive-order-toggle"),
   languageSwitcher: document.querySelector(".language-switcher"),
   languageToggle: document.querySelector("#language-toggle"),
   topbar: document.querySelector(".topbar"),
@@ -589,7 +582,6 @@ async function init() {
   applyTheme(THEME);
   state.selectedId = null;
 
-  initWelcomeTitleLayout();
   renderWelcomeCopy();
   bindEvents();
   applyLanguage();
@@ -598,7 +590,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=820");
+    const { initLocalEditor } = await import("./editor.js?v=821");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1127,18 +1119,6 @@ function normalizeMedia(item) {
   }
 
   return normalized;
-}
-
-function initWelcomeTitleLayout() {
-  // Render every line as individual letter spans so both lines can be
-  // justified to the same width (left and right edges line up).
-  els.titleLines.forEach((line) => {
-    const text = line.dataset.text ?? "";
-    line.innerHTML = text
-      .split("")
-      .map((character) => `<span>${character}</span>`)
-      .join("");
-  });
 }
 
 const mobileSheetQuery = window.matchMedia("(max-width: 820px)");
@@ -2018,16 +1998,6 @@ function bindEvents() {
     });
   });
 
-  if (els.archiveTabRow && typeof ResizeObserver === "function") {
-    const archiveTabObserver = new ResizeObserver(() => {
-      updateArchiveStatsCompact();
-    });
-    archiveTabObserver.observe(els.archiveTabRow);
-  }
-  document.fonts?.ready?.then(() => {
-    updateArchiveStatsCompact();
-  });
-
   els.archiveSecondary?.addEventListener("click", (event) => {
     const timeOrderButton = event.target.closest?.("[data-archive-time-order]");
     if (timeOrderButton) {
@@ -2468,49 +2438,6 @@ function persistSiteSettings() {
     markerGroups: SITE_SETTINGS?.markerGroups || {},
   };
   localEditor?.saveSiteSettings(payload);
-}
-
-function updateArchiveStatsCompact() {
-  const row = els.archiveTabRow;
-  if (!row || row.clientWidth === 0) {
-    return;
-  }
-
-  const splitButtons = row.querySelectorAll(".archive-stats-split");
-  const mergedButton = row.querySelector(".archive-stats-merged");
-  if (!splitButtons.length || !mergedButton) {
-    return;
-  }
-
-  // 同步在同一帧内临时测量“展开为 5 个按钮”时的真实内容宽度，避免肉眼闪烁。
-  // 用最后一个子组的右边缘减容器左边缘得到实际占用宽度（不能用 scrollWidth + 缓冲，
-  // 因为未溢出时 scrollWidth 恒等于 clientWidth），留 8px 缓冲防临界抖动。
-  row.classList.add("is-measuring-expanded");
-  splitButtons.forEach((btn) => {
-    btn.hidden = false;
-  });
-  mergedButton.hidden = true;
-  const rowRect = row.getBoundingClientRect();
-  const lastGroup = row.lastElementChild;
-  const neededWidth = lastGroup ? lastGroup.getBoundingClientRect().right - rowRect.left : 0;
-  const needsCompact = neededWidth + 8 > row.clientWidth;
-  row.classList.remove("is-measuring-expanded");
-
-  const changed = state.archiveStatsCompact !== needsCompact;
-  state.archiveStatsCompact = needsCompact;
-  row.dataset.statsMeasured = "1";
-  row.classList.toggle("is-stats-compact", needsCompact);
-  splitButtons.forEach((btn) => {
-    btn.hidden = needsCompact;
-  });
-  mergedButton.hidden = !needsCompact;
-
-  if (changed) {
-    syncArchiveControls();
-    if (state.archiveMode === "statsFw" || state.archiveMode === "statsContrib") {
-      renderArchive();
-    }
-  }
 }
 
 function syncArchiveControls() {
@@ -5164,7 +5091,6 @@ function renderArchive() {
     els.contributedContent.hidden = !useContributed;
   }
   syncArchiveControls();
-  updateArchiveStatsCompact();
 
   if (useContributed) {
     renderArchiveSecondary([]);
@@ -8026,7 +7952,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=820", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=821", { updateViaCache: "none" });
   }
 }
 
