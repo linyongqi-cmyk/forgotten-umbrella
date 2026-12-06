@@ -590,7 +590,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=822");
+    const { initLocalEditor } = await import("./editor.js?v=823");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1706,7 +1706,7 @@ function bindEvents() {
     }
     const val = Math.min(spec.max, Math.max(spec.min, raw));
     if (!state.blurSettings) {
-      state.blurSettings = loadBlurSettings();
+      state.blurSettings = defaultBlurSettings();
     }
     state.blurSettings[key] = val;
     applyBlurSettings(state.blurSettings);
@@ -1736,7 +1736,6 @@ function bindEvents() {
       }
     }
     applyBlurSettings();
-    saveBlurSettings();
     const other = els.blurAdjustPanel.querySelector(isNum ? `[data-blur-key="${key}"]` : `[data-blur-num="${key}"]`);
     if (other) {
       other.value = String(raw);
@@ -7952,7 +7951,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=822", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=823", { updateViaCache: "none" });
   }
 }
 
@@ -8374,8 +8373,6 @@ const {
 
 const {
   defaultBlurSettings,
-  loadBlurSettings,
-  saveBlurSettings,
   applyBlurSettings,
   resetBlurSettings,
   renderFocusApproxLabel,

@@ -63,15 +63,6 @@ export function createBlurAdjustController({
     return out;
   }
 
-  function loadBlurSettings() {
-    // 以 data/site-settings.json 为唯一真源，不再读取旧 localStorage 覆盖，确保跨浏览器完全同步。
-    return defaultBlurSettings();
-  }
-
-  function saveBlurSettings() {
-    // 拖动滑块时只实时预览（内存），不写 localStorage 也不写硬盘；点击「保存」按钮才写入 data/site-settings.json。
-  }
-
   function updateFocusApproxLabelGeometry() {
     if (!els.focusApproxLabel || els.focusApproxLabel.hidden) {
       return;
@@ -91,7 +82,7 @@ export function createBlurAdjustController({
 
   function applyBlurSettings() {
     if (!state.blurSettings) {
-      state.blurSettings = loadBlurSettings();
+      state.blurSettings = defaultBlurSettings();
     }
     BLUR_PARAMS.forEach((p) => {
       const v = state.blurSettings[p.key];
@@ -103,7 +94,6 @@ export function createBlurAdjustController({
   function resetBlurSettings() {
     state.blurSettings = defaultBlurSettings();
     applyBlurSettings();
-    saveBlurSettings();
     renderBlurAdjust();
   }
 
@@ -206,7 +196,7 @@ export function createBlurAdjustController({
 
   function syncBlurAdjust() {
     if (!state.blurSettings) {
-      state.blurSettings = loadBlurSettings();
+      state.blurSettings = defaultBlurSettings();
     }
     const show = IS_LOCAL;
     const wrap = document.querySelector("#blur-adjust");
@@ -238,7 +228,7 @@ export function createBlurAdjustController({
 
   function resetWelcomeBlurSettings() {
     if (!state.blurSettings) {
-      state.blurSettings = loadBlurSettings();
+      state.blurSettings = defaultBlurSettings();
     }
     BLUR_PARAMS.filter((p) => p.group === "welcome" || p.group === "mapVignette").forEach((p) => {
       state.blurSettings[p.key] = p.def;
@@ -249,7 +239,7 @@ export function createBlurAdjustController({
 
   function syncWelcomeBlurAdjust() {
     if (!state.blurSettings) {
-      state.blurSettings = loadBlurSettings();
+      state.blurSettings = defaultBlurSettings();
     }
     const show = IS_LOCAL;
     const wrap = document.querySelector("#welcome-blur-adjust");
@@ -284,22 +274,26 @@ export function createBlurAdjustController({
     }
   }
 
+  function renderSliderRows(group, { withSliderClass = false } = {}) {
+    const labelSpan = withSliderClass ? '<span class="blur-adjust-name">' : "<span>";
+    const sliderClass = withSliderClass ? ' class="blur-adjust-slider"' : "";
+    return BLUR_PARAMS.filter((p) => p.group === group)
+      .map((p) => {
+        const val = state.blurSettings[p.key];
+        return `
+          <label class="blur-adjust-row">
+            ${labelSpan}${p.label}</span>
+            <input type="range"${sliderClass} min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-key="${p.key}" aria-label="${p.label}" />
+            <input class="blur-adjust-num" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-num="${p.key}" aria-label="${p.label}" />
+          </label>`;
+      })
+      .join("");
+  }
+
   function renderWelcomeBlurAdjust() {
     if (!els.welcomeBlurPanel || !state.welcomeBlurOpen) {
       return;
     }
-    const renderRows = (group) =>
-      BLUR_PARAMS.filter((p) => p.group === group)
-        .map((p) => {
-          const val = state.blurSettings[p.key];
-          return `
-            <label class="blur-adjust-row">
-              <span>${p.label}</span>
-              <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-key="${p.key}" aria-label="${p.label}" />
-              <input class="blur-adjust-num" type="number" min="${p.min}" max="${p.max}" step="${p.step}" value="${val}" data-blur-num="${p.key}" aria-label="${p.label}数值" />
-            </label>`;
-        })
-        .join("");
     const previewOn = Boolean(state.welcomePreviewActive);
     els.welcomeBlurPanel.innerHTML = `
       <div class="blur-adjust-group">
@@ -307,13 +301,13 @@ export function createBlurAdjustController({
           <span>欢迎页雾面 / 暗角 / 颗粒</span>
           <button type="button" class="blur-adjust-preview${previewOn ? " is-on" : ""}" data-welcome-preview-toggle>${previewOn ? "关闭预览" : "预览欢迎页"}</button>
         </div>
-        ${renderRows("welcome")}
+        ${renderSliderRows("welcome")}
       </div>
       <div class="blur-adjust-group">
         <div class="blur-adjust-grouphead">
           <span>桌面地图四角暗角</span>
         </div>
-        ${renderRows("mapVignette")}
+        ${renderSliderRows("mapVignette")}
       </div>
     `;
   }
@@ -322,17 +316,6 @@ export function createBlurAdjustController({
     if (!els.blurAdjustPanel || !state.blurAdjustOpen) {
       return;
     }
-    const rows = (group) =>
-      BLUR_PARAMS.filter((p) => p.group === group)
-        .map((p) => {
-          const v = state.blurSettings[p.key];
-          return `<label class="blur-adjust-row">
-              <span class="blur-adjust-name">${p.label}</span>
-              <input type="range" class="blur-adjust-slider" data-blur-key="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" />
-              <input type="number" class="blur-adjust-num" data-blur-num="${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${v}" aria-label="${p.label}" />
-            </label>`;
-        })
-        .join("");
     const previewing = state.blurPreviewKind;
     const inFocus = els.mapView?.classList.contains("is-focus-mode");
     const previewButton = (kind) =>
@@ -345,25 +328,23 @@ export function createBlurAdjustController({
           <span>普通标点</span>
           ${previewButton("normal")}
         </div>
-        ${rows("normal")}
+        ${renderSliderRows("normal", { withSliderClass: true })}
       </div>
       <div class="blur-adjust-group">
         <div class="blur-adjust-grouphead">
           <span>模糊标点</span>
           ${previewButton("approx")}
         </div>
-        ${rows("approx")}
+        ${renderSliderRows("approx", { withSliderClass: true })}
       </div>
       <div class="blur-adjust-group">
         <div class="blur-adjust-grouphead"><span>圆形环绕文字</span></div>
-        ${rows("label")}
+        ${renderSliderRows("label", { withSliderClass: true })}
       </div>`;
   }
 
   return {
     defaultBlurSettings,
-    loadBlurSettings,
-    saveBlurSettings,
     applyBlurSettings,
     resetBlurSettings,
     renderFocusApproxLabel,
