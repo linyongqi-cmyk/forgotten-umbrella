@@ -99,23 +99,42 @@ async function buildUmbrellaItem(recordPath, record) {
     return null;
   }
 
+  const fallbackRecordWeather =
+    record.weather && typeof record.weather === "object" ? record.weather : null;
+
+  // 精简打包给前端的天气数据：前端 weather.mjs 渲染只用到 hourly[].time 和 hourly[].code，
+  // 去掉 source/fetchedAt/lat/lon/referenceTime/temp 等冗余元数据可显著减小 umbrellas.json 体积。
+  // 真源 record.json 保持完整不变，不影响编辑器。
+  const compactWeatherForFrontend = (w) => {
+    if (!w || typeof w !== "object" || !Array.isArray(w.hourly)) return null;
+    const hourly = w.hourly
+      .filter((h) => h && typeof h === "object")
+      .map((h) => ({ time: h.time, code: h.code }));
+    return hourly.length ? { hourly } : null;
+  };
+
   const media = await Promise.all(record.media.map(async (entry) => {
     const paths = await resolveMediaPaths(recordDir, entry.file, entry.legacyThumb);
+    const isPrimary = entry.role === "primary";
+    const showWeather = typeof entry.showWeather === "boolean" ? entry.showWeather : false;
+    const rawWeather =
+      (entry.weather && typeof entry.weather === "object" ? entry.weather : null) ||
+      (isPrimary ? fallbackRecordWeather : null);
     return {
       id: entry.id || path.parse(entry.file).name,
       file: entry.file,
       src: paths.src,
       thumb: paths.thumb,
       original: paths.original,
-      role: entry.role === "primary" ? "primary" : "extra",
+      role: isPrimary ? "primary" : "extra",
       title: entry.title || "",
       photoTime: entry.photoTime || "",
       story: entry.story || "",
       // 非破坏性裁剪（不改本地文件，只影响网站显示）。null = 原图。
       crop: entry.crop || null,
-      // 每张图自己的天气 + 是否显示（主图默认显示，补充/细节勾选才显示）。
-      weather: entry.weather && typeof entry.weather === "object" ? entry.weather : null,
-      showWeather: typeof entry.showWeather === "boolean" ? entry.showWeather : false,
+      // 仅当该图开启显示天气时才把精简后的天气打包进前端数据；不显示的图省去体积。
+      weather: showWeather ? compactWeatherForFrontend(rawWeather) : null,
+      showWeather,
       ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
       ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
       ...(typeof entry.showBorder === "boolean" ? { showBorder: entry.showBorder } : {}),
@@ -124,11 +143,6 @@ async function buildUmbrellaItem(recordPath, record) {
 
   // 主图（封面）也用网页版展示 + 缩略图，原图留给放大渐进式加载。
   const primaryPaths = media.find((m) => m.file === primary.file) || media[0];
-
-  // 主图天气 = 详情页主横轴用（兼容旧的 record.weather：若主图没抓过但记录级有，就沿用）。
-  const primaryWeather =
-    (primary.weather && typeof primary.weather === "object" ? primary.weather : null) ||
-    (record.weather && typeof record.weather === "object" ? record.weather : null);
 
   return {
     sourceIndex: Number.isInteger(record.sourceIndex) ? record.sourceIndex : Number.MAX_SAFE_INTEGER,
@@ -150,7 +164,6 @@ async function buildUmbrellaItem(recordPath, record) {
       story: record.story || "",
       blocks: Array.isArray(record.blocks) ? record.blocks : [],
       editFlag: record.editFlag || "",
-      weather: primaryWeather,
       linkedId: record.linkedId || "",
       markerGroupId: typeof record.markerGroupId === "string" ? record.markerGroupId : "",
       markerGroupName: typeof record.markerGroupName === "string" ? record.markerGroupName : "",
