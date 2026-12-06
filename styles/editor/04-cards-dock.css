@@ -1755,7 +1755,7 @@ body.editor-ui-hidden .editor-workbench {
 :root {
   --editor-panel-top: 70px;
   --editor-panel-bottom: 16px;
-  --editor-panel-inset-x: clamp(12px, 4vw, 42px);
+  --editor-panel-inset-x: var(--topbar-inset-x, clamp(12px, 4vw, 42px));
   --editor-panel-width: 360px;
 }
 
