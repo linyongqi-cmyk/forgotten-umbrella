@@ -4,7 +4,6 @@ import { STATS_TYPE_ORDER, createStatsRenderer } from "./stats.mjs";
 import { createFocusSheetController } from "./focus-sheet.mjs";
 import { createMapSearchPopover } from "./search-popover.mjs";
 import { BLUR_PARAMS, BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./blur-adjust.mjs";
-import { initWelcomeCrosshair } from "./welcome-crosshair.mjs";
 import {
   COLOR_NEEDS_DETAIL,
   COUNT_WORDS,
@@ -398,13 +397,7 @@ const els = {
   welcomeGpsBtn: document.querySelector("#welcome-gps-btn"),
   titleText: document.querySelector(".welcome-title-text"),
   titleLines: Array.from(document.querySelectorAll(".welcome-title-line[data-text]")),
-  crosshairX: document.querySelector("#crosshair-line-x"),
-  crosshairY: document.querySelector("#crosshair-line-y"),
-  crosshairRing: document.querySelector("#crosshair-ring"),
   focusImageFrame: document.querySelector(".focus-image-frame"),
-  turbulenceX: document.querySelector("#filter-x-turbulence"),
-  turbulenceY: document.querySelector("#filter-y-turbulence"),
-  turbulenceImage: document.querySelector("#filter-image-turbulence"),
   tabs: document.querySelectorAll(".tab"),
   views: document.querySelectorAll(".view"),
   search: document.querySelector("#search-input"),
@@ -605,7 +598,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=819");
+    const { initLocalEditor } = await import("./editor.js?v=820");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1599,7 +1592,6 @@ function bindEvents() {
   els.welcomeGpsBtn?.addEventListener("click", requestWelcomeLocation);
   // Default landing view is the map (see #map-view.is-active in markup).
   document.body.classList.add("view-map");
-  initWelcomeCrosshair({ els, state, lerp });
   syncPanelToggleLabels();
   syncArchiveControls();
   syncListControls(filteredUmbrellas());
@@ -2619,7 +2611,6 @@ function syncLanguageMenu() {
   });
 }
 
-// ---- 欢迎页十字准星与标题噪点动画（已拆出至 welcome-crosshair.mjs） --------
 
 function lerp(a, b, n) {
   return (1 - n) * a + n * b;
@@ -2671,7 +2662,6 @@ function requestWelcomeLocation() {
 }
 
 function enterSite() {
-  state.stopWelcomeCrosshair?.();
   document.body.classList.add("is-entered");
   window.setTimeout(() => {
     if (document.body.classList.contains("is-entered") && !state.welcomeBlurOpen) {
@@ -8036,7 +8026,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=819", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=820", { updateViaCache: "none" });
   }
 }
 
