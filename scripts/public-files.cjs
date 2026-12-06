@@ -10,6 +10,7 @@ const publicFiles = new Set([
   "styles/03-archive-about.css",
   "styles/04-theme-polish.css",
   "styles/05-motion-topbar.css",
+  "js/archive.mjs",
   "js/auto-marker-groups.mjs",
   "js/blur-adjust.mjs",
   "js/focus-sheet.mjs",
