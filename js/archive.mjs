@@ -1,16 +1,6 @@
 // ---- Archive 档案页分组、卡片与 Place 树渲染模块（从 app.js 拆出） ------------
 import { UI_TEXT, splitTextParagraphs } from "./ui-constants.mjs";
-import {
-  escapeHtml,
-  formatCategoryType,
-  formatInformationType,
-  formatLocationLevels,
-  getTimeValue,
-  groupByPlace,
-  hasCoordinates,
-  normalizeLocationLevels,
-  sortByTime,
-} from "./record-format.mjs";
+import { escapeHtml, groupByPlace, sortByTime } from "./record-format.mjs";
 
 export function renderChevronIcon(expanded) {
   const path = expanded ? "m18 15-6-6-6 6" : "m6 9 6 6 6-6";
