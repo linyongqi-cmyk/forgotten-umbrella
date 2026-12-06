@@ -614,7 +614,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=830");
+    const { initLocalEditor } = await import("./editor.js?v=831");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -6852,18 +6852,6 @@ function showMapMessage(message) {
   els.mapMessage.hidden = false;
 }
 
-function formatListDate(value) {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) {
-    return "";
-  }
-  return [
-    String(date.getFullYear()).slice(-2),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join(".");
-}
-
 function formatDateTime(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) {
@@ -6882,7 +6870,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=830", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=831", { updateViaCache: "none" });
   }
 }
 

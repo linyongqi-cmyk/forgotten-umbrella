@@ -713,40 +713,6 @@ body.view-map .view-tabs {
   display: block;
 }
 
-.side-panel {
-  position: fixed;
-  left: clamp(16px, 3vw, 28px);
-  top: 70px;
-  bottom: 16px;
-  z-index: 12;
-  width: min(400px, calc(100vw - 64px));
-  height: auto;
-  overflow: auto;
-  padding: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 16px;
-  background: rgba(251, 251, 250, 0.72);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  color-scheme: light;
-  transform: translateY(0);
-  transition: transform 260ms ease, opacity 260ms ease;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.side-panel:focus-within {
-  scrollbar-color: rgba(24, 35, 34, 0.28) transparent;
-}
-
-@media (hover: hover) {
-  .side-panel:hover {
-  scrollbar-color: rgba(24, 35, 34, 0.28) transparent;
-}
-}
-
 .side-panel::-webkit-scrollbar,
 .archive-list::-webkit-scrollbar {
   width: 8px;
@@ -773,12 +739,6 @@ body.view-map .view-tabs {
   .archive-list:hover::-webkit-scrollbar-thumb {
   background: rgba(24, 35, 34, 0.24);
 }
-}
-
-.workspace.is-list-collapsed .side-panel {
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(calc(-100% - 32px), -50%);
 }
 
 /* 用户 v159：桌面也去掉展开列表按钮的圆形毛玻璃底/边框/阴影，只留图标
@@ -1088,12 +1048,6 @@ body.view-map .view-tabs {
   letter-spacing: 0;
 }
 
-.search-shell {
-  display: flex;
-  justify-content: flex-end;
-  margin: -34px 0 16px;
-}
-
 .search-toggle {
   display: grid;
   place-items: center;
@@ -1202,56 +1156,7 @@ body.view-map .view-tabs {
   max-height: none;
   overflow: auto;
   padding-right: 4px;
-}
-
-.location-button {
-  position: relative;
-  display: grid;
-  grid-template-columns: 58px 1fr;
-  gap: 12px;
-  width: 100%;
-  min-height: 76px;
-  padding: 8px 22px 8px 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: inherit;
-  text-align: left;
-  background: transparent;
-}
-
-.location-button.is-active {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-.location-button.is-active::after {
-  content: "";
-  position: absolute;
-  right: 7px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
-  transform: translateY(-50%);
-}
-
-.location-button img {
-  width: 58px;
-  height: 58px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.location-button strong,
-.location-button span {
-  display: block;
-}
-
-/* ID + title share one line; the title is muted and truncates if long.
-   Note the extra `.location-button` qualifier: it's needed to outrank the
-   `.location-button span { display: block }` rule below, which would otherwise
+}` rule below, which would otherwise
    force the title onto its own line. */
 
 .location-button .location-idrow {
@@ -1260,52 +1165,6 @@ body.view-map .view-tabs {
   gap: 6px;
   margin-bottom: 5px;
   min-width: 0;
-}
-
-.location-button strong {
-  flex: 0 0 auto;
-  font-size: 13px;
-  line-height: 1.28;
-  white-space: nowrap;
-}
-
-.location-button span {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.location-copy {
-  align-self: center;
-  min-width: 0;
-}
-
-.location-title {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* Place on line 1, time on line 2 — each kept to a single line. */
-
-.location-meta {
-  display: block;
-}
-
-.location-meta-place,
-.location-meta-time {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.location-meta-time {
-  margin-top: 2px;
-  opacity: 0.85;
 }
 
 .map-stage {

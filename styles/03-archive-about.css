@@ -5,12 +5,6 @@
   pointer-events: none;
 }
 
-/* Keep the archive drawer above the blur if it's opened while a detail is open. */
-
-.workspace.is-focus-mode .side-panel {
-  z-index: 50;
-}
-
 /* These fade + blur out (rather than vanishing instantly) when an image is
    enlarged (#10). */
 
@@ -1114,9 +1108,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 }
 
 @media (max-width: 1100px) {
-  .side-panel {
-    height: min(680px, calc(100dvh - 124px));
-  }
 
   .panel-toggle-left {
     left: calc(24px + min(400px, calc(100vw - 64px)) + 18px);
@@ -1234,41 +1225,8 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
     color: var(--muted);
   }
 
-  .side-panel {
-    left: 12px;
-    right: 12px;
-    top: auto;
-    bottom: 12px;
-    width: auto;
-    height: auto;
-    max-height: 46vh;
-    transform: none;
-    transition:
-      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 240ms ease;
-  }
-
-  .workspace.is-list-collapsed .side-panel {
-    transform: translateY(calc(100% + 24px));
-  }
-
-  .side-panel.is-list-dragging {
-    transition: none;
-  }
-
-  .side-panel.is-list-exiting {
-    pointer-events: none;
-    transition:
-      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
   .archive-list {
     padding-bottom: 6px;
-  }
-
-  .location-button {
-    min-width: 250px;
   }
 
   .city-map {
