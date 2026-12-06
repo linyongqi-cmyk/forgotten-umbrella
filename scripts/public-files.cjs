@@ -15,6 +15,7 @@ const publicFiles = new Set([
   "js/focus-sheet.mjs",
   "js/marker-groups.mjs",
   "js/popover-bubble.js",
+  "js/record-format.mjs",
   "js/search-popover.mjs",
   "js/stats.mjs",
   "js/ui-constants.mjs",
