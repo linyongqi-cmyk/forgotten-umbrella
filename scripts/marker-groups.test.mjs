@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as markerGroups from "../marker-groups.mjs";
+import * as markerGroups from "../js/marker-groups.mjs";
 
 test("groupMarkerItems groups records by ID and preserves named singleton groups", () => {
   assert.equal(typeof markerGroups.groupMarkerItems, "function");

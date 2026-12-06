@@ -1,9 +1,9 @@
 import { GOOGLE_MAPS_API_KEY } from "./config.js";
-import { renderFocusWeatherAxis, singleWeatherIconFor } from "./weather.mjs";
-import { STATS_TYPE_ORDER, createStatsRenderer } from "./stats.mjs";
-import { createFocusSheetController } from "./focus-sheet.mjs";
-import { createMapSearchPopover } from "./search-popover.mjs";
-import { BLUR_PARAMS, BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./blur-adjust.mjs";
+import { renderFocusWeatherAxis, singleWeatherIconFor } from "./js/weather.mjs";
+import { STATS_TYPE_ORDER, createStatsRenderer } from "./js/stats.mjs";
+import { createFocusSheetController } from "./js/focus-sheet.mjs";
+import { createMapSearchPopover } from "./js/search-popover.mjs";
+import { BLUR_PARAMS, BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./js/blur-adjust.mjs";
 import {
   COLOR_NEEDS_DETAIL,
   COUNT_WORDS,
@@ -15,19 +15,19 @@ import {
   UMBRELLA_KIND_OPTIONS,
   UMBRELLA_STATUS_OPTIONS,
   splitTextParagraphs,
-} from "./ui-constants.mjs";
+} from "./js/ui-constants.mjs";
 
 const MOBILE_VIEWPORT_QUERY = "(max-width: 820px)";
 function isMobileViewport() {
   return typeof window !== "undefined" && Boolean(window.matchMedia?.(MOBILE_VIEWPORT_QUERY)?.matches);
 }
-import { attachBubbleShape } from "./popover-bubble.js?v=517";
+import { attachBubbleShape } from "./js/popover-bubble.js?v=517";
 import {
   DEFAULT_AUTO_MARKER_CLUSTER_MAX_ZOOM,
   autoClusterMarkerItems,
   autoMarkerGroupFocusTarget,
   sanitizeAutoMarkerClusterMaxZoom,
-} from "./auto-marker-groups.mjs";
+} from "./js/auto-marker-groups.mjs";
 import {
   groupMarkerItems,
   markerGroupIdForSelection,
@@ -51,7 +51,7 @@ import {
   sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
   sanitizeMarkerGroupSettingsMap,
-} from "./marker-groups.mjs";
+} from "./js/marker-groups.mjs";
 
 const state = {
   umbrellas: [],
@@ -590,7 +590,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=823");
+    const { initLocalEditor } = await import("./editor.js?v=824");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -7951,7 +7951,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=823", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=824", { updateViaCache: "none" });
   }
 }
 

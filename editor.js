@@ -1,5 +1,5 @@
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./editor-panel-utils.js?v=510";
-import { attachBubbleShape } from "./popover-bubble.js?v=517";
+import { createWorkbenchDrawer, showLeftPanelOverlay } from "./js/editor-panel-utils.js?v=510";
+import { attachBubbleShape } from "./js/popover-bubble.js?v=517";
 import {
   autoSaveStatusMessage,
   draftCloseAction,
@@ -12,7 +12,7 @@ import {
   newMarkerGroupSettingsDraft,
   sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
-} from "./marker-groups.mjs";
+} from "./js/marker-groups.mjs";
 
 // 本机专用管理后台模块（仅当 IS_LOCAL 为 true 时由 app.js 动态 import 加载）。
 // 注意：TEXTS、MARKER_SETTINGS、THEME、SITE_SETTINGS 这 4 个顶层 let 变量严禁在此解构，

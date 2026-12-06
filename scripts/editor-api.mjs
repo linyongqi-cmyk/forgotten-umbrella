@@ -25,8 +25,8 @@ import { fetchWeatherData } from "./weather.mjs";
 import {
   sanitizeMarkerGroupSettingsMap,
   sanitizeMarkerGroupStyle,
-} from "../marker-groups.mjs";
-import { sanitizeAutoMarkerClusterMaxZoom } from "../auto-marker-groups.mjs";
+} from "../js/marker-groups.mjs";
+import { sanitizeAutoMarkerClusterMaxZoom } from "../js/auto-marker-groups.mjs";
 import { generateDerivatives, removeDerivatives, isDerivableImage, isDerivativeFile } from "./image-derivatives.mjs";
 import {
   loadConfig as loadSubmissionsConfig,

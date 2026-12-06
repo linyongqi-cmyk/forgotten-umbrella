@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { autoClusterMarkerItems, autoMarkerGroupFocusTarget, sanitizeAutoMarkerClusterMaxZoom } from "../auto-marker-groups.mjs";
+import { autoClusterMarkerItems, autoMarkerGroupFocusTarget, sanitizeAutoMarkerClusterMaxZoom } from "../js/auto-marker-groups.mjs";
 
 const project = (item) => ({ x: item.coordinates.lng, y: item.coordinates.lat });
 
