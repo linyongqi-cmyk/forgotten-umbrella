@@ -166,10 +166,6 @@ body.is-welcome-preview .welcome-panel {
   filter: none;
 }
 
-body.is-welcome-preview .editor-workbench-drawer {
-  z-index: 120;
-}
-
 .welcome-panel {
   position: relative;
   z-index: 1;
@@ -817,26 +813,6 @@ body.view-map .view-tabs {
   stroke-linejoin: round;
 }
 
-/* 展开栏图标（用户 item10）：桌面/手机各一套，收起=open、展开=close 两种。
-   默认全部隐藏，下面按「桌面 vs 手机」+「open vs close(aria-expanded)」精确显示一个。
-   桌面：收起 panel-left-open，展开后 panel-left-close；手机切换见文件末尾适配区。 */
-
-.panel-toggle-left .panel-ico {
-  display: none;
-}
-
-.panel-toggle-left .panel-ico-desktop.panel-ico-open {
-  display: block;
-}
-
-.panel-toggle-left[aria-expanded="true"] .panel-ico-desktop.panel-ico-open {
-  display: none;
-}
-
-.panel-toggle-left[aria-expanded="true"] .panel-ico-desktop.panel-ico-close {
-  display: block;
-}
-
 .panel-toggle-left {
   left: calc(24px + min(400px, calc(100vw - 64px)) + 24px);
   top: 50%;
@@ -1042,16 +1018,6 @@ body.view-map .view-tabs {
   color: var(--ink);
 }
 
-/* 用户 T7: a segmented single-select row (自動/表示/淡化/隠す). */
-
-.map-layer-segs {
-  display: inline-flex;
-  flex: 1 1 auto;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  overflow: hidden;
-}
-
 .map-layer-seg {
   flex: 1 1 0;
   padding: 4px 6px;
@@ -1114,11 +1080,6 @@ body.view-map .view-tabs {
   font-size: 26px;
   line-height: 1.15;
   letter-spacing: 0;
-}
-
-#archive-view .section-heading h2 {
-  font-size: 22px;
-  font-weight: 300;
 }
 
 .search-shell {
@@ -1196,26 +1157,6 @@ body.view-map .view-tabs {
 .sort-arrow:not(:empty) {
   display: inline-block;
   font-size: 12px;
-}
-
-.list-order-toggle {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-left: auto;
-  border: 0;
-  color: var(--ink);
-  background: transparent;
-  font-size: 19px;
-}
-
-.list-order-toggle[hidden] {
-  display: none;
-}
-
-.list-order-toggle.is-asc span {
-  transform: rotate(180deg);
 }
 
 .list-secondary-row {
@@ -1445,24 +1386,6 @@ body.view-map .view-tabs {
     0 0 2px rgba(0, 0, 0, 0.5);
 }
 
-/* 任务4：地图中下方按钮组（随机 / 回到最近的标点）。玻璃胶囊 + icon+文字。
-   聚焦详情时整组隐藏（详情抽屉占据下方）。 */
-
-.map-fab-row {
-  position: fixed;
-  left: 50%;
-  bottom: 34px;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#map-view.is-focus-mode .map-fab-row {
-  display: none;
-}
-
 .map-fab {
   display: inline-flex;
   align-items: center;
@@ -1586,12 +1509,6 @@ body.view-map .view-tabs {
   width: 100%;
   min-height: 100dvh;
   height: 100%;
-}
-
-.marker-group-count-label {
-  -webkit-text-stroke: 0.55px #263938;
-  paint-order: stroke fill;
-  text-shadow: 0 0 1px #263938;
 }
 
 .map-message {
