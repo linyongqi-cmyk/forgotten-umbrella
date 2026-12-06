@@ -244,61 +244,10 @@
   color: rgba(31, 45, 45, 0.4);
 }
 
-.editor-inbox-photo-exif .ib-photo-gps {
-  margin-top: 2px;
-  border: 1px solid rgba(31, 45, 45, 0.25);
-  border-radius: 5px;
-  background: #fff;
-  padding: 1px 5px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
 .editor-inbox-photo.is-heic {
   background: #fbeee9;
   color: #b4502f;
   line-height: 1.5;
-}
-
-.editor-inbox-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-}
-
-.editor-inbox-field span {
-  color: rgba(31, 45, 45, 0.7);
-}
-
-.editor-inbox-field input,
-.editor-inbox-field textarea {
-  border: 1px solid rgba(31, 45, 45, 0.2);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font: inherit;
-  color: #1f2d2d;
-  background: #fff;
-}
-
-.editor-inbox-coords {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-
-.editor-inbox-coords > span {
-  color: rgba(31, 45, 45, 0.7);
-}
-
-.editor-inbox-coords input {
-  width: 130px;
-  border: 1px solid rgba(31, 45, 45, 0.2);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font: inherit;
 }
 
 .editor-inbox-coords .ib-use-center,
@@ -972,12 +921,6 @@
   font-size: 11px;
 }
 
-.editor-flags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 .editor-flag {
   padding: 5px 9px;
   border: 1px solid rgba(31, 45, 45, 0.3);
@@ -987,52 +930,9 @@
   cursor: pointer;
 }
 
-.editor-flag.flag-yellow {
-  background: #f2c200;
-  color: #1a1a1a;
-}
-
-.editor-flag.flag-black {
-  background: #1a1a1a;
-  color: #fff;
-}
-
-.editor-flag.flag-white {
-  background: #fff;
-  color: #1a1a1a;
-}
-
-.editor-flag.flag-clear {
-  background: #f4f3ed;
-  color: #4d5a56;
-}
-
 .editor-flag.is-active {
   outline: 2px solid #b4502f;
   outline-offset: 1px;
-}
-
-.editor-media-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.editor-media-item {
-  display: flex;
-  gap: 10px;
-  padding: 8px;
-  border: 1px solid rgba(31, 45, 45, 0.16);
-  border-radius: 10px;
-  background: #fff;
-}
-
-.editor-media-item img {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 6px;
-  flex-shrink: 0;
 }
 
 .editor-media-controls {
@@ -1117,35 +1017,6 @@
   cursor: default;
 }
 
-.editor-media-role {
-  padding: 4px 6px;
-  border: 1px solid rgba(31, 45, 45, 0.25);
-  border-radius: 6px;
-  font: inherit;
-  font-size: 12px;
-}
-
-.editor-media-buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.editor-media-buttons button {
-  width: 26px;
-  height: 26px;
-  border: 1px solid rgba(31, 45, 45, 0.2);
-  border-radius: 6px;
-  background: #f4f3ed;
-  cursor: pointer;
-  font-size: 13px;
-  line-height: 1;
-}
-
-.editor-media-buttons button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .editor-media-field {
   display: flex;
   align-items: center;
@@ -1171,32 +1042,6 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 2px;
-}
-
-.editor-media-weather-btn {
-  padding: 3px 8px;
-  border: 1px solid #d5d5d2;
-  border-radius: 2px;
-  background: #fbfbfa;
-  color: #444444;
-  font-size: 11px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-}
-
-@media (hover: hover) {
-  .editor-media-weather-btn:hover {
-  background: #ffffff;
-  border-color: #333333;
-  color: #111111;
-}
-}
-
-.editor-media-weather-btn.has-weather {
-  border-color: #202020;
-  color: #111111;
-  background: #ededea;
 }
 
 .editor-media-weather-show {
@@ -1225,10 +1070,6 @@
   font-size: 13px;
   color: #1f2d2d;
   cursor: pointer;
-}
-
-.editor-danger {
-  margin-top: 4px;
 }
 
 /* Delete is an icon-only (trash) button to the right of 保存/取消 (item 9). */
@@ -1528,30 +1369,6 @@
   flex-direction: column;
 }
 
-.editor-status-group {
-  padding: 8px 0;
-  border-top: 1px solid rgba(31, 45, 45, 0.1);
-}
-
-.editor-status-group:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.editor-status-glabel {
-  font-size: 11px;
-  color: #8a948f;
-  margin-bottom: 4px;
-}
-
-/* Content flow editor (paragraphs + photos) */
-
-.editor-blocks {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .editor-block {
   display: flex;
   align-items: flex-start;
@@ -1611,15 +1428,6 @@
 
 .editor-block-text-en {
   border-style: dashed;
-}
-
-.editor-block-photo {
-  flex: 1;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  color: #4d5a56;
 }
 
 /* Filename shown to the left of the role dropdown, truncated (item 10). */
@@ -1790,29 +1598,6 @@
   padding-top: 4px;
 }
 
-/* 用户 #6: dialogue tag on top, dialogue lines below it (a column). */
-
-.editor-dlg-col {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* 用户 #5: collapsed dialogue hides its lines + add button, shows a peek count. */
-
-.editor-dlg.is-collapsed .editor-dlg-line,
-.editor-dlg.is-collapsed .editor-dlg-add {
-  display: none;
-}
-
-.editor-dlg-folded {
-  font-size: 12px;
-  color: #8a8f88;
-  padding: 2px 0;
-}
-
 /* Structured dialogue editor: one row per line = speaker selector + ja/en body
    (item 9). */
 
@@ -1822,65 +1607,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-/* Each line stacks vertically (speaker + delete on top, then ja, then en) so
-   the textareas stay full-width even in a narrow editor column (item 9). */
-
-.editor-dlg-line {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  /* Extra left padding = a gutter for the per-line delete/up/down tools (用户 #4). */
-  padding: 5px 5px 5px 28px;
-  border: 1px solid rgba(31, 45, 45, 0.14);
-  border-radius: 6px;
-  background: #faf9f4;
-}
-
-/* Per-line tool column in the left gutter: delete (✕) on top, then up/down to
-   reorder single lines (用户 #4). */
-
-.editor-dlg-line-tools {
-  position: absolute;
-  top: 4px;
-  left: 3px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.editor-dlg-line-tools button {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(31, 45, 45, 0.2);
-  border-radius: 50%;
-  background: #fff;
-  color: #6a6f68;
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
-}
-
-.editor-dlg-line-tools .editor-dlg-del {
-  color: #b4502f;
-}
-
-.editor-dlg-line-tools button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.editor-dlg-line-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
 }
 
 .editor-dlg-speaker {
@@ -1913,17 +1639,6 @@
 
 .editor-dlg-en {
   border-style: dashed;
-}
-
-.editor-dlg-add {
-  align-self: flex-start;
-  padding: 5px 10px;
-  border: 1px dashed rgba(31, 45, 45, 0.4);
-  border-radius: 6px;
-  background: none;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
 }
 
 .editor-add-dialogue {
@@ -2026,16 +1741,6 @@
   border-color: #333333;
   color: #111111;
 }
-}
-
-.editor-block.editor-block-photo > img,
-.editor-block.editor-block-photo > video {
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border-radius: 6px;
-  flex-shrink: 0;
-  align-self: flex-start;
 }
 
 .editor-flow-role {

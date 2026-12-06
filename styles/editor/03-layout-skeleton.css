@@ -2,10 +2,6 @@
  * Human-factors ergonomics: occlusion prevention, map topbar scrim, touch & a11y
  * ------------------------------------------------------------------------- */
 
-body.editor-open .map-fab-row {
-  display: none;
-}
-
 .editor-block-buttons button {
   min-width: 24px;
   min-height: 24px;
@@ -99,10 +95,6 @@ body.editor-open .editor-workbench {
   -webkit-backdrop-filter: none;
   border-radius: 0;
   animation: none;
-}
-
-#map-layers-panel .map-layer-segs {
-  flex: 0 0 auto;
 }
 
 /* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
@@ -488,20 +480,6 @@ div[aria-label="文案編集"] {
   min-width: 0;
 }
 
-.marker-editor-overlay .marker-category-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.marker-editor-overlay .marker-state-subsection {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
 .marker-editor-overlay .marker-range-row {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr) 44px;
@@ -570,25 +548,6 @@ div[aria-label="文案編集"] {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.marker-editor-overlay .marker-group-part-list > div,
-.marker-editor-overlay .marker-part-grid > div,
-.marker-editor-overlay .marker-state-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-
-.marker-editor-overlay .marker-category-actions,
-.marker-editor-overlay .marker-state-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
 /* 10. 工作台扁平化等宽网格 */
 
 .editor-workbench-flat {
@@ -615,11 +574,6 @@ div[aria-label="文案編集"] {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.editor-preview .item-detail {
-  line-height: 1.65 !important;
-  row-gap: 6px !important;
 }
 
 .editor-preview .item-story,
@@ -801,15 +755,6 @@ div[aria-label="文案編集"] {
   text-align: center;
   padding: 6px 4px;
   font-size: 11px;
-}
-
-/* 13. 第2阶段：左侧预览顶部排序按钮、浮动排序小面板与图片悬停工具条 */
-
-.editor-preview-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin-bottom: 6px;
 }
 
 .editor-preview-sort-btn {
@@ -1792,26 +1737,6 @@ div[aria-label="文案編集"] {
 .editor-preview-cover-overlay {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;
-}
-
-.editor-meta-field {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #555552;
-}
-
-.editor-meta-field input {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid #e0e0dc;
-  border-radius: 7px;
-  background: #fbfbfa;
-  color: #202020;
-  font-size: 11px;
-  min-width: 0;
 }
 
 .crop-modal {

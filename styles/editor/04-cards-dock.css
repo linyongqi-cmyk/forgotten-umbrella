@@ -199,22 +199,6 @@
   gap: 0;
 }
 
-.editor-create-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  background: #fbfbfa;
-  border-bottom: 1px solid #ecece8;
-}
-
-.editor-create-head > strong {
-  font-size: 14px;
-  font-weight: 500;
-  color: #1d1d1c;
-  margin: 0;
-}
-
 .editor-create-body {
   padding: 14px 16px 16px;
   display: flex;
