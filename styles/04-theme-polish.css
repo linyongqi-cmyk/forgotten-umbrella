@@ -49,17 +49,6 @@ label {
   touch-action: manipulation;
 }
 
-/* 确保顶部栏在地图页无文字阴影，且展开列表按钮乖乖待在顶部栏胶囊内 */
-
-body.view-map .topbar .tab,
-body.view-map .topbar .language-toggle,
-.topbar .tab,
-.topbar .language-toggle {
-  color: #000000;
-  text-shadow: none;
-  filter: none;
-}
-
 /* ============================================================================
    顶部栏、悬浮圆角面板、编辑工具栏与工作台 7 个左侧滑出子面板统一规范
    ============================================================================ */
@@ -78,20 +67,13 @@ body.view-map .topbar .language-toggle,
 }
 
 .topbar-left .panel-toggle-left,
-.topbar-left .panel-toggle-left .topbar-btn-label,
-.topbar-left .topbar-pill-btn {
+.topbar-left .panel-toggle-left .topbar-btn-label {
   font-size: 13px !important;
   font-weight: 300 !important;
 }
 
-.topbar-left .topbar-pill-btn {
-  padding: 0 8px;
-  color: #000000;
-}
-
 .topbar-left .map-fab,
-.topbar-left .map-layer-btn,
-.topbar-left .topbar-pill-btn {
+.topbar-left .map-layer-btn {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -705,7 +687,6 @@ body:not(.view-map) #map-filter-panel {
 
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] #map-filter-panel,
-:root[data-theme="dark"] .topbar-search-popover,
 :root[data-theme="dark"] .map-toast {
   color-scheme: dark;
   --capsule-glass-bg: rgba(24, 26, 26, 0.78);
@@ -720,8 +701,7 @@ body:not(.view-map) #map-filter-panel {
 :root[data-theme="dark"] .topbar .language-toggle,
 :root[data-theme="dark"] .topbar .color-mode-toggle,
 :root[data-theme="dark"] #map-filter-panel button,
-:root[data-theme="dark"] #map-filter-panel label,
-:root[data-theme="dark"] .topbar-search-popover button {
+:root[data-theme="dark"] #map-filter-panel label {
   color: rgba(244, 241, 234, 0.88);
 }
 
