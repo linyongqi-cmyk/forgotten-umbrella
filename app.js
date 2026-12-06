@@ -571,14 +571,20 @@ async function init() {
     loadLocalEditorStyles();
   }
   state.lang = getStoredLang();
-  // Must run after an await so the MAP_LAYER_CATEGORIES const (defined lower in
-  // the module) is past its temporal dead zone.
-  state.umbrellas = await loadUmbrellaData();
-  SITE_SETTINGS = await loadSiteSettings();
-  MARKER_SETTINGS = await loadMarkerSettings();
+  // 五份独立数据/配置并行加载，减少手机端与慢网环境下的首屏等待往返次数。
+  const [umbrellas, siteSettings, markerSettings, texts, theme] = await Promise.all([
+    loadUmbrellaData(),
+    loadSiteSettings(),
+    loadMarkerSettings(),
+    loadTexts(),
+    loadTheme(),
+  ]);
+  state.umbrellas = umbrellas;
+  SITE_SETTINGS = siteSettings;
+  MARKER_SETTINGS = markerSettings;
   state.mapCategoryState = loadMapCategoryState();
-  TEXTS = await loadTexts();
-  THEME = await loadTheme();
+  TEXTS = texts;
+  THEME = theme;
   applyTheme(THEME);
   state.selectedId = null;
 
@@ -590,7 +596,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=824");
+    const { initLocalEditor } = await import("./editor.js?v=825");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -7951,7 +7957,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=824", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=825", { updateViaCache: "none" });
   }
 }
 
