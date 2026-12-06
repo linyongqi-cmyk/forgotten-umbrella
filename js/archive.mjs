@@ -1,4 +1,5 @@
 // ---- Archive 档案页分组、卡片与 Place 树渲染模块（从 app.js 拆出） ------------
+import { UI_TEXT, splitTextParagraphs } from "./ui-constants.mjs";
 import {
   escapeHtml,
   formatCategoryType,
