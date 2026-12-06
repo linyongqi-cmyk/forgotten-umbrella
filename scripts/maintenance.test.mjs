@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import fs from "node:fs";
+import fsPromises from "node:fs/promises";
+import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import vm from "node:vm";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+
+function fixture(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "umbrella-maintenance-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function loadServer(dir = root) {
+  const watchers = new Map();
+  let handle;
+  const require = (name) => {
+    if (name === "fs") return { ...fs, watch: (folder, callback) => watchers.set(folder, callback) };
+    if (name === "http") return { createServer: (callback) => {
+      handle = callback;
+      return { listen() {} };
+    } };
+    if (name === "path") return path;
+    if (name === "os") return os;
+    if (name === "./scripts/public-files.cjs") return createRequire(import.meta.url)(name.replace("./scripts/", "./"));
+    throw new Error(`Unexpected require: ${name}`);
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(root, "server.js"), "utf8"), {
+    require, __dirname: dir, URL, setTimeout, clearTimeout, process: { env: { DEV_LIVE_RELOAD: "1" } },
+  });
+  return { handle, watchers };
+}
+
+function status(handle, url, remoteAddress) {
+  return new Promise((resolve) => {
+    const request = Object.assign(new EventEmitter(), { url, headers: { host: "preview" }, socket: { remoteAddress } });
+    const response = { statusCode: 200, writeHead(code) { this.statusCode = code; }, setHeader() {}, end() { resolve(this.statusCode); } };
+    handle(request, response);
+  });
+}
+
+test("LAN preview serves public assets and blocks local-only files and aliases", async (t) => {
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, "assets/icons"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "filebox/hidden"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), "<body>preview</body>");
+  fs.writeFileSync(path.join(dir, "editor.js"), "// local editor");
+  fs.writeFileSync(path.join(dir, "filebox/hidden/private.png"), "private fixture");
+  fs.symlinkSync(path.join(dir, "filebox/hidden/private.png"), path.join(dir, "assets/icons/alias.png"));
+  const { handle } = loadServer(dir);
+  assert.equal(await status(handle, "/", "192.168.1.5"), 200);
+  assert.equal(await status(handle, "/editor.js", "192.168.1.5"), 403);
+  assert.equal(await status(handle, "/filebox/hidden/private.png", "192.168.1.5"), 403);
+  assert.equal(await status(handle, "/assets/icons/alias.png", "192.168.1.5"), 403);
+  assert.equal(await status(handle, "/editor.js", "127.0.0.1"), 200);
+});
+
+test("the js directory watcher accepts a filename and notifies reload clients", async () => {
+  const { handle, watchers } = loadServer();
+  const message = new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => reject(new Error("No reload event")), 500);
+    const request = Object.assign(new EventEmitter(), { url: "/__dev_reload", headers: { host: "preview" }, socket: { remoteAddress: "127.0.0.1" } });
+    handle(request, { writeHead() {}, write(data) {
+      if (data.startsWith("data:")) {
+        clearTimeout(deadline);
+        resolve(data);
+      }
+    } });
+  });
+  await Promise.all([message, Promise.resolve().then(() => watchers.get(path.join(root, "js"))("change", "focus-sheet.mjs"))]);
+  assert.equal(await message, "data: reload\n\n");
+});
+
+async function batchFixture(t) {
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, "scripts"));
+  for (const file of fs.readdirSync(path.join(root, "scripts")).filter((name) => name.endsWith(".mjs"))) {
+    fs.copyFileSync(path.join(root, "scripts", file), path.join(dir, "scripts", file));
+  }
+  fs.symlinkSync(path.join(root, "js"), path.join(dir, "js"), "dir");
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"), "dir");
+  const record = path.join(dir, "filebox/records/test/first/record.json");
+  fs.mkdirSync(path.dirname(record), { recursive: true });
+  const original = '{\n  // keep this comment\n  "markerGroupId": "before"\n}\n';
+  fs.writeFileSync(record, original);
+  const { handleEditorApi } = await import(pathToFileURL(path.join(dir, "scripts/editor-api.mjs")));
+  const saveMarkerGroups = (payload) => handleEditorApi("/api/save-marker-groups", payload);
+  return { dir, record, original, saveMarkerGroups };
+}
+
+test("an unknown ID leaves the whole collection batch untouched", async (t) => {
+  const { record, original, saveMarkerGroups } = await batchFixture(t);
+  await assert.rejects(saveMarkerGroups({ assignments: [
+    { id: "first", markerGroupId: "after" }, { id: "missing", markerGroupId: "after" },
+  ] }), { statusCode: 404 });
+  assert.equal(fs.readFileSync(record, "utf8"), original);
+});
+
+test("a failed database rebuild restores the exact original record bytes", async (t) => {
+  const { record, original, saveMarkerGroups } = await batchFixture(t);
+  await assert.rejects(saveMarkerGroups({ assignments: [{ id: "first", markerGroupId: "after" }] }));
+  assert.equal(fs.readFileSync(record, "utf8"), original);
+  assert.deepEqual(fs.readdirSync(path.dirname(record)), ["record.json"]);
+});
+
+test("failure replacing the second record rolls back the first and preserves the database", async (t) => {
+  const { dir, record, original, saveMarkerGroups } = await batchFixture(t);
+  const second = path.join(dir, "filebox/records/test/second/record.json");
+  fs.mkdirSync(path.dirname(second));
+  fs.writeFileSync(second, original);
+  fs.mkdirSync(path.join(dir, "data"));
+  const database = path.join(dir, "data/umbrellas.json");
+  fs.writeFileSync(database, "[]\n");
+  const rename = fsPromises.rename;
+  t.mock.method(fsPromises, "rename", async (from, to) => {
+    if (to === fs.realpathSync(second) && from.endsWith(".pending")) throw new Error("Simulated replacement failure");
+    return rename(from, to);
+  });
+
+  await assert.rejects(saveMarkerGroups({ assignments: [
+    { id: "first", markerGroupId: "after" }, { id: "second", markerGroupId: "after" },
+  ] }), /Simulated replacement failure/);
+  for (const file of [record, second]) {
+    assert.equal(fs.readFileSync(file, "utf8"), original);
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ["record.json"]);
+  }
+  assert.equal(fs.readFileSync(database, "utf8"), "[]\n");
+});
+
+test("overlapping collection saves leave the record and rebuilt database in agreement", async (t) => {
+  const { dir, record, saveMarkerGroups } = await batchFixture(t);
+  fs.mkdirSync(path.join(dir, "data"));
+  fs.writeFileSync(path.join(path.dirname(record), "photo.jpg"), "");
+  const results = await Promise.all([
+    saveMarkerGroups({ assignments: [{ id: "first", markerGroupId: "earlier" }] }),
+    saveMarkerGroups({ assignments: [{ id: "first", markerGroupId: "later" }] }),
+  ]);
+  assert.deepEqual(results, [{ ok: true, updated: 1 }, { ok: true, updated: 1 }]);
+  assert.match(fs.readFileSync(record, "utf8"), /"markerGroupId": "later"/);
+  const items = JSON.parse(fs.readFileSync(path.join(dir, "data/umbrellas.json")));
+  assert.equal(items[0].markerGroupId, "later");
+});
+
+test("the Pages bundle contains the app shell and excludes local editor and record files", async (t) => {
+  const dir = fixture(t);
+  const { stagePublicSite } = await import("./stage-public-site.mjs");
+  const { publicFiles } = (await import("./public-files.cjs")).default;
+  const source = path.join(dir, "source");
+  const dest = path.join(dir, "_site");
+  for (const file of [...publicFiles, "assets/icons/icon.svg", "filebox/welcome-pic/2.png"]) {
+    const target = path.join(source, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(root, file), target);
+  }
+  const media = "filebox/records/test/first/photo";
+  fs.mkdirSync(path.join(source, path.dirname(media)), { recursive: true });
+  for (const suffix of [".jpg", ".thumb.webp", ".web.webp"]) fs.writeFileSync(path.join(source, media + suffix), "");
+  fs.writeFileSync(path.join(source, "filebox/records/test/first/record.json"), "{}");
+  fs.writeFileSync(path.join(source, "editor.js"), "");
+  fs.writeFileSync(path.join(source, "data/umbrellas.json"), JSON.stringify([{
+    image: media + ".web.webp",
+    imageOriginal: media + ".jpg",
+    media: [{ thumb: media + ".thumb.webp", src: media + ".web.webp", original: media + ".jpg" }],
+  }]));
+
+  // Keep the verification fixture independent of the production media collection.
+  for (const name of ["favicon.png", "favicon-dark.png", "favicon.svg"]) {
+    fs.copyFileSync(path.join(root, "assets/icons", name), path.join(source, "assets/icons", name));
+  }
+  await stagePublicSite(source, dest);
+  assert.ok(fs.existsSync(path.join(dest, "js/marker-groups.mjs")));
+  assert.ok(fs.existsSync(path.join(dest, "styles/01-base-welcome-map.css")));
+  for (const file of ["editor.js", "filebox/records/test/first/record.json", media + ".jpg"]) {
+    assert.ok(!fs.existsSync(path.join(dest, file)));
+  }
+  const [item] = JSON.parse(fs.readFileSync(path.join(dest, "data/umbrellas.json")));
+  assert.equal(item.imageOriginal, media + ".web.webp");
+  assert.equal(item.media[0].original, media + ".web.webp");
+
+  fs.appendFileSync(path.join(source, "app.js"), '\nimport "./js/missing.mjs";\n');
+  await assert.rejects(stagePublicSite(source, path.join(dir, "_broken")), /js\/missing\.mjs/);
+});

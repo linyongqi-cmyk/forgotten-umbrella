@@ -2,10 +2,11 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { isPublicFile } = require("./scripts/public-files.cjs");
 
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "0.0.0.0";
-const root = __dirname;
+const root = fs.realpathSync(__dirname);
 const isDevReload = process.env.DEV_LIVE_RELOAD === "1";
 const reloadClients = new Set();
 
@@ -54,7 +55,7 @@ if (isDevReload) {
   for (const [dirPath, allowedFiles] of watchedByDir) {
     if (!fs.existsSync(dirPath)) continue;
     fs.watch(dirPath, (_, filename) => {
-      if (filename && !allowedFiles.has(String(filename))) return;
+      if (filename && allowedFiles && !allowedFiles.has(String(filename))) return;
       triggerReload();
     });
   }
@@ -143,7 +144,14 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  const route = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+  let route;
+  try {
+    route = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+  } catch {
+    response.writeHead(400);
+    response.end("Invalid path");
+    return;
+  }
   const filePath = path.normalize(path.join(root, route));
 
   if (!filePath.startsWith(root + path.sep) && filePath !== root) {
@@ -152,25 +160,53 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  fs.readFile(filePath, (error, body) => {
+  const local = isLocalRequest(request);
+  if (!local && !isPublicFile(path.relative(root, filePath).split(path.sep).join("/"))) {
+    response.writeHead(403);
+    response.end("Forbidden");
+    return;
+  }
+
+  // Resolve LAN paths before reading so a symlink cannot expose local files.
+  function sendFile(resolvedPath) {
+    fs.readFile(resolvedPath, (error, body) => {
+      if (error) {
+        response.writeHead(404);
+        response.end("Not found");
+        return;
+      }
+
+      response.setHeader("Content-Type", types[path.extname(filePath)] || "application/octet-stream");
+      if ([".html", ".css", ".js", ".mjs", ".json"].includes(path.extname(filePath)) || path.basename(filePath) === "sw.js") {
+        response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+        response.setHeader("Expires", "0");
+      }
+      if (isDevReload && filePath === path.join(root, "index.html")) {
+        const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){/* 忽略本地热更新连接异常 */}})();</script></body>`;
+        response.end(body.toString("utf8").replace("</body>", inject));
+        return;
+      }
+      response.end(body);
+    });
+  }
+
+  if (local) {
+    sendFile(filePath);
+    return;
+  }
+  fs.realpath(filePath, (error, resolvedPath) => {
     if (error) {
       response.writeHead(404);
       response.end("Not found");
       return;
     }
-
-    response.setHeader("Content-Type", types[path.extname(filePath)] || "application/octet-stream");
-    if ([".html", ".css", ".js", ".json"].includes(path.extname(filePath)) || path.basename(filePath) === "sw.js") {
-      response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-      response.setHeader("Pragma", "no-cache");
-      response.setHeader("Expires", "0");
-    }
-    if (isDevReload && filePath === path.join(root, "index.html")) {
-      const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){/* 忽略本地热更新连接异常 */}})();</script></body>`;
-      response.end(body.toString("utf8").replace("</body>", inject));
+    if (resolvedPath !== filePath) {
+      response.writeHead(403);
+      response.end("Forbidden");
       return;
     }
-    response.end(body);
+    sendFile(resolvedPath);
   });
 });
 

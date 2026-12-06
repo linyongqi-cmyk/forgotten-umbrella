@@ -12,6 +12,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import {
   mergeRecordMediaWithFolder,
@@ -324,16 +325,56 @@ export async function saveMarkerGroups(payload) {
   if (!cleaned.size) {
     throw new ApiError(400, "No valid marker group assignments.");
   }
-  for (const [id, markerGroupId] of cleaned) {
-    const recordPath = await findRecordPathById(id);
-    if (!recordPath) {
-      throw new ApiError(404, `No record found for id "${id}".`);
-    }
-    const record = await readRecordFile(recordPath);
-    record.markerGroupId = markerGroupId;
-    await fs.writeFile(recordPath, stringifyRecordWithComments(record), "utf8");
+  const pathsById = new Map();
+  for (const file of await getRecordFiles(recordsRoot)) {
+    const id = path.basename(path.dirname(file));
+    if (!pathsById.has(id)) pathsById.set(id, file);
   }
-  await rebuildDatabase();
+  const batchId = randomUUID();
+  const updates = [];
+  for (const [id, markerGroupId] of cleaned) {
+    const file = pathsById.get(id);
+    if (!file) throw new ApiError(404, `No record found for id "${id}".`);
+    const record = await readRecordFile(file);
+    record.markerGroupId = markerGroupId;
+    updates.push({
+      file,
+      backup: `${file}.${batchId}.backup`,
+      pending: `${file}.${batchId}.pending`,
+      content: stringifyRecordWithComments(record),
+    });
+  }
+
+  const applied = [];
+  const recoveryFiles = new Set();
+  try {
+    // Stage every replacement and original before touching any live record.
+    for (const { file, backup, pending, content } of updates) {
+      const { mode } = await fs.stat(file);
+      await fs.copyFile(file, backup);
+      await fs.writeFile(pending, content, { flag: "wx", mode });
+    }
+    for (const update of updates) {
+      await fs.rename(update.pending, update.file);
+      applied.push(update);
+    }
+    await rebuildDatabase();
+  } catch (error) {
+    for (const { backup, file } of applied.reverse()) {
+      try {
+        await fs.rename(backup, file);
+      } catch {
+        recoveryFiles.add(backup);
+      }
+    }
+    if (recoveryFiles.size) {
+      throw new Error(`Collection rollback failed; original copies retained at: ${[...recoveryFiles].join(", ")}`, { cause: error });
+    }
+    throw error;
+  } finally {
+    const tempFiles = updates.flatMap(({ backup, pending }) => recoveryFiles.has(backup) ? [pending] : [pending, backup]);
+    await Promise.allSettled(tempFiles.map((file) => fs.rm(file, { force: true })));
+  }
   return { ok: true, updated: cleaned.size };
 }
 
@@ -1384,8 +1425,25 @@ async function submissionsImport(payload) {
   return { ok: true, id: meta.id, heicCount: meta.heicCount };
 }
 
-// Single entry point used by server.js. Returns a plain JSON-serializable object.
+// Record writers share one queue so they cannot interleave with a collection
+// batch while it reads, replaces, rebuilds, or restores records.
+const recordWriteRoutes = new Set([
+  "/api/save-record", "/api/save-marker-groups", "/api/upload-image",
+  "/api/delete-image", "/api/create-record", "/api/delete-record",
+  "/api/restore-record-data", "/api/restore-trashed", "/api/move-record",
+  "/api/hide-record", "/api/unhide-record", "/api/fetch-weather",
+  "/api/submissions/import",
+]);
+let recordWrites = Promise.resolve();
+
 export async function handleEditorApi(pathname, payload) {
+  if (!recordWriteRoutes.has(pathname)) return dispatchEditorApi(pathname, payload);
+  const result = recordWrites.then(() => dispatchEditorApi(pathname, payload));
+  recordWrites = result.catch(() => {});
+  return result;
+}
+
+function dispatchEditorApi(pathname, payload) {
   switch (pathname) {
     case "/api/save-record":
       return saveRecord(payload);

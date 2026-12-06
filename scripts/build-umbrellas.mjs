@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { mergeRecordMediaWithFolder, readRecordFile } from "./record-utils.mjs";
 import { derivativeNames, isDerivableImage, isDerivativeFile } from "./image-derivatives.mjs";
 import { exportTables } from "./export-tables.mjs";
@@ -211,7 +212,14 @@ builtItems.sort((a, b) => {
 });
 
 const outputItems = builtItems.map(({ item }) => item);
-await fs.writeFile(outputPath, `${JSON.stringify(outputItems)}\n`, "utf8");
+const pendingOutput = `${outputPath}.${randomUUID()}.tmp`;
+try {
+  await fs.writeFile(pendingOutput, `${JSON.stringify(outputItems)}\n`, { flag: "wx" });
+  await fs.rename(pendingOutput, outputPath);
+} catch (error) {
+  await fs.rm(pendingOutput, { force: true });
+  throw error;
+}
 
 // 顺带重生成两张总览表格（导出表格/*.csv），随记录内容自动同步。失败不影响主构建。
 let tableStats = null;
