@@ -27,11 +27,11 @@
         if (mq && mq.addEventListener) mq.addEventListener("change", sync);
       })();
     </script>
-    <link rel="stylesheet" href="styles/01-base-welcome-map.css?v=833" />
-    <link rel="stylesheet" href="styles/02-detail-lightbox.css?v=833" />
-    <link rel="stylesheet" href="styles/03-archive-about.css?v=833" />
-    <link rel="stylesheet" href="styles/04-theme-polish.css?v=833" />
-    <link rel="stylesheet" href="styles/05-motion-topbar.css?v=833" />
+    <link rel="stylesheet" href="styles/01-base-welcome-map.css?v=834" />
+    <link rel="stylesheet" href="styles/02-detail-lightbox.css?v=834" />
+    <link rel="stylesheet" href="styles/03-archive-about.css?v=834" />
+    <link rel="stylesheet" href="styles/04-theme-polish.css?v=834" />
+    <link rel="stylesheet" href="styles/05-motion-topbar.css?v=834" />
   </head>
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-label="welcome">
@@ -51,7 +51,7 @@
       <header class="topbar" aria-label="top navigation">
         <div class="topbar-detail-title" id="topbar-detail-title" aria-live="polite"></div>
         <div class="topbar-detail-actions">
-          <button class="topbar-back-btn topbar-detail-random" id="topbar-detail-random" type="button" aria-label="random umbrella" title="random umbrella">
+          <button class="topbar-back-btn topbar-detail-random" id="topbar-detail-random" type="button" aria-label="random umbrella">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M19.914 11.105A7.298 7.298 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738" />
               <circle cx="12" cy="10" r="3" />
@@ -60,7 +60,7 @@
             </svg>
             <span data-i18n="randomMarker"></span>
           </button>
-          <button class="topbar-back-btn topbar-detail-nearest" id="topbar-detail-nearest" type="button" aria-label="nearest umbrella" title="nearest umbrella">
+          <button class="topbar-back-btn topbar-detail-nearest" id="topbar-detail-nearest" type="button" aria-label="nearest umbrella">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
               <circle cx="12" cy="10" r="3" />
@@ -78,12 +78,11 @@
         <div class="topbar-left" id="topbar-left">
           <button
             id="toggle-list"
-            class="panel-toggle panel-toggle-left topbar-pill-btn"
+            class="topbar-pill-btn"
             type="button"
             aria-label="search umbrellas"
             aria-controls="map-search-popover"
             aria-expanded="false"
-            title="search umbrellas"
           >
             <span aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" focusable="false">
@@ -98,7 +97,7 @@
             <span class="topbar-btn-label map-type-label"></span>
           </button>
           <div class="map-filter" id="map-filter">
-            <button id="map-filter-toggle" class="map-layer-btn topbar-pill-btn" type="button" aria-expanded="false" aria-controls="map-filter-panel" aria-label="filter markers" title="filter markers">
+            <button id="map-filter-toggle" class="map-layer-btn topbar-pill-btn" type="button" aria-expanded="false" aria-controls="map-filter-panel" aria-label="filter markers">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <path d="M12.248 21.969a1 1 0 0 1-.849-.17C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0c0 .42-.039.841-.112 1.262" />
                 <path d="m22 22-1.88-1.88" />
@@ -109,7 +108,7 @@
             </button>
             <div class="map-filter-panel" id="map-filter-panel" hidden><div class="map-filter-options"></div></div>
           </div>
-          <button id="random-marker" class="map-fab topbar-pill-btn" type="button" aria-label="random umbrella" title="random umbrella">
+          <button id="random-marker" class="map-fab topbar-pill-btn" type="button" aria-label="random umbrella">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M19.914 11.105A7.298 7.298 0 0 0 20 10a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32 32 0 0 0 .824-.738" />
               <circle cx="12" cy="10" r="3" />
@@ -118,7 +117,7 @@
             </svg>
             <span data-i18n="randomMarker"></span>
           </button>
-          <button id="nearest-marker" class="map-fab topbar-pill-btn" type="button" aria-label="nearest umbrella" title="nearest umbrella" hidden>
+          <button id="nearest-marker" class="map-fab topbar-pill-btn" type="button" aria-label="nearest umbrella" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
               <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
               <circle cx="12" cy="10" r="3" />
@@ -251,7 +250,7 @@
       </header>
 
       <main>
-        <section class="workspace view is-active is-list-collapsed" id="map-view" aria-label="map view">
+        <section class="workspace view is-active" id="map-view" aria-label="map view">
           <section class="map-stage" aria-label="umbrella locations">
             <div class="city-map" id="city-map">
               <div id="google-map" class="google-map" role="application" aria-label="Google map"></div>
@@ -259,7 +258,7 @@
             </div>
           </section>
 
-          <div class="map-layer-tools" id="map-layer-tools">
+          <div class="map-layer-tools" id="map-layer-tools" hidden>
             <div class="map-filter" id="map-layers" hidden>
               <button id="map-layers-toggle" class="map-layer-btn" type="button" aria-expanded="false" aria-label="map labels" title="map labels">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -312,7 +311,7 @@
             <span class="focus-gesture-dots"><i></i><i></i></span>
             <span>Pinch to zoom map</span>
           </div>
-          <button class="focus-mobile-back" id="focus-mobile-back" type="button" aria-label="back to map" title="back to map">
+          <button class="focus-mobile-back" id="focus-mobile-back" type="button" aria-label="back to map">
             <svg viewBox="0 0 56 30" aria-hidden="true" focusable="false">
               <path d="M54 6H16a7 7 0 0 0-7 7v9" />
               <path d="M3.5 17 9 23.5 14.5 17" />
@@ -323,7 +322,7 @@
           <figure class="focus-image-panel" id="focus-image-panel" aria-live="polite" aria-hidden="true">
             <!-- 手机端底部抽屉的拖动把手（仅 ≤820px 显示）。点一下在「低档/全屏」两档间切换；
                  拖动手势在第2阶段接。 -->
-            <button class="focus-sheet-handle" id="focus-sheet-handle" type="button" aria-label="展开/收起详情" title="展开/收起详情"><svg class="focus-sheet-hint" viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M4 10l8-6 8 6" /></svg></button>
+            <button class="focus-sheet-handle" id="focus-sheet-handle" type="button" aria-label="Expand / collapse detail" title="Expand / collapse detail"><svg class="focus-sheet-hint" viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M4 10l8-6 8 6" /></svg></button>
             <div class="focus-scroll" id="focus-scroll">
               <div class="focus-stage">
                 <div class="focus-image-frame">
@@ -336,7 +335,7 @@
                     </svg>
                   </button>
                   <header class="focus-overlay-head focus-header" id="focus-header"></header>
-                  <button class="focus-info-toggle" id="focus-info-toggle" type="button" aria-expanded="false" aria-controls="focus-info-block" aria-label="photo info" title="Info">
+                  <button class="focus-info-toggle" id="focus-info-toggle" type="button" aria-expanded="false" aria-controls="focus-info-block" aria-label="photo info">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                       <circle cx="12" cy="12" r="10" />
                       <path d="M12 16v-4" />
@@ -360,7 +359,7 @@
               </div>
             </div>
             <div class="focus-footer">
-              <button class="focus-close" id="focus-close" type="button" aria-label="back to map" title="back to map">
+              <button class="focus-close" id="focus-close" type="button" aria-label="back to map">
                 <svg viewBox="0 0 56 30" aria-hidden="true" focusable="false">
                   <path d="M54 6H16a7 7 0 0 0-7 7v9" />
                   <path d="M3.5 17 9 23.5 14.5 17" />
@@ -378,7 +377,7 @@
           </figure>
 
           <!-- 手机端：拖动/缩放地图时详情抽屉收起，露出这个「展开」胶囊按钮把它叫回来（仅 ≤820px）。 -->
-          <button class="focus-expand" id="focus-expand" type="button" aria-label="展开详情" title="展开详情">
+          <button class="focus-expand" id="focus-expand" type="button" aria-label="show umbrella">
             <svg viewBox="0 0 24 14" aria-hidden="true" focusable="false"><path d="M4 10l8-6 8 6" /></svg>
             <span class="focus-expand-label">show umbrella</span>
           </button>
@@ -415,7 +414,7 @@
                 <li>
                   <a class="about-link" href="https://linyongqi-cmyk.github.io/undesign/" target="_blank" rel="noopener noreferrer">
                     <span class="about-link-main">
-                      <svg class="about-link-icon about-link-icon--logo" role="img" viewBox="0 0 195.6829 86.97" aria-hidden="true"><title>LIN YONGQI</title><path d="M0 0 H33.441 L43.481 10.05 L53.531 0 H86.97 V86.97 H0 Z M108.7129 0 H195.6829 V86.97 H162.2439 L152.1929 76.92 L142.1529 86.97 H108.7129 Z"/></svg>
+                      <svg class="about-link-icon about-link-icon--logo" role="img" viewBox="0 0 195.6829 86.97" aria-hidden="true"><path d="M0 0 H33.441 L43.481 10.05 L53.531 0 H86.97 V86.97 H0 Z M108.7129 0 H195.6829 V86.97 H162.2439 L152.1929 76.92 L142.1529 86.97 H108.7129 Z"/></svg>
                       <span>LIN YONGQI</span>
                     </span>
                     <svg class="about-link-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
@@ -450,6 +449,6 @@
       </main>
     </div>
 
-    <script src="app.js?v=833" type="module"></script>
+    <script src="app.js?v=834" type="module"></script>
   </body>
 </html>

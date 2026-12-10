@@ -1,4 +1,5 @@
 // ---- 左上角毛玻璃气泡搜索框（替代原展开列表） -----------------------------------
+import { UI_TEXT } from "./ui-constants.mjs";
 
 export function createMapSearchPopover({
   state,
@@ -42,12 +43,13 @@ export function createMapSearchPopover({
     pop.className = "map-search-popover";
     pop.hidden = true;
     pop.setAttribute("role", "dialog");
-    pop.setAttribute("aria-label", "搜索伞记录");
+    pop.setAttribute("aria-label", state.lang === "ja" ? "傘の記録を検索" : "Search umbrella records");
+    const clearLabel = UI_TEXT.searchClearTooltip[state.lang] || UI_TEXT.searchClearTooltip.ja;
     pop.innerHTML = `
       <div class="map-search-input-wrap">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="search" class="map-search-input" name="umbrella-search" autocomplete="off" spellcheck="false" />
-        <button type="button" class="map-search-clear" aria-label="清空" title="清空" hidden><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="map-search-clear" aria-label="${escapeHtml(clearLabel)}" title="${escapeHtml(clearLabel)}" hidden><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="map-search-results"></div>`;
     document.body.appendChild(pop);
@@ -108,14 +110,27 @@ export function createMapSearchPopover({
     attachBubbleShape(mapSearchState.popover);
   }
 
-  function renderMapSearchResults() {
-    if (!mapSearchState.list) return;
-    const q = (mapSearchState.input?.value || "").trim().toLowerCase();
-    const isJa = state.language === "ja";
+  function syncSearchPopoverLanguage() {
+    const isJa = state.lang === "ja";
+    const clearLabel = UI_TEXT.searchClearTooltip[state.lang] || UI_TEXT.searchClearTooltip.ja;
+    if (mapSearchState.popover) {
+      mapSearchState.popover.setAttribute("aria-label", isJa ? "傘の記録を検索" : "Search umbrella records");
+    }
+    if (mapSearchState.clearBtn) {
+      mapSearchState.clearBtn.setAttribute("aria-label", clearLabel);
+      mapSearchState.clearBtn.setAttribute("title", clearLabel);
+    }
     if (mapSearchState.input) {
       mapSearchState.input.setAttribute("aria-label", isJa ? "傘の記録を検索" : "Search umbrella records");
       mapSearchState.input.placeholder = isJa ? "ID・場所・種類・色などで検索…" : "Search ID, place, type, color…";
     }
+  }
+
+  function renderMapSearchResults() {
+    if (!mapSearchState.list) return;
+    const q = (mapSearchState.input?.value || "").trim().toLowerCase();
+    const isJa = state.lang === "ja";
+    syncSearchPopoverLanguage();
     if (!q) {
       mapSearchState.list.replaceChildren();
       mapSearchState.list.hidden = true;
@@ -215,5 +230,7 @@ export function createMapSearchPopover({
     positionMapSearchPopover,
     toggleMapSearchPopover,
     closeMapSearchPopover,
+    syncSearchPopoverLanguage,
+    renderMapSearchResults,
   };
 }

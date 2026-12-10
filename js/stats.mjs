@@ -327,7 +327,7 @@ export function createStatsRenderer({
           <table class="stats-table stats-overview">
             <thead>
               <tr>
-                <th class="overview-sort" data-overview-sort="img" title="按 IMG 排（默认）">IMG${overviewSortArrow("img")}</th>
+                <th class="overview-sort" data-overview-sort="img">IMG${overviewSortArrow("img")}</th>
                 <th class="overview-sort" data-overview-sort="date">date${overviewSortArrow("date")}</th>
                 <th class="overview-sort" data-overview-sort="type">type${overviewSortArrow("type")}</th>
                 <th class="overview-sort" data-overview-sort="area">area${overviewSortArrow("area")}</th>

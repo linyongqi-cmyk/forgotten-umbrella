@@ -308,8 +308,7 @@ div[aria-label="文案編集"] > footer {
   font-variant-numeric: tabular-nums;
 }
 
-body.is-theme-editor-open .editor-drawer,
-body.is-theme-editor-open .side-panel {
+body.is-theme-editor-open .editor-drawer {
   visibility: hidden;
   pointer-events: none;
 }

@@ -805,19 +805,20 @@ export function createArchiveRenderer({
     const extraPhotos = media.filter((m) => m.role !== "primary" && !isVideoFile(m.file) && m.showBorder !== false).length;
     const hasIllustration = media.some((m) => m.role !== "primary" && !isVideoFile(m.file) && m.showBorder === false);
 
+    const lang = state.lang === "en" ? "en" : "ja";
     const badges = [];
     if (extraPhotos > 0) {
-      badges.push(`<span class="card-badge" title="多图">${CARD_ICON_MULTI}</span>`);
+      badges.push(`<span class="card-badge" title="${escapeHtml(UI_TEXT.badgeMultiPhoto[lang])}">${CARD_ICON_MULTI}</span>`);
     }
     if (hasIllustration) {
-      badges.push(`<span class="card-badge" title="插图">${CARD_ICON_ILLUSTRATION}</span>`);
+      badges.push(`<span class="card-badge" title="${escapeHtml(UI_TEXT.badgeIllustration[lang])}">${CARD_ICON_ILLUSTRATION}</span>`);
     }
     if (recordHasText(item)) {
-      badges.push(`<span class="card-badge" title="有文本">${CARD_ICON_TEXT}</span>`);
+      badges.push(`<span class="card-badge" title="${escapeHtml(UI_TEXT.badgeText[lang])}">${CARD_ICON_TEXT}</span>`);
     }
     // 用户: a video logo when the record carries a video clip.
     if (media.some((m) => isVideoFile(m.file))) {
-      badges.push(`<span class="card-badge" title="有视频">${CARD_ICON_VIDEO}</span>`);
+      badges.push(`<span class="card-badge" title="${escapeHtml(UI_TEXT.badgeVideo[lang])}">${CARD_ICON_VIDEO}</span>`);
     }
 
     const cardTitle = localize(item.title);
@@ -828,9 +829,10 @@ export function createArchiveRenderer({
     // it only shows in edit mode — the same rule as the map markers' 待改 colouring.
     const flagDot = state.editMode && item.editFlag ? `<span class="card-flag-dot" title="待改（这个标点后续需要修改）"></span>` : "";
     // 任务6：合并档案里，投稿伞的卡片左上角打一个标记（与详情页 ID 左上角同一枚 icon）。
+    const contributedTip = escapeHtml(UI_TEXT.badgeContributed[lang]);
     const contributedMark =
       item.submissionType === "contributed"
-        ? `<span class="card-contributed" role="img" aria-label="contributed" title="投稿"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="m16 19 2 2 4-4"/></svg></span>`
+        ? `<span class="card-contributed" role="img" aria-label="${contributedTip}" title="${contributedTip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="m16 19 2 2 4-4"/></svg></span>`
         : "";
 
     return `

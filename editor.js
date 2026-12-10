@@ -40,7 +40,6 @@ export function initLocalEditor(ctx) {
     // 公共工具与前台渲染函数
     localize,
     renderAbout,
-    renderLegend,
     sanitizeMarkerSettings,
     clampThemeValue,
     sanitizeTheme,
@@ -3832,7 +3831,6 @@ function applyMarkerDraft() {
   updateMarkerIcons({ force: true });
   renderMapMarkers(filteredUmbrellas());
   syncMarkerFilter();
-  renderLegend();
   updateMarkerPreview();
 }
 

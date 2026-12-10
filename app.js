@@ -74,10 +74,6 @@ import {
 const state = {
   umbrellas: [],
   selectedId: null,
-  listSort: "time",
-  listSubfilter: "all",
-  listOrder: "desc",
-  query: "",
   map: null,
   markers: new Map(),
   markerGroupMarkers: new Map(),
@@ -107,9 +103,6 @@ const state = {
   projectionOverlay: null,
   archiveMode: "statsFw",
   archiveStatsCompact: true,
-  // Archive page has two scopes toggled from the big heading: own (Fieldwork) or
-  // contributed. Replaces the old separate "Archive (contributed)" nav tab.
-  archiveScope: "own",
   archiveSubfilter: "all",
   archiveOrder: "desc",
   archiveCollapsedGroups: new Set(),
@@ -137,7 +130,6 @@ const state = {
   overviewSortDir: "asc",
   overviewFilters: { object: "all", state: "all" },
   overviewMenuOpen: null,
-  searchOpen: false,
   // Map view: a primary base (普通地图 roadmap ↔ 卫星 satellite) plus, when on
   // satellite, an extra toggle for text labels (satellite ↔ hybrid).
   mapBase: "satellite",
@@ -156,7 +148,6 @@ const state = {
   focusApproxLabelText: "",
   // Zoom the map had before the current focus opened — restored on exit (item 6).
   preFocusZoom: null,
-  poiShown: false,
   imageExpanded: false,
   focusMediaIndex: 0,
   // Media that can be enlarged (everything except illustrations) + which one is
@@ -174,7 +165,6 @@ const state = {
   ignoreFocusCloseUntil: 0,
   isFocusCameraAnimating: false,
   focusImageReadyFrame: 0,
-  languageMenuOpen: false,
   lang: "ja",
   editMode: false,
   editingId: null,
@@ -304,34 +294,34 @@ function getStoredLang() {
 function applyLanguage() {
   document.documentElement.lang = state.lang;
   renderAbout();
-  // Archive heading "Archive ( Fieldwork / Contributed )": only the two scope
-  // words are clickable, the rest is fixed text (item 2).
-  const prefix = document.querySelector(".archive-scope-prefix");
-  const suffix = document.querySelector(".archive-scope-suffix");
-  if (prefix) {
-    prefix.textContent = state.lang === "ja" ? "アーカイブ（" : "Archive (";
-  }
-  if (suffix) {
-    suffix.textContent = state.lang === "ja" ? "）" : ")";
-  }
-  document.querySelectorAll("[data-archive-scope]").forEach((tab) => {
-    tab.textContent =
-      tab.dataset.archiveScope === "contributed"
-        ? UI_TEXT.statsScopeContributed[state.lang]
-        : UI_TEXT.statsScopeOwn[state.lang];
-  });
-  // Swap every static labelled element (sidebar chips, archive controls, about
-  // stats) to the current language.
+  // Swap every static labelled element (archive controls, about stats, topbar labels) to the current language.
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const entry = I18N[el.dataset.i18n];
     if (entry) {
       el.textContent = entry[state.lang] || entry.ja;
     }
   });
-  // Submit 标签 hover 提示随语言切换（用户 4）。
+  const lang = state.lang === "en" ? "en" : "ja";
+  // 纯图标或字面看不出点击功能的公开按钮：悬停小标签与无障碍标签随日/英切换。
   const submitTab = document.querySelector(".tab-submit");
   if (submitTab) {
-    submitTab.title = UI_TEXT.submitTooltip[state.lang] || UI_TEXT.submitTooltip.ja;
+    submitTab.title = UI_TEXT.submitTooltip[lang];
+  }
+  const setTip = (el, textObj) => {
+    if (!el || !textObj) return;
+    const text = textObj[lang] || textObj.ja;
+    el.setAttribute("title", text);
+    el.setAttribute("aria-label", text);
+  };
+  setTip(els.locateMe, UI_TEXT.locateMeTooltip);
+  setTip(els.resetMap, UI_TEXT.resetMapTooltip);
+  setTip(els.focusSheetHandle, UI_TEXT.sheetHandleTooltip);
+  setTip(els.focusSheetClose, UI_TEXT.closeDetailTooltip);
+  setTip(els.focusZoomHint, UI_TEXT.enlargeImageTooltip);
+  syncColorThemeTooltip();
+  syncSearchPopoverLanguage();
+  if (mapSearchState.open) {
+    renderMapSearchResults();
   }
   // The map base / label toggle buttons set their own text — refresh it too.
   syncMapTypeButton();
@@ -365,7 +355,6 @@ function renderAbout() {
         </section>`;
     })
     .join("");
-  renderLegend();
   renderWelcomeCopy();
 }
 
@@ -392,22 +381,6 @@ function renderWelcomeCopy() {
   root.innerHTML = renderGroup(enArr, "en") + renderGroup(jaArr, "ja");
 }
 
-// Map legend on the About page: marker colours + their meaning (item 15).
-// Labels are always English to match the rest of the legend/overview (item 9).
-function renderLegend() {
-  const root = document.getElementById("about-legend");
-  if (!root) {
-    return;
-  }
-  const heading = state.lang === "ja" ? "地図の凡例" : "Map legend";
-  root.innerHTML =
-    `<h3 class="about-legend-title">${heading}</h3>` +
-    MARKER_CATEGORIES.map(
-      (cat) =>
-        `<div class="about-legend-row">${markerLegendIcon(cat, "about-legend-swatch")}<span>${escapeHtml(markerLabel(cat))}</span></div>`,
-    ).join("");
-}
-
 const els = {
   welcome: document.querySelector("#welcome-screen"),
   enterSite: document.querySelector("#enter-site"),
@@ -415,13 +388,6 @@ const els = {
   focusImageFrame: document.querySelector(".focus-image-frame"),
   tabs: document.querySelectorAll(".tab"),
   views: document.querySelectorAll(".view"),
-  search: document.querySelector("#search-input"),
-  searchBox: document.querySelector(".search-box"),
-  searchToggle: document.querySelector("#search-toggle"),
-  chips: document.querySelectorAll("[data-list-sort]"),
-  listSecondary: document.querySelector("#list-secondary-row"),
-  listPanel: document.querySelector("#list-panel"),
-  list: document.querySelector("#archive-list"),
   mapCanvas: document.querySelector("#google-map"),
   mapMessage: document.querySelector("#map-message"),
   focusBlur: document.querySelector("#focus-blur"),
@@ -447,7 +413,6 @@ const els = {
   archiveContent: document.querySelector("#archive-content"),
   contributedContent: document.querySelector("#contributed-content"),
   archiveOwnToolbar: document.querySelector("#archive-own-toolbar"),
-  archiveScopeTabs: document.querySelectorAll("[data-archive-scope]"),
   resultCount: document.querySelector("#result-count"),
   resetMap: document.querySelector("#reset-map"),
   mapTypeToggle: document.querySelector("#map-type-toggle"),
@@ -490,7 +455,7 @@ function loadLocalEditorStyles() {
   const files = [
     "styles/editor/01-toolbar-forms.css?v=808",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=808",
+    "styles/editor/03-layout-skeleton.css?v=834",
     "styles/editor/04-cards-dock.css?v=808",
   ];
   for (const href of files) {
@@ -534,7 +499,6 @@ function createEditorContext() {
     // 公共工具与前台渲染函数
     localize,
     renderAbout,
-    renderLegend,
     sanitizeMarkerSettings,
     clampThemeValue,
     sanitizeTheme,
@@ -614,7 +578,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=832");
+    const { initLocalEditor } = await import("./editor.js?v=834");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1319,9 +1283,6 @@ function closeAllOverlaysForAbout() {
   if (els.mapView?.classList.contains("is-focus-mode")) {
     closeFocusMode({ resetZoom: false });
   }
-  if (els.mapView && !els.mapView.classList.contains("is-list-collapsed")) {
-    collapseListPanel();
-  }
   applyExpandedMarkerGroupAction({ type: "view-change" });
 }
 
@@ -1508,16 +1469,6 @@ function bindNavigationEvents() {
     });
   });
 
-  // Archive page heading toggle: switch between own (Fieldwork) and contributed
-  // overviews in place — same page, same look (item 2).
-  els.archiveScopeTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      state.archiveScope = tab.dataset.archiveScope === "contributed" ? "contributed" : "own";
-      syncArchiveScope();
-      render();
-    });
-  });
-
   // v155: 语言按钮点一下就在 ja↔en 之间循环切换（只有两种语言，等于 toggle）。
   document.querySelector("#about-lang-toggle")?.addEventListener("click", () => {
     els.languageToggle?.click();
@@ -1544,6 +1495,16 @@ function resolveSystemColorTheme() {
   return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
 }
 
+function syncColorThemeTooltip() {
+  const btn = document.querySelector("#color-mode-toggle");
+  if (!btn) return;
+  const resolved = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const lang = state.lang === "en" ? "en" : "ja";
+  const tip = (resolved === "dark" ? UI_TEXT.themeToLight : UI_TEXT.themeToDark)[lang];
+  btn.title = tip;
+  btn.setAttribute("aria-label", tip);
+}
+
 function applyColorTheme(theme) {
   const resolved = theme === "dark" || theme === "light" ? theme : resolveSystemColorTheme();
   document.documentElement.dataset.theme = resolved;
@@ -1554,8 +1515,8 @@ function applyColorTheme(theme) {
   const btn = document.querySelector("#color-mode-toggle");
   if (btn) {
     btn.setAttribute("aria-pressed", String(resolved === "dark"));
-    btn.title = resolved === "dark" ? "Switch to light mode" : "Switch to dark mode";
   }
+  syncColorThemeTooltip();
 }
 
 function initColorTheme() {
@@ -1596,10 +1557,7 @@ function bindEvents() {
   els.welcomeGpsBtn?.addEventListener("click", requestWelcomeLocation);
   // Default landing view is the map (see #map-view.is-active in markup).
   document.body.classList.add("view-map");
-  syncPanelToggleLabels();
   syncArchiveControls();
-  syncListControls(filteredUmbrellas());
-  syncSearchBox();
 
   bindNavigationEvents();
 
@@ -1789,45 +1747,13 @@ function bindEvents() {
   applyBlurSettings();
   syncBlurAdjust();
 
-  els.search?.addEventListener("input", (event) => {
-    state.query = event.target.value.trim().toLowerCase();
-    render();
-  });
-
-  els.chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const sort = chip.dataset.listSort;
-      const togglesOrder = sort === "time";
-      // Clicking Time again while active flips asc/desc.
-      if (togglesOrder && state.listSort === sort) {
-        state.listOrder = state.listOrder === "desc" ? "asc" : "desc";
-      } else {
-        state.listSort = sort;
-        state.listSubfilter = "all";
-      }
-      els.chips.forEach((item) => item.classList.toggle("is-active", item.dataset.listSort === state.listSort));
-      syncListControls(filteredUmbrellas());
-      render();
-    });
-  });
-
   els.resetMap?.addEventListener("click", () => {
     closeMobileMapMenus();
-    state.listSort = "time";
-    state.listSubfilter = "all";
-    state.listOrder = "desc";
-    state.query = "";
     state.selectedId = null;
     state.focusMarkerId = null;
     state.focusPositionedId = null;
     closeFocusMode();
 
-    if (els.search) {
-      els.search.value = "";
-    }
-
-    els.chips.forEach((chip) => chip.classList.toggle("is-active", chip.dataset.listSort === "time"));
-    syncListControls(filteredUmbrellas());
     render();
     fitMapToItems(filteredUmbrellas());
   });
@@ -1899,7 +1825,6 @@ function bindEvents() {
     recenterFocusedMarker();
   });
   setupSheetGestures();
-  setupMobileListPanelPullToCollapse();
   setupMobileBrowserGestureGuards();
   setupMobileDoubleTapZoomGuard();
   els.focusLink?.addEventListener("click", (event) => {
@@ -1968,11 +1893,6 @@ function bindEvents() {
   els.focusBlur?.addEventListener("pointerdown", startBlurSwipe);
   els.focusBlur?.addEventListener("pointerup", endBlurSwipe);
 
-  els.searchToggle?.addEventListener("click", () => {
-    state.searchOpen = !state.searchOpen;
-    syncSearchBox();
-  });
-
   els.mapTypeToggle?.addEventListener("click", () => {
     closeMobileMapMenus();
     cycleMapType();
@@ -1991,16 +1911,6 @@ function bindEvents() {
   });
 
   // 新欢迎页已有独立的 Enter 胶囊按钮，桌面/触摸端统一点击按钮进入，避免小屏滑动阅读简介时误触。
-
-  els.listSecondary?.addEventListener("click", (event) => {
-    const button = event.target.closest?.("[data-list-subfilter]");
-    if (!button) {
-      return;
-    }
-
-    state.listSubfilter = button.dataset.listSubfilter;
-    render();
-  });
 
   els.archiveModeControls.forEach((button) => {
     button.addEventListener("click", () => {
@@ -2278,39 +2188,7 @@ const PUBLIC_ESCAPE_HANDLERS = {
       action = "none";
     }
     PUBLIC_ESCAPE_HANDLERS[action]?.();
-
-    // ESC also closes the expanded map sidebar list (item 17).
-    if (action === "none" && els.mapView && !els.mapView.classList.contains("is-list-collapsed")) {
-      collapseListPanel();
-    }
   });
-}
-
-function syncPanelToggleLabels() {
-  updatePanelButton(
-    els.toggleList,
-    els.mapView.classList.contains("is-list-collapsed"),
-    "\u30ea\u30b9\u30c8\u3092\u9589\u3058\u308b",
-    "\u30ea\u30b9\u30c8\u3092\u958b\u304f",
-  );
-}
-
-// Show the own (Fieldwork) toolbar + grid for scope "own", or the contributed
-// overview table for scope "contributed". Same Archive page, toggled by heading.
-function syncArchiveScope() {
-  const contributed = state.archiveScope === "contributed";
-  els.archiveScopeTabs.forEach((tab) => {
-    tab.classList.toggle("is-active", (tab.dataset.archiveScope === "contributed") === contributed);
-  });
-  if (els.archiveOwnToolbar) {
-    els.archiveOwnToolbar.hidden = contributed;
-  }
-  if (els.archiveContent) {
-    els.archiveContent.hidden = contributed;
-  }
-  if (els.contributedContent) {
-    els.contributedContent.hidden = !contributed;
-  }
 }
 
 // Render the marker-filter panel (colour rows, each a show/hide toggle) and
@@ -2486,72 +2364,6 @@ function syncArchiveControls() {
   });
 }
 
-function syncListControls(items) {
-  els.chips.forEach((button) => {
-    const label = button.querySelector("[data-i18n]");
-    if (label) {
-      if (button.dataset.listSort === "time") {
-        label.textContent = I18N.sortTime[state.lang];
-      } else if (button.dataset.listSort === "type") {
-        label.textContent = I18N.sortType[state.lang];
-      } else if (button.dataset.listSort === "place") {
-        label.textContent = I18N.sortPlace[state.lang];
-      }
-    }
-    button.classList.toggle("is-active", button.dataset.listSort === state.listSort);
-  });
-
-  // Time shows ↓ (newest first) / ↑ (oldest first) when active.
-  els.chips.forEach((chip) => {
-    const arrow = chip.querySelector(".sort-arrow");
-    if (arrow) {
-      const canOrder = chip.dataset.listSort === "time";
-      arrow.textContent = canOrder && state.listSort === chip.dataset.listSort ? (state.listOrder === "asc" ? " ↑" : " ↓") : "";
-    }
-  });
-
-  if (!els.listSecondary) {
-    return;
-  }
-
-  if (state.listSort !== "type" && state.listSort !== "place") {
-    els.listSecondary.hidden = true;
-    els.listSecondary.replaceChildren();
-    return;
-  }
-
-  const field = state.listSort === "type" ? "type" : "prefecture";
-  const counts = countByField(items, field);
-  const options = [
-    { key: "all", label: `all (${items.length})` },
-    ...Array.from(counts.entries()).map(([key, count]) => ({ key, label: `${key} (${count})` })),
-  ];
-
-  els.listSecondary.hidden = false;
-  els.listSecondary.innerHTML = options
-    .map(
-      (option) => `
-        <button class="list-subcontrol ${option.key === state.listSubfilter ? "is-active" : ""}" data-list-subfilter="${option.key}" type="button">
-          ${option.label}
-        </button>
-      `,
-    )
-    .join("");
-}
-
-function syncSearchBox() {
-  if (!els.searchBox || !els.searchToggle) {
-    return;
-  }
-
-  els.searchBox.hidden = !state.searchOpen;
-  els.searchToggle.setAttribute("aria-expanded", String(state.searchOpen));
-  els.searchToggle.setAttribute("aria-label", state.searchOpen ? "close search" : "open search");
-  if (state.searchOpen) {
-    els.search?.focus();
-  }
-}
-
 // v155: 「JA / EN」两段里，把当前语言那段加粗（is-active），另一段变淡。
 function syncLanguageMenu() {
   document.querySelectorAll("#language-toggle .lang-opt, #about-lang-toggle .lang-opt").forEach((opt) => {
@@ -2677,34 +2489,6 @@ function flashEntryNotice() {
 }
 
 // ---- 左上角毛玻璃气泡搜索框（已拆出至 search-popover.mjs，在文件末尾初始化） ----
-
-function collapseListPanel() {
-  if (els.mapView.classList.contains("is-list-collapsed")) {
-    return;
-  }
-
-  els.mapView.classList.add("is-list-collapsed");
-  updatePanelButton(
-    els.toggleList,
-    true,
-    "\u30ea\u30b9\u30c8\u3092\u9589\u3058\u308b",
-    "\u30ea\u30b9\u30c8\u3092\u958b\u304f",
-  );
-  if (state.googleReady) {
-    setTimeout(() => google.maps.event.trigger(state.map, "resize"), 280);
-  }
-  updateMarkerIcons({ animate: true });
-}
-
-function updatePanelButton(button, isCollapsed, expandedLabel, collapsedLabel) {
-  if (!button) {
-    return;
-  }
-
-  button.setAttribute("aria-expanded", String(!isCollapsed));
-  button.setAttribute("aria-label", isCollapsed ? collapsedLabel : expandedLabel);
-  button.setAttribute("title", isCollapsed ? collapsedLabel : expandedLabel);
-}
 
 async function initGoogleMap() {
   try {
@@ -3310,23 +3094,7 @@ function loadGoogleMaps(apiKey) {
 }
 
 function filteredUmbrellas() {
-  return state.umbrellas.filter((item) => {
-    const haystack = [
-      item.id,
-      item.displayId, // 对外显示名：设了就能按它搜（真实文件名 item.id 也照样能搜）
-      item.title?.ja, // 标题（日/英都能搜，用户 #5b）
-      item.title?.en,
-      item.location,
-      item.time,
-      item.type,
-      item.material,
-      item.statusText,
-      item.story,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return haystack.includes(state.query);
-  });
+  return state.umbrellas.slice();
 }
 
 function render() {
@@ -3362,11 +3130,6 @@ function render() {
   }
 }
 
-// Tracks the last sidebar-list click so we can detect a double-click manually: a
-// single click pans the map and re-renders the list (replacing the buttons), which
-// would break the browser's native dblclick detection. Module-level so it survives
-// those re-renders.
-let listLastClick = { id: null, t: 0 };
 let mobileArchiveHintTimer = 0;
 
 function archiveTapHintText() {
@@ -5093,7 +4856,6 @@ function selectUmbrella(id, options = {}) {
     }
     state.focusMarkerId = id;
     state.suppressNextFit = true;
-    collapseListPanel();
   }
 
   render();
@@ -6870,7 +6632,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=833", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=834", { updateViaCache: "none" });
   }
 }
 
@@ -7237,6 +6999,8 @@ const {
   positionMapSearchPopover,
   toggleMapSearchPopover,
   closeMapSearchPopover,
+  syncSearchPopoverLanguage,
+  renderMapSearchResults,
 } = createMapSearchPopover({
   state,
   els,
@@ -7275,8 +7039,6 @@ const {
   syncFocusSheetRaisedByImage,
   setSheetState,
   setupSheetGestures,
-  setupMobileListPanelPullToCollapse,
-  resetListPanelDrag,
 } = createFocusSheetController({
   mobileSheetQuery,
   els,
@@ -7285,7 +7047,6 @@ const {
   getFocusTargetScreenPoint,
   syncFocusMapInteractionLock,
   updateFocusScrollHint,
-  collapseListPanel,
   hideMobileFocusGestureTip,
   closeFocusMode,
 });

@@ -10,9 +10,7 @@
 
 .topbar,
 .view-tabs,
-.nav-toggle,
-.panel-toggle-left,
-.map-layer-tools {
+.nav-toggle {
   transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -24,19 +22,14 @@ body.is-image-expanded .topbar {
 }
 
 body.is-image-expanded .topbar,
-body.is-image-expanded .view-tabs,
-body.is-image-expanded .panel-toggle-left,
-body.is-image-expanded .map-layer-tools,
-body.is-image-expanded .side-panel {
+body.is-image-expanded .view-tabs {
   opacity: 0;
   pointer-events: none;
 }
 
 body.view-map.is-focus-sheet-raised .topbar,
 body.view-map.is-focus-sheet-raised .view-tabs,
-body.view-map.is-focus-sheet-raised .nav-toggle,
-body.view-map.is-focus-sheet-raised .panel-toggle-left,
-body.view-map.is-focus-sheet-raised .map-layer-tools {
+body.view-map.is-focus-sheet-raised .nav-toggle {
   pointer-events: none;
 }
 
@@ -1109,10 +1102,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 
 @media (max-width: 1100px) {
 
-  .panel-toggle-left {
-    left: calc(24px + min(400px, calc(100vw - 64px)) + 18px);
-  }
-
   .photo-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1225,10 +1214,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
     color: var(--muted);
   }
 
-  .archive-list {
-    padding-bottom: 6px;
-  }
-
   .city-map {
     position: absolute;
     min-height: 100dvh;
@@ -1239,10 +1224,9 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   }
 
   /* ── 手机顶部横幅：所有导航按钮去掉圆形背景（用户）。──
-     覆盖各页汉堡 + 地图页横幅里的 map 按钮/档案键。 */
+     覆盖各页汉堡 + 地图页横幅里的 map 按钮。 */
   .nav-toggle,
-  .map-layer-btn,
-  .panel-toggle-left {
+  .map-layer-btn {
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -1250,16 +1234,12 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
   }
 
   body.view-map .topbar,
-  body.view-map .nav-toggle,
-  body.view-map .map-layer-tools,
-  body.view-map .panel-toggle-left {
+  body.view-map .nav-toggle {
     opacity: calc(1 - var(--focus-sheet-progress, 0));
   }
 
   body.view-map.is-focus-sheet-raised .topbar,
-  body.view-map.is-focus-sheet-raised .nav-toggle,
-  body.view-map.is-focus-sheet-raised .map-layer-tools,
-  body.view-map.is-focus-sheet-raised .panel-toggle-left {
+  body.view-map.is-focus-sheet-raised .nav-toggle {
     pointer-events: none;
   }
 
@@ -1920,11 +1900,6 @@ body.view-map.is-focus-sheet-raised .map-layer-tools {
 @media (max-width: 560px) {
   .map-toolbar {
     right: 14px;
-    bottom: 28px;
-  }
-
-  .map-layer-tools {
-    left: 14px;
     bottom: 28px;
   }
 

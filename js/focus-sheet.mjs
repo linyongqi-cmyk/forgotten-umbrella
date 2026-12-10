@@ -12,7 +12,6 @@ export function createFocusSheetController({
   getFocusTargetScreenPoint,
   syncFocusMapInteractionLock,
   updateFocusScrollHint,
-  collapseListPanel,
   hideMobileFocusGestureTip,
   closeFocusMode,
 }) {
@@ -285,105 +284,6 @@ export function createFocusSheetController({
     panel.addEventListener("touchcancel", finish);
   }
 
-  function resetListPanelDrag() {
-    const panel = els.listPanel;
-    if (!panel) return;
-    panel.classList.remove("is-list-dragging");
-    panel.style.transform = "";
-    panel.style.opacity = "";
-  }
-
-  function animateListPanelExit() {
-    const panel = els.listPanel;
-    if (!panel) return;
-    panel.classList.remove("is-list-dragging");
-    panel.classList.add("is-list-exiting");
-    panel.style.transform = "translateY(calc(100% + 24px))";
-    panel.style.opacity = "0";
-    window.setTimeout(() => {
-      collapseListPanel();
-      panel.classList.remove("is-list-exiting");
-      panel.style.transform = "";
-      panel.style.opacity = "";
-    }, 300);
-  }
-
-  function setupMobileListPanelPullToCollapse() {
-    const panel = els.listPanel;
-    if (!panel) return;
-    let s = null;
-
-    panel.addEventListener(
-      "touchstart",
-      (event) => {
-        if (!isMobileSheet()) return;
-        if (event.touches.length !== 1) return;
-        if (els.mapView?.classList.contains("is-list-collapsed")) return;
-        if (event.target.closest?.("input, textarea, select, button, a")) return;
-        const touch = event.touches[0];
-        s = {
-          startY: touch.clientY,
-          dy: 0,
-          dragging: false,
-          lastY: touch.clientY,
-          lastT: performance.now(),
-          vy: 0,
-        };
-      },
-      { passive: true },
-    );
-
-    panel.addEventListener(
-      "touchmove",
-      (event) => {
-        if (!s || event.touches.length !== 1) return;
-        if (panel.scrollTop > 0 && !s.dragging) {
-          s = null;
-          return;
-        }
-        const touch = event.touches[0];
-        const dy = touch.clientY - s.startY;
-        s.dy = dy;
-        const now = performance.now();
-        const dt = now - s.lastT;
-        if (dt > 0) {
-          const inst = (touch.clientY - s.lastY) / dt;
-          s.vy = s.vy * 0.4 + inst * 0.6;
-          s.lastY = touch.clientY;
-          s.lastT = now;
-        }
-        if (dy <= 0 && !s.dragging) return;
-        if (dy > 8 && !s.dragging) {
-          s.dragging = true;
-          panel.classList.add("is-list-dragging");
-        }
-        if (!s.dragging) return;
-        event.preventDefault();
-        const d = Math.max(0, dy * 0.86);
-        const exit = Math.max(96, panel.clientHeight * 0.24);
-        panel.style.transform = `translateY(${d}px)`;
-        panel.style.opacity = String(Math.max(0.36, 1 - d / (exit * 1.8)));
-      },
-      { passive: false },
-    );
-
-    const finish = () => {
-      if (!s) return;
-      if (s.dragging) {
-        const effectiveDy = (s.dy + s.vy * 180) * 0.86;
-        const exit = Math.max(96, panel.clientHeight * 0.24);
-        if (effectiveDy > exit) {
-          animateListPanelExit();
-        } else {
-          resetListPanelDrag();
-        }
-      }
-      s = null;
-    };
-    panel.addEventListener("touchend", finish);
-    panel.addEventListener("touchcancel", finish);
-  }
-
   return {
     isMobileSheet,
     isTouchDevice,
@@ -395,7 +295,5 @@ export function createFocusSheetController({
     syncFocusSheetRaisedByImage,
     setSheetState,
     setupSheetGestures,
-    setupMobileListPanelPullToCollapse,
-    resetListPanelDrag,
   };
 }

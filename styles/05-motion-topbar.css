@@ -55,9 +55,7 @@ body > #view-tabs.is-nav-popover-open {
 
 /* 3-3: 手机端防滚动穿透 + 扩充抽屉把手与关闭钮触控热区至 >=44x44px */
 
-.focus-scroll,
-.archive-list,
-.side-panel {
+.focus-scroll {
   overscroll-behavior: contain;
 }
 
@@ -420,8 +418,7 @@ body.view-map.is-focus-mode .topbar-back-btn {
   body.view-map {
     overscroll-behavior-y: none;
   }
-  body.view-map .focus-scroll,
-  body.view-map .archive-list {
+  body.view-map .focus-scroll {
     overscroll-behavior-y: contain;
   }
   body.view-map .topbar,

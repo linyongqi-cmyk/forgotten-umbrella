@@ -3,15 +3,13 @@
  * ------------------------------------------------------------------------- */
 
 .tab:focus-visible,
-.chip:focus-visible,
+.topbar-pill-btn:focus-visible,
 .map-layer-btn:focus-visible,
 .map-fab:focus-visible,
 .map-locate-btn:focus-visible,
 .map-reset-btn:focus-visible,
-.panel-toggle:focus-visible,
 .language-toggle:focus-visible,
 .nav-toggle:focus-visible,
-.search-toggle:focus-visible,
 .focus-close:focus-visible,
 .focus-zoom-hint:focus-visible,
 .focus-sheet-close:focus-visible {
@@ -55,23 +53,6 @@ label {
 
 /* 1. 顶部栏左侧按钮与筛选浮层 */
 
-.topbar-left .panel-toggle-left {
-  position: static !important;
-  top: auto !important;
-  left: auto !important;
-  transform: none !important;
-  width: auto !important;
-  height: 32px !important;
-  padding: 0 8px !important;
-  justify-content: center;
-}
-
-.topbar-left .panel-toggle-left,
-.topbar-left .panel-toggle-left .topbar-btn-label {
-  font-size: 13px !important;
-  font-weight: 300 !important;
-}
-
 .topbar-left .map-fab,
 .topbar-left .map-layer-btn {
   background: transparent;
@@ -102,7 +83,6 @@ label {
 
 /* 2. 全站悬浮面板统一 23px 圆角与定位 */
 
-.side-panel,
 .map-filter-panel,
 .dlg-modal-card {
   border-radius: 23px !important;
