@@ -31,7 +31,7 @@
   // 伞的颜色（旧字段，保留兼容，当前展示改用 umbrellaUnits）。
   "umbrellaColor": "",
   // 伞的数量。可填 "1"~"5" 或 "unknown"，空白表示未填。
-  "umbrellaCount": "5",
+  "umbrellaCount": "7",
   // 每把伞的属性列表。{ color, colorDetail, kind, status:[], statusOther }，随数量增减。
   "umbrellaUnits": [
     {
@@ -78,6 +78,24 @@
       "status": [
         "broken",
         "worn"
+      ],
+      "statusOther": ""
+    },
+    {
+      "color": "transparent",
+      "colorDetail": "",
+      "kind": "long umbrella",
+      "status": [
+        "fastened"
+      ],
+      "statusOther": ""
+    },
+    {
+      "color": "colored",
+      "colorDetail": "black",
+      "kind": "long umbrella",
+      "status": [
+        "fastened"
       ],
       "statusOther": ""
     }
@@ -150,7 +168,7 @@
       "id": "IMG_8618",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8618.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -173,7 +191,7 @@
       "id": "IMG_0147",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_0147.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -198,7 +216,7 @@
       "id": "IMG_1929",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1929.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -223,7 +241,7 @@
       "id": "IMG_2030",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_2030.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -248,7 +266,7 @@
       "id": "IMG_2531",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_2531.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
