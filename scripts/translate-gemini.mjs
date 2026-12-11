@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
 const MACRON_MAP = {
   "\u0101": "a", "\u012b": "i", "\u016b": "u", "\u0113": "e", "\u014d": "o",
