@@ -64,12 +64,12 @@ function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 }
 
-function buildArcFlightKeyframes(startX, startY, endX, endY) {
+function buildArcFlightKeyframes(startX, startY, endX, endY, isMobile) {
   const dx = endX - startX;
   const dy = endY - startY;
-  // 桌面端与手机端统一从底中起飞扫入左上 Filter 按钮：柔和向左弧线扫入
-  const ctrlX = startX + dx * 0.72;
-  const ctrlY = startY + dy * 0.2;
+  // 桌面端（底中 → 左上）：柔和向左弧线扫入；手机端（左侧边 → 左上）：略向右弧出呼吸感
+  const ctrlX = isMobile ? startX + Math.max(dx * 0.72, 40) : startX + dx * 0.72;
+  const ctrlY = isMobile ? startY + dy * 0.48 : startY + dy * 0.2;
 
   const steps = 24;
   const frames = [];
@@ -111,6 +111,7 @@ export function createMapLegendHintController({
   isEntered,
   isEditMode,
   isAboutModalOpen,
+  isMobileViewport,
   escapeHtml,
 }) {
   if (!root) {
@@ -377,8 +378,11 @@ export function createMapLegendHintController({
       root.hidden = false;
       root.classList.remove("is-suppressed", "is-fading-out", "is-visible");
       root.classList.add("is-animating");
-      const baseTransform = "translate3d(-50%, 50%, 0)";
-      const startTransform = "translate3d(-50%, calc(50% + 6px), 0) scale(0.96)";
+      const isMobile = Boolean(isMobileViewport?.());
+      const baseTransform = isMobile ? "translate3d(0, 0, 0)" : "translate3d(-50%, 50%, 0)";
+      const startTransform = isMobile
+        ? "translate3d(-6px, 0, 0) scale(0.96)"
+        : "translate3d(-50%, calc(50% + 6px), 0) scale(0.96)";
 
       const enterAnim = trackAnim(
         root.animate(
@@ -407,8 +411,11 @@ export function createMapLegendHintController({
 
         const startX = pillRect.left + pillRect.width / 2;
         const startY = pillRect.top + pillRect.height / 2;
-        const dxInset = Math.max(0, (pillRect.width - ORB_SIZE) / 2);
-        const dyInset = Math.max(0, (pillRect.height - ORB_SIZE) / 2);
+        // clip-path 运行在元素未旋转的本地坐标系中，使用 offsetWidth/offsetHeight 兼容手机端 rotate(-90deg)
+        const localW = pillEl.offsetWidth || pillRect.width;
+        const localH = pillEl.offsetHeight || pillRect.height;
+        const dxInset = Math.max(0, (localW - ORB_SIZE) / 2);
+        const dyInset = Math.max(0, (localH - ORB_SIZE) / 2);
         const startRadius = "999px";
 
         // Beat 2：文字与彩点向中心收淡，同时毛玻璃胶囊折拢成 14px 圆点
@@ -483,7 +490,7 @@ export function createMapLegendHintController({
             }
           }
 
-          const flightFrames = buildArcFlightKeyframes(startX, startY, endX, endY);
+          const flightFrames = buildArcFlightKeyframes(startX, startY, endX, endY, isMobile);
           const flightAnim = trackAnim(
             orbEl.animate(flightFrames, {
               duration: TIMING.flightDuration,

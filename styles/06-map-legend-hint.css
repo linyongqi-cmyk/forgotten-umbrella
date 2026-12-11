@@ -255,14 +255,30 @@ body.is-welcome-preview .map-legend-hint-orb {
   }
 }
 
-/* 手机端（≤820px）：与桌面端保持一致的底中单行横向胶囊，窄屏略微紧凑避免挤到右下角工具条 */
+/* 手机端（≤820px）：逆时针旋转 90° 贴左侧边缘，底部严格对齐右下角 186 items（.map-toolbar）底边 */
 @media (max-width: 820px) {
   .map-legend-hint {
-    max-width: calc(100vw - 24px);
+    left: 16px;
+    bottom: 34px;
+    max-width: none;
+    transform-origin: left bottom;
+    transform: translate3d(-6px, 0, 0) scale(0.96);
+  }
+
+  .map-legend-hint.is-visible,
+  .map-legend-hint.is-animating {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .map-legend-hint.is-suppressed,
+  .map-legend-hint.is-fading-out {
+    transform: translate3d(-4px, 0, 0) scale(0.97);
   }
 
   .map-legend-hint-pill {
     padding: 5px 11px;
+    transform-origin: 0 100%;
+    transform: rotate(-90deg) translateY(100%);
   }
 
   .map-legend-hint-content {
@@ -287,10 +303,11 @@ body.is-welcome-preview .map-legend-hint-orb {
   }
 }
 
-/* 窄屏手机（≤560px）：与此时距底 28px 的 .map-toolbar 中定位图标中心（距底 64px）保持对齐 */
+/* 窄屏手机（≤560px）：同步 .map-toolbar（right: 14px; bottom: 28px）的边距与底边 */
 @media (max-width: 560px) {
   .map-legend-hint {
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    left: 14px;
+    bottom: 28px;
   }
 }
 
@@ -311,5 +328,15 @@ body.is-welcome-preview .map-legend-hint-orb {
 
   #map-filter-toggle.is-legend-caught::after {
     animation: mapLegendFilterGlow 360ms ease-out both;
+  }
+}
+
+@media (max-width: 820px) and (prefers-reduced-motion: reduce) {
+  .map-legend-hint,
+  .map-legend-hint.is-visible,
+  .map-legend-hint.is-suppressed,
+  .map-legend-hint.is-fading-out,
+  .map-legend-hint.is-animating {
+    transform: none;
   }
 }
