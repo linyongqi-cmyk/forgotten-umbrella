@@ -23,6 +23,7 @@ if (isDevReload) {
         "03-archive-about.css",
         "04-theme-polish.css",
         "05-motion-topbar.css",
+        "06-map-legend-hint.css",
       ]),
     ],
     [

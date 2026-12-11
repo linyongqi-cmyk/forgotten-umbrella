@@ -77,7 +77,7 @@ export function createMapSearchPopover({
       const item = state.umbrellas.find((u) => u.id === id);
       if (item && hasCoordinates(item) && state.googleReady && state.map) {
         if (els.mapView?.classList.contains("is-focus-mode")) {
-          closeFocusMode();
+          closeFocusMode({ reason: "switch-marker" });
         }
         animateMarkerToFocus(item, {
           revealFocusUI: false,

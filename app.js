@@ -2,6 +2,7 @@ import { GOOGLE_MAPS_API_KEY } from "./config.js";
 import { renderFocusWeatherAxis, singleWeatherIconFor } from "./js/weather.mjs";
 import { STATS_TYPE_ORDER, createStatsRenderer } from "./js/stats.mjs";
 import { createFocusSheetController } from "./js/focus-sheet.mjs";
+import { createMapLegendHintController } from "./js/map-legend-hint.mjs";
 import { createMapSearchPopover } from "./js/search-popover.mjs";
 import { BLUR_PARAMS, BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./js/blur-adjust.mjs";
 import { renderChevronIcon, createArchiveRenderer } from "./js/archive.mjs";
@@ -325,6 +326,7 @@ function applyLanguage() {
   }
   // The map base / label toggle buttons set their own text — refresh it too.
   syncMapTypeButton();
+  mapLegendHint?.render();
   // Re-render everything that contains per-record bilingual text.
   render();
 }
@@ -423,6 +425,7 @@ const els = {
   mapFilter: document.querySelector("#map-filter"),
   mapFilterToggle: document.querySelector("#map-filter-toggle"),
   mapFilterPanel: document.querySelector("#map-filter-panel"),
+  mapLegendHint: document.querySelector("#map-legend-hint"),
   mapLayers: document.querySelector("#map-layers"),
   mapLayersToggle: document.querySelector("#map-layers-toggle"),
   mapLayersPanel: document.querySelector("#map-layers-panel"),
@@ -449,13 +452,14 @@ const els = {
 const IS_LOCAL = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(location.hostname);
 let localEditor = null;
 let mobileFocusGestureTipShown = false;
+let mapLegendHint = null;
 
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
     "styles/editor/01-toolbar-forms.css?v=808",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=834",
+    "styles/editor/03-layout-skeleton.css?v=835",
     "styles/editor/04-cards-dock.css?v=808",
   ];
   for (const href of files) {
@@ -491,7 +495,10 @@ function createEditorContext() {
     get TEXTS() { return TEXTS; },
     set TEXTS(v) { TEXTS = v; },
     get MARKER_SETTINGS() { return MARKER_SETTINGS; },
-    set MARKER_SETTINGS(v) { MARKER_SETTINGS = v; },
+    set MARKER_SETTINGS(v) {
+      MARKER_SETTINGS = v;
+      mapLegendHint?.render();
+    },
     get THEME() { return THEME; },
     set THEME(v) { THEME = v; },
     get SITE_SETTINGS() { return SITE_SETTINGS; },
@@ -571,6 +578,24 @@ async function init() {
   state.selectedId = null;
 
   renderWelcomeCopy();
+  mapLegendHint = createMapLegendHintController({
+    root: els.mapLegendHint,
+    filterToggle: els.mapFilterToggle,
+    getLang: () => state.lang,
+    getMarkerSettings: () => activeMarkerSettings(),
+    isMapViewActive: () => document.body.classList.contains("view-map"),
+    isFocusMode: () => Boolean(els.mapView?.classList.contains("is-focus-mode")),
+    isEntered: () => document.body.classList.contains("is-entered"),
+    isEditMode: () => Boolean(
+      state.editMode ||
+      document.body.classList.contains("edit-mode") ||
+      document.body.classList.contains("editor-open"),
+    ),
+    isAboutModalOpen: () => Boolean(aboutModalOpen),
+    isMobileViewport,
+    escapeHtml,
+  });
+  mapLegendHint.render();
   bindEvents();
   applyLanguage();
   syncLanguageMenu();
@@ -578,7 +603,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=834");
+    const { initLocalEditor } = await import("./editor.js?v=835");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1281,7 +1306,7 @@ function closeAllOverlaysForAbout() {
     closeExpandedImage(false);
   }
   if (els.mapView?.classList.contains("is-focus-mode")) {
-    closeFocusMode({ resetZoom: false });
+    closeFocusMode({ resetZoom: false, reason: "view-change" });
   }
   applyExpandedMarkerGroupAction({ type: "view-change" });
 }
@@ -1308,6 +1333,7 @@ function openAboutModal() {
   if (panel) panel.scrollTop = 0;
 
   els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === "about"));
+  mapLegendHint?.onContextChange();
 }
 
 function clearAboutModalState({ deactivateView = true } = {}) {
@@ -1329,6 +1355,7 @@ function closeAboutModal({ restoreTab = true } = {}) {
   if (restoreTab) {
     els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === aboutModalReturnView));
   }
+  mapLegendHint?.onContextChange();
 }
 
 function bindNavigationEvents() {
@@ -1437,7 +1464,7 @@ function bindNavigationEvents() {
 
       // Switching views from an open detail page closes it first (#4).
       if (els.mapView?.classList.contains("is-focus-mode")) {
-        closeFocusMode({ resetZoom: false });
+        closeFocusMode({ resetZoom: false, reason: "view-change" });
       }
 
       const changedView = !tab.classList.contains("is-active");
@@ -1461,6 +1488,7 @@ function bindNavigationEvents() {
       document.body.classList.toggle("view-archive", view === "archive");
       document.body.classList.toggle("view-about", view === "about");
       syncTopbarCollapse();
+      mapLegendHint?.onContextChange();
       if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
 
       if (view === "map" && state.googleReady) {
@@ -1568,6 +1596,9 @@ function bindEvents() {
     closeNavMenu();
     closeMapSearchPopover();
     state.markerFilterOpen = !state.markerFilterOpen;
+    if (state.markerFilterOpen) {
+      mapLegendHint?.onFilterOpen();
+    }
     syncMarkerFilter();
   });
   els.mapFilterPanel?.addEventListener("click", (event) => {
@@ -2425,6 +2456,7 @@ function requestWelcomeLocation() {
 
 function enterSite() {
   document.body.classList.add("is-entered");
+  mapLegendHint?.onEnterSite();
   window.setTimeout(() => {
     if (document.body.classList.contains("is-entered") && !state.welcomeBlurOpen) {
       if (els.welcome) els.welcome.hidden = true;
@@ -3473,7 +3505,7 @@ function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
     })) {
       // Keep the current map camera. The collection focus animation will start
       // from this exact view, while the stale ordinary detail/blur state is removed.
-      closeFocusMode();
+      closeFocusMode({ reason: "group-expand" });
     }
     expandMarkerGroup(groupId, currentMembers, { focusMaskHandoffStartPoint });
   });
@@ -3561,7 +3593,7 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
   marker.autoClusterData = group;
   marker.addListener("click", (event) => {
     event.domEvent?.stopPropagation?.();
-    if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode();
+    if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode({ reason: "group-expand" });
     collapseExpandedMarkerGroups();
     const currentGroup = marker.autoClusterData;
     const mapRect = els.mapCanvas.getBoundingClientRect();
@@ -4796,6 +4828,7 @@ function switchToMapView() {
   document.body.classList.remove("view-archive", "view-about");
   document.body.classList.add("view-map");
   syncTopbarCollapse();
+  mapLegendHint?.onContextChange();
   if (state.googleReady) {
     setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);
   }
@@ -4961,6 +4994,7 @@ function openFocusMode({ preserveFocusMask = false } = {}) {
   setFocusBlurSuppressed(false);
   els.mapView.classList.add("is-focus-mode");
   document.body.classList.add("is-focus-mode");
+  mapLegendHint?.onFocusOpen();
   syncTopbarDetailTitle();
   syncTopbarCollapse();
   els.focusPanel?.setAttribute("aria-hidden", "false");
@@ -4994,6 +5028,7 @@ function syncFocusMapInteractionLock(item) {
 // ── 手机端底部抽屉手势（已拆出至 focus-sheet.mjs，在文件末尾初始化）────────────
 
 function closeFocusMode(options = {}) {
+  const wasInFocusMode = Boolean(els.mapView?.classList.contains("is-focus-mode"));
   stopMarkerGroupFocus();
   cancelFocusCameraAnimation();
 
@@ -5033,6 +5068,14 @@ function closeFocusMode(options = {}) {
     state.focusImageReadyFrame = 0;
   }
   els.focusImageFrame?.classList.remove("is-cover-reserved");
+  if (
+    wasInFocusMode &&
+    options.reason !== "view-change" &&
+    options.reason !== "switch-marker" &&
+    options.reason !== "group-expand"
+  ) {
+    mapLegendHint?.onFocusExitToMap();
+  }
 }
 
 // #10: pause + reset any playing inline video in the detail panel. Called when the
@@ -6632,7 +6675,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=834", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=835", { updateViaCache: "none" });
   }
 }
 
