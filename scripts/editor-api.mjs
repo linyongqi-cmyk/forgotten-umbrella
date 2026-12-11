@@ -23,6 +23,7 @@ import {
 } from "./record-utils.mjs";
 import { parseExif } from "./exif.mjs";
 import { fetchWeatherData } from "./weather.mjs";
+import { translateWithGemini } from "./translate-gemini.mjs";
 import {
   sanitizeMarkerGroupSettingsMap,
   sanitizeMarkerGroupStyle,
@@ -1425,6 +1426,16 @@ async function submissionsImport(payload) {
   return { ok: true, id: meta.id, heicCount: meta.heicCount };
 }
 
+async function translateItems(payload) {
+  const items = Array.isArray(payload?.items) ? payload.items : [];
+  const context = payload?.context && typeof payload.context === "object" ? payload.context : {};
+  try {
+    return await translateWithGemini({ rootDir, items, context });
+  } catch (err) {
+    throw new ApiError(err?.status || 500, err?.message || "翻译失败");
+  }
+}
+
 // Record writers share one queue so they cannot interleave with a collection
 // batch while it reads, replaces, rebuilds, or restores records.
 const recordWriteRoutes = new Set([
@@ -1483,6 +1494,8 @@ function dispatchEditorApi(pathname, payload) {
       return unhideRecord(payload);
     case "/api/fetch-weather":
       return fetchWeather(payload);
+    case "/api/translate":
+      return translateItems(payload);
     case "/api/submissions/list":
       return submissionsList(payload);
     case "/api/submissions/photo":

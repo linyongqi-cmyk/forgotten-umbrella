@@ -13,6 +13,10 @@ import {
   sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
 } from "./js/marker-groups.mjs";
+import {
+  EDITOR_ICON_TRANSLATE,
+  triggerEditorTranslate,
+} from "./js/editor-translate.mjs";
 
 // 本机专用管理后台模块（仅当 IS_LOCAL 为 true 时由 app.js 动态 import 加载）。
 // 注意：TEXTS、MARKER_SETTINGS、THEME、SITE_SETTINGS 这 4 个顶层 let 变量严禁在此解构，
@@ -217,6 +221,7 @@ function setupEditor() {
         <label class="editor-icon-btn editor-flag-btn" title="标记此点后续需要修改（仅编辑模式地图显示）" aria-label="标记待改"><input type="checkbox" id="editor-flag-toggle" /><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg></label>
         <button type="button" class="editor-icon-btn editor-hide-record" title="隐藏此标点（从地图/档案/统计/列表移除，数据保留，可在「已隐藏」面板恢复）" aria-label="隐藏此标点">${EDITOR_ICON_HIDE}</button>
         <button type="button" class="editor-icon-btn editor-delete-record" title="删除此标点" aria-label="删除此标点"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+        <button type="button" class="editor-icon-btn editor-translate-btn" title="通过 Gemini 翻译未完成的字段" aria-label="翻译">${EDITOR_ICON_TRANSLATE}</button>
         <button type="button" class="editor-icon-btn editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
         <button type="button" class="editor-icon-btn editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
@@ -663,6 +668,24 @@ function setupEditor() {
   drawer.querySelector(".editor-close").addEventListener("click", () => closeEditor());
   drawer.querySelector(".editor-cancel").addEventListener("click", () => closeEditor());
   drawer.querySelector(".editor-save").addEventListener("click", saveEditor);
+  const translateBtn = drawer.querySelector(".editor-translate-btn");
+  translateBtn.addEventListener("click", () => {
+    triggerEditorTranslate({
+      button: translateBtn,
+      editor,
+      state,
+      apiPost,
+      showEditorToast,
+      collectLevelsForSave,
+      getEditorCountValue,
+      renderFlow,
+      renderEditorUnits,
+      markDirty: () => {
+        markEditorDirty();
+        renderEditorPreview();
+      },
+    });
+  });
   drawer.querySelector(".editor-delete-record").addEventListener("click", deleteCurrentRecord);
   drawer.querySelector(".editor-hide-record").addEventListener("click", hideCurrentRecord);
   coordRow.querySelector(".editor-coord-reset").addEventListener("click", () => {

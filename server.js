@@ -33,6 +33,7 @@ if (isDevReload) {
         "02-panels-preview.css",
         "03-layout-skeleton.css",
         "04-cards-dock.css",
+        "05-translate-modal.css",
       ]),
     ],
     [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],
