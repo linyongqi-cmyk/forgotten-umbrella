@@ -141,6 +141,66 @@ export function createMapLegendHintController({
   const timers = new Set();
   const activeAnimations = new Set();
   let catchTimer = 0;
+  let hoverBound = false;
+  let cachedPillRect = null;
+
+  function canHoverFade() {
+    return Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches);
+  }
+
+  function invalidatePillRect() {
+    cachedPillRect = null;
+  }
+
+  function getPillRect() {
+    if (!pillEl || root.hidden) return null;
+    if (!cachedPillRect) {
+      const rect = pillEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        cachedPillRect = rect;
+      }
+    }
+    return cachedPillRect;
+  }
+
+  function clearPointerHover() {
+    root.classList.remove("is-pointer-over");
+  }
+
+  function handlePointerMove(event) {
+    if (phase !== "idle" || root.hidden || !root.classList.contains("is-visible")) {
+      clearPointerHover();
+      return;
+    }
+    const rect = getPillRect();
+    if (!rect) return;
+    const inside =
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom;
+    root.classList.toggle("is-pointer-over", inside);
+  }
+
+  function bindHoverTracking() {
+    if (hoverBound || !canHoverFade()) return;
+    hoverBound = true;
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("blur", clearPointerHover);
+    window.addEventListener("resize", invalidatePillRect, { passive: true });
+    document.documentElement.addEventListener("pointerleave", clearPointerHover);
+  }
+
+  function unbindHoverTracking() {
+    clearPointerHover();
+    invalidatePillRect();
+    if (!hoverBound) return;
+    hoverBound = false;
+    window.removeEventListener("pointermove", handlePointerMove);
+    window.removeEventListener("blur", clearPointerHover);
+    window.removeEventListener("resize", invalidatePillRect);
+    document.documentElement.removeEventListener("pointerleave", clearPointerHover);
+  }
 
   function schedule(fn, delay) {
     const id = window.setTimeout(() => {
@@ -199,9 +259,10 @@ export function createMapLegendHintController({
     runToken += 1;
     clearTimers();
     cancelActiveAnimations();
+    unbindHoverTracking();
     clearVisualStyles();
     phase = "done";
-    root.classList.remove("is-visible", "is-suppressed", "is-fading-out", "is-animating");
+    root.classList.remove("is-visible", "is-suppressed", "is-fading-out", "is-animating", "is-pointer-over");
     root.hidden = true;
   }
 
@@ -224,7 +285,13 @@ export function createMapLegendHintController({
       // 触发一次布局读取，让从 hidden 出现时也有柔和渐入
       void root.offsetWidth;
       root.classList.add("is-visible");
+      bindHoverTracking();
+      invalidatePillRect();
+      // 等入场位移过渡落位后再刷新一次缓存边界，避免命中区偏 6px
+      schedule(invalidatePillRect, 340);
     } else if (!root.hidden) {
+      clearPointerHover();
+      invalidatePillRect();
       root.classList.remove("is-visible");
       root.classList.add("is-suppressed");
     }
@@ -251,6 +318,7 @@ export function createMapLegendHintController({
         <span class="map-legend-hint-label">${escapeHtml(text)}</span>
       </span>`;
     }).join("");
+    invalidatePillRect();
   }
 
   function triggerFilterCatch() {
@@ -290,6 +358,7 @@ export function createMapLegendHintController({
     const token = ++runToken;
     clearTimers();
     cancelActiveAnimations();
+    unbindHoverTracking();
     clearVisualStyles();
 
     // Beat 0：等待详情页收起、顶栏 Filter 按钮淡入并站稳
@@ -310,10 +379,10 @@ export function createMapLegendHintController({
       root.classList.remove("is-suppressed", "is-fading-out", "is-visible");
       root.classList.add("is-animating");
       const isMobile = Boolean(isMobileViewport?.());
-      const baseTransform = isMobile ? "translate3d(0, 0, 0)" : "translate3d(-50%, 0, 0)";
+      const baseTransform = isMobile ? "translate3d(0, 0, 0)" : "translate3d(-50%, 50%, 0)";
       const startTransform = isMobile
         ? "translate3d(0, 6px, 0) scale(0.96)"
-        : "translate3d(-50%, 6px, 0) scale(0.96)";
+        : "translate3d(-50%, calc(50% + 6px), 0) scale(0.96)";
 
       const enterAnim = trackAnim(
         root.animate(
@@ -491,6 +560,7 @@ export function createMapLegendHintController({
       phase = "fading";
       const token = ++runToken;
       clearTimers();
+      unbindHoverTracking();
       if (root.hidden) {
         finishAndHide();
         return;

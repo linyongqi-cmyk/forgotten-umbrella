@@ -459,7 +459,7 @@ function loadLocalEditorStyles() {
   const files = [
     "styles/editor/01-toolbar-forms.css?v=808",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=835",
+    "styles/editor/03-layout-skeleton.css?v=836",
     "styles/editor/04-cards-dock.css?v=808",
   ];
   for (const href of files) {
@@ -603,7 +603,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=835");
+    const { initLocalEditor } = await import("./editor.js?v=836");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -6675,7 +6675,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=835", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=836", { updateViaCache: "none" });
   }
 }
 
