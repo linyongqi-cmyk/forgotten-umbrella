@@ -1026,6 +1026,28 @@ body.view-map .view-tabs {
     0 0 2px rgba(0, 0, 0, 0.5);
 }
 
+/* 手机端收紧右下角 GPS 箭头与计数比例，与顶栏 15px 图标和左侧图例条保持和谐，同时扩大触控热区 */
+@media (max-width: 820px) {
+  .map-locate-btn {
+    position: relative;
+  }
+
+  .map-locate-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+
+  .locate-ico {
+    width: 17px;
+    height: 17px;
+  }
+
+  .map-toolbar span {
+    font-size: 12px;
+  }
+}
+
 .map-fab {
   display: inline-flex;
   align-items: center;
@@ -1106,13 +1128,23 @@ body.view-map .view-tabs {
 
 @media (max-width: 820px) {
   .map-toast {
-    /* 手机端保持底部居中并收窄宽度，清晰避开左侧 90° 图例条与右下定位/计数按钮 */
-    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
-    max-width: min(calc(100vw - 124px), 320px);
+    /* 手机/窄屏底边严格对齐左侧 90° 图例条与右下 186 item，并按两者中间空隙视觉居中 */
+    left: calc(50% - 21px);
+    bottom: 34px;
+    max-width: min(calc(100vw - 156px), 340px);
     padding: 6px 14px;
     border-radius: 16px;
     font-size: 11px;
     line-height: 1.4;
+  }
+}
+
+@media (max-width: 560px) {
+  .map-toast {
+    left: calc(50% - 15px);
+    bottom: 28px;
+    max-width: min(calc(100vw - 138px), 280px);
+    padding: 6px 13px;
   }
 }
 

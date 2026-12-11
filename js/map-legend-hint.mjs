@@ -248,6 +248,7 @@ export function createMapLegendHintController({
     if (contentEl) {
       contentEl.style.opacity = "";
       contentEl.style.transform = "";
+      contentEl.style.transformOrigin = "";
     }
     orbEl.hidden = true;
     orbEl.style.opacity = "";
@@ -409,21 +410,33 @@ export function createMapLegendHintController({
           return;
         }
 
-        const startX = pillRect.left + pillRect.width / 2;
-        const startY = pillRect.top + pillRect.height / 2;
-        // clip-path 运行在元素未旋转的本地坐标系中，使用 offsetWidth/offsetHeight 兼容手机端 rotate(-90deg)
+        // clip-path 运行在元素未旋转的本地坐标系中，使用 offsetWidth/offsetHeight 兼容手机端 rotate(90deg)
         const localW = pillEl.offsetWidth || pillRect.width;
         const localH = pillEl.offsetHeight || pillRect.height;
-        const dxInset = Math.max(0, (localW - ORB_SIZE) / 2);
-        const dyInset = Math.max(0, (localH - ORB_SIZE) / 2);
+        const endPad = Math.max(0, (localH - ORB_SIZE) / 2);
+        const longInset = Math.max(0, localW - ORB_SIZE - endPad);
         const startRadius = "999px";
 
-        // Beat 2：文字与彩点向中心收淡，同时毛玻璃胶囊折拢成 14px 圆点
+        // 桌面端：从右侧向左收缩，在胶囊最左端聚成圆点
+        // 手机端（顺时针 +90°）：本地 left=屏幕顶部、right=屏幕底部，从顶部向下收缩到最下端聚成圆点
+        const insetLeft = isMobile ? longInset : endPad;
+        const insetRight = isMobile ? endPad : longInset;
+        const startX = isMobile
+          ? pillRect.left + pillRect.width / 2
+          : pillRect.left + endPad + ORB_SIZE / 2;
+        const startY = isMobile
+          ? pillRect.bottom - endPad - ORB_SIZE / 2
+          : pillRect.top + pillRect.height / 2;
+        const collapsedClip = `inset(${endPad.toFixed(2)}px ${insetRight.toFixed(2)}px ${endPad.toFixed(2)}px ${insetLeft.toFixed(2)}px round 999px)`;
+        const contentDriftX = isMobile ? 6 : -6;
+        contentEl.style.transformOrigin = isMobile ? "right center" : "left center";
+
+        // Beat 2：文字与彩点柔和淡出并轻微顺着收缩方向收拢，外框单向折拢成 14px 圆点
         trackAnim(
           contentEl.animate(
             [
-              { opacity: 1, transform: "scale(1)" },
-              { opacity: 0, transform: "scale(0.84)" },
+              { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
+              { opacity: 0, transform: `translate3d(${contentDriftX}px, 0, 0) scale(0.94)` },
             ],
             { duration: TIMING.foldContentFade, easing: EASE_OUT, fill: "forwards" },
           ),
@@ -433,8 +446,8 @@ export function createMapLegendHintController({
           pillEl.animate(
             [
               { clipPath: `inset(0px 0px 0px 0px round ${startRadius})`, opacity: 1 },
-              { clipPath: `inset(${dyInset.toFixed(2)}px ${dxInset.toFixed(2)}px ${dyInset.toFixed(2)}px ${dxInset.toFixed(2)}px round 999px)`, opacity: 0.92, offset: 0.78 },
-              { clipPath: `inset(${dyInset.toFixed(2)}px ${dxInset.toFixed(2)}px ${dyInset.toFixed(2)}px ${dxInset.toFixed(2)}px round 999px)`, opacity: 0 },
+              { clipPath: collapsedClip, opacity: 0.92, offset: 0.78 },
+              { clipPath: collapsedClip, opacity: 0 },
             ],
             { duration: TIMING.foldDuration, easing: EASE_OUT, fill: "forwards" },
           ),
