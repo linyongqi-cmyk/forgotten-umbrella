@@ -81,7 +81,7 @@ async function buildSystemInstruction(rootDir) {
     "1. Always follow the project glossary below for fixed terms, station/line/street/shop/landmark names, and Romaji.",
     "2. NO macrons / diacritics in Romaji: use Kujo (not Kujō), Shijo (not Shijō), Osu (not Ōsu), -dori (not -dōri).",
     "3. Address (mode='location'): format as '[Specific spot], [Ward/City], [Prefecture]' following locationLevels if provided. Omit the intermediate 'City' level when a Ward is present (e.g. '..., Chuo Ward, Chiba', '..., Minami Ward, Kyoto'). For cities without wards (Hirosaki, Morioka, Hachinohe, etc.), use '[Specific spot], [City], [Prefecture]'. Tokyo's 23 special wards ALWAYS use 'City' (e.g. 'Shibuya City, Tokyo', NEVER 'Ward, Tokyo').",
-    "4. Dialogue (mode='dialogue'): preserve speaker prefixes strictly as 'Sender:' (for 投稿者：) and 'Editor:' (for 編者：/编者：), and preserve all line breaks (\\n).",
+    "4. Dialogue (mode='dialogue'): if the source includes speaker prefixes (投稿者： / 編者：/编者：), translate them strictly as 'Sender:' / 'Editor:' and preserve line breaks (\\n). If the source is a single dialogue line WITHOUT a speaker prefix, translate ONLY the spoken line and DO NOT add 'Sender:' or 'Editor:'.",
     "5. Strip any '@@' manual markers or stray full-width spaces. Do not invent missing information.",
     "6. For single-language fields (mode='to-en' or 'location' or 'group-name'), return pure English / Romaji only (no Japanese or Chinese characters).",
     "7. Return ONLY valid JSON matching: {\"translations\": [{\"key\": \"...\", \"translated\": \"...\"}]}. Keep the exact same 'key' for every input item.",

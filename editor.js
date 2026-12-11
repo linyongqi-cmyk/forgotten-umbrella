@@ -690,6 +690,10 @@ function setupEditor() {
   drawer.querySelector(".editor-hide-record").addEventListener("click", hideCurrentRecord);
   coordRow.querySelector(".editor-coord-reset").addEventListener("click", () => {
     editor.draftCoords = null;
+    if (state.editingId) {
+      delete state.pendingCoords[state.editingId];
+      renderMapMarkers(filteredUmbrellas());
+    }
     updateCoordReadout(getRawById(state.editingId));
   });
 
