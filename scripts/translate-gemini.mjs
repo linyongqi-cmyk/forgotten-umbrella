@@ -184,10 +184,14 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
     }
   }
 
-  const results = items.map((it) => ({
-    key: it.key,
-    translated: postProcessEnglish(byKey.get(it.key) ?? "", it.mode),
-  }));
+  const results = items.map((it) => {
+    let translated = postProcessEnglish(byKey.get(it.key) ?? "", it.mode);
+    // Editor dialogue lines already store speaker separately; avoid duplicating "Sender:" / "Editor:"
+    if (it.mode === "dialogue" && !/^(?:投稿者|編者|编者)[：:]/.test(String(it.source || "").trim())) {
+      translated = translated.replace(/^(?:Sender|Editor)\s*:\s*/i, "");
+    }
+    return { key: it.key, translated };
+  });
 
   return { ok: true, model, results };
 }
