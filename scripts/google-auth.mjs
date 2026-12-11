@@ -1,12 +1,12 @@
-// Google 授权（方法 B 用）。
+// Google 授权（投稿箱 / CLI 导入共用）。
 //
-// 它干嘛的：让本机脚本能读你自己的 Google 表格（表单回答）和 Google Drive
-// （投稿者上传的照片）。第一次运行会弹出浏览器让你点「同意」，之后把登录令牌
-// 存在 scripts/.google-token.json，以后就不用再点了。
+// 优先使用「服务账号（Service Account）」长期密钥：
+//   scripts/google-service-account.json
+//   —— 不会 7 天过期、无需反复弹浏览器登录；只要把回答表格和 Drive 照片文件夹
+//      以「查看者（只读）」权限共享给密钥里的 client_email 即可永久使用。
 //
-// 需要你先放好一个文件：scripts/google-credentials.json
-//   —— 从 Google Cloud 控制台下载的「OAuth 客户端（桌面应用）」密钥。
-//   （怎么拿见「docs/投稿导入-使用说明.md」的阶段 0。）
+// 若未放服务账号密钥，则自动回退到原有的 OAuth 桌面客户端方式：
+//   scripts/google-credentials.json + scripts/.google-token.json。
 //
 // 这里只申请「只读」权限：读表格、读云端硬盘文件。脚本永远不会改/删你的
 // Google 里的任何东西。
@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { google } from "googleapis";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+export const SERVICE_ACCOUNT_PATH = path.join(here, "google-service-account.json");
 const CREDENTIALS_PATH = path.join(here, "google-credentials.json");
 const TOKEN_PATH = path.join(here, ".google-token.json");
 
@@ -118,11 +119,47 @@ async function runConsentFlow(clientId, clientSecret) {
   return oAuth2Client;
 }
 
-// 对外主函数：返回一个已授权、可直接用的 OAuth2 客户端。
+// 读取服务账号邮箱（存在且格式正确时返回 client_email，否则返回空串）。
+export async function getServiceAccountEmail() {
+  if (!(await pathExists(SERVICE_ACCOUNT_PATH))) {
+    return "";
+  }
+  try {
+    const raw = JSON.parse(await fs.readFile(SERVICE_ACCOUNT_PATH, "utf8"));
+    return raw?.type === "service_account" && typeof raw.client_email === "string" ? raw.client_email.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+async function getServiceAccountClient() {
+  let raw;
+  try {
+    raw = JSON.parse(await fs.readFile(SERVICE_ACCOUNT_PATH, "utf8"));
+  } catch {
+    throw new Error("scripts/google-service-account.json 不是合法的 JSON 文件，请重新从 Google Cloud 下载服务账号密钥。");
+  }
+  if (raw?.type !== "service_account" || !raw.client_email || !raw.private_key) {
+    throw new Error(
+      "scripts/google-service-account.json 不是服务账号密钥（缺少 service_account / client_email / private_key 字段）。请确认在 Google Cloud 的「服务账号 → 密钥 → 添加密钥 → JSON」处下载。",
+    );
+  }
+  const auth = new google.auth.GoogleAuth({
+    keyFile: SERVICE_ACCOUNT_PATH,
+    scopes: SCOPES,
+  });
+  return auth.getClient();
+}
+
+// 对外主函数：返回一个已授权、可直接用的 Google 认证客户端（优先服务账号，其次 OAuth）。
 export async function getAuthorizedClient() {
+  if (await pathExists(SERVICE_ACCOUNT_PATH)) {
+    return getServiceAccountClient();
+  }
+
   if (!(await pathExists(CREDENTIALS_PATH))) {
     throw new Error(
-      `缺少 scripts/google-credentials.json。请先按「docs/投稿导入-使用说明.md」的阶段 0 从 Google Cloud 下载 OAuth 客户端密钥，改名成 google-credentials.json 放进 scripts/ 文件夹。`,
+      "缺少 scripts/google-service-account.json（推荐，永久有效）或 scripts/google-credentials.json。请按「docs/投稿导入-使用说明.md」从 Google Cloud 下载密钥放进 scripts/ 文件夹。",
     );
   }
   const creds = readInstalledCreds(JSON.parse(await fs.readFile(CREDENTIALS_PATH, "utf8")));
@@ -149,12 +186,19 @@ export async function getAuthorizedClient() {
   return runConsentFlow(creds.clientId, creds.clientSecret);
 }
 
-// 允许单独跑 `node scripts/google-auth.mjs` 只做一次登录测试。
+// 允许单独跑 `npm run submissions:auth` 验证当前授权是否真正可用。
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  getAuthorizedClient()
-    .then(() => console.log("授权 OK。"))
-    .catch((e) => {
-      console.error("授权失败：", e.message);
-      process.exit(1);
-    });
+  (async () => {
+    const email = await getServiceAccountEmail();
+    const client = await getAuthorizedClient();
+    await client.getAccessToken();
+    if (email) {
+      console.log(`永久服务账号授权 OK ✅\n服务账号邮箱：${email}\n（确认已把表单回答表格与照片文件夹只读共享给这个邮箱即可永久使用）`);
+    } else {
+      console.log("OAuth 授权 OK ✅");
+    }
+  })().catch((e) => {
+    console.error("授权失败：", e.message);
+    process.exit(1);
+  });
 }

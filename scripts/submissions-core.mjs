@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
 import { google } from "googleapis";
-import { getAuthorizedClient } from "./google-auth.mjs";
+import { getAuthorizedClient, getServiceAccountEmail } from "./google-auth.mjs";
 import { stringifyRecordWithComments, mergeRecordMediaWithFolder, readRecordFile } from "./record-utils.mjs";
 import { generateDerivatives, isDerivableImage } from "./image-derivatives.mjs";
 
@@ -116,19 +116,38 @@ export async function saveState(state) {
 
 // 连 Google，返回 sheets + drive 客户端。
 export async function getClients() {
-  const auth = await getAuthorizedClient();
+  const [auth, serviceAccountEmail] = await Promise.all([
+    getAuthorizedClient(),
+    getServiceAccountEmail(),
+  ]);
   return {
     sheets: google.sheets({ version: "v4", auth }),
     drive: google.drive({ version: "v3", auth }),
+    serviceAccountEmail,
   };
+}
+
+function isGoogleAccessError(err) {
+  const code = Number(err?.code || err?.response?.status);
+  return code === 403 || code === 404;
 }
 
 // 读表格 → 解析成投稿对象数组。imported 标记哪些已导入过。
 export async function listSubmissions(clients, config, state) {
-  const resp = await clients.sheets.spreadsheets.values.get({
-    spreadsheetId: config.sheetId,
-    range: config.sheetRange,
-  });
+  let resp;
+  try {
+    resp = await clients.sheets.spreadsheets.values.get({
+      spreadsheetId: config.sheetId,
+      range: config.sheetRange,
+    });
+  } catch (err) {
+    if (clients.serviceAccountEmail && isGoogleAccessError(err)) {
+      throw new Error(
+        `服务账号还没有权限读取这张表格。请打开表单回答表格 → 点右上角「共享」，把 ${clients.serviceAccountEmail} 加为「查看者（Viewer）」后再重试。`,
+      );
+    }
+    throw err;
+  }
   const rows = resp.data.values || [];
   if (rows.length < 2) {
     return { headers: rows[0] || [], cols: {}, submissions: [] };
@@ -195,7 +214,17 @@ export async function fetchDrivePhoto(clients, fileId) {
   } catch {
     /* 拿不到元信息也继续下载 */
   }
-  const res = await clients.drive.files.get({ fileId, alt: "media" }, { responseType: "stream" });
+  let res;
+  try {
+    res = await clients.drive.files.get({ fileId, alt: "media" }, { responseType: "stream" });
+  } catch (err) {
+    if (clients.serviceAccountEmail && isGoogleAccessError(err)) {
+      throw new Error(
+        `服务账号还没有权限读取投稿照片。请打开 Google Drive 里存放投稿照片的文件夹（通常是「表单名 (File responses)」）→ 点「共享」，把 ${clients.serviceAccountEmail} 加为「查看者（Viewer）」后再重试。`,
+      );
+    }
+    throw err;
+  }
   const chunks = [];
   await new Promise((resolve, reject) => {
     res.data.on("data", (c) => chunks.push(c));
