@@ -1063,20 +1063,20 @@ body.view-map .view-tabs {
   stroke-linejoin: round;
 }
 
-/* 地图上的一次性小提示（定位失败、无 GPS 等）：底部偏下居中浮出、毛玻璃、几秒自动淡出。 */
+/* 地图上的一次性轻提示（定位失败、无 GPS 等）：底部居中轻浮出、紧凑毛玻璃胶囊、几秒自动淡出。 */
 
 .map-toast {
   position: fixed;
   left: 50%;
   top: auto;
-  bottom: calc(clamp(28px, 6vh, 56px) + env(safe-area-inset-bottom, 0px));
+  /* 桌面端置于底中标点图例条（中心距底 70px）正上方，留出清晰间距且不挡底部控件 */
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   z-index: 65;
   /* fixed + left:50% 会把收缩宽度限制在右半屏，导致提前换行；用 max-content 按内容定宽，
      再靠 transform 居中，max-width 才真正生效。 */
   width: max-content;
-  max-width: min(88vw, 480px);
-  /* 文字左右两端到胶囊边缘各留约 36px。 */
-  padding: 10px 28px;
+  max-width: min(80vw, 400px);
+  padding: 6px 16px;
   border-radius: 999px;
   border: 1px solid var(--capsule-glass-border);
   color-scheme: light;
@@ -1085,19 +1085,43 @@ body.view-map .view-tabs {
   -webkit-backdrop-filter: var(--capsule-glass-filter);
   box-shadow: var(--capsule-glass-shadow);
   color: #1d1d1c;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.4;
   text-align: center;
+  text-wrap: balance;
   white-space: pre-line;
   opacity: 0;
-  transform: translate(-50%, 8px);
+  transform: translate3d(-50%, 6px, 0) scale(0.97);
   pointer-events: none;
-  transition: opacity 200ms ease, transform 200ms ease;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .map-toast.is-show {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+@media (max-width: 820px) {
+  .map-toast {
+    /* 手机端保持底部居中并收窄宽度，清晰避开左侧 90° 图例条与右下定位/计数按钮 */
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    max-width: min(calc(100vw - 124px), 320px);
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-toast,
+  .map-toast.is-show {
+    transform: translate3d(-50%, 0, 0);
+    transition: opacity 180ms ease-out;
+  }
 }
 
 /* 地图切换按钮：双层图例，中间叠一个当前地图编号（1/2/3）。 */

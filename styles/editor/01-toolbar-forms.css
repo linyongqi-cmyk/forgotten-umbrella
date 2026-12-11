@@ -1787,9 +1787,11 @@ body.edit-mode .map-stage {
   left: 50%;
   bottom: 76px;
   z-index: 1400;
-  transform: translateX(-50%) translateY(12px);
-  padding: 9px 20px;
-  border-radius: 999px;
+  width: max-content;
+  max-width: min(82vw, 380px);
+  transform: translate3d(-50%, 8px, 0) scale(0.97);
+  padding: 6px 15px;
+  border-radius: 16px;
   border: 1px solid var(--capsule-glass-border);
   background: var(--capsule-glass-bg);
   backdrop-filter: var(--capsule-glass-filter);
@@ -1797,16 +1799,21 @@ body.edit-mode .map-stage {
   box-shadow: var(--capsule-glass-shadow);
   color: #1d1d1c;
   color-scheme: light;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .editor-toast.is-visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translate3d(-50%, 0, 0) scale(1);
 }
 
 .editor-toast.is-error {

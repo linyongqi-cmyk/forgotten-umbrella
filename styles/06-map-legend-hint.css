@@ -255,7 +255,7 @@ body.is-welcome-preview .map-legend-hint-orb {
   }
 }
 
-/* 手机端（≤820px）：逆时针旋转 90° 贴左侧边缘，底部严格对齐右下角 186 items（.map-toolbar）底边 */
+/* 手机端（≤820px）：顺时针旋转 90° 贴左侧边缘（从上往下读），底部严格对齐右下角 186 item（.map-toolbar）底边 */
 @media (max-width: 820px) {
   .map-legend-hint {
     left: 16px;
@@ -278,7 +278,7 @@ body.is-welcome-preview .map-legend-hint-orb {
   .map-legend-hint-pill {
     padding: 5px 11px;
     transform-origin: 0 100%;
-    transform: rotate(-90deg) translateY(100%);
+    transform: rotate(90deg) translateX(-100%);
   }
 
   .map-legend-hint-content {

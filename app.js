@@ -194,7 +194,7 @@ const AUTO_MARKER_CLUSTER_RADIUS = 64;
 const NEAREST_MARKER_ZOOM = DEFAULT_MAP_ZOOM;
 // 定位在日本以外 / 拒绝 / 超时 / 不支持时的回退：13 级、把「离东京站最近的标点」放正中。
 const TOKYO_FALLBACK_ZOOM = 13;
-// 开站定位后的一次性提示（日英两行一起显示）。null=不提示（A 情况：脚下就有伞）。
+// 开站定位后的一次性提示（按当前界面语言单行显示）。null=不提示（A 情况：脚下就有伞）。
 //   sparse  —— 在日本但周边没伞，已移到最近的伞（仍 15 级）
 //   outside —— 定位点在日本境外，已移到东京
 //   failed  —— 定位失败/拒绝/超时/不支持，已移到东京
@@ -457,9 +457,9 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=808",
+    "styles/editor/01-toolbar-forms.css?v=839",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=838",
+    "styles/editor/03-layout-skeleton.css?v=839",
     "styles/editor/04-cards-dock.css?v=808",
   ];
   for (const href of files) {
@@ -603,7 +603,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=838");
+    const { initLocalEditor } = await import("./editor.js?v=839");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -2511,12 +2511,12 @@ function playEntryZoom() {
   requestAnimationFrame(step);
 }
 
-// 进场动画结束后弹一次定位提示（日英两行）。只弹一次，弹完清空。
+// 进场动画结束后弹一次定位提示（跟随当前界面语言单行显示）。只弹一次，弹完清空。
 function flashEntryNotice() {
   const notice = ENTRY_NOTICES[state.entryNotice];
   state.entryNotice = null;
   if (notice) {
-    flashMapToast(`${notice.ja}\n${notice.en}`);
+    flashMapToast(state.lang === "en" ? notice.en : notice.ja);
   }
 }
 
@@ -6675,7 +6675,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=838", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=839", { updateViaCache: "none" });
   }
 }
 
