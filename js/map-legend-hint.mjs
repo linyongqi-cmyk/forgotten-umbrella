@@ -64,12 +64,12 @@ function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 }
 
-function buildArcFlightKeyframes(startX, startY, endX, endY, isMobile) {
+function buildArcFlightKeyframes(startX, startY, endX, endY) {
   const dx = endX - startX;
   const dy = endY - startY;
-  // 桌面端（底中 → 左上）：柔和向左弧线扫入；手机端（左下 → 左上）：略向右弧出一点呼吸弧度
-  const ctrlX = isMobile ? startX + dx * 0.5 + 36 : startX + dx * 0.72;
-  const ctrlY = isMobile ? startY + dy * 0.5 : startY + dy * 0.2;
+  // 桌面端与手机端统一从底中起飞扫入左上 Filter 按钮：柔和向左弧线扫入
+  const ctrlX = startX + dx * 0.72;
+  const ctrlY = startY + dy * 0.2;
 
   const steps = 24;
   const frames = [];
@@ -111,7 +111,6 @@ export function createMapLegendHintController({
   isEntered,
   isEditMode,
   isAboutModalOpen,
-  isMobileViewport,
   escapeHtml,
 }) {
   if (!root) {
@@ -378,11 +377,8 @@ export function createMapLegendHintController({
       root.hidden = false;
       root.classList.remove("is-suppressed", "is-fading-out", "is-visible");
       root.classList.add("is-animating");
-      const isMobile = Boolean(isMobileViewport?.());
-      const baseTransform = isMobile ? "translate3d(0, 0, 0)" : "translate3d(-50%, 50%, 0)";
-      const startTransform = isMobile
-        ? "translate3d(0, 6px, 0) scale(0.96)"
-        : "translate3d(-50%, calc(50% + 6px), 0) scale(0.96)";
+      const baseTransform = "translate3d(-50%, 50%, 0)";
+      const startTransform = "translate3d(-50%, calc(50% + 6px), 0) scale(0.96)";
 
       const enterAnim = trackAnim(
         root.animate(
@@ -413,7 +409,7 @@ export function createMapLegendHintController({
         const startY = pillRect.top + pillRect.height / 2;
         const dxInset = Math.max(0, (pillRect.width - ORB_SIZE) / 2);
         const dyInset = Math.max(0, (pillRect.height - ORB_SIZE) / 2);
-        const startRadius = isMobile ? "14px" : "999px";
+        const startRadius = "999px";
 
         // Beat 2：文字与彩点向中心收淡，同时毛玻璃胶囊折拢成 14px 圆点
         trackAnim(
@@ -487,7 +483,7 @@ export function createMapLegendHintController({
             }
           }
 
-          const flightFrames = buildArcFlightKeyframes(startX, startY, endX, endY, isMobile);
+          const flightFrames = buildArcFlightKeyframes(startX, startY, endX, endY);
           const flightAnim = trackAnim(
             orbEl.animate(flightFrames, {
               duration: TIMING.flightDuration,
