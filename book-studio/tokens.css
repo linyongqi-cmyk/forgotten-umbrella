@@ -1,0 +1,81 @@
+:root {
+  --bs-bg-light: #fafafa;
+  --bs-bg-dark: #141515;
+  --bs-surface-light: #ffffff;
+  --bs-surface-dark: #1b1d1d;
+  --bs-subtle-light: #f1f2ef;
+  --bs-subtle-dark: #232626;
+  --bs-ink-light: #182322;
+  --bs-ink-dark: #f2f0ea;
+  --bs-muted-light: #68716d;
+  --bs-muted-dark: #9ea39d;
+  --bs-line-light: rgba(24, 35, 34, 0.11);
+  --bs-line-dark: rgba(244, 241, 234, 0.13);
+  --bs-star-light: #c4922a;
+  --bs-star-dark: #dfae47;
+  --bs-accent-light: #202020;
+  --bs-accent-dark: #f2f0ea;
+  --bs-accent-ink-light: #ffffff;
+  --bs-accent-ink-dark: #141515;
+
+  --bs-bg: var(--bs-bg-light);
+  --bs-surface: var(--bs-surface-light);
+  --bs-subtle: var(--bs-subtle-light);
+  --bs-ink: var(--bs-ink-light);
+  --bs-muted: var(--bs-muted-light);
+  --bs-line: var(--bs-line-light);
+  --bs-star: var(--bs-star-light);
+  --bs-accent: var(--bs-accent-light);
+  --bs-accent-ink: var(--bs-accent-ink-light);
+  --bs-danger: #c54f35;
+  --bs-circle-bg: #ffffff;
+  --bs-circle-border: #d5d5d2;
+  --bs-shadow: 0 12px 32px rgba(24, 35, 34, 0.12);
+  --icon-stroke: 1.2;
+  --bs-radius-sm: 8px;
+  --bs-radius-md: 12px;
+  --bs-radius-lg: 16px;
+  --bs-topbar-h: 52px;
+  --bs-strip-h: 72px;
+
+  color-scheme: light dark;
+  accent-color: var(--bs-accent);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP",
+    "Microsoft YaHei", sans-serif;
+  font-weight: 300;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bs-bg: var(--bs-bg-dark);
+    --bs-surface: var(--bs-surface-dark);
+    --bs-subtle: var(--bs-subtle-dark);
+    --bs-ink: var(--bs-ink-dark);
+    --bs-muted: var(--bs-muted-dark);
+    --bs-line: var(--bs-line-dark);
+    --bs-star: var(--bs-star-dark);
+    --bs-accent: var(--bs-accent-dark);
+    --bs-accent-ink: var(--bs-accent-ink-dark);
+    --bs-circle-bg: #1f2121;
+    --bs-circle-border: rgba(244, 241, 234, 0.2);
+    --bs-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bs-bg: light-dark(var(--bs-bg-light), var(--bs-bg-dark));
+    --bs-surface: light-dark(var(--bs-surface-light), var(--bs-surface-dark));
+    --bs-subtle: light-dark(var(--bs-subtle-light), var(--bs-subtle-dark));
+    --bs-ink: light-dark(var(--bs-ink-light), var(--bs-ink-dark));
+    --bs-muted: light-dark(var(--bs-muted-light), var(--bs-muted-dark));
+    --bs-line: light-dark(var(--bs-line-light), var(--bs-line-dark));
+    --bs-star: light-dark(var(--bs-star-light), var(--bs-star-dark));
+    --bs-accent: light-dark(var(--bs-accent-light), var(--bs-accent-dark));
+    --bs-accent-ink: light-dark(var(--bs-accent-ink-light), var(--bs-accent-ink-dark));
+    --bs-circle-bg: light-dark(#ffffff, #1f2121);
+    --bs-circle-border: light-dark(#d5d5d2, rgba(244, 241, 234, 0.2));
+  }
+}

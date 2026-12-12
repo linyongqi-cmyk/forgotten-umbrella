@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v844";
+const CACHE_NAME = "forgotten-umbrella-v845";
 const ASSETS = [
   ".",
   "index.html",
@@ -50,6 +50,12 @@ self.addEventListener("fetch", (event) => {
   }
 
   const requestUrl = new URL(event.request.url);
+  if (
+    requestUrl.origin === self.location.origin &&
+    (requestUrl.pathname.startsWith("/book-studio") || requestUrl.pathname.startsWith("/api/"))
+  ) {
+    return;
+  }
   const isAppShellRequest =
     requestUrl.origin === self.location.origin &&
     (requestUrl.pathname.endsWith(".html") ||

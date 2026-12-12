@@ -15,6 +15,7 @@ if (isDevReload) {
   const watchedByDir = new Map([
     [root, new Set(["index.html", "app.js", "editor.js"])],
     [path.join(root, "js"), null],
+    [path.join(root, "book-studio"), null],
     [
       path.join(root, "styles"),
       new Set([
@@ -114,8 +115,14 @@ async function handleEditorRequest(request, response, url) {
   request.on("end", async () => {
     try {
       const payload = body ? JSON.parse(body) : {};
-      const { handleEditorApi } = await import("./scripts/editor-api.mjs");
-      const result = await handleEditorApi(url.pathname, payload);
+      let result;
+      if (url.pathname.startsWith("/api/book/")) {
+        const { handleBookApi } = await import("./scripts/book-api.mjs");
+        result = await handleBookApi(url.pathname, payload);
+      } else {
+        const { handleEditorApi } = await import("./scripts/editor-api.mjs");
+        result = await handleEditorApi(url.pathname, payload);
+      }
       response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       response.end(JSON.stringify(result));
     } catch (error) {
@@ -149,6 +156,9 @@ const server = http.createServer((request, response) => {
   let route;
   try {
     route = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+    if (route === "/book-studio" || route === "/book-studio/") {
+      route = "/book-studio/index.html";
+    }
   } catch {
     response.writeHead(400);
     response.end("Invalid path");

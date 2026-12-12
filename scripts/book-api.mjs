@@ -1,0 +1,841 @@
+// 独立的本地选书与精简导出后端接口（仅本机 127.0.0.1 可调用，不参与线上发布）。
+// 数据存储：data/.book-selection.json（绝不修改任何 record.json 或原始照片）。
+// 导出目录：默认写入 iCloud 排版工程的 book-export/selected/<日期_vN>/，图片复用共享 images/ 与 thumbs/。
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFile, execFileSync } from "node:child_process";
+import sharp from "sharp";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SELECTION_FILE = path.join(ROOT, "data", ".book-selection.json");
+const THEME_FILE = path.join(ROOT, "data", "theme.json");
+const UMBRELLAS_FILE = path.join(ROOT, "data", "umbrellas.json");
+const HIDDEN_ROOT = path.join(ROOT, "filebox", "hidden");
+
+const ICLOUD_OUT =
+  "/Users/eiki/Library/Mobile Documents/com~apple~CloudDocs/iGHONE Works/2025.3.15-忘れられた傘/010-bookbinding/book-export";
+
+const VIDEO_EXT = new Set([".mov", ".mp4", ".m4v", ".avi", ".webm", ".mkv"]);
+const CONVERT_EXT = new Set([".webp", ".heic", ".heif"]);
+const NUM_WORD = { 1: "", 2: "two", 3: "three", 4: "four", 5: "five" };
+
+class BookApiError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+let writeQueue = Promise.resolve();
+
+function getExportRoot() {
+  if (process.env.BOOK_EXPORT_DIR) {
+    return path.resolve(process.env.BOOK_EXPORT_DIR);
+  }
+  return fs.existsSync(path.dirname(ICLOUD_OUT))
+    ? ICLOUD_OUT
+    : path.join(ROOT, "book-export");
+}
+
+function toPosix(p) {
+  return p.split(path.sep).join("/");
+}
+
+function toWebUrl(relPath) {
+  if (!relPath) return "";
+  return "/" + toPosix(relPath).split("/").map(encodeURIComponent).join("/");
+}
+
+function pickLang(value, lang) {
+  if (value == null) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "object") return String(value[lang] ?? "");
+  return String(value);
+}
+
+function idOf(rec) {
+  return String(rec.displayId || "").trim() || String(rec.id || "").trim();
+}
+
+function typeOf(rec) {
+  if (rec.categoryGroup) return `${rec.category}(${rec.categoryGroup})`;
+  return rec.category || "";
+}
+
+function safeFolderName(rec) {
+  return idOf(rec).replace(/[/\\]/g, "_").replace(/[. ]+$/g, "_") || "unnamed";
+}
+
+function rawTimeOf(rec) {
+  return rec.time || rec.photoTime || rec.submissionTime || "";
+}
+
+function parseDate(raw) {
+  if (!raw) return { full: "", ym: "", ts: null };
+  const m = String(raw).match(
+    /(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[T ,]\s*(\d{1,2}):(\d{2}))?/
+  );
+  if (!m) return { full: String(raw), ym: "", ts: null };
+  const [, y, mo, d, h, mi] = m;
+  const M = mo.padStart(2, "0");
+  const D = d ? d.padStart(2, "0") : "";
+  let full;
+  if (D && h != null) full = `${y}.${M}.${D}, ${h}:${mi}`;
+  else if (D) full = `${y}.${M}.${D}`;
+  else full = `${y}.${M}`;
+  const H = h != null ? h.padStart(2, "0") : "00";
+  const parsed = new Date(`${y}-${M}-${D || "01"}T${H}:${mi ?? "00"}:00`).getTime();
+  return {
+    full,
+    ym: `${y}.${M}`,
+    ts: Number.isFinite(parsed) ? parsed : null,
+  };
+}
+
+function buildObject(rec) {
+  const units = Array.isArray(rec.umbrellaUnits) ? rec.umbrellaUnits : [];
+  if (!units.length) return rec.umbrellaCount === "unknown" ? "unknown" : "";
+  const groups = new Map();
+  for (const u of units) {
+    const color = String(
+      u.colorDetail || (u.color === "transparent" ? "transparent" : u.color) || ""
+    ).trim();
+    const kind = String(u.kind || "").trim();
+    const key = `${color}|${kind}`;
+    groups.set(key, (groups.get(key) || 0) + 1);
+  }
+  const parts = [];
+  for (const [key, n] of groups) {
+    const [color, kind] = key.split("|");
+    const words = [NUM_WORD[n] ?? String(n), color, kind].filter(Boolean);
+    if (words.length) parts.push(words.join(" "));
+  }
+  return parts.join("; ");
+}
+
+function buildState(rec) {
+  const set = new Set();
+  for (const u of rec.umbrellaUnits || []) {
+    (u.status || []).forEach((s) => s && set.add(s));
+    if (u.statusOther) set.add(u.statusOther);
+  }
+  return [...set].join(", ");
+}
+
+function extractTextBlocks(rec, blockType, lang, fallbackJaOnly = false) {
+  const parts = [];
+  for (const b of rec.blocks || []) {
+    if (b && b.type === blockType) {
+      const t = pickLang(b.text, lang).trim();
+      if (t) parts.push(t);
+    }
+  }
+  if (parts.length) return parts.join("\n\n");
+  if (fallbackJaOnly) {
+    return lang === "ja" ? pickLang(rec.story, "ja").trim() : "";
+  }
+  return pickLang(rec.story, lang).trim();
+}
+
+function readRecordWithComments(filePath) {
+  try {
+    const txt = fs.readFileSync(filePath, "utf8").replace(/^\s*\/\/.*$/gm, "");
+    return JSON.parse(txt);
+  } catch {
+    return null;
+  }
+}
+
+function parseCategoryFolder(name) {
+  const m = name.match(/^(.*)\((.*)\)$/);
+  return m
+    ? { category: m[1] || "unknown", categoryGroup: m[2] || "" }
+    : { category: name || "unknown", categoryGroup: "" };
+}
+
+function resolveMediaItem(m, dirRel, fallbackPrimaryRel) {
+  if (!m || !m.file) return null;
+  const origRel = m.original
+    ? toPosix(m.original)
+    : dirRel
+      ? toPosix(path.posix.join(dirRel, m.file))
+      : fallbackPrimaryRel;
+  if (!origRel) return null;
+  const origAbs = path.join(ROOT, origRel);
+  if (!fs.existsSync(origAbs)) return null;
+
+  const ext = path.extname(m.file).toLowerCase();
+  const isVideo = VIDEO_EXT.has(ext);
+
+  let srcRel = m.src ? toPosix(m.src) : "";
+  let thumbRel = m.thumb ? toPosix(m.thumb) : "";
+
+  if (!srcRel && !isVideo) {
+    const base = m.file.slice(0, m.file.length - ext.length);
+    const webCandidate = dirRel ? path.posix.join(dirRel, `${base}.web.webp`) : "";
+    srcRel = webCandidate && fs.existsSync(path.join(ROOT, webCandidate)) ? webCandidate : origRel;
+  }
+  if (!thumbRel && !isVideo) {
+    const base = m.file.slice(0, m.file.length - ext.length);
+    const thumbCandidate = dirRel ? path.posix.join(dirRel, `${base}.thumb.webp`) : "";
+    thumbRel =
+      thumbCandidate && fs.existsSync(path.join(ROOT, thumbCandidate))
+        ? thumbCandidate
+        : srcRel || origRel;
+  }
+  if (isVideo) {
+    srcRel = origRel;
+    thumbRel = origRel;
+  }
+
+  return {
+    file: m.file,
+    role: m.role === "primary" ? "primary" : "extra",
+    title: String(m.title || "").trim(),
+    photoTime: String(m.photoTime || "").trim(),
+    isVideo,
+    isIllustration: m.showBorder === false,
+    srcUrl: toWebUrl(srcRel || origRel),
+    thumbUrl: toWebUrl(thumbRel || srcRel || origRel),
+    originalRel: origRel,
+  };
+}
+
+function normalizeRecord(raw, node, dirRel = "") {
+  const isContributed = raw.submissionType === "contributed";
+  const parsedDate = parseDate(rawTimeOf(raw));
+  const rawMedia = Array.isArray(raw.media) ? raw.media : [];
+  const primaryRaw = rawMedia.find((m) => m?.role === "primary") || rawMedia[0];
+  const orderedRaw = primaryRaw
+    ? [primaryRaw, ...rawMedia.filter((m) => m !== primaryRaw)]
+    : [];
+
+  const primaryRel = raw.imageOriginal || raw.image || "";
+  const resolvedDirRel = dirRel || (primaryRel ? path.posix.dirname(toPosix(primaryRel)) : "");
+
+  const media = [];
+  for (const m of orderedRaw) {
+    const item = resolveMediaItem(m, resolvedDirRel, primaryRel);
+    if (item) media.push(item);
+  }
+  if (!media.length && primaryRel && fs.existsSync(path.join(ROOT, primaryRel))) {
+    const fallbackFile = path.basename(primaryRel);
+    const item = resolveMediaItem(
+      { file: fallbackFile, role: "primary", original: primaryRel, src: raw.image, thumb: raw.thumb },
+      resolvedDirRel,
+      primaryRel
+    );
+    if (item) media.push(item);
+  }
+
+  const levels = Array.isArray(raw.locationLevels) ? raw.locationLevels.filter(Boolean) : [];
+  const storyJa = isContributed
+    ? extractTextBlocks(raw, "dialogue", "ja", false)
+    : extractTextBlocks(raw, "text", "ja", true);
+  const storyEn = isContributed
+    ? extractTextBlocks(raw, "dialogue", "en", false)
+    : extractTextBlocks(raw, "text", "en", true);
+
+  return {
+    key: `${node}:${raw.id}`,
+    node,
+    id: raw.id,
+    displayId: String(raw.displayId || "").trim(),
+    labelId: idOf(raw),
+    submissionType: isContributed ? "contributed" : "own",
+    hidden: node === "hidden",
+    sourceIndex: Number.isInteger(raw.sourceIndex) ? raw.sourceIndex : Number.MAX_SAFE_INTEGER,
+    titleJa: pickLang(raw.title, "ja").trim(),
+    titleEn: pickLang(raw.title, "en").trim(),
+    category: raw.category || "",
+    categoryGroup: raw.categoryGroup || "",
+    typeLabel: typeOf(raw),
+    dateDisplay: parsedDate.full,
+    dateYm: parsedDate.ym,
+    timestamp: parsedDate.ts,
+    locationText: String(raw.locationText || "").trim(),
+    locationLevels: levels,
+    prefecture: levels[0] || "",
+    objectText: buildObject(raw),
+    stateText: buildState(raw),
+    submitter: String(raw.submitter || "").trim(),
+    markerGroupName: String(raw.markerGroupName || "").trim(),
+    storyJa,
+    storyEn,
+    media,
+    _raw: raw,
+  };
+}
+
+function loadHiddenRecords() {
+  if (!fs.existsSync(HIDDEN_ROOT)) return [];
+  const list = [];
+  for (const catDir of fs.readdirSync(HIDDEN_ROOT, { withFileTypes: true })) {
+    if (!catDir.isDirectory()) continue;
+    const { category, categoryGroup } = parseCategoryFolder(catDir.name);
+    const catAbs = path.join(HIDDEN_ROOT, catDir.name);
+    for (const recDir of fs.readdirSync(catAbs, { withFileTypes: true })) {
+      if (!recDir.isDirectory()) continue;
+      const recPath = path.join(catAbs, recDir.name, "record.json");
+      if (!fs.existsSync(recPath)) continue;
+      const raw = readRecordWithComments(recPath);
+      if (!raw) continue;
+      const dirRel = toPosix(path.relative(ROOT, path.join(catAbs, recDir.name)));
+      const media = Array.isArray(raw.media) ? raw.media : [];
+      const primary = media.find((m) => m?.role === "primary") || media[0];
+      const original = primary?.file ? `${dirRel}/${primary.file}` : "";
+      list.push(
+        normalizeRecord(
+          {
+            ...raw,
+            id: recDir.name,
+            category,
+            categoryGroup,
+            image: original,
+            imageOriginal: original,
+          },
+          "hidden",
+          dirRel
+        )
+      );
+    }
+  }
+  return list;
+}
+
+function loadAllNodes() {
+  const rawVisible = fs.existsSync(UMBRELLAS_FILE)
+    ? JSON.parse(fs.readFileSync(UMBRELLAS_FILE, "utf8"))
+    : [];
+
+  const own = [];
+  const contributed = [];
+  for (const r of rawVisible) {
+    if (r.submissionType === "contributed") {
+      contributed.push(normalizeRecord(r, "contributed"));
+    } else {
+      own.push(normalizeRecord(r, "own"));
+    }
+  }
+  const hidden = loadHiddenRecords();
+  return { own, contributed, hidden };
+}
+
+function stripRaw(rec) {
+  const { _raw, ...pub } = rec;
+  return pub;
+}
+
+function loadSelection() {
+  const empty = { version: 1, updatedAt: "", items: {}, lastExport: null };
+  if (!fs.existsSync(SELECTION_FILE)) return empty;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SELECTION_FILE, "utf8"));
+    return {
+      version: 1,
+      updatedAt: String(parsed?.updatedAt || ""),
+      items: parsed?.items && typeof parsed.items === "object" ? parsed.items : {},
+      lastExport: parsed?.lastExport || null,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+function writeSelectionAtomic(data) {
+  const dir = path.dirname(SELECTION_FILE);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = `${SELECTION_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, SELECTION_FILE);
+}
+
+function loadTheme() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(THEME_FILE, "utf8"));
+    return {
+      iconStroke: Number(raw.iconStroke) || 1.2,
+      lightBg: raw.lightBg || "#fafafa",
+      darkBg: raw.darkBg || "#141515",
+    };
+  } catch {
+    return { iconStroke: 1.2, lightBg: "#fafafa", darkBg: "#141515" };
+  }
+}
+
+// ---------- 排序与 CSV 工具 ----------
+function isUnknownValue(v) {
+  const s = String(v || "").trim().toLowerCase();
+  return !s || s === "unknown" || s === "(unknown)";
+}
+
+function compareText(a, b) {
+  return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true });
+}
+
+function sortRecords(list, sortBy, sortDir, starsByKey) {
+  const dir = sortDir === "desc" ? -1 : 1;
+  return list.toSorted((a, b) => {
+    let cmp = 0;
+    if (sortBy === "stars") {
+      const sa = starsByKey(a.key);
+      const sb = starsByKey(b.key);
+      // 星级排序默认高星在前（asc: 3→1，desc: 1→3）
+      cmp = (sb - sa) * dir;
+    } else if (sortBy === "location") {
+      const la = isUnknownValue(a.prefecture) ? "\uffff" : a.prefecture;
+      const lb = isUnknownValue(b.prefecture) ? "\uffff" : b.prefecture;
+      cmp = compareText(la, lb) * dir;
+    } else if (sortBy === "type") {
+      const ta = isUnknownValue(a.typeLabel) ? "\uffff" : a.typeLabel;
+      const tb = isUnknownValue(b.typeLabel) ? "\uffff" : b.typeLabel;
+      cmp = compareText(ta, tb) * dir;
+    } else {
+      const tA = a.timestamp ?? Number.POSITIVE_INFINITY;
+      const tB = b.timestamp ?? Number.POSITIVE_INFINITY;
+      cmp = (tA - tB) * dir;
+    }
+    if (cmp !== 0) return cmp;
+    const tA = a.timestamp ?? Number.POSITIVE_INFINITY;
+    const tB = b.timestamp ?? Number.POSITIVE_INFINITY;
+    if (tA !== tB) return tA - tB;
+    if (a.sourceIndex !== b.sourceIndex) return a.sourceIndex - b.sourceIndex;
+    return compareText(a.labelId, b.labelId);
+  });
+}
+
+function formatCsv(rows) {
+  return rows
+    .map((row) =>
+      row
+        .map((v) => {
+          const s = v == null ? "" : String(v);
+          return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        })
+        .join(",")
+    )
+    .join("\r\n");
+}
+
+function writeUtf16Csv(filePath, rows) {
+  fs.writeFileSync(filePath, Buffer.from("\uFEFF" + formatCsv(rows), "utf16le"));
+}
+
+function oneLine(s) {
+  return String(s || "")
+    .replace(/\r?\n/g, " ")
+    .replace(/ {2,}/g, " ")
+    .trim();
+}
+
+function titleField(rec) {
+  if (!rec.titleJa && !rec.titleEn) return "";
+  return rec.titleJa && rec.titleEn
+    ? `(${rec.titleJa}/${rec.titleEn})`
+    : `(${rec.titleJa || rec.titleEn})`;
+}
+
+function starsDisplay(n) {
+  return n > 0 ? "★".repeat(Math.min(3, Math.max(0, n))) : "";
+}
+
+function winPath(p) {
+  return p.replace(/\//g, "\\");
+}
+
+async function materializeImage(srcAbs, destAbs, ext) {
+  if (fs.existsSync(destAbs)) return false;
+  const tempAbs = path.join(
+    "/private/tmp",
+    `fu-book-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${path.extname(destAbs)}`
+  );
+  try {
+    await sharp(srcAbs).rotate().toFile(tempAbs);
+  } catch (error) {
+    if (!CONVERT_EXT.has(ext)) throw error;
+    execFileSync("sips", ["-s", "format", "jpeg", srcAbs, "--out", tempAbs], {
+      stdio: "ignore",
+    });
+  }
+  fs.copyFileSync(tempAbs, destAbs);
+  fs.rmSync(tempAbs, { force: true });
+  return true;
+}
+
+async function ensureExportAssets(selectedRecords, outRoot) {
+  const imgOut = path.join(outRoot, "images");
+  const thumbOut = path.join(outRoot, "thumbs");
+  const videoOut = path.join(outRoot, "videos");
+  fs.mkdirSync(imgOut, { recursive: true });
+  fs.mkdirSync(thumbOut, { recursive: true });
+  fs.mkdirSync(videoOut, { recursive: true });
+
+  const imgRel = {};
+  const thumbRel = {};
+  const usedNames = new Set();
+  let madeImg = 0;
+  let madeThumb = 0;
+
+  for (const rec of selectedRecords) {
+    const baseNm = safeFolderName(rec);
+    let nm = baseNm;
+    if (usedNames.has(nm)) {
+      let k = 2;
+      while (usedNames.has(`${baseNm}__${k}`)) k++;
+      nm = `${baseNm}__${k}`;
+    }
+    usedNames.add(nm);
+
+    const primaryMedia = rec.media.find((m) => !m.isVideo && m.role === "primary") || rec.media.find((m) => !m.isVideo);
+    if (!primaryMedia) continue;
+
+    const destDir = path.join(imgOut, nm);
+    fs.mkdirSync(destDir, { recursive: true });
+
+    let extraK = 2;
+    let vidK = 0;
+    for (const m of rec.media) {
+      const mAbs = path.join(ROOT, m.originalRel);
+      if (!fs.existsSync(mAbs)) continue;
+      const ext = path.extname(mAbs).toLowerCase();
+      if (m.isVideo) {
+        vidK++;
+        const vAbs = path.join(videoOut, `${nm}_v${vidK}${ext}`);
+        if (!fs.existsSync(vAbs)) fs.copyFileSync(mAbs, vAbs);
+        continue;
+      }
+      const outExt = CONVERT_EXT.has(ext) ? ".jpg" : ext;
+      const isPrimary = m === primaryMedia;
+      const destName = isPrimary ? `${nm}${outExt}` : `${nm}_${extraK++}${outExt}`;
+      const destAbs = path.join(destDir, destName);
+      if (await materializeImage(mAbs, destAbs, ext)) madeImg++;
+      if (isPrimary) imgRel[rec.key] = `images/${nm}/${destName}`;
+    }
+
+    const primaryAbs = path.join(ROOT, primaryMedia.originalRel);
+    const tName = `${nm}.jpg`;
+    const tAbs = path.join(thumbOut, tName);
+    if (!fs.existsSync(tAbs) && fs.existsSync(primaryAbs)) {
+      const tTemp = path.join(
+        "/private/tmp",
+        `fu-thumb-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`
+      );
+      try {
+        await sharp(primaryAbs)
+          .rotate()
+          .resize({ width: 600, height: 600, fit: "inside", withoutEnlargement: true })
+          .jpeg()
+          .toFile(tTemp);
+        fs.copyFileSync(tTemp, tAbs);
+        madeThumb++;
+      } finally {
+        fs.rmSync(tTemp, { force: true });
+      }
+    }
+    if (fs.existsSync(tAbs)) thumbRel[rec.key] = `thumbs/${tName}`;
+  }
+
+  return { imgRel, thumbRel, madeImg, madeThumb };
+}
+
+function nextSelectedVersionDir(selectedRoot) {
+  fs.mkdirSync(selectedRoot, { recursive: true });
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  let maxVer = -1;
+  for (const entry of fs.readdirSync(selectedRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const m = entry.name.match(new RegExp(`^${dateStr}_v(\\d+)$`));
+    if (m) maxVer = Math.max(maxVer, Number(m[1]));
+  }
+  const folderName = `${dateStr}_v${maxVer + 1}`;
+  const fullPath = path.join(selectedRoot, folderName);
+  fs.mkdirSync(fullPath, { recursive: true });
+  return { folderName, fullPath };
+}
+
+async function runSelectedExport(payload) {
+  const validNodes = new Set(["own", "contributed", "hidden"]);
+  const requestedNodes = Array.isArray(payload?.nodes)
+    ? payload.nodes.filter((n) => validNodes.has(n))
+    : ["own"];
+  if (!requestedNodes.length) {
+    throw new BookApiError(400, "请至少选择一个要导出的节点。");
+  }
+
+  const minStars = Math.min(3, Math.max(1, Number(payload?.minStars) || 1));
+  const sortBy = ["time", "location", "type", "stars"].includes(payload?.sortBy)
+    ? payload.sortBy
+    : "time";
+  const sortDir = payload?.sortDir === "desc" ? "desc" : "asc";
+  const includeAllIndexes = Boolean(payload?.includeAllIndexes);
+
+  const allNodes = loadAllNodes();
+  const selection = loadSelection();
+  const starsOf = (key) => Number(selection.items[key]?.stars) || 0;
+  const noteOf = (key) => String(selection.items[key]?.note || "").trim();
+
+  const pickedByNode = {};
+  const allPicked = [];
+  for (const node of requestedNodes) {
+    const matched = allNodes[node].filter((r) => starsOf(r.key) >= minStars);
+    const sorted = sortRecords(matched, sortBy, sortDir, starsOf);
+    pickedByNode[node] = sorted;
+    allPicked.push(...sorted);
+  }
+
+  if (!allPicked.length) {
+    throw new BookApiError(
+      400,
+      `当前条件下没有达到 ${minStars} 星及以上的记录，请先标星再导出。`
+    );
+  }
+
+  const outRoot = getExportRoot();
+  const selectedRoot = path.join(outRoot, "selected");
+  const { imgRel, thumbRel, madeImg, madeThumb } = await ensureExportAssets(allPicked, outRoot);
+  const { folderName, fullPath: outDir } = nextSelectedVersionDir(selectedRoot);
+
+  const UP = "../../";
+  const folderLink = (key, label) => {
+    if (!imgRel[key]) return "";
+    const folderWin = winPath(UP + path.posix.dirname(imgRel[key]) + "/");
+    return `=HYPERLINK("${folderWin}","${label}")`;
+  };
+  const imgCell = (key) => (imgRel[key] ? winPath(UP + imgRel[key]) : "");
+  const thumbCell = (key) => (thumbRel[key] ? winPath(UP + thumbRel[key]) : "");
+
+  const createdFiles = [];
+  const counts = {};
+
+  if (pickedByNode.own?.length) {
+    const head = [
+      "@Image", "Folder", "ID", "Stars", "Title", "Type", "Date",
+      "Object", "State", "Location", "Story_JP", "Story_EN", "BookNote",
+    ];
+    const rows = [
+      head,
+      ...pickedByNode.own.map((r) => [
+        imgCell(r.key),
+        folderLink(r.key, r.labelId),
+        r.labelId,
+        starsDisplay(starsOf(r.key)),
+        titleField(r),
+        r.typeLabel,
+        r.dateDisplay,
+        r.objectText,
+        r.stateText,
+        r.locationText,
+        oneLine(r.storyJa),
+        oneLine(r.storyEn),
+        oneLine(noteOf(r.key)),
+      ]),
+    ];
+    writeUtf16Csv(path.join(outDir, "book-own.csv"), rows);
+    createdFiles.push("book-own.csv");
+    counts.own = pickedByNode.own.length;
+  }
+
+  if (pickedByNode.contributed?.length) {
+    const head = [
+      "@Image", "Folder", "ID", "Stars", "Date",
+      "Location", "PhotoBy", "Note_JP", "Note_EN", "BookNote",
+    ];
+    const rows = [
+      head,
+      ...pickedByNode.contributed.map((r) => [
+        imgCell(r.key),
+        folderLink(r.key, r.labelId),
+        r.labelId,
+        starsDisplay(starsOf(r.key)),
+        r.dateDisplay,
+        r.locationText,
+        r.submitter,
+        oneLine(r.storyJa),
+        oneLine(r.storyEn),
+        oneLine(noteOf(r.key)),
+      ]),
+    ];
+    writeUtf16Csv(path.join(outDir, "book-contributed.csv"), rows);
+    createdFiles.push("book-contributed.csv");
+    counts.contributed = pickedByNode.contributed.length;
+  }
+
+  if (pickedByNode.hidden?.length) {
+    const head = [
+      "@Image", "Folder", "ID", "Stars", "Source", "Title", "Type", "Date",
+      "Object", "State", "Location", "Story_JP", "Story_EN", "PhotoBy", "BookNote",
+    ];
+    const rows = [
+      head,
+      ...pickedByNode.hidden.map((r) => [
+        imgCell(r.key),
+        folderLink(r.key, r.labelId),
+        r.labelId,
+        starsDisplay(starsOf(r.key)),
+        r.submissionType,
+        titleField(r),
+        r.typeLabel,
+        r.dateDisplay,
+        r.objectText,
+        r.stateText,
+        r.locationText,
+        oneLine(r.storyJa),
+        oneLine(r.storyEn),
+        r.submitter,
+        oneLine(noteOf(r.key)),
+      ]),
+    ];
+    writeUtf16Csv(path.join(outDir, "book-hidden.csv"), rows);
+    createdFiles.push("book-hidden.csv");
+    counts.hidden = pickedByNode.hidden.length;
+  }
+
+  const idxHead = [
+    "Group", "Source", "Stars", "ID", "Title_JP", "Title_EN",
+    "Location", "Date", "@Thumb", "PageRef",
+  ];
+  const groupFor = (rec, mode) => {
+    if (mode === "location") return isUnknownValue(rec.prefecture) ? "(unknown)" : rec.prefecture;
+    if (mode === "type") return isUnknownValue(rec.typeLabel) ? "(unknown)" : rec.typeLabel;
+    if (mode === "stars") return starsDisplay(starsOf(rec.key));
+    return rec.dateYm || "(no date)";
+  };
+  const buildIdxRows = (list, mode) => [
+    idxHead,
+    ...list.map((r) => [
+      groupFor(r, mode),
+      r.hidden ? `hidden-${r.submissionType}` : r.submissionType,
+      starsDisplay(starsOf(r.key)),
+      r.labelId,
+      r.titleJa,
+      r.titleEn,
+      r.locationText,
+      r.dateDisplay,
+      thumbCell(r.key),
+      `{{PAGE:${r.labelId}}}`,
+    ]),
+  ];
+
+  if (includeAllIndexes) {
+    const byTime = sortRecords(allPicked, "time", "asc", starsOf);
+    const byLoc = sortRecords(allPicked, "location", "asc", starsOf);
+    const byType = sortRecords(allPicked, "type", "asc", starsOf);
+    writeUtf16Csv(path.join(outDir, "index-by-time.csv"), buildIdxRows(byTime, "time"));
+    writeUtf16Csv(path.join(outDir, "index-by-location.csv"), buildIdxRows(byLoc, "location"));
+    writeUtf16Csv(path.join(outDir, "index-by-type.csv"), buildIdxRows(byType, "type"));
+    createdFiles.push("index-by-time.csv", "index-by-location.csv", "index-by-type.csv");
+  } else {
+    const orderedAll = sortRecords(allPicked, sortBy, sortDir, starsOf);
+    writeUtf16Csv(path.join(outDir, "index.csv"), buildIdxRows(orderedAll, sortBy));
+    createdFiles.push("index.csv");
+  }
+
+  const lastExport = {
+    timestamp: new Date().toISOString(),
+    folderName,
+    outputDir: outDir,
+    files: createdFiles,
+    counts,
+    total: allPicked.length,
+    minStars,
+    sortBy,
+    generatedImages: madeImg,
+    generatedThumbs: madeThumb,
+  };
+
+  await enqueueWrite(() => {
+    const cur = loadSelection();
+    cur.lastExport = lastExport;
+    cur.updatedAt = new Date().toISOString();
+    writeSelectionAtomic(cur);
+  });
+
+  return { ok: true, ...lastExport };
+}
+
+function enqueueWrite(task) {
+  const next = writeQueue.then(task);
+  writeQueue = next.catch(() => {});
+  return next;
+}
+
+function openExportFolder(payload) {
+  const target = String(payload?.dir || "").trim();
+  const selectedRoot = path.resolve(getExportRoot(), "selected");
+  const resolved = path.resolve(target || selectedRoot);
+  if (
+    resolved !== selectedRoot &&
+    !resolved.startsWith(selectedRoot + path.sep)
+  ) {
+    throw new BookApiError(403, "仅允许打开书籍导出目录。");
+  }
+  if (!fs.existsSync(resolved)) {
+    throw new BookApiError(404, "导出目录不存在。");
+  }
+  return new Promise((resolve, reject) => {
+    execFile("open", [resolved], (error) => {
+      if (error) reject(new BookApiError(500, `打开目录失败：${error.message}`));
+      else resolve({ ok: true });
+    });
+  });
+}
+
+export async function handleBookApi(pathname, payload) {
+  switch (pathname) {
+    case "/api/book/state": {
+      const nodes = loadAllNodes();
+      const selection = loadSelection();
+      return {
+        theme: loadTheme(),
+        exportBaseDir: path.join(getExportRoot(), "selected"),
+        selection,
+        nodes: {
+          own: nodes.own.map(stripRaw),
+          contributed: nodes.contributed.map(stripRaw),
+          hidden: nodes.hidden.map(stripRaw),
+        },
+      };
+    }
+
+    case "/api/book/save-selection": {
+      return enqueueWrite(() => {
+        const cur = loadSelection();
+        if (typeof payload?.key === "string" && payload.key) {
+          const stars = Math.min(3, Math.max(0, Math.round(Number(payload.stars) || 0)));
+          const note = String(payload.note ?? cur.items[payload.key]?.note ?? "").slice(0, 300);
+          if (stars === 0 && !note.trim()) {
+            delete cur.items[payload.key];
+          } else {
+            cur.items[payload.key] = { stars, note };
+          }
+        } else if (payload?.items && typeof payload.items === "object") {
+          const nextItems = {};
+          for (const [k, v] of Object.entries(payload.items)) {
+            if (!v || typeof v !== "object") continue;
+            const stars = Math.min(3, Math.max(0, Math.round(Number(v.stars) || 0)));
+            const note = String(v.note || "").slice(0, 300);
+            if (stars > 0 || note.trim()) nextItems[k] = { stars, note };
+          }
+          cur.items = nextItems;
+        } else {
+          throw new BookApiError(400, "无效的选片保存数据。");
+        }
+        cur.updatedAt = new Date().toISOString();
+        writeSelectionAtomic(cur);
+        return { ok: true, updatedAt: cur.updatedAt };
+      });
+    }
+
+    case "/api/book/export":
+      return runSelectedExport(payload);
+
+    case "/api/book/open-folder":
+      return openExportFolder(payload);
+
+    default:
+      throw new BookApiError(404, `Unknown book endpoint: ${pathname}`);
+  }
+}

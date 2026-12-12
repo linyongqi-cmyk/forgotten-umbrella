@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>选书工作台 · Forgotten Umbrella</title>
+    <link rel="icon" href="/assets/icons/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/book-studio/tokens.css" />
+    <link rel="stylesheet" href="/book-studio/layout.css" />
+    <link rel="stylesheet" href="/book-studio/components.css" />
+  </head>
+  <body>
+    <header class="bs-topbar" aria-label="选片工具栏">
+      <div class="bs-topbar-left">
+        <a class="bs-icon-btn bs-back-link" href="/" title="返回地图" aria-label="返回地图">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 19-7-7 7-7" />
+            <path d="M19 12H5" />
+          </svg>
+        </a>
+        <div class="bs-seg bs-nodes" role="tablist" aria-label="数据节点">
+          <button type="button" role="tab" class="bs-seg-btn is-active" data-node="own" aria-selected="true">
+            <span>自己拍</span><span class="bs-count" data-node-count="own">0</span>
+          </button>
+          <button type="button" role="tab" class="bs-seg-btn" data-node="contributed" aria-selected="false">
+            <span>投稿</span><span class="bs-count" data-node-count="contributed">0</span>
+          </button>
+          <button type="button" role="tab" class="bs-seg-btn" data-node="hidden" aria-selected="false">
+            <span>隐藏</span><span class="bs-count" data-node-count="hidden">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bs-topbar-center">
+        <div class="bs-seg bs-sort" role="group" aria-label="排序方式">
+          <button type="button" class="bs-seg-btn is-active" data-sort="time">
+            <span>时间</span><span class="bs-sort-dir" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="bs-seg-btn" data-sort="location">
+            <span>地点</span><span class="bs-sort-dir" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="bs-seg-btn" data-sort="type">
+            <span>分类</span><span class="bs-sort-dir" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <label class="bs-filter-wrap" aria-label="星级筛选">
+          <select id="bs-star-filter" class="bs-select">
+            <option value="all">全部</option>
+            <option value="rated">已标星</option>
+            <option value="unrated">未标记</option>
+            <option value="1">★ 1星</option>
+            <option value="2">★★ 2星</option>
+            <option value="3">★★★ 3星</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="bs-topbar-right">
+        <div class="bs-progress" id="bs-progress" aria-live="polite">0 / 0</div>
+        <div class="bs-selected-pill" id="bs-selected-pill" title="当前节点已标星数量">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span id="bs-selected-count">0</span>
+        </div>
+
+        <button
+          type="button"
+          class="bs-circle-btn"
+          id="bs-refresh-btn"
+          title="刷新数据"
+          aria-label="刷新数据"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+            <path d="M21 3v5h-5" />
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+            <path d="M8 16H3v5" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="bs-circle-btn"
+          id="bs-help-btn"
+          popovertarget="bs-shortcuts-popover"
+          title="快捷键"
+          aria-label="快捷键"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <path d="M12 17h.01" />
+          </svg>
+        </button>
+
+        <button type="button" class="bs-primary-btn" id="bs-export-open-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          <span>导出</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="bs-workspace" id="bs-workspace">
+      <section class="bs-stage" aria-label="图片预览区">
+        <button type="button" class="bs-nav-arrow bs-nav-prev" id="bs-prev-btn" aria-label="上一张" title="上一张 (← / A)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+
+        <div class="bs-media-viewport" id="bs-media-viewport">
+          <div class="bs-empty" id="bs-empty" hidden>暂无符合条件的记录</div>
+        </div>
+
+        <button type="button" class="bs-nav-arrow bs-nav-next" id="bs-next-btn" aria-label="下一张" title="下一张 (→ / D)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+
+        <div class="bs-submedia" id="bs-submedia" hidden aria-label="该记录的全部图片"></div>
+      </section>
+
+      <aside class="bs-inspector" id="bs-inspector" aria-label="记录详情">
+        <div class="bs-inspector-scroll" id="bs-inspector-scroll">
+          <div class="bs-head-block">
+            <div class="bs-id-row">
+              <h1 class="bs-id" id="bs-rec-id">—</h1>
+              <span class="bs-media-badge" id="bs-media-badge" hidden></span>
+            </div>
+            <div class="bs-title-ja" id="bs-title-ja" hidden></div>
+            <div class="bs-title-en" id="bs-title-en" hidden></div>
+          </div>
+
+          <div class="bs-rating-block" aria-label="星级评定">
+            <div class="bs-stars" id="bs-stars" role="group" aria-label="星级">
+              <button type="button" class="bs-star-btn" data-star="1" aria-label="1 星">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              </button>
+              <button type="button" class="bs-star-btn" data-star="2" aria-label="2 星">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              </button>
+              <button type="button" class="bs-star-btn" data-star="3" aria-label="3 星">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              </button>
+            </div>
+            <button type="button" class="bs-clear-btn" id="bs-clear-star-btn" title="清空星级 (C)" aria-label="清空星级" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <dl class="bs-meta-list" id="bs-meta-list"></dl>
+
+          <div class="bs-story-block" id="bs-story-block" hidden>
+            <div class="bs-story-text" id="bs-story-ja" hidden></div>
+            <div class="bs-story-text bs-story-en" id="bs-story-en" hidden></div>
+          </div>
+        </div>
+
+        <div class="bs-note-bar">
+          <input
+            type="text"
+            id="bs-note-input"
+            class="bs-note-input"
+            placeholder="备注…"
+            maxlength="300"
+            autocomplete="off"
+          />
+        </div>
+      </aside>
+    </main>
+
+    <footer class="bs-filmstrip-bar" id="bs-filmstrip-bar" aria-label="缩略图导航">
+      <div class="bs-filmstrip-track" id="bs-filmstrip-track"></div>
+      <button type="button" class="bs-strip-toggle" id="bs-strip-toggle" title="折叠缩略图条" aria-label="折叠缩略图条">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </footer>
+
+    <!-- 快捷键按需浮层（Popover API） -->
+    <div id="bs-shortcuts-popover" popover class="bs-popover" aria-label="快捷键">
+      <div class="bs-shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>切换记录</span></div>
+      <div class="bs-shortcut-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>切换记录</span></div>
+      <div class="bs-shortcut-row"><kbd>Space</kbd><span>星级循环</span></div>
+      <div class="bs-shortcut-row"><kbd>C</kbd><span>清空星级</span></div>
+      <div class="bs-shortcut-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>直设星级</span></div>
+    </div>
+
+    <!-- 精简导出弹窗（原生 Dialog） -->
+    <dialog id="bs-export-dialog" class="bs-dialog" closedby="any" aria-labelledby="bs-export-title">
+      <div class="bs-dialog-head">
+        <h1 id="bs-export-title" class="bs-dialog-title">导出精选数据</h1>
+        <button type="button" class="bs-circle-btn" id="bs-export-close" aria-label="关闭" title="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bs-dialog-body">
+        <div class="bs-field">
+          <div class="bs-field-label">节点</div>
+          <div class="bs-check-row" id="bs-export-nodes">
+            <label class="bs-chip-check">
+              <input type="checkbox" value="own" checked />
+              <span>自己拍</span>
+              <span class="bs-chip-num" data-exp-count="own">0</span>
+            </label>
+            <label class="bs-chip-check">
+              <input type="checkbox" value="contributed" />
+              <span>投稿</span>
+              <span class="bs-chip-num" data-exp-count="contributed">0</span>
+            </label>
+            <label class="bs-chip-check">
+              <input type="checkbox" value="hidden" />
+              <span>隐藏</span>
+              <span class="bs-chip-num" data-exp-count="hidden">0</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="bs-field">
+          <div class="bs-field-label">星级门槛</div>
+          <div class="bs-seg bs-export-seg" id="bs-export-stars" role="radiogroup" aria-label="星级门槛">
+            <button type="button" class="bs-seg-btn is-active" data-min-stars="1">★ 及以上</button>
+            <button type="button" class="bs-seg-btn" data-min-stars="2">★★ 及以上</button>
+            <button type="button" class="bs-seg-btn" data-min-stars="3">仅 ★★★</button>
+          </div>
+        </div>
+
+        <div class="bs-field">
+          <div class="bs-field-label">排序</div>
+          <div class="bs-seg bs-export-seg" id="bs-export-sort" role="radiogroup" aria-label="导出排序">
+            <button type="button" class="bs-seg-btn is-active" data-exp-sort="time">时间</button>
+            <button type="button" class="bs-seg-btn" data-exp-sort="location">地点</button>
+            <button type="button" class="bs-seg-btn" data-exp-sort="type">分类</button>
+            <button type="button" class="bs-seg-btn" data-exp-sort="stars">星级</button>
+          </div>
+        </div>
+
+        <label class="bs-inline-toggle">
+          <input type="checkbox" id="bs-export-all-indexes" />
+          <span>额外拆分三份目录（时间 / 地点 / 分类）</span>
+        </label>
+
+        <div class="bs-export-preview" id="bs-export-preview"></div>
+        <div class="bs-export-result" id="bs-export-result" hidden></div>
+      </div>
+
+      <div class="bs-dialog-foot">
+        <button type="button" class="bs-ghost-btn" id="bs-open-folder-btn" hidden>打开导出文件夹</button>
+        <button type="button" class="bs-primary-btn bs-export-run-btn" id="bs-export-run-btn">导出到 iCloud</button>
+      </div>
+    </dialog>
+
+    <div class="bs-toast" id="bs-toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/book-studio/app.js"></script>
+  </body>
+</html>

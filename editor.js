@@ -134,6 +134,9 @@ const EDITOR_ICON_INBOX =
 // 隐藏标点（Lucide eye-off）图标 —— 编辑面板右上角「隐藏」按钮 + 工具栏「已隐藏」面板按钮。
 const EDITOR_ICON_HIDE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>';
+// 书籍选片（Lucide book-open）图标 —— 本地工作台快捷跳转独立选书工作台。
+const EDITOR_ICON_BOOK_STUDIO =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
 
 function setupEditor() {
   // The three local-only buttons (edit / 文案 / 新增) live in one fixed toolbar
@@ -748,6 +751,20 @@ function setupEditor() {
   toolbar.insertBefore(hiddenButton, addButton);
   editor.hiddenButton = hiddenButton;
 
+  // 独立选书工作台快捷入口（仅本地工作台显示，点击新标签打开 /book-studio/）。
+  const bookStudioButton = document.createElement("button");
+  bookStudioButton.type = "button";
+  bookStudioButton.id = "book-studio-btn";
+  bookStudioButton.className = "editor-toggle book-studio-toggle";
+  bookStudioButton.innerHTML = EDITOR_ICON_BOOK_STUDIO;
+  bookStudioButton.title = "书籍选片（独立本地工作台）";
+  bookStudioButton.setAttribute("aria-label", "书籍选片");
+  bookStudioButton.addEventListener("click", () => {
+    window.open("/book-studio/", "_blank", "noopener");
+  });
+  toolbar.appendChild(bookStudioButton);
+  editor.bookStudioButton = bookStudioButton;
+
   setupEditorWorkbench();
 
   buildCreateDialog();
@@ -1025,6 +1042,7 @@ function setupEditorWorkbench() {
   const controls = [
     ["#editor-inbox-btn", "投稿收件箱"],
     ["#editor-hidden-btn", "已隐藏标点"],
+    ["#book-studio-btn", "书籍选片"],
     ["#map-layers", "地图图层"],
     ["#blur-adjust", "聚焦模糊度"],
     ["#welcome-blur-adjust", "氛围设定"],
