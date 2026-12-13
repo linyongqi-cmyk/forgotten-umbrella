@@ -87,6 +87,7 @@ async function batchFixture(t) {
   for (const file of fs.readdirSync(path.join(root, "scripts")).filter((name) => name.endsWith(".mjs"))) {
     fs.copyFileSync(path.join(root, "scripts", file), path.join(dir, "scripts", file));
   }
+  fs.cpSync(path.join(root, "scripts", "editor-api"), path.join(dir, "scripts", "editor-api"), { recursive: true });
   fs.symlinkSync(path.join(root, "js"), path.join(dir, "js"), "dir");
   fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"), "dir");
   const record = path.join(dir, "filebox/records/test/first/record.json");
