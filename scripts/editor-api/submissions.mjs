@@ -1,6 +1,7 @@
 // 本地编辑后台：投稿收件箱（列表/照片预览/导入）与 Gemini 一键翻译转发
 import path from "node:path";
 import { parseExif } from "../exif.mjs";
+import { convertHeicBufferToJpg, isHeicFile } from "../image-derivatives.mjs";
 import { translateWithGemini } from "../translate-gemini.mjs";
 import {
   loadConfig as loadSubmissionsConfig,
@@ -95,17 +96,28 @@ export async function submissionsPhoto(payload) {
   }
   const clients = await getSubmissionClients();
   const { buffer, mime, name, ext } = await fetchDrivePhoto(clients, fileId);
-  if (/\.(heic|heif)$/i.test(ext)) {
-    return { ok: true, heic: true, name, ext };
+  let viewBuffer = buffer;
+  let viewExt = ext;
+  let viewMime = mime && mime.startsWith("image/") ? mime : guessImageMime(ext);
+  let convertedFromHeic = false;
+  if (isHeicFile(ext)) {
+    try {
+      viewBuffer = await convertHeicBufferToJpg(buffer);
+      viewExt = ".jpg";
+      viewMime = "image/jpeg";
+      convertedFromHeic = true;
+    } catch {
+      return { ok: true, heic: true, name, ext };
+    }
   }
-  const mimeOut = mime && mime.startsWith("image/") ? mime : guessImageMime(ext);
-  const exif = parseExif(buffer);
+  const exif = parseExif(viewBuffer);
   return {
     ok: true,
     heic: false,
+    convertedFromHeic,
     name,
-    ext,
-    dataUrl: `data:${mimeOut};base64,${buffer.toString("base64")}`,
+    ext: viewExt,
+    dataUrl: `data:${viewMime};base64,${viewBuffer.toString("base64")}`,
     exif: { dateTime: exif.dateTime || "", coordinates: exif.coordinates || null },
   };
 }
@@ -138,7 +150,13 @@ export async function submissionsImport(payload) {
   markImported(state, sub, meta);
   await saveSubmissionsState(state);
   await rebuildDatabase();
-  return { ok: true, id: meta.id, heicCount: meta.heicCount };
+  return {
+    ok: true,
+    id: meta.id,
+    heicCount: meta.heicCount,
+    convertedHeicCount: meta.convertedHeicCount || 0,
+    coordinates: meta.coordinates || null,
+  };
 }
 
 export async function translateItems(payload) {

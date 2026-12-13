@@ -11,7 +11,7 @@ import {
   isImageFile,
   isVideoFile,
 } from "../record-utils.mjs";
-import { generateDerivatives, isDerivableImage } from "../image-derivatives.mjs";
+import { generateDerivatives, isDerivableImage, isHeicFile } from "../image-derivatives.mjs";
 
 const execFileAsync = promisify(execFile);
 
@@ -88,19 +88,19 @@ export function sanitizeFilename(name) {
   return base;
 }
 
-// 后端最终把关：只允许能在网页里正常显示的格式，防止 HEIC 等混入。
-const ALLOWED_IMAGE_HINT = "jpg / jpeg / png / webp / gif / avif";
+// 后端最终把关：允许网页原生图片与 HEIC/HEIF（后端会自动转成 jpg 并保留 EXIF）。
+const ALLOWED_IMAGE_HINT = "jpg / jpeg / png / webp / gif / avif / heic";
 const ALLOWED_VIDEO_HINT = "mp4 / mov / webm / m4v";
 
 export function assertImageFilename(filename) {
-  if (!isImageFile(filename)) {
-    throw new ApiError(400, `不支持的图片格式「${filename}」。主图只能是：${ALLOWED_IMAGE_HINT}（HEIC 等请先转成 jpg）。`);
+  if (!isImageFile(filename) && !isHeicFile(filename)) {
+    throw new ApiError(400, `不支持的图片格式「${filename}」。主图只能是：${ALLOWED_IMAGE_HINT}。`);
   }
 }
 
 export function assertMediaFilename(filename) {
-  if (!isImageFile(filename) && !isVideoFile(filename)) {
-    throw new ApiError(400, `不支持的文件格式「${filename}」。图片：${ALLOWED_IMAGE_HINT}；视频：${ALLOWED_VIDEO_HINT}（HEIC 等请先转成 jpg）。`);
+  if (!isImageFile(filename) && !isHeicFile(filename) && !isVideoFile(filename)) {
+    throw new ApiError(400, `不支持的文件格式「${filename}」。图片：${ALLOWED_IMAGE_HINT}；视频：${ALLOWED_VIDEO_HINT}。`);
   }
 }
 

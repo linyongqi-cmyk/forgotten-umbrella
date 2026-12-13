@@ -8,6 +8,7 @@ import {
   stringifyRecordWithComments,
 } from "../record-utils.mjs";
 import { parseExif } from "../exif.mjs";
+import { normalizeUploadedImage } from "../image-derivatives.mjs";
 import {
   ApiError,
   recordsRoot,
@@ -259,9 +260,9 @@ export async function saveMarkerGroups(payload) {
 
 // Create a brand new record folder seeded with one primary image.
 export async function createRecord(payload) {
-  const filename = sanitizeFilename(payload.filename);
-  assertImageFilename(filename);
-  const id = path.parse(filename).name;
+  const rawFilename = sanitizeFilename(payload.filename);
+  assertImageFilename(rawFilename);
+  const id = path.parse(rawFilename).name;
   const category = sanitizeCategory(payload.category);
   const recordDir = path.join(recordsRoot, category, id);
   const recordPath = path.join(recordDir, "record.json");
@@ -272,8 +273,20 @@ export async function createRecord(payload) {
     throw new ApiError(409, `已存在同名记录 "${id}"。请用不同文件名。`);
   }
 
+  const rawBuffer = decodeImageData(payload.dataBase64);
+  let filename = rawFilename;
+  let imageBuffer = rawBuffer;
+  let convertedFromHeic = false;
+  try {
+    const normalized = await normalizeUploadedImage(rawFilename, rawBuffer);
+    filename = normalized.filename;
+    imageBuffer = normalized.buffer;
+    convertedFromHeic = normalized.convertedFromHeic;
+  } catch (err) {
+    throw new ApiError(400, err.message);
+  }
+
   await fs.mkdir(recordDir, { recursive: true });
-  const imageBuffer = decodeImageData(payload.dataBase64);
   const createdImagePath = path.join(recordDir, filename);
   await fs.writeFile(createdImagePath, imageBuffer);
   await makeDerivatives(createdImagePath);
@@ -310,7 +323,14 @@ export async function createRecord(payload) {
   await tryAutoFetchPrimaryWeather(merged);
   await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
   await rebuildDatabase();
-  return { ok: true, id, coordinates: record.locationCoordinates, fromExif: Boolean(exif.coordinates) };
+  return {
+    ok: true,
+    id,
+    file: filename,
+    coordinates: record.locationCoordinates,
+    fromExif: Boolean(exif.coordinates),
+    convertedFromHeic,
+  };
 }
 
 // Soft-delete an entire record folder into filebox/.trash so edit-history can undo it.

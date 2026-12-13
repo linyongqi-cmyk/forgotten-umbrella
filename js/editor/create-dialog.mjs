@@ -117,7 +117,7 @@ export function createCreateDialogController({
     if (!file) {
       return;
     }
-    // 新建标点的主图必须能在网页显示，先拦下 HEIC 等格式（后端还会再兜底）。
+    // 新建标点的主图支持常见网页图及 HEIC/HEIF（后端自动转 jpg 并保留 EXIF）。
     const formatErr = mediaFormatError(file, { imageOnly: true });
     if (formatErr) {
       showEditorToast(formatErr, true);
@@ -164,10 +164,11 @@ export function createCreateDialogController({
         }
         centerInEditorGap(result.coordinates);
       }
+      const heicTag = result.convertedFromHeic ? "（HEIC 已自动转 jpg）" : "";
       showEditorToast(
         result.fromExif
-          ? "已新增标点 ✓ 照片自带定位，已落到真实位置"
-          : "已新增标点 ✓，请拖动标记到准确位置",
+          ? `已新增标点 ✓${heicTag} 照片自带定位，已落到真实位置`
+          : `已新增标点 ✓${heicTag}，请拖动标记到准确位置`,
       );
     } catch (error) {
       showEditorToast(`新增失败：${error.message}`, true);

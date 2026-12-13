@@ -268,7 +268,7 @@ export function createInboxController({
         const res = await apiPost("/api/submissions/photo", { fileId });
         if (res.heic) {
           slot.className = "editor-inbox-photo is-heic";
-          slot.innerHTML = `<span>HEIC 照片<br>浏览器打不开<br>EXIF 也读不了<br>导入后请手动转 jpg</span>`;
+          slot.innerHTML = `<span>HEIC 自动转换失败<br>浏览器打不开<br>导入后请手动转 jpg</span>`;
           return;
         }
         slot.className = "editor-inbox-photo";
@@ -279,6 +279,9 @@ export function createInboxController({
         const parts = [];
         const inlineIco = (inner) =>
           `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em">${inner}</svg>`;
+        if (res.convertedFromHeic) {
+          parts.push("HEIC→JPG");
+        }
         if (exif.dateTime) {
           parts.push(`${inlineIco('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')} ${escapeHtml(exif.dateTime)}`);
         }
@@ -318,10 +321,18 @@ export function createInboxController({
       closeInbox();
       openEditor(res.id);
       switchToMapView();
-      if (coords) {
-        centerInEditorGap(coords);
+      const targetCoords = coords || res.coordinates || null;
+      if (targetCoords) {
+        centerInEditorGap(targetCoords);
       }
-      const heicNote = res.heicCount ? `（${res.heicCount} 张 HEIC 待手动转 jpg）` : "";
+      const notes = [];
+      if (res.convertedHeicCount) {
+        notes.push(`${res.convertedHeicCount} 张 HEIC 已自动转 jpg`);
+      }
+      if (res.heicCount) {
+        notes.push(`${res.heicCount} 张 HEIC 转换失败待手动转 jpg`);
+      }
+      const heicNote = notes.length ? `（${notes.join("；")}）` : "";
       showEditorToast(`已导入草稿 ${res.id}，继续编辑吧 ✓${heicNote}`);
     } catch (error) {
       status.textContent = "导入失败：" + error.message;

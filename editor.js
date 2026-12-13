@@ -2116,11 +2116,10 @@ async function apiPost(pathname, payload) {
   return result;
 }
 
-// 允许上传的格式（和后端 record-utils / editor-api 保持一致）。HEIC 等浏览器打不开的
-// 一律拦下：前端先给友好提示，后端还会再兜底一次。
-const ALLOWED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"];
+// 允许上传的格式（和后端 editor-api 保持一致）。HEIC/HEIF 传给本机后端后会自动转成 jpg 并保留 EXIF。
+const ALLOWED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".heic", ".heif"];
 const ALLOWED_VIDEO_EXTS = [".mp4", ".mov", ".webm", ".m4v"];
-// <input accept> 用的字符串：明确列扩展名，别用 image/*（image/* 会放进 HEIC）。
+// <input accept> 用的字符串：明确列扩展名。
 const CREATE_ACCEPT = ALLOWED_IMAGE_EXTS.join(",");
 const UPLOAD_ACCEPT = [...ALLOWED_IMAGE_EXTS, ...ALLOWED_VIDEO_EXTS].join(",");
 
@@ -2137,10 +2136,10 @@ function mediaFormatError(file, { imageOnly } = {}) {
   if (ok) {
     return null;
   }
-  const imgHint = "jpg / png / webp / gif / avif";
+  const imgHint = "jpg / png / webp / gif / avif / heic";
   return imageOnly
-    ? `不支持的图片格式「${file?.name || ""}」，只能用 ${imgHint}（HEIC 等请先转成 jpg）。`
-    : `不支持的格式「${file?.name || ""}」，图片用 ${imgHint}、视频用 mp4/mov/webm/m4v（HEIC 等请先转成 jpg）。`;
+    ? `不支持的图片格式「${file?.name || ""}」，只能用 ${imgHint}。`
+    : `不支持的格式「${file?.name || ""}」，图片用 ${imgHint}、视频用 mp4/mov/webm/m4v。`;
 }
 
 // Upload one or more images into the currently-open record's folder.
@@ -2161,14 +2160,18 @@ async function onUploadImages(event) {
   }
   showEditorToast("上传中…");
   try {
+    let convertedHeic = 0;
     for (const file of files) {
       const dataBase64 = await readFileAsDataUrl(file);
-      await apiPost("/api/upload-image", { id, filename: file.name, dataBase64 });
+      const res = await apiPost("/api/upload-image", { id, filename: file.name, dataBase64 });
+      if (res?.convertedFromHeic) {
+        convertedHeic += 1;
+      }
     }
     state.umbrellas = await loadUmbrellaData();
     render();
     openEditor(id);
-    showEditorToast("已上传 ✓");
+    showEditorToast(convertedHeic ? `已上传 ✓（${convertedHeic} 张 HEIC 已自动转 jpg）` : "已上传 ✓");
   } catch (error) {
     showEditorToast(`上传失败：${error.message}`, true);
   }

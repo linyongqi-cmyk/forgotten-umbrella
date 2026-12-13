@@ -11,7 +11,8 @@ import { spawn } from "node:child_process";
 import { google } from "googleapis";
 import { getAuthorizedClient, getServiceAccountEmail } from "./google-auth.mjs";
 import { stringifyRecordWithComments, mergeRecordMediaWithFolder, readRecordFile } from "./record-utils.mjs";
-import { generateDerivatives, isDerivableImage } from "./image-derivatives.mjs";
+import { parseExif } from "./exif.mjs";
+import { generateDerivatives, isDerivableImage, convertHeicBufferToJpg, isHeicFile } from "./image-derivatives.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(here, "..");
@@ -235,10 +236,6 @@ export async function fetchDrivePhoto(clients, fileId) {
   return { buffer: Buffer.concat(chunks), name, mime, ext };
 }
 
-function isHeicExt(ext) {
-  return /\.(heic|heif)$/i.test(ext || "");
-}
-
 export async function nextFolderId(dateStr, usedThisRun) {
   const pendingDir = path.join(recordsRoot, PENDING_CATEGORY);
   let existing = [];
@@ -309,21 +306,44 @@ export async function importSubmission(clients, submission, overrides = {}, ctx 
   const allIds = [...(submission.mainPhotoIds || []), ...(submission.additionalPhotoIds || [])];
   const mediaHints = [];
   let heicCount = 0;
+  let convertedHeicCount = 0;
+  let primaryPhotoCoords = null;
+  let primaryPhotoTime = "";
   for (let i = 0; i < allIds.length; i += 1) {
     const { buffer, ext } = await fetchDrivePhoto(clients, allIds[i]);
-    const filename = i === 0 ? `${id}${ext}` : `${id}_${i + 1}${ext}`;
+    let finalBuffer = buffer;
+    let finalExt = ext;
+    let failedHeic = false;
+    if (isHeicFile(ext)) {
+      try {
+        finalBuffer = await convertHeicBufferToJpg(buffer);
+        finalExt = ".jpg";
+        convertedHeicCount += 1;
+      } catch {
+        failedHeic = true;
+        heicCount += 1;
+      }
+    }
+    const filename = i === 0 ? `${id}${finalExt}` : `${id}_${i + 1}${finalExt}`;
     const destAbs = path.join(recordDir, filename);
-    await fs.writeFile(destAbs, buffer);
-    if (isHeicExt(ext)) {
-      heicCount += 1;
-    } else if (isDerivableImage(filename)) {
+    await fs.writeFile(destAbs, finalBuffer);
+    const exif = failedHeic ? { coordinates: null, dateTime: "" } : parseExif(finalBuffer);
+    if (i === 0) {
+      primaryPhotoCoords = exif.coordinates || null;
+      primaryPhotoTime = exif.dateTime || "";
+    }
+    if (!failedHeic && isDerivableImage(filename)) {
       try {
         await generateDerivatives(destAbs);
       } catch {
         /* 缩略图失败不影响导入 */
       }
     }
-    mediaHints.push({ file: filename, role: i === 0 ? "primary" : "extra" });
+    mediaHints.push({
+      file: filename,
+      role: i === 0 ? "primary" : "extra",
+      photoTime: exif.dateTime || "",
+    });
   }
 
   // 内容段落：收件箱可能传来用户改过的整段文字（blocksText，按空行分段）；否则用投稿原答案拼。
@@ -341,16 +361,16 @@ export async function importSubmission(clients, submission, overrides = {}, ctx 
   const coords =
     overrides.coords && typeof overrides.coords.lat === "number" && typeof overrides.coords.lng === "number"
       ? { lat: overrides.coords.lat, lng: overrides.coords.lng }
-      : null;
+      : primaryPhotoCoords;
 
   const record = {
     schemaVersion: 1,
     sourceIndex,
     locationText: overrides.locationText ?? submission.location ?? "",
     locationLevels: [],
-    photoCoordinates: null,
+    photoCoordinates: primaryPhotoCoords,
     locationCoordinates: coords,
-    photoTime: "",
+    photoTime: primaryPhotoTime,
     time: overrides.time ?? submission.dateFound ?? "",
     title: { ja: "", en: "" },
     // 投稿导入的标点默认开启「显示名」（用户 1.5）：先填成文件夹 id，编辑器里「显示名」勾选框
@@ -382,7 +402,7 @@ export async function importSubmission(clients, submission, overrides = {}, ctx 
   const recordPath = path.join(recordDir, "record.json");
   const merged = await mergeRecordMediaWithFolder(recordPath, record);
   await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
-  return { id, dir: recordDir, heicCount };
+  return { id, dir: recordDir, heicCount, convertedHeicCount, coordinates: record.locationCoordinates };
 }
 
 // 记一条已导入（去重）。

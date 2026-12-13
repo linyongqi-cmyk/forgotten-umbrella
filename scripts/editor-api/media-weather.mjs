@@ -8,7 +8,7 @@ import {
 } from "../record-utils.mjs";
 import { parseExif } from "../exif.mjs";
 import { fetchWeatherData } from "../weather.mjs";
-import { removeDerivatives, isDerivativeFile } from "../image-derivatives.mjs";
+import { removeDerivatives, isDerivativeFile, normalizeUploadedImage } from "../image-derivatives.mjs";
 import {
   ApiError,
   makeDerivatives,
@@ -101,9 +101,20 @@ export async function uploadImage(payload) {
   if (!recordPath) {
     throw new ApiError(404, `No record found for id "${id}".`);
   }
-  const filename = sanitizeFilename(payload.filename);
-  assertMediaFilename(filename); // 追加的媒体：图片或视频，其它一律拒绝
-  const buffer = decodeImageData(payload.dataBase64);
+  const rawFilename = sanitizeFilename(payload.filename);
+  assertMediaFilename(rawFilename); // 追加的媒体：图片（含 HEIC 自动转 jpg）或视频，其它一律拒绝
+  const rawBuffer = decodeImageData(payload.dataBase64);
+  let filename = rawFilename;
+  let buffer = rawBuffer;
+  let convertedFromHeic = false;
+  try {
+    const normalized = await normalizeUploadedImage(rawFilename, rawBuffer);
+    filename = normalized.filename;
+    buffer = normalized.buffer;
+    convertedFromHeic = normalized.convertedFromHeic;
+  } catch (err) {
+    throw new ApiError(400, err.message);
+  }
   const savedImagePath = path.join(path.dirname(recordPath), filename);
   await fs.writeFile(savedImagePath, buffer);
   await makeDerivatives(savedImagePath); // 自动生成缩略图 + 网页版
@@ -126,11 +137,11 @@ export async function uploadImage(payload) {
     const merged = await mergeRecordMediaWithFolder(recordPath, record);
     await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
     await rebuildDatabase();
-    return { ok: true, id, file: filename, media: merged.media };
+    return { ok: true, id, file: filename, convertedFromHeic, media: merged.media };
   }
 
   const merged = await rewriteAndRebuild(recordPath);
-  return { ok: true, id, file: filename, media: merged.media };
+  return { ok: true, id, file: filename, convertedFromHeic, media: merged.media };
 }
 
 // Remove an image file from a record (refuses to delete the last image).

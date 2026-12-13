@@ -54,7 +54,14 @@ async function main() {
     const meta = await importSubmission(clients, sub, {}, { usedThisRun, sourceIndex: sourceIndex++ });
     markImported(state, sub, meta);
     created += 1;
-    console.log(`   → 生成 ${meta.id}` + (meta.heicCount ? `（${meta.heicCount} 张 HEIC，待手动转 jpg）` : ""));
+    const heicNotes = [];
+    if (meta.convertedHeicCount) {
+      heicNotes.push(`${meta.convertedHeicCount} 张 HEIC 已自动转 jpg`);
+    }
+    if (meta.heicCount) {
+      heicNotes.push(`${meta.heicCount} 张 HEIC 转换失败，待手动转 jpg`);
+    }
+    console.log(`   → 生成 ${meta.id}` + (heicNotes.length ? `（${heicNotes.join("；")}）` : ""));
   }
 
   if (DRY_RUN) {

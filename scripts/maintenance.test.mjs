@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
@@ -96,7 +97,7 @@ async function batchFixture(t) {
   fs.writeFileSync(record, original);
   const { handleEditorApi } = await import(pathToFileURL(path.join(dir, "scripts/editor-api.mjs")));
   const saveMarkerGroups = (payload) => handleEditorApi("/api/save-marker-groups", payload);
-  return { dir, record, original, saveMarkerGroups };
+  return { dir, record, original, saveMarkerGroups, handleEditorApi };
 }
 
 test("an unknown ID leaves the whole collection batch untouched", async (t) => {
@@ -190,4 +191,60 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
 
   fs.appendFileSync(path.join(source, "app.js"), '\nimport "./js/missing.mjs";\n');
   await assert.rejects(stagePublicSite(source, path.join(dir, "_broken")), /js\/missing\.mjs/);
+});
+
+test("HEIC create-record and upload-image convert to JPG while preserving GPS and capture time EXIF", { skip: process.platform !== "darwin" }, async (t) => {
+  const { dir, handleEditorApi } = await batchFixture(t);
+  fs.mkdirSync(path.join(dir, "data"), { recursive: true });
+  t.mock.method(globalThis, "fetch", async () => ({ ok: false, status: 503 }));
+
+  const { default: sharp } = await import("sharp");
+  const synthJpg = await sharp({ create: { width: 16, height: 16, channels: 3, background: { r: 200, g: 120, b: 80 } } })
+    .withExif({
+      IFD2: { DateTimeOriginal: "2026:06:28 17:16:41" },
+      IFD3: { GPSLatitudeRef: "N", GPSLatitude: "34/1 59/1 2093/100", GPSLongitudeRef: "E", GPSLongitude: "135/1 47/1 3233/100" },
+    })
+    .jpeg()
+    .toBuffer();
+  const srcJpg = path.join(dir, "seed.jpg");
+  const srcHeic = path.join(dir, "seed.heic");
+  fs.writeFileSync(srcJpg, synthJpg);
+  execFileSync("sips", ["-s", "format", "heic", srcJpg, "--out", srcHeic], { stdio: "pipe" });
+  const heicDataUrl = "data:image/heic;base64," + fs.readFileSync(srcHeic).toString("base64");
+
+  const created = await handleEditorApi("/api/create-record", {
+    filename: "HEIC_TEST.HEIC",
+    category: "unknown",
+    dataBase64: heicDataUrl,
+    coordinates: null,
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.id, "HEIC_TEST");
+  assert.equal(created.file, "HEIC_TEST.jpg");
+  assert.equal(created.convertedFromHeic, true);
+  assert.equal(created.fromExif, true);
+  assert.ok(Math.abs(created.coordinates.lat - 34.989147) < 0.0001);
+  assert.ok(Math.abs(created.coordinates.lng - 135.792314) < 0.0001);
+
+  const createdDir = path.join(dir, "filebox/records/unknown/HEIC_TEST");
+  assert.ok(fs.existsSync(path.join(createdDir, "HEIC_TEST.jpg")));
+  assert.ok(!fs.existsSync(path.join(createdDir, "HEIC_TEST.HEIC")));
+  assert.ok(fs.existsSync(path.join(createdDir, "HEIC_TEST.thumb.webp")));
+  assert.ok(fs.existsSync(path.join(createdDir, "HEIC_TEST.web.webp")));
+  const savedRec = fs.readFileSync(path.join(createdDir, "record.json"), "utf8");
+  assert.match(savedRec, /"photoTime": "2026-06-28T17:16:41\+09:00"/);
+
+  const uploaded = await handleEditorApi("/api/upload-image", {
+    id: "HEIC_TEST",
+    filename: "HEIC_EXTRA.heif",
+    dataBase64: heicDataUrl,
+  });
+  assert.equal(uploaded.ok, true);
+  assert.equal(uploaded.file, "HEIC_EXTRA.jpg");
+  assert.equal(uploaded.convertedFromHeic, true);
+  assert.ok(fs.existsSync(path.join(createdDir, "HEIC_EXTRA.jpg")));
+  assert.ok(!fs.existsSync(path.join(createdDir, "HEIC_EXTRA.heif")));
+  assert.ok(fs.existsSync(path.join(createdDir, "HEIC_EXTRA.thumb.webp")));
+  const extraEntry = uploaded.media.find((m) => m.file === "HEIC_EXTRA.jpg");
+  assert.equal(extraEntry?.photoTime, "2026-06-28T17:16:41+09:00");
 });
