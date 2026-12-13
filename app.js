@@ -10,19 +10,53 @@ import {
   hasCoordinates,
   formatCategoryType,
   formatInformationType,
-  normalizeLocationLevels,
   formatLocationLevels,
   applyUnitInheritance,
   describeUnit,
-  buildObjectText,
-  buildObjectGroups,
-  statusLinesFromUnits,
-  statusTextFromUnits,
   getTimeValue,
   escapeHtml,
   sortByTime,
   groupByPlace,
 } from "./js/record-format.mjs";
+import {
+  THEME_DEFAULTS,
+  THEME_RANGES,
+  MARKER_STATE_KEYS,
+  MARKER_STATE_SHORT_LABELS,
+  emptyTexts,
+  loadTexts,
+  loadSiteSettings,
+  sanitizeMarkerSettings,
+  loadMarkerSettings,
+  clampThemeValue,
+  sanitizeTheme,
+  loadTheme,
+  applyThemeToDocument,
+  loadUmbrellaDataFromDisk,
+} from "./js/data-loaders.mjs";
+import {
+  MARKER_COLORS,
+  MARKER_CATEGORIES,
+  isContributedItem,
+  markerCategory,
+  createMarkerIconController,
+} from "./js/marker-icons.mjs";
+import {
+  mapStyles,
+  MAP_LAYER_CATEGORIES,
+  MAP_VIS_CYCLE,
+  MAP_VIS_LABELS,
+  SATELLITE_BASE_STYLES,
+  createMapStylesController,
+} from "./js/map-styles.mjs";
+import {
+  parseLooseDateParts,
+  statsMonthKey,
+  formatLooseDate,
+  formatDateOnly,
+  looseDateKey,
+  createContributedArchiveRenderer,
+} from "./js/contributed-archive.mjs";
 import {
   COLOR_NEEDS_DETAIL,
   COUNT_WORDS,
@@ -67,9 +101,7 @@ import {
   nextExpandedMarkerGroup,
   shouldCollapseExpandedMarkerGroupOnZoom,
   areExpandedMarkerGroupMembersOutOfView,
-  sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
-  sanitizeMarkerGroupSettingsMap,
 } from "./js/marker-groups.mjs";
 
 const state = {
@@ -457,11 +489,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=846",
+    "styles/editor/01-toolbar-forms.css?v=847",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=846",
+    "styles/editor/03-layout-skeleton.css?v=847",
     "styles/editor/04-cards-dock.css?v=808",
-    "styles/editor/05-translate-modal.css?v=846",
+    "styles/editor/05-translate-modal.css?v=847",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -604,535 +636,28 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=846");
+    const { initLocalEditor } = await import("./editor.js?v=847");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
 }
 
-// Editable UI copy (type descriptions + stats intro), centralised in
-// data/texts.json and edited via the local-only 文案編集 panel (item 12).
-// The About page's two editable sections (titles + body paragraphs, bilingual).
-function emptyAboutSection() {
-  return { titleJa: "", titleEn: "", bodyJa: [], bodyEn: [] };
-}
-function emptyAbout() {
-  return { section1: emptyAboutSection(), section2: emptyAboutSection() };
-}
-function normalizeAboutSection(raw) {
-  return {
-    titleJa: String(raw?.titleJa || ""),
-    titleEn: String(raw?.titleEn || ""),
-    bodyJa: Array.isArray(raw?.bodyJa) ? raw.bodyJa.map((p) => String(p || "")) : [],
-    bodyEn: Array.isArray(raw?.bodyEn) ? raw.bodyEn.map((p) => String(p || "")) : [],
-  };
-}
-
-function emptyTexts() {
-  return {
-    welcomeIntro: { ja: [], en: [] },
-    statsIntro: { ja: "", en: "" },
-    timeIntro: { ja: "", en: "" },
-    typeAllIntro: { ja: [], en: [] },
-    typeDescriptions: {},
-    about: emptyAbout(),
-  };
-}
-
 let TEXTS = emptyTexts();
 let locateFeedbackToken = 0;
-
-// 任务6：把 typeAllIntro 规整成 { ja:[段落], en:[段落] }（Type 标签 all 下的总说明文）。
-function normalizeTypeAllIntro(raw) {
-  const toParas = (v) => (Array.isArray(v) ? v.map((p) => String(p || "")).filter(Boolean) : []);
-  return { ja: toParas(raw?.ja), en: toParas(raw?.en) };
-}
-
-async function loadTexts() {
-  try {
-    const response = await fetch("data/texts.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Failed to load data/texts.json: ${response.status}`);
-    }
-    const raw = await response.json();
-    return {
-      statsIntro: {
-        ja: String(raw?.statsIntro?.ja || ""),
-        en: String(raw?.statsIntro?.en || ""),
-      },
-      timeIntro: {
-        ja: String(raw?.timeIntro?.ja || ""),
-        en: String(raw?.timeIntro?.en || ""),
-      },
-      welcomeIntro: normalizeTypeAllIntro(raw?.welcomeIntro),
-      typeAllIntro: normalizeTypeAllIntro(raw?.typeAllIntro),
-      typeDescriptions: raw?.typeDescriptions && typeof raw.typeDescriptions === "object" ? raw.typeDescriptions : {},
-      about: {
-        section1: normalizeAboutSection(raw?.about?.section1),
-        section2: normalizeAboutSection(raw?.about?.section2),
-      },
-    };
-  } catch (error) {
-    console.error(error);
-    return emptyTexts();
-  }
-}
-
-// 可调设定的「真源」（data/site-settings.json）：聚焦模糊参数 + 三张地图的文字筛选。
-// 前端启动读它当默认值（线上/别人打开就是这套）；本机在面板上调完会自动写回这个文件
-// （见 persistSiteSettings），所以调完 push 就上线，不用再手动导 localStorage。
-// null = 还没加载/加载失败，此时回退到代码里写死的 def（BLUR_PARAMS.def / hard*Set）。
 let SITE_SETTINGS = null;
 let MARKER_SETTINGS = null;
-
-async function loadSiteSettings() {
-  try {
-    const response = await fetch("data/site-settings.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Failed to load data/site-settings.json: ${response.status}`);
-    }
-    const raw = await response.json();
-    const blur = raw && typeof raw.blur === "object" ? raw.blur : null;
-    const mapLayers = raw && typeof raw.mapLayers === "object" ? raw.mapLayers : null;
-    return {
-      blur,
-      mapLayers,
-      autoMarkerClusterMaxZoom: sanitizeAutoMarkerClusterMaxZoom(raw?.autoMarkerClusterMaxZoom),
-      markerGroups: sanitizeMarkerGroupSettingsMap(raw?.markerGroups, {
-        labelDistance: blur?.labelDistanceA ?? 260,
-        labelRotate: blur?.labelRotateA ?? -135,
-      }),
-    };
-  } catch (error) {
-    console.error(error);
-    return null;
-  }
-}
-
-// 视觉主题设定（data/theme.json）：图标线宽 + 详情页文字/手机抽屉手感。前端启动读它当默认
-// （线上/别人打开就是这套）；本机在「视觉设定」面板调完写回该文件，push 就上线。
-// v154：详情页正文按 4 类分别调（字号/行距/字重）+ 图标线宽。旧的 detailBodySize/Line
-// 已拆成 overlay/dialogue/para 三套；ID 单独一套。旧字段若还留在 theme.json 里会被忽略。
-const THEME_DEFAULTS = {
-  iconStroke: 1.8,
-  overlaySize: 13, overlayLine: 1.45, overlayWeight: 300, overlayGap: 5,
-  dialogueSize: 14, dialogueLine: 1.45, dialogueWeight: 300, dialogueGap: 5,
-  paraSize: 14, paraLine: 1.45, paraWeight: 300, paraGap: 8,
-  idSize: 20, idLine: 1.2, idWeight: 500,
-  // 任务6：手机端详情抽屉手势的可调参数（存进 data/theme.json，手机打开线上就吃这套值）。
-  // sheetFollow=跟手系数(拖动位移倍率,1=1:1)；sheetSnapRatio=换档吸附阈值(占 peek↔full 行程比)；
-  // sheetExitRatio=下滑退出距离(占屏高比,另有 150px 下限)；sheetSnapMs=吸附/回弹动画时长；
-  // sheetExitMs=下滑退出滑出动画时长；sheetInertia=惯性(把松手时的速度折算成多少 ms 的额外位移,0=关)；
-  // sheetExitFade=下滑退出时抽屉最低透明度。
-  sheetFollow: 1.0, sheetSnapRatio: 0.28, sheetExitRatio: 0.22,
-  sheetSnapMs: 300, sheetExitMs: 260, sheetInertia: 120, sheetExitFade: 0.2,
-  lightBg: "#e6e7dd", darkBg: "#141515",
-};
-
-const DEFAULT_MARKER_SVG = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 1C7.6 1 4 4.6 4 9c0 3.2 1.7 5.5 3.4 7.7 1.7 2.2 3.3 4.5 4.2 6.8.1.3.7.3.8 0 .9-2.3 2.5-4.6 4.2-6.8C18.3 14.5 20 12.2 20 9c0-4.4-3.6-8-8-8z"/><circle cx="12" cy="9" r="3"/></svg>`;
-const MARKER_CATEGORY_KEYS = ["own", "own-title", "contrib", "contrib-story", "contrib-blurred"];
-const MARKER_STATE_KEYS = ["focused"];
-const MARKER_LINE_KEYS = ["line1", "line2", "line3"];
-const MARKER_REGION_KEYS = ["region1", "region2", "region3"];
-const MARKER_STATE_LABELS = {
-  listSelected: "展开列表选中状态",
-  focused: "点击后聚焦状态",
-};
-const MARKER_STATE_SHORT_LABELS = {
-  listSelected: "列表选中",
-  focused: "聚焦",
-};
-const MARKER_STATE_DEFAULTS = {
-  listSelected: {
-    enabled: true,
-    scale: 1.06,
-    strokeMultiplier: 1,
-    regionOpacityMultiplier: 1,
-    centerDot: { enabled: true, color: "#ffffff", size: 2.2, opacity: 0.95 },
-    outerRing: { enabled: false, color: "#ffffff", radius: 6, strokeWidth: 1.2, opacity: 0.8 },
-    categories: defaultMarkerStateCategories(),
-  },
-  focused: {
-    enabled: true,
-    scale: 1.28,
-    strokeMultiplier: 1.35,
-    regionOpacityMultiplier: 1.18,
-    centerDot: { enabled: false, color: "#ffffff", size: 2.4, opacity: 1 },
-    outerRing: { enabled: true, color: "#ffffff", radius: 8.2, strokeWidth: 1.6, opacity: 0.9 },
-    categories: defaultMarkerStateCategories(),
-  },
-};
-const DEFAULT_MARKER_SETTINGS = {
-  svg: DEFAULT_MARKER_SVG,
-  markerGroupStyle: { lineColors: {}, regionColors: {} },
-  autoClusterStyle: { lineColors: { line2: "#7a7d80" }, regionColors: { region1: "#7a7d80", region2: "#7a7d80" } },
-  strokeWidth: 1.2,
-  regionOpacity: { region1: 0.16, region2: 0, region3: 0 },
-  categories: {
-    own: {
-      svg: "",
-      lineColors: { line1: "#d95d42", line2: "#d95d42", line3: "#d95d42" },
-      regionColors: { region1: "#d95d42", region2: "#d95d42", region3: "#d95d42" },
-    },
-    "own-title": {
-      svg: "",
-      lineColors: { line1: "#982a1f", line2: "#982a1f", line3: "#982a1f" },
-      regionColors: { region1: "#982a1f", region2: "#982a1f", region3: "#982a1f" },
-    },
-    contrib: {
-      svg: "",
-      lineColors: { line1: "#2f9e67", line2: "#2f9e67", line3: "#2f9e67" },
-      regionColors: { region1: "#2f9e67", region2: "#2f9e67", region3: "#2f9e67" },
-    },
-    "contrib-story": {
-      svg: "",
-      lineColors: { line1: "#1f6d43", line2: "#1f6d43", line3: "#1f6d43" },
-      regionColors: { region1: "#1f6d43", region2: "#1f6d43", region3: "#1f6d43" },
-    },
-    "contrib-blurred": {
-      svg: "",
-      lineColors: { line1: "#7f8f9c", line2: "#7f8f9c", line3: "#7f8f9c" },
-      regionColors: { region1: "#7f8f9c", region2: "#7f8f9c", region3: "#7f8f9c" },
-    },
-  },
-  states: structuredClone(MARKER_STATE_DEFAULTS),
-};
-
-function defaultMarkerStateCategories() {
-  return Object.fromEntries(MARKER_CATEGORY_KEYS.map((cat) => [cat, {
-    lineColors: Object.fromEntries(MARKER_LINE_KEYS.map((key) => [key, ""])),
-    regionColors: Object.fromEntries(MARKER_REGION_KEYS.map((key) => [key, ""])),
-  }]));
-}
-
-function clampNumber(value, min, max, fallback) {
-  const n = Number(value);
-  return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : fallback;
-}
-
-function markerCssColor(value, fallback = "", allowBlank = false) {
-  const text = typeof value === "string" ? value.trim() : "";
-  if (!text && allowBlank) {
-    return "";
-  }
-  if (/^#[0-9a-f]{6}$/i.test(text) || /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/i.test(text)) {
-    return text;
-  }
-  return fallback;
-}
-
-function sanitizeMarkerSettings(raw) {
-  const out = structuredClone(DEFAULT_MARKER_SETTINGS);
-  if (!raw || typeof raw !== "object") {
-    return out;
-  }
-  if (typeof raw.svg === "string" && raw.svg.trim().startsWith("<svg")) {
-    out.svg = raw.svg.trim();
-  }
-  out.markerGroupStyle = sanitizeMarkerGroupStyle(raw.markerGroupStyle, raw.markerGroupColor);
-  out.autoClusterStyle = sanitizeMarkerGroupStyle(raw.autoClusterStyle, "#7a7d80");
-  const stroke = Number(raw.strokeWidth);
-  if (Number.isFinite(stroke)) {
-    out.strokeWidth = Math.min(Math.max(stroke, 0.5), 8);
-  }
-  for (const key of ["region1", "region2", "region3"]) {
-    const opacity = Number(raw.regionOpacity?.[key]);
-    if (Number.isFinite(opacity)) {
-      out.regionOpacity[key] = Math.min(Math.max(opacity, 0), 1);
-    }
-  }
-  for (const cat of Object.keys(out.categories)) {
-    const source = raw.categories?.[cat];
-    if (!source || typeof source !== "object") {
-      continue;
-    }
-    if (typeof source.svg === "string" && (!source.svg.trim() || source.svg.trim().startsWith("<svg"))) {
-      out.categories[cat].svg = source.svg.trim();
-    }
-    for (const key of ["line1", "line2", "line3"]) {
-      if (typeof source.lineColors?.[key] === "string" && source.lineColors[key].trim()) {
-        out.categories[cat].lineColors[key] = source.lineColors[key].trim();
-      }
-    }
-    for (const key of ["region1", "region2", "region3"]) {
-      if (typeof source.regionColors?.[key] === "string" && source.regionColors[key].trim()) {
-        out.categories[cat].regionColors[key] = source.regionColors[key].trim();
-      }
-    }
-  }
-  for (const stateKey of MARKER_STATE_KEYS) {
-    const source = raw.states?.[stateKey] && typeof raw.states[stateKey] === "object" ? raw.states[stateKey] : {};
-    const target = out.states[stateKey];
-    target.enabled = source.enabled === undefined ? target.enabled : Boolean(source.enabled);
-    target.scale = clampNumber(source.scale, 0.6, 2, target.scale);
-    target.strokeMultiplier = clampNumber(source.strokeMultiplier, 0.2, 4, target.strokeMultiplier);
-    target.regionOpacityMultiplier = clampNumber(source.regionOpacityMultiplier, 0, 4, target.regionOpacityMultiplier);
-    target.centerDot.enabled = source.centerDot?.enabled === undefined ? target.centerDot.enabled : Boolean(source.centerDot.enabled);
-    target.centerDot.color = markerCssColor(source.centerDot?.color, target.centerDot.color);
-    target.centerDot.size = clampNumber(source.centerDot?.size, 0, 12, target.centerDot.size);
-    target.centerDot.opacity = clampNumber(source.centerDot?.opacity, 0, 1, target.centerDot.opacity);
-    target.outerRing.enabled = source.outerRing?.enabled === undefined ? target.outerRing.enabled : Boolean(source.outerRing.enabled);
-    target.outerRing.color = markerCssColor(source.outerRing?.color, target.outerRing.color);
-    target.outerRing.radius = clampNumber(source.outerRing?.radius, 0, 20, target.outerRing.radius);
-    target.outerRing.strokeWidth = clampNumber(source.outerRing?.strokeWidth, 0, 8, target.outerRing.strokeWidth);
-    target.outerRing.opacity = clampNumber(source.outerRing?.opacity, 0, 1, target.outerRing.opacity);
-    for (const cat of MARKER_CATEGORY_KEYS) {
-      const stateCat = source.categories?.[cat] || {};
-      const oldLineColor = markerCssColor(stateCat.lineColor, "", true);
-      const oldRegionColor = markerCssColor(stateCat.regionColor, "", true);
-      for (const key of MARKER_LINE_KEYS) {
-        target.categories[cat].lineColors[key] = markerCssColor(stateCat.lineColors?.[key], oldLineColor, true);
-      }
-      for (const key of MARKER_REGION_KEYS) {
-        target.categories[cat].regionColors[key] = markerCssColor(stateCat.regionColors?.[key], oldRegionColor, true);
-      }
-    }
-  }
-  return out;
-}
-
-async function loadMarkerSettings() {
-  try {
-    const response = await fetch("data/marker-settings.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Failed to load data/marker-settings.json: ${response.status}`);
-    }
-    return sanitizeMarkerSettings(await response.json());
-  } catch (error) {
-    console.error(error);
-    return sanitizeMarkerSettings(null);
-  }
-}
-const SIZE_RANGE = { min: 10, max: 24, step: 1 };
-const LINE_RANGE = { min: 1, max: 2.2, step: 0.05 };
-const WEIGHT_RANGE = { min: 300, max: 500, step: 200 };
-const THEME_RANGES = {
-  iconStroke: { min: 1, max: 3, step: 0.1 },
-  overlaySize: SIZE_RANGE, overlayLine: LINE_RANGE, overlayWeight: WEIGHT_RANGE,
-  overlayGap: { min: 0, max: 30, step: 1 },
-  dialogueSize: SIZE_RANGE, dialogueLine: LINE_RANGE, dialogueWeight: WEIGHT_RANGE,
-  dialogueGap: { min: 0, max: 30, step: 1 },
-  paraSize: SIZE_RANGE, paraLine: LINE_RANGE, paraWeight: WEIGHT_RANGE,
-  paraGap: { min: 0, max: 30, step: 1 },
-  idSize: { min: 12, max: 32, step: 1 }, idLine: LINE_RANGE, idWeight: WEIGHT_RANGE,
-  sheetFollow: { min: 0.5, max: 1.5, step: 0.05 },
-  sheetSnapRatio: { min: 0.1, max: 0.5, step: 0.02 },
-  sheetExitRatio: { min: 0.1, max: 0.5, step: 0.02 },
-  sheetSnapMs: { min: 120, max: 700, step: 20 },
-  sheetExitMs: { min: 120, max: 700, step: 20 },
-  sheetInertia: { min: 0, max: 300, step: 10 },
-  sheetExitFade: { min: 0, max: 0.8, step: 0.05 },
-};
 let THEME = { ...THEME_DEFAULTS };
 // 任务6：手势参数的「已生效」副本。applyTheme 每次（含面板拖动预览）都会刷新它，
 // 手势代码（applySheetDrag/releaseSheetDrag/…）直接读它，于是桌面拖滑块能实时改手感。
 const sheetTuning = { ...THEME_DEFAULTS };
 
-function clampThemeValue(key, value) {
-  if (key === "lightBg" || key === "darkBg") {
-    const s = String(value || "").trim();
-    return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toLowerCase() : THEME_DEFAULTS[key];
-  }
-  const r = THEME_RANGES[key];
-  const n = Number(value);
-  if (!r || !Number.isFinite(n)) {
-    return THEME_DEFAULTS[key];
-  }
-  if (r === WEIGHT_RANGE) return n < 500 ? 300 : 500;
-  return Math.min(Math.max(n, r.min), r.max);
-}
-
-function sanitizeTheme(raw) {
-  const out = { ...THEME_DEFAULTS };
-  if (raw && typeof raw === "object") {
-    for (const key of Object.keys(THEME_DEFAULTS)) {
-      if (raw[key] !== undefined) {
-        out[key] = clampThemeValue(key, raw[key]);
-      }
-    }
-  }
-  return out;
-}
-
-async function loadTheme() {
-  try {
-    const response = await fetch("data/theme.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Failed to load data/theme.json: ${response.status}`);
-    }
-    return sanitizeTheme(await response.json());
-  } catch (error) {
-    console.error(error);
-    return { ...THEME_DEFAULTS };
-  }
-}
-
-// 把主题写进 :root 的 CSS 变量（全站图标线宽 + 详情页正文字号/行距实时生效）。
 function applyTheme(theme) {
-  const t = sanitizeTheme(theme);
-  const root = document.documentElement.style;
-  root.setProperty("--icon-stroke", String(t.iconStroke));
-  root.setProperty("--detail-overlay-size", `${t.overlaySize}px`);
-  root.setProperty("--detail-overlay-line", String(t.overlayLine));
-  root.setProperty("--detail-overlay-weight", String(t.overlayWeight));
-  root.setProperty("--detail-overlay-gap", `${t.overlayGap}px`);
-  root.setProperty("--detail-dialogue-size", `${t.dialogueSize}px`);
-  root.setProperty("--detail-dialogue-line", String(t.dialogueLine));
-  root.setProperty("--detail-dialogue-weight", String(t.dialogueWeight));
-  root.setProperty("--detail-dialogue-gap", `${t.dialogueGap}px`);
-  root.setProperty("--detail-para-size", `${t.paraSize}px`);
-  root.setProperty("--detail-para-line", String(t.paraLine));
-  root.setProperty("--detail-para-weight", String(t.paraWeight));
-  root.setProperty("--detail-para-gap", `${t.paraGap}px`);
-  root.setProperty("--detail-id-size", `${t.idSize}px`);
-  root.setProperty("--detail-id-line", String(t.idLine));
-  root.setProperty("--detail-id-weight", String(t.idWeight));
-  // 任务6：手势参数——数值型的直接存进 sheetTuning 给 JS 手势逻辑读；两个动画时长顺手写成
-  // CSS 变量（手机抽屉 peek↔full 吸附 = --sheet-snap-ms、下滑退出 = --sheet-exit-ms 用）。
-  sheetTuning.sheetFollow = t.sheetFollow;
-  sheetTuning.sheetSnapRatio = t.sheetSnapRatio;
-  sheetTuning.sheetExitRatio = t.sheetExitRatio;
-  sheetTuning.sheetSnapMs = t.sheetSnapMs;
-  sheetTuning.sheetExitMs = t.sheetExitMs;
-  sheetTuning.sheetInertia = t.sheetInertia;
-  sheetTuning.sheetExitFade = t.sheetExitFade;
-  root.setProperty("--sheet-snap-ms", `${t.sheetSnapMs}ms`);
-  root.setProperty("--sheet-exit-ms", `${t.sheetExitMs}ms`);
-  root.setProperty("--panel-solid", `light-dark(${t.lightBg}, ${t.darkBg})`);
+  applyThemeToDocument(theme, sheetTuning);
   updateMarkerIcons();
 }
 
-async function loadUmbrellaData() {
-  try {
-    const response = await fetch("data/umbrellas.json", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Failed to load data/umbrellas.json: ${response.status}`);
-    }
-    const raw = await response.json();
-    // Keep the raw, un-merged records so the editor can show real manual
-    // override values (e.g. manual time vs. EXIF time) rather than the
-    // display-merged ones.
-    state.rawById = new Map(
-      Array.isArray(raw) ? raw.filter((item) => item?.id).map((item) => [item.id, item]) : [],
-    );
-    return normalizeUmbrellaData(raw);
-  } catch (error) {
-    console.error(error);
-    showMapMessage("Archive data could not be loaded.");
-    return [];
-  }
-}
-
-function normalizeUmbrellaData(items) {
-  return items
-    .map((item) => {
-      const umbrellaType = item.umbrellaType || "";
-      const umbrellaColor = item.umbrellaColor || "";
-      const categoryType = formatCategoryType(item);
-      const rawLocationLevels = Array.isArray(item.locationLevels)
-        ? item.locationLevels.map((level) => String(level || "").trim()).filter(Boolean).slice(0, 3)
-        : [];
-      const locationLevels = normalizeLocationLevels(item.locationLevels);
-      const locationText = item.locationText || formatLocationLevels(locationLevels);
-      const umbrellaCount = item.umbrellaCount || "";
-      const umbrellaUnits = Array.isArray(item.umbrellaUnits) ? item.umbrellaUnits : [];
-      // Count=unknown: we can't describe individual umbrellas. The object/state
-      // ROWS are hidden entirely on the detail page (用户要求：数量 unknown 时详情页
-      // 不显示 object/state) by leaving their line arrays empty; the *Text values
-      // stay "unknown" so search still matches. Otherwise build from units.
-      const objectText = umbrellaCount === "unknown" ? "unknown" : buildObjectText(umbrellaCount, umbrellaUnits);
-      const objectLines = umbrellaCount === "unknown" ? [] : buildObjectGroups(umbrellaCount, umbrellaUnits);
-      const statusText = umbrellaCount === "unknown" ? "unknown" : statusTextFromUnits(umbrellaUnits);
-      const statusLines = umbrellaCount === "unknown" ? [] : statusLinesFromUnits(umbrellaUnits);
-      const coordinates = item.locationCoordinates || item.photoCoordinates;
-      const time = item.time || item.photoTime || "";
-      const prefecture = locationLevels[0] || "Unknown";
-      const adminArea = locationLevels.slice(1).join(", ") || locationText || "Unknown";
-      return {
-        ...item,
-        title: item.title || "",
-        markerGroupId: typeof item.markerGroupId === "string" ? item.markerGroupId : "",
-        markerGroupName: typeof item.markerGroupName === "string" ? item.markerGroupName : "",
-        displayName: item.id,
-        thumb: item.thumb || item.image,
-        location: locationText,
-        locationText,
-        locationLevels,
-        rawLocationLevels,
-        coordinates,
-        time,
-        photoTime: item.photoTime || "",
-        locationCoordinates: item.locationCoordinates || null,
-        photoCoordinates: item.photoCoordinates || null,
-        umbrellaType,
-        umbrellaColor,
-        umbrellaCount,
-        umbrellaUnits,
-        statusText,
-        statusLines,
-        objectText,
-        objectLines,
-        story: item.story || "",
-        blocks: Array.isArray(item.blocks) ? item.blocks : [],
-        editFlag: item.editFlag || "",
-        media: normalizeMedia(item),
-        type: categoryType || "uncategorized",
-        prefecture,
-        adminArea,
-        material: objectText,
-      };
-    })
-    .filter((item) => item.id && item.image);
-}
-
-function normalizeMedia(item) {
-  const baseMedia = Array.isArray(item.media) && item.media.length
-    ? item.media
-    : [
-        {
-          id: item.id,
-          file: item.image?.split("/").pop() || "",
-          src: item.image,
-          thumb: item.thumb || item.image,
-          original: item.imageOriginal || item.image,
-          role: "primary",
-          title: "",
-          photoTime: item.photoTime || "",
-          story: item.story || "",
-        },
-      ];
-
-  const normalized = baseMedia.map((entry, index) => ({
-    id: entry.id || `${item.id}-${index + 1}`,
-    file: entry.file || (entry.src || item.image || "").split("/").pop() || "",
-    src: entry.src || item.image,
-    thumb: entry.thumb || entry.src || item.thumb || item.image,
-    // 原图（放大后渐进式加载替换 src）。缺失则退回 src（视频/无生成物时）。
-    original: entry.original || item.imageOriginal || entry.src || item.image,
-    role: entry.role || (index === 0 ? "primary" : "detail"),
-    title: entry.title || "",
-    photoTime: entry.photoTime || "",
-    story: entry.story || "",
-    // 用户 #8: carry the non-destructive crop through so the public detail page,
-    // the cover and the lightbox can all show the cropped region (was dropped here,
-    // which is why crop only ever showed in the editor's live preview).
-    crop: entry.crop || null,
-    // 每张图的天气 + 是否显示（否则前端拿不到，主图横轴/补充图单图例都出不来）。
-    weather: entry.weather || null,
-    showWeather:
-      typeof entry.showWeather === "boolean"
-        ? entry.showWeather
-        : (entry.role || (index === 0 ? "primary" : "detail")) === "primary",
-    ...(typeof entry.showFileName === "boolean" ? { showFileName: entry.showFileName } : {}),
-    ...(typeof entry.showTime === "boolean" ? { showTime: entry.showTime } : {}),
-    ...(typeof entry.showBorder === "boolean" ? { showBorder: entry.showBorder } : {}),
-  }));
-
-  if (!normalized.some((entry) => entry.role === "primary") && normalized[0]) {
-    normalized[0].role = "primary";
-  }
-
-  return normalized;
+function loadUmbrellaData() {
+  return loadUmbrellaDataFromDisk({ state, showMapMessage });
 }
 
 const mobileSheetQuery = window.matchMedia("(max-width: 820px)");
@@ -4537,280 +4062,6 @@ function renderFocusArticle(item) {
 
 // ---- 統計 (statistics) page (#5) — 已拆出至 stats.mjs（在文件末尾初始化） ------
 
-// Parse a loose date string (ISO, "2026.04.23 22:36", "2024.10",
-// "2026.04.23, around 18:00", …) into its parts. Used for both display and sort.
-function parseLooseDateParts(value) {
-  const m = String(value || "").match(/(\d{4})[.\-/](\d{1,2})(?:[.\-/](\d{1,2}))?(?:[^\d]+(\d{1,2}):(\d{2}))?/);
-  if (!m) {
-    return null;
-  }
-  const [, y, mo, da, hh, mm] = m;
-  return { y: Number(y), mo: Number(mo), da: da ? Number(da) : 0, hh: hh != null ? Number(hh) : null, mm: mm != null ? Number(mm) : 0 };
-}
-
-// Return one stable YYYY-MM bucket for the stats cross-tab, including dates
-// whose month/day are not zero-padded (e.g. "2026.5.29").
-function statsMonthKey(value) {
-  const parts = parseLooseDateParts(value);
-  return parts ? `${parts.y}-${String(parts.mo).padStart(2, "0")}` : "no-time";
-}
-
-// Display a loose date with "/" separators; drop a meaningless 00:00 and any
-// "around"/text noise (用户要求：投稿伞时间统一格式). Falls back to the raw text.
-function formatLooseDate(value) {
-  const parts = parseLooseDateParts(value);
-  if (!parts) {
-    return String(value || "").trim();
-  }
-  const p = (n) => String(n).padStart(2, "0");
-  let out = `${parts.y}/${p(parts.mo)}`;
-  if (parts.da) {
-    out += `/${p(parts.da)}`;
-  }
-  if (parts.hh != null && !(parts.hh === 0 && parts.mm === 0)) {
-    out += ` ${p(parts.hh)}:${p(parts.mm)}`;
-  }
-  return out;
-}
-
-// Year/month/day only — drop any hour:minute (item 8, 投稿时间). Falls back to
-// the raw trimmed text if it can't be parsed.
-function formatDateOnly(value) {
-  const parts = parseLooseDateParts(value);
-  if (!parts) {
-    return String(value || "").trim();
-  }
-  const p = (n) => String(n).padStart(2, "0");
-  return parts.da ? `${parts.y}/${p(parts.mo)}/${p(parts.da)}` : `${parts.y}/${p(parts.mo)}`;
-}
-
-// A sortable numeric key from a loose date string (earlier = smaller).
-function looseDateKey(value) {
-  const parts = parseLooseDateParts(value);
-  if (!parts) {
-    return 0;
-  }
-  return parts.y * 1e8 + parts.mo * 1e6 + parts.da * 1e4 + (parts.hh || 0) * 100 + parts.mm;
-}
-
-// Build "Name" / "Name（k）" labels for contributed records — same submitter with
-// multiple submissions gets a numbered suffix (item 3). Numbered by submission
-// time then id for stability.
-function contributedSubmitterLabels(items) {
-  const byName = {};
-  items.forEach((it) => {
-    // 投稿者留空默认「Anonymous」，与详情页 by: 一致（用户要求）。
-    const n = (it.submitter || "").trim() || "Anonymous";
-    (byName[n] = byName[n] || []).push(it);
-  });
-  const labels = new Map();
-  Object.entries(byName).forEach(([name, list]) => {
-    // 编号顺序：投稿时间 → 同一天再按拍摄时间细分 → 最后才用 id 兜底。
-    list.sort(
-      (a, b) =>
-        looseDateKey(a.submissionTime) - looseDateKey(b.submissionTime) ||
-        looseDateKey(a.time || a.photoTime) - looseDateKey(b.time || b.photoTime) ||
-        String(a.id).localeCompare(b.id),
-    );
-    list.forEach((it, i) => labels.set(it.id, list.length > 1 ? `${name}(${i + 1})` : name));
-  });
-  return labels;
-}
-
-// Contributed photo time → month group (precise to month, item 10). Loose dates
-// (dots/commas) are parsed with parseLooseDateParts so they group correctly.
-function groupContributedByMonth(items) {
-  const groups = new Map();
-  items.forEach((it) => {
-    const parts = parseLooseDateParts(it.time || it.photoTime);
-    const key = parts ? `${parts.y}-${String(parts.mo).padStart(2, "0")}` : "0000-no";
-    const label = parts ? `${parts.y}/${String(parts.mo).padStart(2, "0")}` : state.lang === "ja" ? "時間不明" : "time needed";
-    if (!groups.has(key)) {
-      groups.set(key, { key: `m-${key}`, label, items: [] });
-    }
-    groups.get(key).items.push(it);
-  });
-  return Array.from(groups.entries())
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([, g]) => g);
-}
-
-// Contributed submission time → month group (item 8, 投稿時間). Same shape as
-// groupContributedByMonth but keyed on submissionTime instead of the photo time.
-function groupContributedBySubmission(items) {
-  const groups = new Map();
-  items.forEach((it) => {
-    const parts = parseLooseDateParts(it.submissionTime);
-    const key = parts ? `${parts.y}-${String(parts.mo).padStart(2, "0")}` : "0000-no";
-    const label = parts ? `${parts.y}/${String(parts.mo).padStart(2, "0")}` : state.lang === "ja" ? "時間不明" : "time needed";
-    if (!groups.has(key)) {
-      groups.set(key, { key: `s-${key}`, label, items: [] });
-    }
-    groups.get(key).items.push(it);
-  });
-  return Array.from(groups.entries())
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .map(([, g]) => g);
-}
-
-// The 47 Japanese prefectures (romaji, as stored in locationLevels[0]); anything
-// else (China, unknown, …) groups as 海外 / Overseas (item 10).
-const JAPAN_PREFECTURES = new Set([
-  "Hokkaido", "Aomori", "Iwate", "Miyagi", "Akita", "Yamagata", "Fukushima",
-  "Ibaraki", "Tochigi", "Gunma", "Saitama", "Chiba", "Tokyo", "Kanagawa",
-  "Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano", "Gifu",
-  "Shizuoka", "Aichi", "Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara",
-  "Wakayama", "Tottori", "Shimane", "Okayama", "Hiroshima", "Yamaguchi",
-  "Tokushima", "Kagawa", "Ehime", "Kochi", "Fukuoka", "Saga", "Nagasaki",
-  "Kumamoto", "Oita", "Miyazaki", "Kagoshima", "Okinawa",
-]);
-
-function contributedPlaceLabel(item) {
-  const levels = Array.isArray(item.rawLocationLevels)
-    ? item.rawLocationLevels
-    : Array.isArray(item.locationLevels)
-      ? item.locationLevels
-      : [];
-  const pref = String(levels[0] || "").trim();
-  if (pref.toLowerCase() === "unknown") {
-    return "Unknown";
-  }
-  return JAPAN_PREFECTURES.has(pref) ? pref : "Overseas";
-}
-
-// Contributed place → first address level only. Non-Japan / editor "other" free
-// text is shown as "Overseas"; explicit unknown stays separate.
-function groupContributedByPlace(items) {
-  const groups = new Map();
-  items.forEach((it) => {
-    const label = contributedPlaceLabel(it);
-    if (!groups.has(label)) {
-      groups.set(label, { key: `c-${label}`, label, items: [] });
-    }
-    groups.get(label).items.push(it);
-  });
-  return Array.from(groups.values()).sort((a, b) => {
-    const rank = (label) => (label === "Unknown" ? 2 : label === "Overseas" ? 1 : 0);
-    const rankDelta = rank(a.label) - rank(b.label);
-    if (rankDelta !== 0) return rankDelta;
-    return placeGroupSortValue(a.label) - placeGroupSortValue(b.label) || b.items.length - a.items.length || a.label.localeCompare(b.label);
-  });
-}
-
-// The contributed Archive scope: a sort toolbar over a photo-card grid, plus a
-// stats overview table. Place grouping intentionally stays shallower than
-// Fieldwork: first address level only.
-function renderContributedArchive() {
-  if (!els.contributedContent) {
-    return;
-  }
-  els.contributedContent.classList.remove("is-mobile-place");
-  const items = state.umbrellas.filter((item) => item.submissionType === "contributed");
-  const ja = state.lang === "ja";
-  const mode = state.contributedMode || "photo";
-
-  // 任务6：投稿档案原来的独立工具栏取消 —— 现在由档案页统一标签栏的
-  // Stats(投稿) 驱动 state.contributedMode，这里不再自绘工具栏。
-  const toolbar = "";
-
-  if (mode === "stats") {
-    els.contributedContent.innerHTML = toolbar + renderContributedOverview(items);
-    return;
-  }
-
-  // Grouped grid. Contributed Place intentionally stops at the first address
-  // level (Kyoto / Tokyo / overseas); Fieldwork keeps the full hierarchy.
-  let groups =
-    mode === "location"
-      ? groupContributedByPlace(items)
-      : mode === "submitted"
-        ? groupContributedBySubmission(items)
-        : groupContributedByMonth(items);
-  // Time-based modes default newest-first; asc flips to oldest-first.
-  if ((mode === "photo" || mode === "submitted") && state.contributedOrder === "asc") {
-    groups = groups.toReversed();
-  }
-  const mobilePlace = mode === "location" && isMobileSheet();
-  els.contributedContent.classList.toggle("is-mobile-place", mobilePlace);
-  if (mode === "location" && !mobilePlace) {
-    els.contributedContent.innerHTML = toolbar;
-    renderArchivePlaceDesktop(groups, {
-      root: els.contributedContent,
-      selectedKeyName: "contributedPlaceSelectedKey",
-      collapsedKeyName: "contributedPlaceCollapsedKeys",
-      renderAgain: renderContributedArchive,
-      append: true,
-    });
-    return;
-  }
-  els.contributedContent.innerHTML =
-    toolbar + groups.map((group) => (mobilePlace ? renderMobilePlaceGroup(group) : renderArchivePlainGroup(group, `contrib-${mode}`))).join("");
-  if (mobilePlace) {
-    bindMobilePlaceGroupToggles(els.contributedContent, renderContributedArchive);
-  } else {
-    bindArchivePlainGroupToggles(els.contributedContent, renderContributedArchive);
-  }
-}
-
-// Contributed stats overview: contributor / submitted / taken / place. English
-// labels regardless of site language (item 3/9). Default order = contributor
-// alphabetical; submitted/taken/place toggle direction; contributor resets.
-function renderContributedOverview(items) {
-  const labels = contributedSubmitterLabels(items);
-  const key = state.contribOverviewSortKey || "submitter";
-  const dir = state.contribOverviewSortDir === "desc" ? -1 : 1;
-  const keyFns = {
-    submitter: (it) => labels.get(it.id) || "",
-    submitted: (it) => looseDateKey(it.submissionTime),
-    taken: (it) => looseDateKey(it.time || it.photoTime),
-    place: (it) => (it.location || "").toLowerCase(),
-  };
-  const kf = keyFns[key] || keyFns.submitter;
-  // 名字里带 (n) 的按数字感知排序，让 yueliang(2) 排在 yueliang(10) 前面（不是字符串序 1,10,2）。
-  // 同名之间用投稿时间兜底，等同「按投稿时间」。
-  const natural = (x, y) => String(x).localeCompare(String(y), undefined, { numeric: true });
-  const sorted = items.toSorted((a, b) => {
-    const ka = kf(a);
-    const kb = kf(b);
-    let d = 0;
-    if (typeof ka === "number") {
-      d = ka - kb;
-    } else {
-      d = natural(ka, kb);
-    }
-    if (!d) d = looseDateKey(a.submissionTime) - looseDateKey(b.submissionTime);
-    return (d || natural(labels.get(a.id), labels.get(b.id))) * dir;
-  });
-  // Same arrow glyphs as the Fieldwork overview (item 9).
-  const arrow = (k) => (key === k ? (dir === 1 ? " ↑" : " ↓") : "");
-  const head = (k, label) => `<th class="overview-sort" data-contrib-overview-sort="${k}">${label}${arrow(k)}</th>`;
-  const rows = sorted
-    .map(
-      (it) =>
-        `<tr>` +
-        `<td class="overview-id" data-overview-id="${escapeHtml(it.id)}">${escapeHtml(labels.get(it.id) || "")}</td>` +
-        `<td>${escapeHtml(formatDateOnly(it.submissionTime))}</td>` +
-        `<td>${escapeHtml(formatLooseDate(it.time || it.photoTime))}</td>` +
-        `<td>${escapeHtml(it.location || "")}</td>` +
-        `</tr>`,
-    )
-    .join("");
-  return `
-    <section class="stats-block">
-      <h3 class="stats-heading">${state.lang === "ja" ? "総覧" : "overview"} (${sorted.length})</h3>
-      <div class="stats-table-wrap">
-        <table class="stats-table stats-overview">
-          <thead><tr>
-            ${head("submitter", "contributor")}
-            ${head("submitted", "submitted")}
-            ${head("taken", "taken")}
-            ${head("place", "place")}
-          </tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    </section>`;
-}
 
 // 任务6：档案页统一分发器。5 个标签合并成一套：
 //   time       —— fieldwork + contributed 合并，按拍摄时间分月，无时间的落到底部 unknown
@@ -6155,499 +5406,6 @@ function fitMapToItems(items) {
   state.map.fitBounds(bounds, isMobile ? { top: 76, right: 20, bottom: 56, left: 20 } : 72);
 }
 
-// Edit-mode marker flags (a colour to help find points that need work).
-const FLAG_COLORS = { yellow: "#f2c200", black: "#1a1a1a", white: "#ffffff" };
-// 待改（editFlag）标点的显示样式：外圈黑、内部填白——比旧的整体纯黑更醒目也更好看。
-// 无论存的是 black（自拍）还是 white（投稿），地图上都统一显示成这个样式。
-const FLAG_PIN_OUTLINE = "#111111";
-const FLAG_PIN_FILL = "#ffffff";
-
-function flagColorFor(item) {
-  return state.editMode && item && FLAG_COLORS[item.editFlag] ? FLAG_COLORS[item.editFlag] : null;
-}
-
-// Contributed (投稿) umbrellas get their own marker family on the public map so
-// they stand out from the author's own points.
-function isContributedItem(item) {
-  return item?.submissionType === "contributed";
-}
-
-// Five marker categories, each its own pin colour + legend entry (items 6/15/16):
-//   own / own-title / contrib / contrib-story / contrib-blurred.
-// A contributed point counts as "story" once it carries narrative text (its
-// submitter note is migrated into a content paragraph → item.story, item 8/15).
-const MARKER_COLORS = {
-  own: "#c45a47",
-  "own-title": "#7a2e25",
-  contrib: "#4a6b82",
-  "contrib-story": "#243b4d",
-  "contrib-blurred": "#8f99a1",
-};
-// Order for the legend + filter: Fieldwork, Fieldwork·titled, Contributed,
-// Contributed·story, Contributed·blurred.
-const MARKER_CATEGORIES = MARKER_CATEGORY_KEYS;
-// Bilingual labels (用户 #5: Japanese in a Japanese system) for the map filter +
-// About legend.
-const MARKER_LABELS = {
-  own: { en: "Fieldwork", ja: "観察" },
-  "own-title": { en: "Fieldwork · Note", ja: "観察・小文" },
-  contrib: { en: "Contributed", ja: "投稿" },
-  "contrib-story": { en: "Contributed · Story", ja: "投稿・物語" },
-  "contrib-blurred": { en: "Contributed · Approximate", ja: "投稿・概略地点" },
-};
-function markerLabel(cat) {
-  return localize(MARKER_LABELS[cat]);
-}
-
-function markerLegendIcon(cat, className) {
-  return `<span class="${className}" aria-hidden="true">${markerSvgMarkup(cat, { inline: true })}</span>`;
-}
-
-function itemHasStory(item) {
-  return Boolean(item?.story && String(item.story).trim());
-}
-
-function markerCategory(item) {
-  if (isContributedItem(item)) {
-    if (item?.blurApprox) {
-      return "contrib-blurred";
-    }
-    return itemHasStory(item) ? "contrib-story" : "contrib";
-  }
-  return itemHasTitle(item) ? "own-title" : "own";
-}
-
-// A point has a title if either language is filled (title may be {ja,en} or a
-// legacy string). Titled points get a deeper red pin (用户要求).
-function itemHasTitle(item) {
-  const title = item?.title;
-  if (!title) {
-    return false;
-  }
-  return typeof title === "object" ? Boolean(title.ja || title.en) : Boolean(String(title).trim());
-}
-
-function updateMarkerIcons(options = {}) {
-  state.markers.forEach((marker, id) => {
-    const item = state.umbrellas.find((entry) => entry.id === id);
-    if (item) {
-      setMarkerVisual(marker, item, options);
-    }
-    marker.setZIndex(markerZIndex(item));
-  });
-}
-
-// Explicit, stable z-order for every pin: south pins in front (Google's own
-// convention), the focused pin above everything. With NO explicit zIndex the
-// renderer re-derives stacking while zooming, so overlapping pins (8680 / aaa(1))
-// flickered front-to-back (用户 T3). A fixed number per pin can never swap.
-function markerZIndex(item) {
-  if (!item || !hasCoordinates(item)) {
-    return 1;
-  }
-  if (item.id === state.focusMarkerId) {
-    return 10000000;
-  }
-  return Math.max(1, Math.round((90 - item.coordinates.lat) * 100000));
-}
-
-function markerStateForItem(item) {
-  if (!item) {
-    return "normal";
-  }
-  if (item.id === state.focusMarkerId || (state.editMode && item.id === state.editingId)) {
-    return "focused";
-  }
-  return "normal";
-}
-
-function markerStateConfig(stateKey) {
-  const settings = activeMarkerSettings();
-  const config = settings.states?.[stateKey];
-  return stateKey && stateKey !== "normal" && config?.enabled ? config : null;
-}
-
-function markerStateScale(stateKey) {
-  const config = markerStateConfig(stateKey);
-  return config ? clampNumber(config.scale, 0.6, 2, 1) : 1;
-}
-
-const MARKER_STATE_TRANSITION_MS = 280;
-
-function markerVisualForItem(item, options = {}) {
-  return {
-    stateKey: markerStateForItem(item),
-    flagColor: flagColorFor(item) || "",
-    category: markerCategory(item),
-    hover: Boolean(options.hover),
-  };
-}
-
-function markerVisualSignature(visual) {
-  return [visual?.stateKey || "normal", visual?.flagColor || "", visual?.category || "own", visual?.hover ? "hover" : "base"].join("|");
-}
-
-function markerIcon(visualOrState = "normal", flagColor = "", category = "own") {
-  const visual = typeof visualOrState === "object"
-    ? visualOrState
-    : { stateKey: visualOrState || "normal", flagColor: flagColor || "", category, hover: false };
-  // Colour by category, using lucide map-pin for the public marker shape.
-  const color = visual.flagColor || null;
-  const size = Math.round((visual.hover ? 45 : 40) * markerStateScale(visual.stateKey));
-  return {
-    url: lucideMapPinDataUrl(visual.category, color, visual.stateKey, null, visual.partColors || null, visual.countText || null),
-    scaledSize: new google.maps.Size(size, size),
-    anchor: new google.maps.Point(size / 2, size - 2),
-  };
-}
-
-function markerTransitionIcon(fromVisual, toVisual, progress) {
-  const t = Math.min(Math.max(Number(progress) || 0, 0), 1);
-  const fromScale = markerStateScale(fromVisual.stateKey);
-  const toScale = markerStateScale(toVisual.stateKey);
-  const baseFrom = fromVisual.hover ? 45 : 40;
-  const baseTo = toVisual.hover ? 45 : 40;
-  const size = Math.round(lerp(baseFrom * fromScale, baseTo * toScale, t));
-  return {
-    url: lucideMapPinDataUrl(toVisual.category, toVisual.flagColor || null, toVisual.stateKey, {
-      fromCategory: fromVisual.category,
-      fromFlagColor: fromVisual.flagColor || null,
-      fromStateKey: fromVisual.stateKey,
-      progress: t,
-    }),
-    scaledSize: new google.maps.Size(size, size),
-    anchor: new google.maps.Point(size / 2, size - 2),
-  };
-}
-
-function setMarkerVisual(marker, item, options = {}) {
-  if (!marker || !item) {
-    return;
-  }
-  const id = item.id;
-  const next = markerVisualForItem(item, options);
-  const prev = state.markerVisualStates.get(id);
-  const running = state.markerIconAnimations.get(id);
-  if (running && !options.force) {
-    const target = running.toVisual;
-    const sameMainState =
-      target &&
-      target.stateKey === next.stateKey &&
-      target.flagColor === next.flagColor &&
-      target.category === next.category;
-    if (sameMainState) {
-      running.pendingVisual = next;
-      return;
-    }
-  }
-  const same = prev && markerVisualSignature(prev) === markerVisualSignature(next);
-  if (same && !options.force) {
-    return;
-  }
-  stopMarkerIconAnimation(id);
-  if (!options.animate || !prev || options.force) {
-    marker.setIcon(markerIcon(next));
-    state.markerVisualStates.set(id, next);
-    return;
-  }
-  animateMarkerVisual(marker, id, prev, next);
-}
-
-function animateMarkerVisual(marker, id, fromVisual, toVisual) {
-  const started = performance.now();
-  const animation = { frame: 0, toVisual, pendingVisual: null };
-  const step = (now) => {
-    const t = Math.min((now - started) / MARKER_STATE_TRANSITION_MS, 1);
-    marker.setIcon(markerTransitionIcon(fromVisual, toVisual, easeInOutCubic(t)));
-    if (t < 1) {
-      animation.frame = requestAnimationFrame(step);
-      state.markerIconAnimations.set(id, animation);
-      return;
-    }
-    state.markerIconAnimations.delete(id);
-    const finalVisual = animation.pendingVisual || toVisual;
-    marker.setIcon(markerIcon(finalVisual));
-    state.markerVisualStates.set(id, finalVisual);
-  };
-  animation.frame = requestAnimationFrame(step);
-  state.markerIconAnimations.set(id, animation);
-}
-
-function stopMarkerIconAnimation(id) {
-  const animation = state.markerIconAnimations.get(id);
-  if (animation) {
-    cancelAnimationFrame(animation.frame);
-    state.markerIconAnimations.delete(id);
-  }
-}
-
-const markerIconCache = new Map();
-
-function currentMarkerStrokeWidth() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue("--icon-stroke");
-  const parsed = Number.parseFloat(raw);
-  return clampThemeValue("iconStroke", Number.isFinite(parsed) ? parsed : THEME.iconStroke);
-}
-
-function activeMarkerSettings() {
-  return sanitizeMarkerSettings(MARKER_SETTINGS);
-}
-
-function markerSvgForCategory(category) {
-  const settings = activeMarkerSettings();
-  return settings.categories?.[category]?.svg || settings.svg || DEFAULT_MARKER_SVG;
-}
-
-function parseMarkerSvg(svgText) {
-  try {
-    const doc = new DOMParser().parseFromString(svgText || DEFAULT_MARKER_SVG, "image/svg+xml");
-    const svg = doc.documentElement;
-    if (!svg || svg.nodeName.toLowerCase() !== "svg" || svg.querySelector("parsererror")) {
-      throw new Error("invalid svg");
-    }
-    const elements = Array.from(svg.querySelectorAll("path,circle,rect,ellipse,line,polyline,polygon")).slice(0, 24);
-    const viewBox = svg.getAttribute("viewBox") || "0 0 24 24";
-    const lines = elements.filter((el) => markerElementCanStroke(el)).slice(0, 12);
-    const regions = elements.filter((el) => markerElementCanFill(el)).slice(0, 12);
-    return { viewBox, lines, regions };
-  } catch (error) {
-    if ((svgText || "") !== DEFAULT_MARKER_SVG) {
-      return parseMarkerSvg(DEFAULT_MARKER_SVG);
-    }
-    return { viewBox: "0 0 24 24", lines: [], regions: [] };
-  }
-}
-
-function markerElementCanStroke(el) {
-  return ["path", "circle", "rect", "ellipse", "line", "polyline", "polygon"].includes(el.tagName.toLowerCase());
-}
-
-function markerElementCanFill(el) {
-  return ["path", "circle", "rect", "ellipse", "polygon"].includes(el.tagName.toLowerCase());
-}
-
-function markerElementMarkup(el, attrs = {}) {
-  const clone = el.cloneNode(false);
-  clone.removeAttribute("class");
-  clone.removeAttribute("style");
-  clone.removeAttribute("id");
-  clone.removeAttribute("stroke");
-  clone.removeAttribute("stroke-width");
-  clone.removeAttribute("stroke-linecap");
-  clone.removeAttribute("stroke-linejoin");
-  clone.removeAttribute("fill");
-  clone.removeAttribute("fill-opacity");
-  clone.removeAttribute("opacity");
-  clone.removeAttribute("mask");
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value !== undefined && value !== null) {
-      clone.setAttribute(key, String(value));
-    }
-  }
-  return new XMLSerializer().serializeToString(clone);
-}
-
-function parseMarkerRgb(value) {
-  const text = String(value || "").trim();
-  const hex = text.match(/^#([0-9a-f]{6})$/i);
-  if (hex) {
-    return {
-      r: Number.parseInt(hex[1].slice(0, 2), 16),
-      g: Number.parseInt(hex[1].slice(2, 4), 16),
-      b: Number.parseInt(hex[1].slice(4, 6), 16),
-    };
-  }
-  const rgb = text.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
-  if (rgb) {
-    return {
-      r: Math.min(Math.max(Number(rgb[1]), 0), 255),
-      g: Math.min(Math.max(Number(rgb[2]), 0), 255),
-      b: Math.min(Math.max(Number(rgb[3]), 0), 255),
-    };
-  }
-  return null;
-}
-
-function mixMarkerColor(from, to, t) {
-  const a = parseMarkerRgb(from);
-  const b = parseMarkerRgb(to);
-  if (!a || !b) {
-    return t < 1 ? from : to;
-  }
-  const channel = (key) => Math.round(lerp(a[key], b[key], t)).toString(16).padStart(2, "0");
-  return `#${channel("r")}${channel("g")}${channel("b")}`;
-}
-
-function markerViewBoxNumbers(viewBox) {
-  const nums = String(viewBox || "0 0 24 24").split(/[\s,]+/).map(Number).filter(Number.isFinite);
-  return nums.length === 4 ? nums : [0, 0, 24, 24];
-}
-
-function markerCenterPoint(parts) {
-  const circle = [...parts.lines, ...parts.regions].find((el) => el.tagName?.toLowerCase() === "circle");
-  const cx = Number(circle?.getAttribute("cx"));
-  const cy = Number(circle?.getAttribute("cy"));
-  if (Number.isFinite(cx) && Number.isFinite(cy)) {
-    return { x: cx, y: cy };
-  }
-  const [x, y, w, h] = markerViewBoxNumbers(parts.viewBox);
-  return { x: x + w / 2, y: y + h * 0.42 };
-}
-
-function normalizedMarkerDecoration(config, key) {
-  const fallback = MARKER_STATE_DEFAULTS.focused[key];
-  if (!config) {
-    return {
-      enabled: false,
-      color: fallback.color,
-      size: fallback.size || 0,
-      radius: fallback.radius || 0,
-      strokeWidth: fallback.strokeWidth || 0,
-      opacity: 0,
-    };
-  }
-  const source = config?.[key] || fallback;
-  return {
-    enabled: Boolean(source.enabled),
-    color: source.color || fallback.color,
-    size: clampNumber(source.size, 0, 12, fallback.size || 0),
-    radius: clampNumber(source.radius, 0, 20, fallback.radius || 0),
-    strokeWidth: clampNumber(source.strokeWidth, 0, 8, fallback.strokeWidth || 0),
-    opacity: clampNumber(source.opacity, 0, 1, fallback.opacity || 0),
-  };
-}
-
-function markerStateDecorationMarkup(parts, fromConfig, toConfig, progress = 1) {
-  if (!fromConfig && !toConfig) {
-    return "";
-  }
-  const t = Math.min(Math.max(Number(progress) || 0, 0), 1);
-  const center = markerCenterPoint(parts);
-  const pieces = [];
-  const fromRing = normalizedMarkerDecoration(fromConfig, "outerRing");
-  const toRing = normalizedMarkerDecoration(toConfig, "outerRing");
-  const ringOpacity = lerp(fromRing.enabled ? fromRing.opacity : 0, toRing.enabled ? toRing.opacity : 0, t);
-  const ringRadius = lerp(fromRing.radius, toRing.radius, t);
-  if (ringRadius > 0 && ringOpacity > 0) {
-    pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${ringRadius}" fill="none" stroke="${escapeHtml(mixMarkerColor(fromRing.color, toRing.color, t))}" stroke-width="${lerp(fromRing.strokeWidth, toRing.strokeWidth, t)}" stroke-opacity="${ringOpacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
-  }
-  const fromDot = normalizedMarkerDecoration(fromConfig, "centerDot");
-  const toDot = normalizedMarkerDecoration(toConfig, "centerDot");
-  const dotOpacity = lerp(fromDot.enabled ? fromDot.opacity : 0, toDot.enabled ? toDot.opacity : 0, t);
-  const dotSize = lerp(fromDot.size, toDot.size, t);
-  if (dotSize > 0 && dotOpacity > 0) {
-    pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${dotSize / 2}" fill="${escapeHtml(mixMarkerColor(fromDot.color, toDot.color, t))}" fill-opacity="${dotOpacity}" stroke="none"/>`);
-  }
-  return pieces.join("");
-}
-
-function markerSvgStateConfig(settings, stateKey) {
-  const config = stateKey && stateKey !== "normal" ? settings.states?.[stateKey] : null;
-  return config?.enabled ? config : null;
-}
-
-function markerSvgCategoryConfig(settings, category) {
-  return settings.categories?.[category] || settings.categories.own;
-}
-
-function markerSvgStateCategoryConfig(config, category) {
-  return config?.categories?.[category] || {};
-}
-
-function markerStateLineColor(stateCat, key) {
-  return stateCat.lineColors?.[key] || stateCat.lineColor || "";
-}
-
-function markerStateRegionColor(stateCat, key) {
-  return stateCat.regionColors?.[key] || stateCat.regionColor || "";
-}
-
-function markerSvgMarkup(category, options = {}) {
-  const settings = activeMarkerSettings();
-  const cat = markerSvgCategoryConfig(settings, category);
-  const parts = parseMarkerSvg(markerSvgForCategory(category));
-  const stateConfig = markerSvgStateConfig(settings, options.stateKey);
-  const fromCategory = options.fromCategory || category;
-  const fromCat = markerSvgCategoryConfig(settings, fromCategory);
-  const fromStateConfig = options.fromStateKey !== undefined ? markerSvgStateConfig(settings, options.fromStateKey) : stateConfig;
-  const stateCat = stateConfig?.categories?.[category] || {};
-  const fromStateCat = markerSvgStateCategoryConfig(fromStateConfig, fromCategory);
-  const transitionT = options.progress === undefined ? 1 : Math.min(Math.max(Number(options.progress) || 0, 0), 1);
-  const baseStroke = Math.min(Math.max(Number(settings.strokeWidth) || currentMarkerStrokeWidth(), 0.5), 8);
-  const fromStrokeWidth = baseStroke * (fromStateConfig ? clampNumber(fromStateConfig.strokeMultiplier, 0.2, 4, 1) : 1);
-  const toStrokeWidth = baseStroke * (stateConfig ? clampNumber(stateConfig.strokeMultiplier, 0.2, 4, 1) : 1);
-  const strokeWidth = lerp(fromStrokeWidth, toStrokeWidth, transitionT);
-  const fromRegionOpacityMultiplier = fromStateConfig ? clampNumber(fromStateConfig.regionOpacityMultiplier, 0, 4, 1) : 1;
-  const toRegionOpacityMultiplier = stateConfig ? clampNumber(stateConfig.regionOpacityMultiplier, 0, 4, 1) : 1;
-  const regionOpacityMultiplier = lerp(fromRegionOpacityMultiplier, toRegionOpacityMultiplier, transitionT);
-  const suffix = `${category}-${options.stateKey || "normal"}-${options.fromStateKey || "same"}-${Math.round(transitionT * 100)}-${options.inline ? "inline" : "marker"}-${String(parts.viewBox).replace(/[^0-9a-z_-]/gi, "-")}`;
-  // 待改标点：主体 region1/region2 填不透明白（形成"内部白色"），其余照旧。
-  const flagFillRegion = (regionKey) => regionKey === "region1" || regionKey === "region2";
-  const regionMarkup = parts.regions.slice(0, 3).map((el, index) => {
-    const regionKey = `region${index + 1}`;
-    const baseOpacity = Math.min(Math.max((Number(settings.regionOpacity?.[regionKey]) || 0) * regionOpacityMultiplier, 0), 1);
-    const fromFlag = Boolean(options.fromOverrideColor);
-    const toFlag = Boolean(options.overrideColor);
-    const fromColor = fromFlag ? FLAG_PIN_FILL : options.partColors?.regionColors?.[regionKey] || markerStateRegionColor(fromStateCat, regionKey) || fromCat.regionColors?.[regionKey] || MARKER_COLORS[fromCategory] || MARKER_COLORS.own;
-    const toColor = toFlag ? FLAG_PIN_FILL : options.partColors?.regionColors?.[regionKey] || markerStateRegionColor(stateCat, regionKey) || cat.regionColors?.[regionKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
-    const color = mixMarkerColor(fromColor, toColor, transitionT);
-    const fromOpacity = fromFlag && flagFillRegion(regionKey) ? 1 : baseOpacity;
-    const toOpacity = toFlag && flagFillRegion(regionKey) ? 1 : baseOpacity;
-    const opacity = lerp(fromOpacity, toOpacity, transitionT);
-    if (opacity <= 0) {
-      return "";
-    }
-    const maskId = `marker-region-mask-${suffix}-${index}`.replace(/[^a-z0-9_-]/gi, "-");
-    const laterRegions = parts.regions.slice(index + 1, 3);
-    const mask = laterRegions.length
-      ? `<mask id="${maskId}"><rect width="100%" height="100%" fill="white"/>${laterRegions.map((later) => markerElementMarkup(later, { fill: "black", stroke: "none" })).join("")}</mask>`
-      : "";
-    return `${mask}${markerElementMarkup(el, {
-      fill: color,
-      "fill-opacity": opacity,
-      stroke: "none",
-      mask: laterRegions.length ? `url(#${maskId})` : null,
-    })}`;
-  }).join("");
-  const lineMarkup = parts.lines.slice(0, 3).map((el, index) => {
-    const lineKey = `line${index + 1}`;
-    const fromColor = options.fromOverrideColor ? FLAG_PIN_OUTLINE : options.partColors?.lineColors?.[lineKey] || markerStateLineColor(fromStateCat, lineKey) || fromCat.lineColors?.[lineKey] || MARKER_COLORS[fromCategory] || MARKER_COLORS.own;
-    const toColor = options.overrideColor ? FLAG_PIN_OUTLINE : options.partColors?.lineColors?.[lineKey] || markerStateLineColor(stateCat, lineKey) || cat.lineColors?.[lineKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
-    return markerElementMarkup(el, {
-      fill: "none",
-      stroke: mixMarkerColor(fromColor, toColor, transitionT),
-      "stroke-width": strokeWidth,
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-    });
-  }).join("");
-  const sizeAttrs = options.inline ? "" : ' width="40" height="40"';
-  const countMarkup = options.countText
-    ? `<text x="12" y="9" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="${String(options.countText).length >= 3 ? 4.8 : 6}">${escapeHtml(String(options.countText))}</text>`
-    : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg"${sizeAttrs} viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}${countMarkup}</svg>`;
-}
-
-function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null, countText = null) {
-  const settings = activeMarkerSettings();
-  const key = JSON.stringify({ category, overrideColor, stateKey, transition, partColors, countText, settings });
-  if (markerIconCache.has(key)) {
-    return markerIconCache.get(key);
-  }
-  const svg = markerSvgMarkup(category, {
-    overrideColor,
-    stateKey,
-    fromCategory: transition?.fromCategory,
-    fromOverrideColor: transition?.fromFlagColor,
-    fromStateKey: transition?.fromStateKey,
-    progress: transition?.progress,
-    partColors,
-    countText,
-  });
-  const url = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-  markerIconCache.set(key, url);
-  return url;
-}
 
 function showMapMessage(message) {
   if (!els.mapMessage) {
@@ -6676,301 +5434,12 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=846", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=847", { updateViaCache: "none" });
   }
 }
 
 // 本地编辑器已按 IS_LOCAL 拆出至 editor.js 并通过 initLocalEditor(ctx) 动态加载。
 
-const mapStyles = [
-  {
-    featureType: "all",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#4d5a56" }],
-  },
-  {
-    featureType: "all",
-    elementType: "labels.text.stroke",
-    stylers: [{ color: "#f4f3ed" }, { weight: 2 }],
-  },
-  {
-    featureType: "landscape",
-    elementType: "geometry",
-    stylers: [{ color: "#e5e7dd" }],
-  },
-  // Default look (what end users see): POI + transit hidden, road names kept.
-  // The edit-mode tuning panel (T8) layers overrides on top of this.
-  {
-    featureType: "poi",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#cbd1ca" }],
-  },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry",
-    stylers: [{ color: "#b8c2bc" }],
-  },
-  {
-    featureType: "transit",
-    stylers: [{ visibility: "off" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#93aaa7" }],
-  },
-];
-
-// T8: an edit-mode-only DEV TUNING tool for whole-category map styling (not shown
-// to end users). Google Maps can only style by category (featureType/elementType),
-// never one road/shop. Each category can be 自動/显示/淡化/隐藏 (auto = base
-// default, fade = lightened) plus an optional zoom threshold (hidden below it).
-// The choices persist in localStorage (per-machine) as TWO independent sets — the
-// plain map and the satellite map each keep their own (用户); editing the one you're
-// looking at never touches the other. End users (no localStorage, no edit mode) just
-// get the base look. Tuned values are meant to be read off + baked into mapStyles.
-const MAP_LAYER_CATEGORIES = [
-  { key: "poiLabels", label: "店铺・地点名（POI文字）", featureType: "poi", elementType: "labels" },
-  { key: "poiIcons", label: "POI图标", featureType: "poi", elementType: "labels.icon" },
-  { key: "poiBusiness", label: "店铺", featureType: "poi.business" },
-  { key: "poiPark", label: "公园・绿地", featureType: "poi.park" },
-  { key: "poiAttraction", label: "景点", featureType: "poi.attraction" },
-  { key: "roadLabels", label: "道路名", featureType: "road", elementType: "labels" },
-  { key: "roadGeometry", label: "道路线条", featureType: "road", elementType: "geometry" },
-  { key: "highway", label: "高速公路", featureType: "road.highway" },
-  { key: "transit", label: "公共交通", featureType: "transit" },
-  { key: "transitLabels", label: "车站・公交站名", featureType: "transit", elementType: "labels" },
-  { key: "administrative", label: "行政区划文字", featureType: "administrative", elementType: "labels" },
-  { key: "waterLabels", label: "水域名", featureType: "water", elementType: "labels" },
-  { key: "landscape", label: "地形・建筑", featureType: "landscape", elementType: "geometry" },
-];
-
-const MAP_CATEGORY_STORAGE_KEY = "fu-map-layers";
-const MAP_VIS_CYCLE = ["auto", "show", "fade", "hide"];
-const MAP_VIS_LABELS = {
-  auto: "自动",
-  show: "显示",
-  fade: "淡化",
-  hide: "隐藏",
-};
-
-// Each category state = { vis: auto|show|fade|hide, zoom: "" | number, zoomMax: ""
-// | number } — visible only from `zoom` up to `zoomMax` (either side blank = no
-// limit on that side, 用户 #4). The tuning is kept as THREE independent sets (用户
-// T6): 普通地图(roadmap) / 卫星1(sat1, 文字なし) / 卫星2(sat2, 文字あり). Editing
-// the one you're looking at never touches the others.
-function defaultMapCategorySet() {
-  const out = {};
-  MAP_LAYER_CATEGORIES.forEach((c) => {
-    out[c.key] = { vis: "auto", zoom: "", zoomMax: "" };
-  });
-  return out;
-}
-
-// 以下三套 hard*Set = 代码里写死的回退默认值（万一 data/site-settings.json 没加载到）。
-// 正常情况下线上默认值来自 site-settings.json（本机面板调完自动写回那个文件），由
-// defaultCategorySetFor 叠加在这三套之上。改线上观感应改 site-settings.json，不必改这里。
-
-// 普通地图（roadmap）：只把 POI 文字/图标压到 zoom≥19 才出，其余保持自动。
-function hardRoadmapSet() {
-  const out = defaultMapCategorySet();
-  out.poiLabels = { vis: "auto", zoom: 19, zoomMax: "" };
-  out.poiIcons = { vis: "fade", zoom: 19, zoomMax: "" };
-  return out;
-}
-
-// 卫星1（sat1，文字なし）：几乎全部隐藏，只留行政名/水域名；公共交通只在 zoom 14~17.5 之间露一下。
-function hardSat1Set() {
-  const out = defaultMapCategorySet();
-  [
-    "poiLabels",
-    "poiIcons",
-    "poiBusiness",
-    "poiPark",
-    "poiAttraction",
-    "roadLabels",
-    "roadGeometry",
-    "highway",
-    "transitLabels",
-    "landscape",
-  ].forEach((k) => {
-    if (out[k]) out[k].vis = "hide";
-  });
-  out.transit = { vis: "hide", zoom: 14, zoomMax: 17.5 };
-  ["administrative", "waterLabels"].forEach((k) => {
-    if (out[k]) out[k].vis = "show";
-  });
-  return out;
-}
-
-// 卫星2（sat2，文字あり）：卫星底图默认藏掉所有文字，这里把常用文字类重新打开；POI 图标淡化、
-// 道路线隐藏、店铺/公园保持自动。
-function hardSat2Set() {
-  const out = defaultMapCategorySet();
-  [
-    "poiLabels",
-    "poiAttraction",
-    "roadLabels",
-    "highway",
-    "transit",
-    "transitLabels",
-    "administrative",
-    "waterLabels",
-    "landscape",
-  ].forEach((k) => {
-    if (out[k]) out[k].vis = "show";
-  });
-  out.poiIcons.vis = "fade";
-  out.roadGeometry.vis = "hide";
-  return out;
-}
-
-function mergeMapCategorySet(target, saved) {
-  if (!saved || typeof saved !== "object") {
-    return target;
-  }
-  MAP_LAYER_CATEGORIES.forEach((c) => {
-    const s = saved[c.key];
-    if (s && typeof s === "object") {
-      if (MAP_VIS_CYCLE.includes(s.vis)) target[c.key].vis = s.vis;
-      if (s.zoom === "" || Number.isFinite(Number(s.zoom))) target[c.key].zoom = s.zoom === "" ? "" : Number(s.zoom);
-      if (s.zoomMax === "" || Number.isFinite(Number(s.zoomMax))) target[c.key].zoomMax = s.zoomMax == null || s.zoomMax === "" ? "" : Number(s.zoomMax);
-    }
-  });
-  return target;
-}
-
-function loadMapCategoryState() {
-  const out = {
-    roadmap: defaultCategorySetFor("roadmap"),
-    sat1: defaultCategorySetFor("sat1"),
-    sat2: defaultCategorySetFor("sat2"),
-  };
-  try {
-    const saved = JSON.parse(localStorage.getItem(MAP_CATEGORY_STORAGE_KEY) || "{}");
-    // New format: { roadmap, sat1, sat2 }. Older format: { roadmap, satellite }
-    // (satellite tuning was the labels state → migrate onto sat2). Oldest (flat)
-    // format: category keys at the top level → migrate onto roadmap + sat2.
-    if (saved.sat1 || saved.sat2) {
-      mergeMapCategorySet(out.roadmap, saved.roadmap);
-      mergeMapCategorySet(out.sat1, saved.sat1);
-      mergeMapCategorySet(out.sat2, saved.sat2);
-    } else if (saved.roadmap || saved.satellite) {
-      mergeMapCategorySet(out.roadmap, saved.roadmap);
-      mergeMapCategorySet(out.sat2, saved.satellite);
-    } else {
-      mergeMapCategorySet(out.roadmap, saved);
-      mergeMapCategorySet(out.sat2, saved);
-    }
-  } catch {
-    /* ignore corrupt storage */
-  }
-  return out;
-}
-
-// Which of the three sets is currently active: roadmap, or (on satellite) sat1/sat2
-// depending on the 文字 toggle (用户 T6).
-function activeMapBaseKey() {
-  if (state.mapBase === "roadmap") {
-    return "roadmap";
-  }
-  return state.mapLabels ? "sat2" : "sat1";
-}
-
-// The default tuning set for a given map key (roadmap / sat1 / sat2). Starts from
-// the hardcoded fallback, then overlays data/site-settings.json (the online default
-// that the local panel writes back to) so end-users see the tuned look.
-function defaultCategorySetFor(key) {
-  const base = key === "sat1" ? hardSat1Set() : key === "sat2" ? hardSat2Set() : hardRoadmapSet();
-  const fromFile = SITE_SETTINGS?.mapLayers?.[key];
-  return fromFile ? mergeMapCategorySet(base, fromFile) : base;
-}
-
-// The tuning set for whichever map is currently showing (edits target this one).
-function activeMapCategoryState() {
-  const key = activeMapBaseKey();
-  if (!state.mapCategoryState) {
-    return defaultCategorySetFor(key);
-  }
-  if (!state.mapCategoryState[key]) {
-    state.mapCategoryState[key] = defaultCategorySetFor(key);
-  }
-  return state.mapCategoryState[key];
-}
-
-function saveMapCategoryState() {
-  try {
-    localStorage.setItem(MAP_CATEGORY_STORAGE_KEY, JSON.stringify(state.mapCategoryState));
-  } catch {
-    /* ignore storage failure */
-  }
-  persistSiteSettings();
-}
-
-// Build the style override rules from the dev tuning state. Applied on top of the
-// base styles for both maps; "auto" categories add nothing (use base) unless a
-// zoom threshold forces a hide below that zoom.
-function categoryStyleRules() {
-  if (!state.mapCategoryState) {
-    return [];
-  }
-  const st = activeMapCategoryState();
-  const zoom = state.map?.getZoom?.() ?? DEFAULT_MAP_ZOOM;
-  const rules = [];
-  const push = (c, stylers) => {
-    const rule = { featureType: c.featureType, stylers };
-    if (c.elementType) {
-      rule.elementType = c.elementType;
-    }
-    rules.push(rule);
-  };
-  MAP_LAYER_CATEGORIES.forEach((c) => {
-    const s = st[c.key] || { vis: "auto", zoom: "", zoomMax: "" };
-    const min = s.zoom !== "" && Number.isFinite(Number(s.zoom)) ? Number(s.zoom) : null;
-    const max = s.zoomMax !== "" && s.zoomMax != null && Number.isFinite(Number(s.zoomMax)) ? Number(s.zoomMax) : null;
-    let vis = s.vis;
-    // Outside the [min, max] zoom window → hidden, whatever the base says (用户 #4:
-    // a category can now also DISAPPEAR again past a second, upper threshold).
-    if ((min !== null && zoom < min) || (max !== null && zoom > max)) {
-      vis = "hide";
-    }
-    if (vis === "auto") {
-      return; // use the base style
-    }
-    if (vis === "show") {
-      push(c, [{ visibility: "on" }]);
-    } else if (vis === "fade") {
-      push(c, [{ visibility: "on" }, { lightness: 50 }, { gamma: 1.8 }]);
-    } else if (vis === "hide") {
-      push(c, [{ visibility: "off" }]);
-    }
-  });
-  return rules;
-}
-
-// True if any category has a zoom threshold (either bound) set — then styles must
-// be re-applied on zoom_changed for both maps.
-function anyCategoryHasThreshold() {
-  const st = activeMapCategoryState() || {};
-  return MAP_LAYER_CATEGORIES.some((c) => {
-    const isNum = (z) => z !== "" && z != null && Number.isFinite(Number(z));
-    return isNum(st[c.key]?.zoom) || isNum(st[c.key]?.zoomMax);
-  });
-}
-
-// The satellite base look. 用户 T5/T6: satellite always renders on the "hybrid" type
-// (so a label layer exists), and this base turns EVERY label off + hides the road
-// lines — a clean, label-free image. Nothing can leak through because the off rule is
-// featureType-agnostic (elementType:"labels" with no featureType = all features). The
-// per-category filter set (卫星1 / 卫星2) then layers specific labels back ON top.
-const SATELLITE_BASE_STYLES = [
-  { featureType: "road", elementType: "geometry", stylers: [{ visibility: "off" }] },
-  { elementType: "labels", stylers: [{ visibility: "off" }] },
-];
 
 // v567：手机端地图视图上下各延伸 180px，预滚到 180px 并锁死（仅放行地图画布、已展开且确实可滚的详情内容区、可滚列表及编辑抽屉）。
 (() => {
@@ -7037,6 +5506,46 @@ const SATELLITE_BASE_STYLES = [
   requestAnimationFrame(lockMobileMapScroll);
   window.setTimeout(lockMobileMapScroll, 120);
 })();
+
+const {
+  markerIconCache,
+  flagColorFor,
+  markerLabel,
+  markerLegendIcon,
+  updateMarkerIcons,
+  markerZIndex,
+  markerStateForItem,
+  markerVisualForItem,
+  markerIcon,
+  setMarkerVisual,
+  stopMarkerIconAnimation,
+  activeMarkerSettings,
+  markerSvgMarkup,
+  lucideMapPinDataUrl,
+} = createMarkerIconController({
+  state,
+  getMarkerSettings: () => MARKER_SETTINGS,
+  getTheme: () => THEME,
+  localize,
+  lerp,
+  easeInOutCubic,
+  hasCoordinates,
+});
+
+const {
+  loadMapCategoryState,
+  activeMapBaseKey,
+  defaultCategorySetFor,
+  activeMapCategoryState,
+  saveMapCategoryState,
+  categoryStyleRules,
+  anyCategoryHasThreshold,
+} = createMapStylesController({
+  state,
+  DEFAULT_MAP_ZOOM,
+  getSiteSettings: () => SITE_SETTINGS,
+  persistSiteSettings,
+});
 
 const {
   mapSearchState,
@@ -7148,7 +5657,22 @@ const {
   displayUmbrellaId,
   parseLooseDateParts,
   looseDateKey,
+  renderContributedArchive: () => renderContributedArchive(),
+});
+
+const {
   renderContributedArchive,
+  renderContributedOverview,
+} = createContributedArchiveRenderer({
+  state,
+  els,
+  isMobileSheet,
+  placeGroupSortValue,
+  renderArchivePlaceDesktop,
+  renderMobilePlaceGroup,
+  renderArchivePlainGroup,
+  bindMobilePlaceGroupToggles,
+  bindArchivePlainGroupToggles,
 });
 
 init();
