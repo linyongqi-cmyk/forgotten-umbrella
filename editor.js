@@ -1,22 +1,35 @@
-import { createWorkbenchDrawer, showLeftPanelOverlay } from "./js/editor-panel-utils.js?v=510";
+import { createWorkbenchDrawer } from "./js/editor-panel-utils.js?v=510";
 import { attachBubbleShape } from "./js/popover-bubble.js?v=517";
 import {
   autoSaveStatusMessage,
-  draftCloseAction,
   editorEscapeAction,
-  submissionReadErrorMessage,
 } from "./scripts/editor-feedback.mjs";
 import {
   listMarkerGroups,
   markerGroupPositionFor,
   newMarkerGroupSettingsDraft,
-  sanitizeMarkerGroupStyle,
   updateMarkerGroupSettings,
 } from "./js/marker-groups.mjs";
 import {
   EDITOR_ICON_TRANSLATE,
   triggerEditorTranslate,
 } from "./js/editor-translate.mjs";
+import {
+  parseDialogueLines,
+  flowTextLike,
+  openDialogueModal,
+} from "./js/editor/dialogue-modal.mjs";
+import { openCropModal } from "./js/editor/crop-modal.mjs";
+import { createAreaLevelsController } from "./js/editor/area-levels.mjs";
+import { createTextsEditorController } from "./js/editor/texts-editor.mjs";
+import { createThemeEditorController } from "./js/editor/theme-editor.mjs";
+import { createMarkerEditorController } from "./js/editor/marker-editor.mjs";
+import { createInboxController } from "./js/editor/inbox.mjs";
+import { createHiddenPanelController } from "./js/editor/hidden-panel.mjs";
+import {
+  historyLabelFor,
+  createEditHistoryController,
+} from "./js/editor/edit-history.mjs";
 
 // 本机专用管理后台模块（仅当 IS_LOCAL 为 true 时由 app.js 动态 import 加载）。
 // 注意：TEXTS、MARKER_SETTINGS、THEME、SITE_SETTINGS 这 4 个顶层 let 变量严禁在此解构，
@@ -138,6 +151,121 @@ const EDITOR_ICON_HIDE =
 const EDITOR_ICON_BOOK_STUDIO =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
 
+const {
+  loadAreas,
+  onLevel1Change,
+  onLevel2Change,
+  onLevel3Change,
+  hydrateLevels,
+  collectLevelsForSave,
+} = createAreaLevelsController({ editor });
+
+const {
+  hydrate: hydrateEditHistoryFromServer,
+  record: recordEditHistory,
+  sync: syncEditHistory,
+  clear: clearEditHistory,
+  onListClick: onEditHistoryClick,
+} = createEditHistoryController({
+  state,
+  editor,
+  IS_LOCAL,
+  getRawById,
+  hasCoordinates,
+  closeFocusMode,
+  openEditor,
+  closeEditor,
+  switchToMapView,
+  centerInEditorGap,
+  loadUmbrellaData,
+  render,
+  apiPost,
+  showEditorToast,
+});
+
+const textsEditorCtl = createTextsEditorController({
+  ctx,
+  editor,
+  STATS_TYPE_ORDER,
+  EDITOR_ICON_TEXTS,
+  renderChevronIcon,
+  renderAbout,
+  render,
+  closeOtherWorkbenchTools,
+  snapshotEditorFields,
+  confirmSaveEditorDraftOnClose,
+  apiPost,
+  showEditorToast,
+});
+
+const themeEditorCtl = createThemeEditorController({
+  ctx,
+  state,
+  els,
+  editor,
+  THEME_DEFAULTS,
+  THEME_RANGES,
+  EDITOR_ICON_THEME,
+  clampThemeValue,
+  sanitizeTheme,
+  applyTheme,
+  selectUmbrella,
+  openFocusMode,
+  closeFocusMode,
+  closeOtherWorkbenchTools,
+  confirmSaveEditorDraftOnClose,
+  apiPost,
+  showEditorToast,
+});
+
+const markerEditorCtl = createMarkerEditorController({
+  ctx,
+  editor,
+  markerIconCache,
+  MARKER_CATEGORIES,
+  MARKER_COLORS,
+  MARKER_STATE_KEYS,
+  MARKER_STATE_SHORT_LABELS,
+  EDITOR_ICON_MARKER,
+  sanitizeMarkerSettings,
+  markerLabel,
+  markerSvgMarkup,
+  updateMarkerIcons,
+  renderMapMarkers,
+  filteredUmbrellas,
+  syncMarkerFilter,
+  closeOtherWorkbenchTools,
+  confirmSaveEditorDraftOnClose,
+  apiPost,
+  showEditorToast,
+});
+
+const inboxCtl = createInboxController({
+  state,
+  loadUmbrellaData,
+  render,
+  openEditor,
+  switchToMapView,
+  centerInEditorGap,
+  closeOtherWorkbenchTools,
+  apiPost,
+  showEditorToast,
+});
+
+const hiddenPanelCtl = createHiddenPanelController({
+  state,
+  loadUmbrellaData,
+  render,
+  recordEditHistory,
+  closeOtherWorkbenchTools,
+  apiPost,
+  showEditorToast,
+});
+
+function openCropForIndex(index) {
+  openCropModal((editor.flow || [])[index], { isVideoFile, afterFlowEdit });
+}
+
 function setupEditor() {
   // The three local-only buttons (edit / 文案 / 新增) live in one fixed toolbar
   // stacked at the bottom-right, just above the globe button (item 11). Icons
@@ -210,9 +338,9 @@ function setupEditor() {
   document.body.appendChild(workbench);
   editor.workbench = workbench;
 
-  setupTextsEditor();
-  setupThemeEditor();
-  setupMarkerEditor();
+  textsEditorCtl.setup();
+  themeEditorCtl.setup();
+  markerEditorCtl.setup();
 
   const drawer = document.createElement("aside");
   drawer.className = "editor-drawer";
@@ -735,7 +863,7 @@ function setupEditor() {
   inboxButton.innerHTML = EDITOR_ICON_INBOX;
   inboxButton.title = "投稿收件箱";
   inboxButton.setAttribute("aria-label", "投稿收件箱");
-  inboxButton.addEventListener("click", openInbox);
+  inboxButton.addEventListener("click", inboxCtl.open);
   toolbar.insertBefore(inboxButton, addButton);
   editor.inboxButton = inboxButton;
 
@@ -747,7 +875,7 @@ function setupEditor() {
   hiddenButton.innerHTML = EDITOR_ICON_HIDE;
   hiddenButton.title = "已隐藏的标点";
   hiddenButton.setAttribute("aria-label", "已隐藏的标点");
-  hiddenButton.addEventListener("click", openHiddenPanel);
+  hiddenButton.addEventListener("click", hiddenPanelCtl.open);
   toolbar.insertBefore(hiddenButton, addButton);
   editor.hiddenButton = hiddenButton;
 
@@ -908,7 +1036,7 @@ function setupEditor() {
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "crop") {
-        openCropModal(idx);
+        openCropForIndex(idx);
       } else if (action === "delete") {
         if (!window.confirm(`确定从内容中移除「${block.file || "此图片"}」？`)) return;
         editor.flow.splice(idx, 1);
@@ -1019,22 +1147,20 @@ function closeOtherWorkbenchTools(keep) {
     state.welcomeBlurOpen = false;
     syncWelcomeBlurAdjust();
   }
-  if (keep !== "inbox" && inboxState.modal && !inboxState.modal.hidden) {
-    closeInbox();
+  if (keep !== "inbox" && inboxCtl.isOpen()) {
+    inboxCtl.close();
   }
-  if (keep !== "hidden" && hiddenState.modal && !hiddenState.modal.hidden) {
-    closeHiddenPanel();
+  if (keep !== "hidden" && hiddenPanelCtl.isOpen()) {
+    hiddenPanelCtl.close();
   }
-  if (keep !== "texts" && textsEditor.overlay && !textsEditor.overlay.hidden) {
-    textsEditor.overlay.hidden = true;
+  if (keep !== "texts" && textsEditorCtl.isOpen()) {
+    textsEditorCtl.hide();
   }
-  if (keep !== "theme" && themeEditor.overlay && !themeEditor.overlay.hidden) {
-    dismissThemeEditor();
+  if (keep !== "theme" && themeEditorCtl.isOpen()) {
+    themeEditorCtl.dismiss();
   }
-  if (keep !== "marker" && markerEditor.overlay && !markerEditor.overlay.hidden) {
-    markerEditor.draft = sanitizeMarkerSettings(markerEditor.original || ctx.MARKER_SETTINGS);
-    applyMarkerDraft();
-    markerEditor.overlay.hidden = true;
+  if (keep !== "marker" && markerEditorCtl.isOpen()) {
+    markerEditorCtl.discardAndHide();
   }
 }
 
@@ -1621,106 +1747,6 @@ const MEDIA_ROLE_LABELS = {
   illustration: "插图",
 };
 
-// ---- Dialogue blocks (item 9 / T10) -----------------------------------------
-// In the editor a dialogue is edited as a list of lines, each with a speaker
-// (投稿者 / 編者, plus a "none" marker line like a date divider) and a bilingual
-// ja/en body. On disk it stays the SAME text format as before — ja/en multiline
-// strings with "投稿者：…" / "Sender: …" prefixes — so the detail page renderer
-// (renderDialogueLines) and the build/api code don't change. We only parse on
-// load and re-serialize on save.
-const DIALOGUE_SPEAKERS = {
-  sender: { ja: "投稿者", en: "Sender" },
-  editor: { ja: "編者", en: "Editor" },
-};
-
-function dialogueSpeakerFromLabel(label) {
-  const s = String(label || "").trim();
-  if (/編|编|editor/i.test(s)) return "editor";
-  if (/投稿|sender/i.test(s)) return "sender";
-  return null;
-}
-
-// Split one language's multiline text into classified lines: speaker-prefixed
-// lines become {speaker, body}; everything else (e.g. a "[2026.04.24]" marker)
-// becomes a {speaker:"none", body} line.
-function splitDialogueRaw(text) {
-  return String(text || "")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const m = line.match(/^([^：:]{1,12})[：:]\s*(.*)$/);
-      if (m) {
-        const sp = dialogueSpeakerFromLabel(m[1]);
-        if (sp) return { speaker: sp, body: m[2] };
-      }
-      return { speaker: "none", body: line };
-    });
-}
-
-// Pair the ja and en lines into structured {speaker, ja, en} entries. They are
-// normally 1:1 in order, but one language can carry an extra marker line (the
-// ja-only "[date]" divider) — a "none" line consumes only its own language so
-// the rest stays aligned.
-function parseDialogueLines(textJa, textEn) {
-  const ja = splitDialogueRaw(textJa);
-  const en = splitDialogueRaw(textEn);
-  const lines = [];
-  let i = 0;
-  let j = 0;
-  while (i < ja.length || j < en.length) {
-    const a = ja[i];
-    const b = en[j];
-    if (a && a.speaker === "none" && (!b || b.speaker !== "none")) {
-      lines.push({ speaker: "none", ja: a.body, en: "" });
-      i += 1;
-    } else if (b && b.speaker === "none" && (!a || a.speaker !== "none")) {
-      lines.push({ speaker: "none", ja: "", en: b.body });
-      j += 1;
-    } else if (a && b) {
-      lines.push({ speaker: a.speaker !== "none" ? a.speaker : b.speaker, ja: a.body, en: b.body });
-      i += 1;
-      j += 1;
-    } else if (a) {
-      lines.push({ speaker: a.speaker, ja: a.body, en: "" });
-      i += 1;
-    } else {
-      lines.push({ speaker: b.speaker, ja: "", en: b.body });
-      j += 1;
-    }
-  }
-  if (!lines.length) {
-    lines.push({ speaker: "sender", ja: "", en: "" });
-  }
-  return lines;
-}
-
-// Structured lines → the on-disk {ja, en} text (with speaker prefixes).
-function serializeDialogueLines(lines) {
-  const jaParts = [];
-  const enParts = [];
-  (lines || []).forEach((ln) => {
-    const ja = (ln.ja || "").trim();
-    const en = (ln.en || "").trim();
-    if (ln.speaker === "none") {
-      if (ja) jaParts.push(ja);
-      if (en) enParts.push(en);
-    } else {
-      const lbl = DIALOGUE_SPEAKERS[ln.speaker] || DIALOGUE_SPEAKERS.sender;
-      if (ja) jaParts.push(`${lbl.ja}：${ja}`);
-      if (en) enParts.push(`${lbl.en}: ${en}`);
-    }
-  });
-  return { ja: jaParts.join("\n"), en: enParts.join("\n") };
-}
-
-// The {ja, en} text for any text-like flow item (paragraph or dialogue).
-function flowTextLike(item) {
-  if (item.kind === "dialogue") {
-    return serializeDialogueLines(item.lines);
-  }
-  return { ja: (item.textJa || "").trim(), en: (item.textEn || "").trim() };
-}
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -1835,95 +1861,6 @@ function renderFlowTextBlock(item, row, moveButtons) {
   });
 }
 
-function openDialogueModal(item, afterFlowEdit) {
-  const overlay = document.createElement("div");
-  overlay.className = "dlg-modal";
-  const renderLines = () => {
-    const body = overlay.querySelector(".dlg-modal-body");
-    if (!body) return;
-    body.innerHTML = item.lines
-      .map(
-        (ln, li) => `
-      <div class="dlg-modal-line" data-li="${li}">
-        <div class="dlg-modal-line-head">
-          <select class="editor-dlg-speaker">
-            <option value="sender" ${ln.speaker === "sender" ? "selected" : ""}>投稿者</option>
-            <option value="editor" ${ln.speaker === "editor" ? "selected" : ""}>編者</option>
-            <option value="none" ${ln.speaker === "none" ? "selected" : ""}>—（旁白）</option>
-          </select>
-          <div class="dlg-modal-line-actions">
-            <button type="button" class="dlg-line-up" title="上移" ${li === 0 ? "disabled" : ""}>↑</button>
-            <button type="button" class="dlg-line-down" title="下移" ${li === item.lines.length - 1 ? "disabled" : ""}>↓</button>
-            ${item.lines.length > 1 ? `<button type="button" class="dlg-line-del" title="删除">✕</button>` : ""}
-          </div>
-        </div>
-        <div class="dlg-modal-line-inputs">
-          <textarea class="editor-dlg-ja" placeholder="日本語">${escapeHtml(ln.ja || "")}</textarea>
-          <textarea class="editor-dlg-en" placeholder="English">${escapeHtml(ln.en || "")}</textarea>
-        </div>
-      </div>`,
-      )
-      .join("");
-    body.querySelectorAll(".dlg-modal-line").forEach((lineEl, li) => {
-      const ln = item.lines[li];
-      lineEl.querySelector(".editor-dlg-speaker").addEventListener("change", (e) => {
-        ln.speaker = e.target.value;
-      });
-      lineEl.querySelector(".editor-dlg-ja").addEventListener("input", (e) => {
-        ln.ja = e.target.value;
-      });
-      lineEl.querySelector(".editor-dlg-en").addEventListener("input", (e) => {
-        ln.en = e.target.value;
-      });
-      lineEl.querySelector(".dlg-line-up")?.addEventListener("click", () => {
-        if (li > 0) {
-          [item.lines[li - 1], item.lines[li]] = [item.lines[li], item.lines[li - 1]];
-          renderLines();
-        }
-      });
-      lineEl.querySelector(".dlg-line-down")?.addEventListener("click", () => {
-        if (li < item.lines.length - 1) {
-          [item.lines[li + 1], item.lines[li]] = [item.lines[li], item.lines[li + 1]];
-          renderLines();
-        }
-      });
-      lineEl.querySelector(".dlg-line-del")?.addEventListener("click", () => {
-        if (item.lines.length > 1) {
-          item.lines.splice(li, 1);
-          renderLines();
-        }
-      });
-    });
-  };
-  overlay.innerHTML = `
-    <div class="dlg-modal-card" role="dialog" aria-label="编辑对话">
-      <div class="dlg-modal-head">
-        <span>编辑对话（共 ${item.lines.length} 句）</span>
-        <div class="dlg-modal-head-actions">
-          <button type="button" class="dlg-modal-add">＋ 添加一句</button>
-          <button type="button" class="dlg-modal-done">完成</button>
-        </div>
-      </div>
-      <div class="dlg-modal-body"></div>
-    </div>`;
-  document.body.appendChild(overlay);
-  renderLines();
-  const close = () => {
-    overlay.remove();
-    afterFlowEdit();
-  };
-  overlay.querySelector(".dlg-modal-add").addEventListener("click", () => {
-    const lastReal = item.lines.findLast((l) => l.speaker !== "none");
-    const next = lastReal && lastReal.speaker === "sender" ? "editor" : "sender";
-    item.lines.push({ speaker: next, ja: "", en: "" });
-    overlay.querySelector(".dlg-modal-head span").textContent = `编辑对话（共 ${item.lines.length} 句）`;
-    renderLines();
-  });
-  overlay.querySelector(".dlg-modal-done").addEventListener("click", close);
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) close();
-  });
-}
 
 function renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit) {
   if (!Array.isArray(item.lines) || !item.lines.length) {
@@ -2100,189 +2037,12 @@ function onFlowAction(action, index) {
     item._settingsOpen = !item._settingsOpen;
     renderFlow();
   } else if (action === "crop") {
-    openCropModal(index);
+    openCropForIndex(index);
   } else if (action === "weather") {
     fetchWeatherForMedia(item.id);
   }
 }
 
-// 用户 #8: non-destructive crop editor. Pick an aspect (原图/free + standard ratios),
-// drag to pan, slider to zoom. Saves { aspect, scale, posX, posY, (ar for free) } onto
-// the flow item — the original file is never touched; only the site display changes.
-const CROP_ASPECT_OPTIONS = [
-  ["free", "原图"],
-  ["custom", "自由"],
-  ["1:1", "1:1"],
-  ["4:3", "4:3"],
-  ["3:4", "3:4"],
-  ["16:9", "16:9"],
-  ["9:16", "9:16"],
-];
-function openCropModal(index) {
-  const item = (editor.flow || [])[index];
-  if (!item || isVideoFile(item.file)) {
-    return;
-  }
-  const draft = item.crop
-    ? { aspect: item.crop.aspect || "free", scale: item.crop.scale || 1, posX: item.crop.posX ?? 50, posY: item.crop.posY ?? 50 }
-    : { aspect: "free", scale: 1, posX: 50, posY: 50 };
-  // 用户 T4: 自由比例 remembers its chosen box ratio (w/h) across re-opens.
-  let customAR = item.crop && item.crop.aspect === "custom" && Number.isFinite(item.crop.ar) ? item.crop.ar : null;
-  const overlay = document.createElement("div");
-  overlay.className = "crop-modal";
-  overlay.innerHTML = `
-    <div class="crop-modal-inner">
-      <div class="crop-stage" id="crop-stage">
-        <img class="crop-img" id="crop-img" src="${escapeHtml(item.src || item.thumb || "")}" alt="" draggable="false" />
-        <span class="crop-resize-handle" id="crop-resize" aria-hidden="true" hidden></span>
-      </div>
-      <div class="crop-ratios">${CROP_ASPECT_OPTIONS.map(([v, l]) => `<button type="button" data-aspect="${v}">${l}</button>`).join("")}</div>
-      <label class="crop-zoom-row">缩放<input type="range" class="crop-zoom" min="1" max="4" step="0.01" value="${draft.scale}"></label>
-      <div class="crop-actions">
-        <button type="button" class="crop-reset" aria-label="还原原图" title="还原原图"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
-        <button type="button" class="crop-cancel" aria-label="取消" title="取消"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-        <button type="button" class="crop-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
-      </div>
-    </div>`;
-  document.body.appendChild(overlay);
-  const stage = overlay.querySelector("#crop-stage");
-  const img = overlay.querySelector("#crop-img");
-  const resizeHandle = overlay.querySelector("#crop-resize");
-  let naturalAR = 1;
-  let lastMax = { maxW: 360, maxH: 300 }; // remembered for the free-resize handle
-  const apply = () => {
-    const isCustom = draft.aspect === "custom";
-    let arNum;
-    if (isCustom) {
-      arNum = customAR || naturalAR;
-    } else if (draft.aspect !== "free") {
-      const [w, h] = draft.aspect.split(":");
-      arNum = Number(w) / Number(h);
-    } else {
-      arNum = naturalAR;
-    }
-    // Explicit px dims (not aspect-ratio) so a tall/wide crop always fits the box.
-    const inner = overlay.querySelector(".crop-modal-inner");
-    const maxW = Math.min((inner?.clientWidth || 360) - 32, 360);
-    const maxH = window.innerHeight * 0.52;
-    lastMax = { maxW, maxH };
-    let W = maxW;
-    let H = W / arNum;
-    if (H > maxH) {
-      H = maxH;
-      W = H * arNum;
-    }
-    stage.style.width = `${Math.round(W)}px`;
-    stage.style.height = `${Math.round(H)}px`;
-    img.style.cssText = `width:100%;height:100%;object-fit:cover;object-position:${draft.posX}% ${draft.posY}%;transform:scale(${draft.scale});transform-origin:${draft.posX}% ${draft.posY}%;`;
-    overlay.querySelectorAll("[data-aspect]").forEach((b) => b.classList.toggle("is-active", b.dataset.aspect === draft.aspect));
-    // The free-resize corner handle only appears in 自由 mode.
-    if (resizeHandle) {
-      resizeHandle.hidden = !isCustom;
-    }
-    stage.classList.toggle("is-custom", isCustom);
-  };
-  const onReady = () => {
-    naturalAR = (img.naturalWidth || 1) / (img.naturalHeight || 1);
-    if (!customAR) {
-      customAR = naturalAR; // 自由 starts from the image's own ratio
-    }
-    apply();
-  };
-  if (img.complete && img.naturalWidth) {
-    onReady();
-  } else {
-    img.onload = onReady;
-  }
-  overlay.querySelectorAll("[data-aspect]").forEach((b) => b.addEventListener("click", () => {
-    draft.aspect = b.dataset.aspect;
-    apply();
-  }));
-  overlay.querySelector(".crop-zoom").addEventListener("input", (e) => {
-    draft.scale = parseFloat(e.target.value);
-    apply();
-  });
-  // 用户 T4: 自由 mode — drag the bottom-right handle to set an arbitrary crop-box
-  // ratio. The box always refits the available area, so only the SHAPE follows the
-  // drag (width vs height), keeping it on-screen.
-  let resizing = null;
-  resizeHandle?.addEventListener("pointerdown", (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    const rect = stage.getBoundingClientRect();
-    resizing = { left: rect.left, top: rect.top };
-    resizeHandle.setPointerCapture(e.pointerId);
-  });
-  resizeHandle?.addEventListener("pointermove", (e) => {
-    if (!resizing) {
-      return;
-    }
-    const W = Math.max(60, Math.min(lastMax.maxW, e.clientX - resizing.left));
-    const H = Math.max(60, Math.min(lastMax.maxH, e.clientY - resizing.top));
-    customAR = W / H;
-    draft.aspect = "custom";
-    apply();
-  });
-  const endResize = (e) => {
-    if (resizing) {
-      resizing = null;
-      resizeHandle.releasePointerCapture?.(e.pointerId);
-    }
-  };
-  resizeHandle?.addEventListener("pointerup", endResize);
-  resizeHandle?.addEventListener("pointercancel", endResize);
-  let dragging = null;
-  stage.addEventListener("pointerdown", (e) => {
-    if (e.target === resizeHandle) {
-      return; // the resize handle manages its own drag
-    }
-    dragging = { x: e.clientX, y: e.clientY, px: draft.posX, py: draft.posY };
-    stage.setPointerCapture(e.pointerId);
-  });
-  stage.addEventListener("pointermove", (e) => {
-    if (!dragging) {
-      return;
-    }
-    const r = stage.getBoundingClientRect();
-    const dx = ((e.clientX - dragging.x) / r.width) * 100;
-    const dy = ((e.clientY - dragging.y) / r.height) * 100;
-    draft.posX = Math.min(100, Math.max(0, dragging.px - dx));
-    draft.posY = Math.min(100, Math.max(0, dragging.py - dy));
-    apply();
-  });
-  const endDrag = () => {
-    dragging = null;
-  };
-  stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
-  const close = () => overlay.remove();
-  overlay.querySelector(".crop-cancel").addEventListener("click", close);
-  overlay.addEventListener("click", (e) => {
-    if (e.target === overlay) {
-      close();
-    }
-  });
-  overlay.querySelector(".crop-reset").addEventListener("click", () => {
-    item.crop = null;
-    afterFlowEdit();
-    close();
-  });
-  overlay.querySelector(".crop-save").addEventListener("click", () => {
-    if (draft.aspect === "free" && draft.scale === 1 && draft.posX === 50 && draft.posY === 50) {
-      item.crop = null;
-    } else {
-      const out = { aspect: draft.aspect, scale: draft.scale, posX: draft.posX, posY: draft.posY };
-      if (draft.aspect === "free") {
-        out.ar = naturalAR;
-      } else if (draft.aspect === "custom") {
-        out.ar = customAR || naturalAR; // 用户 T4: remember the free-form box ratio
-      }
-      item.crop = out;
-    }
-    afterFlowEdit();
-    close();
-  });
-}
 
 // Re-render the content list, mark unsaved (item 13) + refresh preview (item 10).
 function afterFlowEdit() {
@@ -2460,193 +2220,6 @@ function onUnitStatusChange(unit, event, statusWrap, otherInput) {
   unit.status = Array.from(statusWrap.querySelectorAll('input[type="checkbox"]:checked')).map((b) => b.value);
 }
 
-// ---- Cascading Japan address levels ----------------------------------------
-
-function levelLabel(item) {
-  return `${item.jp} ${item.en}`;
-}
-
-function fillDatalist(datalist, items) {
-  // 用户 #2/#3: an "unknown" pick at every level (some contributed umbrellas can't
-  // give an exact prefecture/city/ward), listed LAST at the bottom of the dropdown.
-  // Picking it just stores "unknown" for that level; it matches no child, so deeper
-  // levels stay hidden.
-  datalist.innerHTML =
-    items.map((item) => `<option value="${escapeHtml(levelLabel(item))}"></option>`).join("") +
-    `<option value="unknown"></option>`;
-}
-
-async function loadAreas() {
-  try {
-    const response = await fetch("data/japan-areas.json", { cache: "force-cache" });
-    const data = await response.json();
-    const all = Array.isArray(data.prefectures) ? data.prefectures : [];
-    // Float the most-used prefectures to the top, keep the rest in order.
-    const priorityNames = ["Kyoto", "Tokyo", "Chiba", "Osaka"];
-    const priority = priorityNames.map((en) => all.find((p) => p.en === en)).filter(Boolean);
-    const rest = all.filter((p) => !priorityNames.includes(p.en));
-    editor.areas = [...priority, ...rest];
-    editor.prefByLabel = {};
-    editor.areas.forEach((pref) => {
-      editor.prefByLabel[levelLabel(pref)] = pref;
-    });
-    fillDatalist(editor.dl2, editor.areas);
-  } catch (error) {
-    console.error("加载日本地址数据失败", error);
-    editor.areas = [];
-    editor.prefByLabel = {};
-  }
-}
-
-function onLevel1Change() {
-  const mode = editor.lvl1.value;
-  editor.lvlOther.hidden = mode !== "other";
-  const japan = mode === "japan";
-  editor.lvl2.hidden = !japan;
-  if (!japan) {
-    editor.lvl3.hidden = true;
-    editor.lvl4.hidden = true;
-    return;
-  }
-  // Re-show child levels that already have a valid selection.
-  const pref = editor.prefByLabel?.[editor.lvl2.value];
-  editor.lvl3.hidden = !pref;
-  const city = editor.cityByLabel?.[editor.lvl3.value];
-  editor.lvl4.hidden = !(city && city.wards.length);
-}
-
-function populateCities(pref) {
-  editor.cityByLabel = {};
-  if (pref) {
-    pref.cities.forEach((city) => {
-      editor.cityByLabel[levelLabel(city)] = city;
-    });
-    fillDatalist(editor.dl3, pref.cities);
-    editor.lvl3.hidden = false;
-  } else {
-    editor.dl3.replaceChildren();
-    editor.lvl3.hidden = true;
-  }
-}
-
-function populateWards(city) {
-  editor.wardByLabel = {};
-  if (city && city.wards.length) {
-    city.wards.forEach((ward) => {
-      editor.wardByLabel[levelLabel(ward)] = ward;
-    });
-    fillDatalist(editor.dl4, city.wards);
-    editor.lvl4.hidden = false;
-  } else {
-    editor.dl4.replaceChildren();
-    editor.lvl4.hidden = true;
-  }
-}
-
-// Picking a prefecture opens the city dropdown (empty) for the user to choose — it
-// does NOT auto-pick a city. Auto-picking the first one silently fabricated a wrong
-// value (e.g. Tokyo → "Chiyoda Ward" the user never chose), which looked like the
-// next level was "stuck" and got saved as a wrong city (用户 bug).
-function onLevel2Change() {
-  const pref = editor.prefByLabel?.[editor.lvl2.value];
-  editor.lvl3.value = "";
-  editor.lvl4.value = "";
-  populateCities(pref); // shows the (empty) city dropdown when a prefecture is set
-  populateWards(null); // ward stays hidden until a city that has wards is picked
-}
-
-// Picking a city opens the ward dropdown (empty) only if that city has wards — it
-// does NOT auto-pick a ward.
-function onLevel3Change() {
-  const city = editor.cityByLabel?.[editor.lvl3.value];
-  editor.lvl4.value = "";
-  populateWards(city);
-}
-
-// Populate the level controls from a record's stored locationLevels (romaji).
-function hydrateLevels(raw) {
-  const levels = Array.isArray(raw.locationLevels) ? raw.locationLevels : [];
-  editor.lvl2.value = "";
-  editor.lvl3.value = "";
-  editor.lvl4.value = "";
-  editor.lvlOther.value = "";
-
-  const pref = (editor.areas || []).find((p) => p.en === levels[0]);
-  if (levels.length === 1 && String(levels[0]).toLowerCase() === "unknown") {
-    editor.lvl1.value = "unknown";
-  } else if (pref) {
-    editor.lvl1.value = "japan";
-    editor.lvl2.value = levelLabel(pref);
-    onLevel2Change();
-    // A stored "unknown" at the city level (Tokyo → unknown) reloads as the literal
-    // "unknown" pick; otherwise match the real city/ward.
-    if (String(levels[1] || "").toLowerCase() === "unknown") {
-      editor.lvl3.value = "unknown";
-    } else {
-      const city = pref.cities.find((c) => c.en === levels[1]);
-      if (city) {
-        editor.lvl3.value = levelLabel(city);
-        onLevel3Change();
-        if (String(levels[2] || "").toLowerCase() === "unknown") {
-          editor.lvl4.value = "unknown";
-        } else {
-          const ward = city.wards.find((w) => w.en === levels[2]);
-          if (ward) {
-            editor.lvl4.value = levelLabel(ward);
-          }
-        }
-      }
-    }
-  } else if (levels.length) {
-    // Old / unmatched data → keep it as free "other" text.
-    editor.lvl1.value = "other";
-    editor.lvlOther.value = levels.join(", ");
-  } else {
-    editor.lvl1.value = "japan";
-  }
-  onLevel1Change();
-}
-
-// A level input reading literally "unknown" (the last option in every dropdown) is a
-// real, saved value meaning "known this far, unsure below" — NOT dropped (用户: unknown
-// 要能正常保存). A blank sub-level is simply omitted.
-function isUnknownLevel(value) {
-  return String(value || "").trim().toLowerCase() === "unknown";
-}
-
-function collectLevelsForSave() {
-  const mode = editor.lvl1.value;
-  if (mode === "unknown") {
-    return ["unknown"];
-  }
-  if (mode === "other") {
-    const text = editor.lvlOther.value.trim();
-    return text ? [text] : [];
-  }
-  const out = [];
-  const v2 = editor.lvl2.value.trim();
-  const pref = editor.prefByLabel?.[v2];
-  if (pref) {
-    out.push(pref.en);
-    const v3 = editor.lvl3.value.trim();
-    const city = editor.cityByLabel?.[v3];
-    if (city) {
-      out.push(city.en);
-      const v4 = editor.lvl4.value.trim();
-      const ward = editor.wardByLabel?.[v4];
-      if (ward) {
-        out.push(ward.en);
-      } else if (!editor.lvl4.hidden && isUnknownLevel(v4)) {
-        out.push("unknown"); // ward explicitly unknown
-      }
-    } else if (isUnknownLevel(v3)) {
-      out.push("unknown"); // city explicitly unknown
-    }
-  } else if (isUnknownLevel(v2)) {
-    out.push("unknown"); // prefecture explicitly unknown (same as lvl1 = Unknown)
-  }
-  return out;
-}
 
 function toggleEditMode() {
   state.editMode = !state.editMode;
@@ -2676,12 +2249,6 @@ function toggleEditMode() {
   }
 }
 
-// ---- 文案編集: edit the bilingual UI copy in data/texts.json (item 12) -------
-// Local-only. Edits existing copy only (no "add paragraph" — paragraphs are kept
-// in sync with what's already there, separated by a blank line in the textareas).
-
-const textsEditor = { overlay: null, savedSnapshot: "" };
-
 function snapshotEditorFields(overlay) {
   if (!overlay) return "";
   return JSON.stringify(Array.from(overlay.querySelectorAll("input:not([type=file]), textarea, select"), (input) => ({
@@ -2692,1207 +2259,6 @@ function snapshotEditorFields(overlay) {
 
 function confirmSaveEditorDraftOnClose(label, hasChanges) {
   return !hasChanges || window.confirm(`${label}有尚未保存的修改。\n点「确定」保存并关闭，点「取消」放弃修改并关闭。`);
-}
-
-function handleCopyParagraphEnter(event) {
-  const field = event.target;
-  if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229 ||
-      event.altKey || event.ctrlKey || event.metaKey || !field.matches("textarea[data-texts-field]")) return;
-
-  event.preventDefault();
-  // Native insertion preserves the textarea's undo history where supported.
-  if (document.execCommand?.("insertText", false, "\n\n")) return;
-  field.setRangeText("\n\n", field.selectionStart, field.selectionEnd, "end");
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-function setupTextsEditor() {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "texts-toggle";
-  // Reuse .editor-toggle so it's the exact same size/style as the 编辑模式 button
-  // (icon-only, item 11).
-  btn.className = "editor-toggle texts-toggle";
-  btn.innerHTML = EDITOR_ICON_TEXTS;
-  btn.title = "文案編集（类型说明文 / 统计页说明文，日英双语）";
-  btn.setAttribute("aria-label", "文案編集");
-  btn.addEventListener("click", openTextsEditor);
-  (editor.toolbar || document.body).appendChild(btn);
-}
-
-// Paragraph array <-> textarea: paragraphs are separated by a blank line.
-function parasToText(value) {
-  return (Array.isArray(value) ? value : []).join("\n\n");
-}
-function textToParas(text) {
-  return String(text || "")
-    .replace(/\r\n?/g, "\n")
-    .split(/\n[ \t]*\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}
-
-function openTextsEditor() {
-  closeOtherWorkbenchTools("texts");
-  if (!textsEditor.overlay) {
-    buildTextsEditor();
-  }
-  fillTextsEditor();
-  textsEditor.overlay.querySelectorAll("[data-texts-section-toggle]").forEach((button) => {
-    const section = button.closest(".texts-section");
-    section.classList.add("is-collapsed");
-    button.setAttribute("aria-expanded", "false");
-    button.innerHTML = `${renderChevronIcon(false)}<span>${button.textContent}</span>`;
-  });
-  textsEditor.savedSnapshot = snapshotEditorFields(textsEditor.overlay);
-  showLeftPanelOverlay(textsEditor.overlay);
-}
-
-function closeTextsEditor() {
-  if (textsEditor.overlay) {
-    const action = draftCloseAction(
-      snapshotEditorFields(textsEditor.overlay) !== textsEditor.savedSnapshot,
-      confirmSaveEditorDraftOnClose("文案", snapshotEditorFields(textsEditor.overlay) !== textsEditor.savedSnapshot),
-    );
-    if (action === "save") {
-      saveTextsEditor();
-      return;
-    }
-    textsEditor.overlay.hidden = true;
-  }
-}
-
-function buildTextsEditor() {
-  const overlay = document.createElement("div");
-  overlay.className = "texts-editor-overlay";
-  overlay.hidden = true;
-
-  // The type sections, in the same order as the stats cross-tab.
-  const typeSections = STATS_TYPE_ORDER.map(
-    (key) => `
-      <fieldset class="texts-section is-collapsed" data-texts-type="${escapeHtml(key)}">
-        <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>${escapeHtml(key)}</span></button></legend>
-        <div class="texts-section-body">
-          <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="type-ja" rows="4"></textarea></label>
-          <label data-texts-lang="en"><span>English</span><textarea data-texts-field="type-en" rows="4"></textarea></label>
-        </div>
-      </fieldset>`,
-  ).join("");
-
-  const langCycleOrder = [
-    {
-      mode: "both",
-      title: "当前：双语（点击切换日语）",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages preview-icon" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`,
-    },
-    {
-      mode: "ja",
-      title: "当前：仅日语（点击切换英语）",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-letter-j preview-icon" aria-hidden="true"><path d="M17 4v11a5 5 0 01-10 0"/></svg>`,
-    },
-    {
-      mode: "en",
-      title: "当前：仅英语（点击切换双语）",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-letter-e preview-icon" aria-hidden="true"><path d="M18 4H7a1 1 0 00-1 1v14a1 1 0 001 1h11"/><path d="M6 12h8"/></svg>`,
-    },
-  ];
-
-  overlay.innerHTML = `
-    <div class="texts-editor texts-copy-editor" role="dialog" aria-label="文案編集" data-lang-mode="both">
-      <header class="texts-editor-head marker-panel-head">
-        <strong>文案</strong>
-        <div class="marker-panel-actions"><button type="button" class="texts-lang-cycle" data-texts-lang-cycle title="${langCycleOrder[0].title}" aria-label="切换语言视图">${langCycleOrder[0].icon}</button><button type="button" class="texts-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button><button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-      </header>
-      <div class="texts-controls-wrap">
-        <p class="texts-editor-hint">回车分段，Shift + 回车只换行。</p>
-        <div class="texts-page-filter" role="tablist" aria-label="页面筛选">
-          <button type="button" class="texts-page-tab is-active" data-texts-filter="welcome">Welcome</button>
-          <button type="button" class="texts-page-tab" data-texts-filter="stats">Archive</button>
-          <button type="button" class="texts-page-tab" data-texts-filter="type">Type</button>
-          <button type="button" class="texts-page-tab" data-texts-filter="about">About</button>
-        </div>
-      </div>
-      <div class="texts-editor-body">
-        <section class="texts-page-group" data-texts-page="welcome">
-          <fieldset class="texts-section" data-texts-welcome>
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>欢迎页简介</span></button></legend>
-            <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="welcome-ja" rows="6"></textarea></label>
-              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="welcome-en" rows="6"></textarea></label>
-            </div>
-          </fieldset>
-        </section>
-        <section class="texts-page-group" data-texts-page="stats" hidden>
-          <fieldset class="texts-section" data-texts-stats>
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="true">${renderChevronIcon(true)}<span>state own</span></button></legend>
-            <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="stats-ja" rows="4"></textarea></label>
-              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="stats-en" rows="4"></textarea></label>
-            </div>
-          </fieldset>
-        </section>
-        <section class="texts-page-group" data-texts-page="type" hidden>
-          <fieldset class="texts-section is-collapsed" data-texts-typeall>
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>type intro</span></button></legend>
-            <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>日本語</span><textarea data-texts-field="typeall-ja" rows="4"></textarea></label>
-              <label data-texts-lang="en"><span>English</span><textarea data-texts-field="typeall-en" rows="4"></textarea></label>
-            </div>
-          </fieldset>
-          ${typeSections}
-        </section>
-        <section class="texts-page-group" data-texts-page="about" hidden>
-          <fieldset class="texts-section is-collapsed" data-texts-about="section1">
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>観察のきっかけ</span></button></legend>
-            <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
-              <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
-              <label data-texts-lang="ja"><span>本文 日本語</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
-              <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
-            </div>
-          </fieldset>
-          <fieldset class="texts-section is-collapsed" data-texts-about="section2">
-            <legend><button type="button" class="texts-section-toggle" data-texts-section-toggle aria-expanded="false">${renderChevronIcon(false)}<span>記録の作法</span></button></legend>
-            <div class="texts-section-body">
-              <label data-texts-lang="ja"><span>標題 日本語</span><input type="text" data-texts-field="about-title-ja" /></label>
-              <label data-texts-lang="en"><span>Title English</span><input type="text" data-texts-field="about-title-en" /></label>
-              <label data-texts-lang="ja"><span>本文 日本語</span><textarea data-texts-field="about-body-ja" rows="6"></textarea></label>
-              <label data-texts-lang="en"><span>Body English</span><textarea data-texts-field="about-body-en" rows="6"></textarea></label>
-            </div>
-          </fieldset>
-        </section>
-      </div>
-      
-    </div>`;
-
-  document.body.appendChild(overlay);
-  textsEditor.overlay = overlay;
-  overlay.addEventListener("keydown", handleCopyParagraphEnter);
-  let langCycleIdx = 0;
-  overlay.querySelector("[data-texts-lang-cycle]")?.addEventListener("click", (event) => {
-    langCycleIdx = (langCycleIdx + 1) % langCycleOrder.length;
-    const next = langCycleOrder[langCycleIdx];
-    const dialog = overlay.querySelector(".texts-copy-editor");
-    if (dialog) dialog.setAttribute("data-lang-mode", next.mode);
-    event.currentTarget.innerHTML = next.icon;
-    event.currentTarget.title = next.title;
-  });
-  overlay.querySelectorAll("[data-texts-filter]").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const filter = tab.getAttribute("data-texts-filter") || "all";
-      overlay.querySelectorAll("[data-texts-filter]").forEach((t) => {
-        t.classList.toggle("is-active", t === tab);
-      });
-      overlay.querySelectorAll(".texts-page-group").forEach((group) => {
-        group.hidden = filter !== "all" && group.getAttribute("data-texts-page") !== filter;
-      });
-    });
-  });
-
-  overlay.querySelector(".texts-editor-close").addEventListener("click", closeTextsEditor);
-  overlay.querySelector(".texts-editor-save").addEventListener("click", saveTextsEditor);
-  overlay.querySelectorAll("[data-texts-section-toggle]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const section = button.closest(".texts-section");
-      const collapsed = section.classList.toggle("is-collapsed");
-      if (!collapsed) {
-        overlay.querySelectorAll(".texts-section:not(.is-collapsed)").forEach((other) => {
-          if (other === section) return;
-          other.classList.add("is-collapsed");
-          const otherBtn = other.querySelector("[data-texts-section-toggle]");
-          if (otherBtn) {
-            otherBtn.setAttribute("aria-expanded", "false");
-            otherBtn.innerHTML = `${renderChevronIcon(false)}<span>${otherBtn.textContent}</span>`;
-          }
-        });
-      }
-      button.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      button.innerHTML = `${renderChevronIcon(!collapsed)}<span>${button.textContent}</span>`;
-    });
-  });
-  overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) {
-      closeTextsEditor();
-    }
-  });
-}
-
-function fillTextsEditor() {
-  const overlay = textsEditor.overlay;
-  overlay.querySelector('[data-texts-field="welcome-ja"]').value = parasToText(ctx.TEXTS.welcomeIntro?.ja);
-  overlay.querySelector('[data-texts-field="welcome-en"]').value = parasToText(ctx.TEXTS.welcomeIntro?.en);
-  overlay.querySelector('[data-texts-field="stats-ja"]').value = ctx.TEXTS.statsIntro.ja || "";
-  overlay.querySelector('[data-texts-field="stats-en"]').value = ctx.TEXTS.statsIntro.en || "";
-  overlay.querySelector('[data-texts-field="typeall-ja"]').value = parasToText(ctx.TEXTS.typeAllIntro?.ja);
-  overlay.querySelector('[data-texts-field="typeall-en"]').value = parasToText(ctx.TEXTS.typeAllIntro?.en);
-  overlay.querySelectorAll("[data-texts-about]").forEach((section) => {
-    const sec = (ctx.TEXTS.about || {})[section.dataset.textsAbout] || {};
-    section.querySelector('[data-texts-field="about-title-ja"]').value = sec.titleJa || "";
-    section.querySelector('[data-texts-field="about-title-en"]').value = sec.titleEn || "";
-    section.querySelector('[data-texts-field="about-body-ja"]').value = parasToText(sec.bodyJa);
-    section.querySelector('[data-texts-field="about-body-en"]').value = parasToText(sec.bodyEn);
-  });
-  overlay.querySelectorAll("[data-texts-type]").forEach((section) => {
-    const key = section.dataset.textsType;
-    const desc = ctx.TEXTS.typeDescriptions[key] || {};
-    section.querySelector('[data-texts-field="type-ja"]').value = parasToText(desc.ja);
-    section.querySelector('[data-texts-field="type-en"]').value = parasToText(desc.en);
-  });
-}
-
-async function saveTextsEditor() {
-  const overlay = textsEditor.overlay;
-  const payload = {
-    welcomeIntro: {
-      ja: textToParas(overlay.querySelector('[data-texts-field="welcome-ja"]').value),
-      en: textToParas(overlay.querySelector('[data-texts-field="welcome-en"]').value),
-    },
-    statsIntro: {
-      ja: overlay.querySelector('[data-texts-field="stats-ja"]').value.trim(),
-      en: overlay.querySelector('[data-texts-field="stats-en"]').value.trim(),
-    },
-    typeAllIntro: {
-      ja: textToParas(overlay.querySelector('[data-texts-field="typeall-ja"]').value),
-      en: textToParas(overlay.querySelector('[data-texts-field="typeall-en"]').value),
-    },
-    about: {},
-    typeDescriptions: {},
-  };
-  overlay.querySelectorAll("[data-texts-about]").forEach((section) => {
-    payload.about[section.dataset.textsAbout] = {
-      titleJa: section.querySelector('[data-texts-field="about-title-ja"]').value.trim(),
-      titleEn: section.querySelector('[data-texts-field="about-title-en"]').value.trim(),
-      bodyJa: textToParas(section.querySelector('[data-texts-field="about-body-ja"]').value),
-      bodyEn: textToParas(section.querySelector('[data-texts-field="about-body-en"]').value),
-    };
-  });
-  overlay.querySelectorAll("[data-texts-type]").forEach((section) => {
-    const key = section.dataset.textsType;
-    payload.typeDescriptions[key] = {
-      ja: textToParas(section.querySelector('[data-texts-field="type-ja"]').value),
-      en: textToParas(section.querySelector('[data-texts-field="type-en"]').value),
-    };
-  });
-
-  showEditorToast("保存中…");
-  try {
-    const result = await apiPost("/api/save-texts", payload);
-    ctx.TEXTS = result.texts ?? { ...ctx.TEXTS, ...payload };
-    textsEditor.savedSnapshot = snapshotEditorFields(overlay);
-    renderAbout();
-    render();
-    closeTextsEditor();
-    showEditorToast("文案已保存 ✓");
-  } catch (error) {
-    showEditorToast(`保存失败：${error.message}`, true);
-  }
-}
-
-// ---- 视觉设定: 图标线宽 + 详情页正文字号/行距 (data/theme.json) --------------
-// 本机专用。三个滑块，拖动即实时预览（改 :root 变量），保存后写回 data/theme.json，
-// 线上/别人打开也吃这套值。范围钳制在 THEME_RANGES 内。
-const themeEditor = {
-  overlay: null,
-  sampleMode: "text",
-  sampleIndexByMode: { text: 0, dialogue: 0 },
-  openedFocus: false,
-};
-const markerEditor = { overlay: null, draft: null, original: null };
-
-// 面板分组：图标线宽 + 详情页 4 类正文（每类 字号/行距/字重）。字重=CSS font-weight。
-const THEME_GROUPS = [
-  {
-    id: "icon",
-    tab: "icon",
-    title: "图标线宽",
-    fields: [
-      { key: "iconStroke", label: "线宽", unit: "" },
-    ],
-  },
-  {
-    id: "overlay",
-    tab: "type",
-    title: "信息卡",
-    fields: [
-      { key: "overlaySize", label: "字号", unit: "px" },
-      { key: "overlayLine", label: "行距", unit: "" },
-      { key: "overlayWeight", label: "字重", unit: "" },
-      { key: "overlayGap", label: "段距", unit: "px" },
-    ],
-  },
-  {
-    id: "para",
-    tab: "type",
-    title: "段落",
-    fields: [
-      { key: "paraSize", label: "字号", unit: "px" },
-      { key: "paraLine", label: "行距", unit: "" },
-      { key: "paraWeight", label: "字重", unit: "" },
-      { key: "paraGap", label: "段距", unit: "px" },
-    ],
-  },
-  {
-    id: "dialogue",
-    tab: "type",
-    title: "对话",
-    fields: [
-      { key: "dialogueSize", label: "字号", unit: "px" },
-      { key: "dialogueLine", label: "行距", unit: "" },
-      { key: "dialogueWeight", label: "字重", unit: "" },
-      { key: "dialogueGap", label: "段距", unit: "px" },
-    ],
-  },
-  {
-    id: "gesture",
-    tab: "gesture",
-    // 任务6：手机端详情抽屉手势手感（这里在桌面调，保存进 theme.json，手机打开线上就吃这套）。
-    title: "手机详情抽屉手势",
-    fields: [
-      { key: "sheetFollow", label: "跟手系数", unit: "" },
-      { key: "sheetSnapRatio", label: "换档阈值", unit: "" },
-      { key: "sheetExitRatio", label: "退出屏高比", unit: "" },
-      { key: "sheetSnapMs", label: "吸附时长", unit: "ms" },
-      { key: "sheetExitMs", label: "滑出时长", unit: "ms" },
-      { key: "sheetInertia", label: "惯性(0=关)", unit: "ms" },
-      { key: "sheetExitFade", label: "最低透明度", unit: "" },
-    ],
-  },
-];
-const THEME_FIELDS = THEME_GROUPS.flatMap((g) => g.fields);
-
-function setupThemeEditor() {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "theme-toggle";
-  btn.className = "editor-toggle theme-toggle";
-  btn.innerHTML = EDITOR_ICON_THEME;
-  btn.title = "视觉设定（图标线宽 / 详情正文字号 · 行距）";
-  btn.setAttribute("aria-label", "视觉设定");
-  btn.addEventListener("click", openThemeEditor);
-  (editor.toolbar || document.body).appendChild(btn);
-}
-
-function themeSampleList(mode = "text", visible = state.umbrellas.filter((u) => !u.hidden)) {
-  const blockType = mode === "dialogue" ? "dialogue" : "text";
-  const matched = visible.filter((u) => Array.isArray(u.blocks) && u.blocks.some((b) => b.type === blockType));
-  return matched.length ? matched : visible;
-}
-
-function wrapSampleIndex(index, length) {
-  return length ? ((index % length) + length) % length : 0;
-}
-
-function showThemeSample(mode = themeEditor.sampleMode, index = themeEditor.sampleIndexByMode[mode] || 0) {
-  const visible = state.umbrellas.filter((u) => !u.hidden);
-  const list = themeSampleList(mode, visible);
-  if (!list.length) return;
-  const safeIndex = wrapSampleIndex(index, list.length);
-  themeEditor.sampleMode = mode;
-  themeEditor.sampleIndexByMode[mode] = safeIndex;
-  const sample = list[safeIndex];
-  const prevEditMode = state.editMode;
-  state.editMode = false;
-  try {
-    selectUmbrella(sample.id, { focusMap: false });
-    openFocusMode();
-  } finally {
-    state.editMode = prevEditMode;
-  }
-  syncThemeSampleBar(visible);
-}
-
-function syncThemeSampleBar(visible = state.umbrellas.filter((u) => !u.hidden)) {
-  const overlay = themeEditor.overlay;
-  if (!overlay) return;
-  const activeMode = themeEditor.sampleMode || "text";
-  overlay.querySelectorAll("[data-theme-card-mode]").forEach((card) => {
-    card.classList.toggle("is-sample-active", card.dataset.themeCardMode === activeMode);
-  });
-  ["text", "dialogue"].forEach((mode) => {
-    const list = themeSampleList(mode, visible);
-    const idx = wrapSampleIndex(themeEditor.sampleIndexByMode[mode] || 0, list.length);
-    const counter = overlay.querySelector(`[data-theme-sample-counter="${mode}"]`);
-    if (counter) {
-      counter.textContent = list.length ? `${idx + 1} / ${list.length}` : "0 / 0";
-    }
-  });
-}
-
-function openThemeEditor() {
-  closeOtherWorkbenchTools("theme");
-  if (!themeEditor.overlay) {
-    buildThemeEditor();
-  }
-  fillThemeEditor();
-  document.body.classList.add("is-theme-editor-open");
-  themeEditor.openedFocus = !els.mapView?.classList.contains("is-focus-mode");
-  showThemeSample();
-  themeEditor.overlay.hidden = false;
-}
-
-function dismissThemeEditor() {
-  if (!themeEditor.overlay) return;
-  applyTheme(ctx.THEME);
-  themeEditor.overlay.hidden = true;
-  document.body.classList.remove("is-theme-editor-open");
-  if (themeEditor.openedFocus && els.mapView?.classList.contains("is-focus-mode")) {
-    closeFocusMode();
-  }
-  themeEditor.openedFocus = false;
-}
-
-function closeThemeEditor() {
-  if (!themeEditor.overlay) return;
-  const changed = JSON.stringify(sanitizeTheme(readThemeEditor())) !== JSON.stringify(sanitizeTheme(ctx.THEME));
-  const action = draftCloseAction(changed, confirmSaveEditorDraftOnClose("视觉设定", changed));
-  if (action === "save") {
-    saveThemeEditor();
-    return;
-  }
-  dismissThemeEditor();
-}
-
-function buildThemeEditor() {
-  const overlay = document.createElement("div");
-  overlay.className = "texts-editor-overlay theme-editor-overlay is-right-docked";
-  overlay.hidden = true;
-
-  const renderGroupCard = (g) => {
-    const sampleMode = g.id === "para" ? "text" : g.id === "dialogue" ? "dialogue" : "";
-    const switcherHtml = sampleMode
-      ? `<div class="theme-card-switcher" data-theme-card-switcher="${sampleMode}">
-          <button type="button" class="theme-sample-step" data-theme-sample-mode="${sampleMode}" data-theme-sample-step="-1" aria-label="上一条" title="上一条"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-          <span class="theme-sample-counter" data-theme-sample-counter="${sampleMode}">1 / 1</span>
-          <button type="button" class="theme-sample-step" data-theme-sample-mode="${sampleMode}" data-theme-sample-step="1" aria-label="下一条" title="下一条"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-        </div>`
-      : "";
-    const rows = g.fields.map((f) => {
-      const r = THEME_RANGES[f.key];
-      const unitHtml = `<span class="theme-row-unit">${f.unit || ""}</span>`;
-      return `
-        <div class="theme-row" data-theme-row="${f.key}">
-          <span class="theme-row-name">${f.label}</span>
-          <input type="range" data-theme-field="${f.key}" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${f.label}" />
-          <div class="theme-row-num-wrap">
-            <input type="number" class="theme-row-num" data-theme-num="${f.key}" min="${r.min}" max="${r.max}" step="${r.step}" aria-label="${f.label}数值" />${unitHtml}
-          </div>
-          <button type="button" class="theme-row-reset" data-theme-reset="${f.key}" title="恢复默认（${THEME_DEFAULTS[f.key]}${f.unit}）" aria-label="恢复默认"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
-        </div>`;
-    }).join("");
-    return `<div class="theme-group${sampleMode ? " has-sample-mode" : ""}" data-theme-group="${g.id}"${sampleMode ? ` data-theme-card-mode="${sampleMode}"` : ""}>
-        <div class="theme-group-head">
-          <div class="theme-group-head-left">
-            <span class="theme-group-label">${g.title}</span>
-            ${switcherHtml}
-          </div>
-          <button type="button" class="theme-group-reset" data-group-reset="${g.id}" title="重置本组为默认值">重置本组</button>
-        </div>
-        <div class="theme-group-rows">${rows}</div>
-      </div>`;
-  };
-
-  const typeGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "type").map(renderGroupCard).join("");
-  const iconGroupsHtml = THEME_GROUPS.filter((g) => g.tab === "icon").map(renderGroupCard).join("");
-  const colorPaneHtml = `
-    <div class="theme-group" data-theme-group="bgColor">
-      <div class="theme-group-head">
-        <span class="theme-group-label">主背景颜色</span>
-      </div>
-      <div class="theme-group-rows">
-        <div class="theme-color-item">
-          <span class="theme-row-name">浅色模式</span>
-          <div class="theme-color-controls">
-            <input type="text" class="theme-color-hex" data-theme-hex="lightBg" value="${ctx.THEME.lightBg}" maxlength="7" placeholder="#e6e7dd" />
-            <input type="color" class="theme-color-picker" data-theme-field="lightBg" value="${ctx.THEME.lightBg}" aria-label="浅色模式背景色" />
-          </div>
-        </div>
-        <div class="theme-color-item">
-          <span class="theme-row-name">深色模式</span>
-          <div class="theme-color-controls">
-            <input type="text" class="theme-color-hex" data-theme-hex="darkBg" value="${ctx.THEME.darkBg}" maxlength="7" placeholder="#141515" />
-            <input type="color" class="theme-color-picker" data-theme-field="darkBg" value="${ctx.THEME.darkBg}" aria-label="深色模式背景色" />
-          </div>
-        </div>
-      </div>
-    </div>`;
-
-  const iconPreviewHtml = `
-    <div class="theme-live-preview theme-live-icons">
-      <div class="theme-live-preview-bar"><span>图标线宽实时预览</span></div>
-      <div class="theme-sample-icon-row">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      </div>
-    </div>`;
-
-  overlay.innerHTML = `
-    <div class="texts-editor theme-editor" role="dialog" aria-label="视觉设定">
-      <header class="texts-editor-head">
-        <strong>视觉设定</strong>
-        <div style="display:flex;align-items:center;gap:6px">
-          <button type="button" class="texts-editor-save theme-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save preview-icon" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
-          <button type="button" class="texts-editor-reset theme-editor-reset" aria-label="全部恢复默认" title="全部恢复默认"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-undo preview-icon" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg></button>
-          <button type="button" class="texts-editor-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-        </div>
-      </header>
-      <div class="theme-tabs-bar" role="tablist">
-        <button type="button" class="theme-tab is-active" data-theme-tab="type" role="tab" aria-selected="true">排版</button>
-        <button type="button" class="theme-tab" data-theme-tab="icon" role="tab" aria-selected="false">图标</button>
-        <button type="button" class="theme-tab" data-theme-tab="color" role="tab" aria-selected="false">颜色</button>
-      </div>
-      <div class="texts-editor-body theme-editor-body">
-        <div class="theme-tab-pane is-active" data-theme-pane="type">${typeGroupsHtml}</div>
-        <div class="theme-tab-pane" data-theme-pane="icon" hidden>${iconPreviewHtml}${iconGroupsHtml}</div>
-        <div class="theme-tab-pane" data-theme-pane="color" hidden>${colorPaneHtml}</div>
-      </div>
-    </div>`;
-
-  document.body.appendChild(overlay);
-  themeEditor.overlay = overlay;
-
-  // 3 分段标签切换
-  overlay.querySelectorAll("[data-theme-tab]").forEach((tabBtn) => {
-    tabBtn.addEventListener("click", () => {
-      const target = tabBtn.dataset.themeTab;
-      overlay.querySelectorAll("[data-theme-tab]").forEach((b) => {
-        const active = b.dataset.themeTab === target;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", active ? "true" : "false");
-      });
-      overlay.querySelectorAll("[data-theme-pane]").forEach((pane) => {
-        const active = pane.dataset.themePane === target;
-        pane.hidden = !active;
-        pane.classList.toggle("is-active", active);
-      });
-    });
-  });
-
-  // 点击「段落」或「对话」卡片切换对应样本；点击卡片内 ‹ / › 左右切换标点
-  overlay.querySelectorAll("[data-theme-card-mode]").forEach((card) => {
-    card.addEventListener("click", (event) => {
-      if (event.target.closest("[data-theme-sample-step], [data-group-reset], [data-theme-reset]")) return;
-      const mode = card.dataset.themeCardMode;
-      if (themeEditor.sampleMode !== mode) {
-        showThemeSample(mode);
-      }
-    });
-  });
-  overlay.querySelectorAll("[data-theme-sample-step]").forEach((btn) => {
-    btn.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const mode = btn.dataset.themeSampleMode || themeEditor.sampleMode;
-      const delta = Number(btn.dataset.themeSampleStep) || 0;
-      showThemeSample(mode, (themeEditor.sampleIndexByMode[mode] || 0) + delta);
-    });
-  });
-
-  // 拖动滑块 / 选择颜色：实时预览 + 同步数字框与 hex 输入框
-  overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
-    input.addEventListener("input", () => {
-      const key = input.dataset.themeField;
-      const num = overlay.querySelector(`[data-theme-num="${key}"]`);
-      if (num) num.value = input.value;
-      const hex = overlay.querySelector(`[data-theme-hex="${key}"]`);
-      if (hex) hex.value = input.value;
-      applyTheme(readThemeEditor());
-      updateThemeOutputs();
-    });
-  });
-
-  // 直接输入 hex 颜色值：同步取色器 + 实时预览
-  overlay.querySelectorAll("[data-theme-hex]").forEach((hexInput) => {
-    hexInput.addEventListener("input", () => {
-      const key = hexInput.dataset.themeHex;
-      const val = hexInput.value.trim();
-      if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-        const picker = overlay.querySelector(`[data-theme-field="${key}"]`);
-        if (picker) picker.value = val.toLowerCase();
-        applyTheme(readThemeEditor());
-      }
-    });
-  });
-
-  // 直接编辑数字框：同步滑块 + 实时预览
-  overlay.querySelectorAll("[data-theme-num]").forEach((num) => {
-    num.addEventListener("input", () => {
-      const key = num.dataset.themeNum;
-      const range = overlay.querySelector(`[data-theme-field="${key}"]`);
-      if (range && num.value !== "") {
-        range.value = String(clampThemeValue(key, num.value));
-        applyTheme(readThemeEditor());
-        updateThemeOutputs();
-      }
-    });
-    num.addEventListener("blur", () => {
-      const key = num.dataset.themeNum;
-      const clamped = clampThemeValue(key, num.value);
-      num.value = String(clamped);
-      const range = overlay.querySelector(`[data-theme-field="${key}"]`);
-      if (range) range.value = String(clamped);
-      applyTheme(readThemeEditor());
-      updateThemeOutputs();
-    });
-  });
-
-  // 单项「恢复默认」小按钮
-  overlay.querySelectorAll("[data-theme-reset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const key = btn.dataset.themeReset;
-      const val = String(THEME_DEFAULTS[key]);
-      const input = overlay.querySelector(`[data-theme-field="${key}"]`);
-      const num = overlay.querySelector(`[data-theme-num="${key}"]`);
-      if (input) input.value = val;
-      if (num) num.value = val;
-      applyTheme(readThemeEditor());
-      updateThemeOutputs();
-    });
-  });
-
-  // 按组重置
-  overlay.querySelectorAll("[data-group-reset]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const group = THEME_GROUPS.find((g) => g.id === btn.dataset.groupReset);
-      if (!group) return;
-      group.fields.forEach((f) => {
-        const val = String(THEME_DEFAULTS[f.key]);
-        const input = overlay.querySelector(`[data-theme-field="${f.key}"]`);
-        const num = overlay.querySelector(`[data-theme-num="${f.key}"]`);
-        if (input) input.value = val;
-        if (num) num.value = val;
-      });
-      applyTheme(readThemeEditor());
-      updateThemeOutputs();
-    });
-  });
-
-  overlay.querySelector(".theme-editor-save").addEventListener("click", saveThemeEditor);
-  overlay.querySelector(".theme-editor-reset").addEventListener("click", () => {
-    setThemeEditorValues(THEME_DEFAULTS);
-    applyTheme(THEME_DEFAULTS);
-  });
-  overlay.querySelector(".texts-editor-close").addEventListener("click", closeThemeEditor);
-  overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) {
-      closeThemeEditor();
-    }
-  });
-}
-
-function setThemeEditorValues(theme) {
-  const t = sanitizeTheme(theme);
-  themeEditor.overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
-    const key = input.dataset.themeField;
-    input.value = String(t[key]);
-    const num = themeEditor.overlay.querySelector(`[data-theme-num="${key}"]`);
-    if (num) num.value = String(t[key]);
-    const hex = themeEditor.overlay.querySelector(`[data-theme-hex="${key}"]`);
-    if (hex) hex.value = String(t[key]);
-  });
-  updateThemeOutputs();
-}
-
-function fillThemeEditor() {
-  setThemeEditorValues(ctx.THEME);
-}
-
-function readThemeEditor() {
-  const out = {};
-  themeEditor.overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
-    out[input.dataset.themeField] = clampThemeValue(input.dataset.themeField, input.value);
-  });
-  return out;
-}
-
-function updateThemeOutputs() {
-  THEME_GROUPS.forEach((g) => {
-    let groupModified = false;
-    g.fields.forEach((f) => {
-      const input = themeEditor.overlay.querySelector(`[data-theme-field="${f.key}"]`);
-      const resetBtn = themeEditor.overlay.querySelector(`[data-theme-reset="${f.key}"]`);
-      if (!input) return;
-      const modified = Number(input.value) !== Number(THEME_DEFAULTS[f.key]);
-      if (modified) groupModified = true;
-      if (resetBtn) resetBtn.classList.toggle("is-modified", modified);
-    });
-    const groupReset = themeEditor.overlay.querySelector(`[data-group-reset="${g.id}"]`);
-    if (groupReset) groupReset.classList.toggle("is-modified", groupModified);
-  });
-}
-
-async function saveThemeEditor() {
-  const payload = readThemeEditor();
-  showEditorToast("保存中…");
-  try {
-    await apiPost("/api/save-theme", payload);
-    ctx.THEME = sanitizeTheme(payload);
-    applyTheme(ctx.THEME);
-    setThemeEditorValues(ctx.THEME);
-    closeThemeEditor();
-    showEditorToast("视觉设定已保存 ✓");
-  } catch (error) {
-    showEditorToast(`保存失败：${error.message}`, true);
-  }
-}
-
-function setupMarkerEditor() {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "marker-settings-toggle";
-  btn.className = "editor-toggle marker-settings-toggle";
-  btn.innerHTML = EDITOR_ICON_MARKER;
-  btn.title = "标点设定";
-  btn.setAttribute("aria-label", "标点设定");
-  btn.addEventListener("click", openMarkerEditor);
-  (editor.toolbar || document.body).appendChild(btn);
-}
-
-function openMarkerEditor() {
-  closeOtherWorkbenchTools("marker");
-  if (!markerEditor.overlay) {
-    buildMarkerEditor();
-  }
-  markerEditor.original = sanitizeMarkerSettings(ctx.MARKER_SETTINGS);
-  markerEditor.draft = sanitizeMarkerSettings(markerEditor.original);
-  renderMarkerEditorBody();
-  showLeftPanelOverlay(markerEditor.overlay);
-}
-
-function closeMarkerEditor() {
-  if (markerEditor.overlay) {
-    const changed = JSON.stringify(sanitizeMarkerSettings(markerDraft())) !== JSON.stringify(markerEditor.original || ctx.MARKER_SETTINGS);
-    const action = draftCloseAction(changed, confirmSaveEditorDraftOnClose("标点设定", changed));
-    if (action === "save") {
-      saveMarkerEditor();
-      return;
-    }
-    markerEditor.draft = sanitizeMarkerSettings(markerEditor.original || ctx.MARKER_SETTINGS);
-    applyMarkerDraft();
-    markerEditor.overlay.hidden = true;
-  }
-}
-
-function buildMarkerEditor() {
-  const overlay = document.createElement("div");
-  overlay.className = "texts-editor-overlay marker-editor-overlay";
-  overlay.hidden = true;
-  overlay.innerHTML = `
-    <header class="marker-panel-head">
-      <strong>标点设定</strong>
-      <div class="marker-panel-actions">
-        <button type="button" class="marker-editor-save" aria-label="保存" title="保存"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
-        <button type="button" class="marker-panel-close" aria-label="关闭" title="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-    </header>
-    <section class="marker-preview-window" role="dialog" aria-label="标点样式实时预览">
-      <div class="marker-preview-table-wrap" data-marker-preview></div>
-    </section>
-    <div class="texts-editor marker-editor" role="dialog" aria-label="标点设定">
-      <div class="texts-editor-body marker-editor-body"></div>
-    </div>`;
-  document.body.appendChild(overlay);
-  markerEditor.overlay = overlay;
-  markerEditor.previewWindow = overlay.querySelector(".marker-preview-window");
-  overlay.querySelector(".marker-panel-close").addEventListener("click", closeMarkerEditor);
-  overlay.querySelector(".marker-editor-save").addEventListener("click", saveMarkerEditor);
-  overlay.addEventListener("input", handleMarkerEditorInput);
-  overlay.addEventListener("change", handleMarkerEditorChange);
-  overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) closeMarkerEditor();
-  });
-}
-
-function markerDraft() {
-  if (!markerEditor.draft) {
-    markerEditor.draft = sanitizeMarkerSettings(ctx.MARKER_SETTINGS);
-  }
-  return markerEditor.draft;
-}
-
-const MARKER_EDITOR_CAT_LABELS = ["own", "o-t", "con", "c-t", "c-b"];
-
-function markerEditorCategoryLabel(cat) {
-  const idx = MARKER_CATEGORIES.indexOf(cat);
-  return MARKER_EDITOR_CAT_LABELS[idx] || markerLabel(cat);
-}
-
-function renderMarkerEditorBody() {
-  const draft = markerDraft();
-  const body = markerEditor.overlay.querySelector(".marker-editor-body");
-  const activeTab = markerEditor.activeTab === "state" ? "state" : "type";
-  const activeType = markerEditor.activeType || MARKER_CATEGORIES[0];
-
-  body.innerHTML = `
-    <div class="marker-tabs marker-tabs-2" role="tablist" aria-label="标点设定分类">
-      <button type="button" class="marker-tab${activeTab === "type" ? " is-active" : ""}" data-marker-tab="type" role="tab" aria-selected="${activeTab === "type"}">普通</button>
-      <button type="button" class="marker-tab${activeTab === "state" ? " is-active" : ""}" data-marker-tab="state" role="tab" aria-selected="${activeTab === "state"}">聚焦</button>
-    </div>
-
-    <div class="marker-tab-panel"${activeTab === "type" ? "" : " hidden"}>
-      <div class="marker-stroke-card">
-        <div class="marker-editor-grid">
-          <label class="marker-range-row"><span>整体线宽</span><input type="range" min="0.5" max="8" step="0.1" value="${draft.strokeWidth}" data-marker-field="strokeWidth" /><output>${draft.strokeWidth}</output></label>
-        </div>
-      </div>
-      <p class="marker-type-hint">点击上方预览表标题切换需要修改的标点样式</p>
-      <div class="marker-category-stack">
-        ${MARKER_CATEGORIES.map((cat) => `<div class="marker-subpanel"${activeType === cat ? "" : " hidden"}>${markerCategoryEditor(cat, draft)}</div>`).join("")}
-        <div class="marker-subpanel"${activeType === "group" ? "" : " hidden"}>${markerGroupStyleEditor(draft, "markerGroupStyle", "group", "手动集合共用样式")}</div>
-        <div class="marker-subpanel"${activeType === "auto" ? "" : " hidden"}>${markerGroupStyleEditor(draft, "autoClusterStyle", "auto", "自动聚合标点样式")}</div>
-      </div>
-    </div>
-
-    <div class="marker-tab-panel"${activeTab === "state" ? "" : " hidden"}>
-      <div class="marker-state-stack">
-        ${MARKER_STATE_KEYS.map((stateKey) => `<div class="marker-subpanel">${markerStateEditor(stateKey, draft)}</div>`).join("")}
-      </div>
-    </div>`;
-
-  body.querySelectorAll("details.marker-category-editor, details.marker-state-editor").forEach((el) => {
-    el.open = true;
-  });
-
-  body.querySelectorAll("[data-marker-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      markerEditor.activeTab = btn.dataset.markerTab;
-      renderMarkerEditorBody();
-    });
-  });
-  body.querySelectorAll("[data-marker-type-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      markerEditor.activeType = btn.dataset.markerTypeTab;
-      renderMarkerEditorBody();
-    });
-  });
-  body.querySelectorAll("[data-marker-state-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      markerEditor.activeState = btn.dataset.markerStateTab;
-      renderMarkerEditorBody();
-    });
-  });
-  updateMarkerPreview();
-}
-
-function markerGroupStyleEditor(draft, targetKey = "markerGroupStyle", title = "group", subtitle = "所有集合共用样式") {
-  const styleObj = draft[targetKey] || {};
-  const bodyColor =
-    styleObj.regionColors?.region1 ||
-    styleObj.lineColors?.line2 ||
-    draft.categories.own.regionColors?.region1 ||
-    MARKER_COLORS.own;
-  return `<details class="marker-category-editor marker-group-category-editor">
-    <summary><strong>${escapeHtml(title)}</strong><span>${escapeHtml(subtitle)}</span></summary>
-    <div class="marker-color-grid">
-      ${markerGroupPartColorControl(draft, targetKey, "lineColors", "line1", "外部线段")}
-      <label class="marker-color-row">
-        <span>主体颜色</span>
-        <input type="color" value="${colorInputValue(bodyColor)}" data-marker-group-target="${targetKey}" data-marker-group-color="body" data-marker-group-color-key="body" />
-        <input type="text" value="${escapeHtml(bodyColor)}" data-marker-group-target="${targetKey}" data-marker-group-color-text="body" data-marker-group-color-key="body" />
-      </label>
-    </div>
-  </details>`;
-}
-
-function markerGroupPartColorControl(draft, targetKey, group, key, label) {
-  const fallback = group === "lineColors"
-    ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
-    : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
-  const value = draft[targetKey]?.[group]?.[key] || fallback;
-  return `<label class="marker-color-row">
-    <span>${label}</span>
-    <input type="color" value="${colorInputValue(value)}" data-marker-group-target="${targetKey}" data-marker-group-color="${group}" data-marker-group-color-key="${key}" />
-    <input type="text" value="${escapeHtml(value)}" data-marker-group-target="${targetKey}" data-marker-group-color-text="${group}" data-marker-group-color-key="${key}" />
-  </label>`;
-}
-
-function renderMarkerPreviewItems() {
-  const rows = [
-    { key: "normal", label: "普通" },
-    ...MARKER_STATE_KEYS.map((key) => ({ key, label: MARKER_STATE_SHORT_LABELS[key] })),
-  ];
-  const activeType = markerEditor.activeType || MARKER_CATEGORIES[0];
-  const isDark = Boolean(markerEditor.previewDark);
-  const toggleBtn = `<button type="button" class="marker-preview-bg-toggle${isDark ? " is-dark" : ""}" data-marker-preview-bg-toggle aria-label="切换预览背景黑白" title="${isDark ? "切换为白色背景" : "切换为黑色背景"}"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z" fill="currentColor"/></svg></button>`;
-  return `<table class="marker-preview-table${isDark ? " is-dark-bg" : ""}">
-    <thead><tr>
-      <th scope="col">${toggleBtn}</th>
-      ${MARKER_CATEGORIES.map((cat) => `<th scope="col" class="marker-preview-col-th${activeType === cat ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === cat ? " is-selected" : ""}" data-marker-preview-type="${cat}">${escapeHtml(markerEditorCategoryLabel(cat))}</button></th>`).join("")}
-      <th scope="col" class="marker-preview-col-th${activeType === "group" ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === "group" ? " is-selected" : ""}" data-marker-preview-type="group">group</button></th>
-      <th scope="col" class="marker-preview-col-th${activeType === "auto" ? " is-selected" : ""}"><button type="button" class="marker-preview-col-btn${activeType === "auto" ? " is-selected" : ""}" data-marker-preview-type="auto">auto</button></th>
-    </tr></thead>
-    <tbody>${rows.map((row) => `<tr>
-      <th scope="row">${escapeHtml(row.label)}</th>
-      ${MARKER_CATEGORIES.map((cat) => `<td><span class="marker-preview-icon">${markerSvgMarkup(cat, { inline: true, stateKey: row.key })}</span></td>`).join("")}
-      ${row.key === "normal"
-        ? `<td><span class="marker-preview-icon marker-preview-group-icon">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: markerDraft().markerGroupStyle })}<span class="marker-preview-group-count">2</span></span></td>`
-        : `<td class="marker-preview-na">—</td>`}
-      ${row.key === "normal"
-        ? `<td><span class="marker-preview-icon marker-preview-group-icon">${markerSvgMarkup("own", { inline: true, stateKey: "normal", partColors: markerDraft().autoClusterStyle })}<span class="marker-preview-group-count">2</span></span></td>`
-        : `<td class="marker-preview-na">—</td>`}
-    </tr>`).join("")}</tbody>
-  </table>`;
-}
-
-function updateMarkerPreview() {
-  const preview = markerEditor.previewWindow?.querySelector("[data-marker-preview]");
-  if (!preview) return;
-  preview.innerHTML = renderMarkerPreviewItems();
-  preview.querySelector("[data-marker-preview-bg-toggle]")?.addEventListener("click", () => {
-    markerEditor.previewDark = !markerEditor.previewDark;
-    updateMarkerPreview();
-  });
-  preview.querySelectorAll("[data-marker-preview-type]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      markerEditor.activeType = btn.dataset.markerPreviewType;
-      markerEditor.activeTab = "type";
-      renderMarkerEditorBody();
-    });
-  });
-}
-
-function markerCategoryEditor(cat, draft) {
-  const config = draft.categories[cat];
-  const outerLineColor = config.lineColors?.line1 || "#ffffff";
-  const bodyColor = config.regionColors?.region1 || config.lineColors?.line2 || MARKER_COLORS[cat];
-  return `<details class="marker-category-editor" data-marker-cat-panel="${cat}">
-    <summary><strong>${escapeHtml(markerLabel(cat))}</strong></summary>
-    <div class="marker-color-grid">
-      ${markerColorControl(cat, "lineColors", "line1", "外部线段", outerLineColor)}
-      ${markerColorControl(cat, "body", "body", "主体颜色", bodyColor)}
-    </div>
-  </details>`;
-}
-
-function markerColorControl(cat, group, key, label, value) {
-  const colorValue = colorInputValue(value);
-  return `<label class="marker-color-row">
-    <span>${label}</span>
-    <input type="color" value="${colorValue}" data-marker-color="${cat}" data-marker-color-group="${group}" data-marker-color-key="${key}" />
-    <input type="text" value="${escapeHtml(value)}" data-marker-color-text="${cat}" data-marker-color-group="${group}" data-marker-color-key="${key}" />
-  </label>`;
-}
-
-function markerStateEditor(stateKey, draft) {
-  const config = draft.states[stateKey];
-  return `<fieldset class="marker-state-editor" data-marker-state-panel="${stateKey}">
-    <div class="marker-editor-grid">
-      ${markerStateRange(stateKey, "scale", "整体缩放", config.scale, 0.6, 2, 0.01, "x")}
-      ${markerStateRange(stateKey, "strokeMultiplier", "聚焦线宽", config.strokeMultiplier ?? 1, 0.5, 3, 0.05, "x")}
-      ${markerStateRange(stateKey, "centerDot.size", "中心点大小", config.centerDot.size, 0, 12, 0.1, "")}
-      ${markerStateColorControl(stateKey, "centerDot.color", "中心点颜色", config.centerDot.color, "#ffffff", false)}
-    </div>
-  </fieldset>`;
-}
-
-function markerStateRange(stateKey, path, label, value, min, max, step, suffix) {
-  const display = `${Number(value).toFixed(step < 0.05 ? 2 : 1).replace(/\.0$/, "")}${suffix}`;
-  return `<label class="marker-range-row"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${value}" data-marker-state-range="${stateKey}" data-marker-state-path="${path}" data-marker-state-suffix="${suffix}" /><output>${display}</output></label>`;
-}
-
-function markerStateColorControl(stateKey, path, label, value, fallback = "#000000", allowBlank = true) {
-  return `<label class="marker-color-row marker-state-color-row">
-    <span>${label}</span>
-    <input type="color" value="${colorInputValue(value || fallback)}" data-marker-state-color="${stateKey}" data-marker-state-path="${path}" />
-    <input type="text" value="${escapeHtml(value || "")}" placeholder="${allowBlank ? "跟随基础" : ""}" data-marker-state-color-text="${stateKey}" data-marker-state-path="${path}" />
-  </label>`;
-}
-
-function colorInputValue(value) {
-  const raw = String(value || "").trim();
-  if (/^#[0-9a-f]{6}$/i.test(raw)) {
-    return raw;
-  }
-  const rgb = raw.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
-  if (rgb) {
-    return `#${rgb.slice(1, 4).map((n) => Math.min(Math.max(Number(n), 0), 255).toString(16).padStart(2, "0")).join("")}`;
-  }
-  return "#000000";
-}
-
-function setMarkerObjectPath(root, path, value) {
-  const keys = String(path || "").split(".").filter(Boolean);
-  if (!keys.length) {
-    return;
-  }
-  let target = root;
-  for (const key of keys.slice(0, -1)) {
-    if (!target[key] || typeof target[key] !== "object") {
-      target[key] = {};
-    }
-    target = target[key];
-  }
-  target[keys[keys.length - 1]] = value;
-}
-
-function syncMarkerStateColorInputs(input, value) {
-  const stateKey = input.dataset.markerStateColor || input.dataset.markerStateColorText;
-  const path = input.dataset.markerStatePath;
-  const panel = input.closest(".marker-state-editor");
-  panel.querySelectorAll("[data-marker-state-color]").forEach((el) => {
-    if (el.dataset.markerStateColor === stateKey && el.dataset.markerStatePath === path) {
-      el.value = colorInputValue(value || el.value);
-    }
-  });
-  panel.querySelectorAll("[data-marker-state-color-text]").forEach((el) => {
-    if (el !== input && el.dataset.markerStateColorText === stateKey && el.dataset.markerStatePath === path) {
-      el.value = value.trim();
-    }
-  });
-}
-
-function handleMarkerEditorInput(event) {
-  const draft = markerDraft();
-  const groupColor = event.target.closest?.("[data-marker-group-color], [data-marker-group-color-text]");
-  if (groupColor) {
-    if (groupColor.matches("[data-marker-group-color-text]")) return;
-    const targetKey = groupColor.dataset.markerGroupTarget || "markerGroupStyle";
-    const colorGroup = groupColor.dataset.markerGroupColor;
-    const key = groupColor.dataset.markerGroupColorKey;
-    if (colorGroup === "body") {
-      draft[targetKey].lineColors.line2 = groupColor.value;
-      draft[targetKey].regionColors.region1 = groupColor.value;
-      draft[targetKey].regionColors.region2 = groupColor.value;
-    } else {
-      draft[targetKey][colorGroup][key] = groupColor.value;
-    }
-    syncMarkerGroupColorInputs(targetKey, colorGroup, key, groupColor.value);
-    applyMarkerDraft();
-    return;
-  }
-  const field = event.target.closest?.("[data-marker-field]");
-  if (field) {
-    draft[field.dataset.markerField] = Number(field.value);
-    field.parentElement.querySelector("output").textContent = field.value;
-    applyMarkerDraft();
-    return;
-  }
-  const opacity = event.target.closest?.("[data-marker-opacity]");
-  if (opacity) {
-    draft.regionOpacity[opacity.dataset.markerOpacity] = Number(opacity.value) / 100;
-    opacity.parentElement.querySelector("output").textContent = `${opacity.value}%`;
-    applyMarkerDraft();
-    return;
-  }
-  const stateRange = event.target.closest?.("[data-marker-state-range]");
-  if (stateRange) {
-    const stateKey = stateRange.dataset.markerStateRange;
-    setMarkerObjectPath(draft.states[stateKey], stateRange.dataset.markerStatePath, Number(stateRange.value));
-    const suffix = stateRange.dataset.markerStateSuffix || "";
-    const step = Number(stateRange.step);
-    const display = `${Number(stateRange.value).toFixed(step < 0.05 ? 2 : 1).replace(/\.0$/, "")}${suffix}`;
-    stateRange.parentElement.querySelector("output").textContent = display;
-    applyMarkerDraft();
-    return;
-  }
-  const stateColor = event.target.closest?.("[data-marker-state-color], [data-marker-state-color-text]");
-  if (stateColor) {
-    const stateKey = stateColor.dataset.markerStateColor || stateColor.dataset.markerStateColorText;
-    const value = stateColor.value.trim();
-    setMarkerObjectPath(draft.states[stateKey], stateColor.dataset.markerStatePath, value);
-    syncMarkerStateColorInputs(stateColor, value);
-    applyMarkerDraft();
-    return;
-  }
-  const color = event.target.closest?.("[data-marker-color], [data-marker-color-text]");
-  if (color) {
-    const cat = color.dataset.markerColor || color.dataset.markerColorText;
-    const group = color.dataset.markerColorGroup;
-    const key = color.dataset.markerColorKey;
-    const value = color.value.trim();
-    if (group === "body") {
-      draft.categories[cat].lineColors.line2 = value;
-      draft.categories[cat].lineColors.line3 = value;
-      draft.categories[cat].regionColors.region1 = value;
-      draft.categories[cat].regionColors.region2 = value;
-      draft.categories[cat].regionColors.region3 = value;
-    } else {
-      draft.categories[cat][group][key] = value;
-    }
-    const panel = color.closest(".marker-category-editor");
-    panel.querySelectorAll(`[data-marker-color="${cat}"][data-marker-color-group="${group}"][data-marker-color-key="${key}"]`).forEach((input) => {
-      input.value = colorInputValue(value);
-    });
-    panel.querySelectorAll(`[data-marker-color-text="${cat}"][data-marker-color-group="${group}"][data-marker-color-key="${key}"]`).forEach((input) => {
-      if (input !== color) input.value = value;
-    });
-    applyMarkerDraft();
-  }
-}
-
-async function handleMarkerEditorChange(event) {
-  const groupColor = event.target.closest?.("[data-marker-group-color-text]");
-  if (groupColor) {
-    const targetKey = groupColor.dataset.markerGroupTarget || "markerGroupStyle";
-    const colorGroup = groupColor.dataset.markerGroupColorText;
-    const key = groupColor.dataset.markerGroupColorKey;
-    const draft = markerDraft();
-    const trimmed = groupColor.value.trim();
-    if (colorGroup === "body") {
-      draft[targetKey] = sanitizeMarkerGroupStyle({
-        ...draft[targetKey],
-        lineColors: { ...draft[targetKey].lineColors, line2: trimmed },
-        regionColors: { ...draft[targetKey].regionColors, region1: trimmed, region2: trimmed },
-      });
-      const fallback = draft.categories.own.regionColors?.region1 || MARKER_COLORS.own;
-      const value = draft[targetKey].regionColors?.region1 || fallback;
-      syncMarkerGroupColorInputs(targetKey, "body", "body", value);
-    } else {
-      draft[targetKey] = sanitizeMarkerGroupStyle({
-        ...draft[targetKey],
-        [colorGroup]: { ...draft[targetKey][colorGroup], [key]: trimmed },
-      });
-      const fallback = colorGroup === "lineColors"
-        ? draft.categories.own.lineColors?.[key] || MARKER_COLORS.own
-        : draft.categories.own.regionColors?.[key] || MARKER_COLORS.own;
-      const value = draft[targetKey][colorGroup][key] || fallback;
-      syncMarkerGroupColorInputs(targetKey, colorGroup, key, value);
-    }
-    applyMarkerDraft();
-    return;
-  }
-  const toggle = event.target.closest?.("[data-marker-state-toggle]");
-  if (toggle) {
-    const draft = markerDraft();
-    setMarkerObjectPath(draft.states[toggle.dataset.markerStateToggle], toggle.dataset.markerStatePath, toggle.checked);
-    applyMarkerDraft();
-    return;
-  }
-}
-
-function syncMarkerGroupColorInputs(targetKey, group, key, value) {
-  markerEditor.overlay.querySelectorAll(`[data-marker-group-target="${targetKey}"][data-marker-group-color="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
-    input.value = colorInputValue(value);
-  });
-  markerEditor.overlay.querySelectorAll(`[data-marker-group-target="${targetKey}"][data-marker-group-color-text="${group}"][data-marker-group-color-key="${key}"]`).forEach((input) => {
-    input.value = value;
-  });
-}
-
-function applyMarkerDraft() {
-  ctx.MARKER_SETTINGS = sanitizeMarkerSettings(markerDraft());
-  markerIconCache.clear();
-  updateMarkerIcons({ force: true });
-  renderMapMarkers(filteredUmbrellas());
-  syncMarkerFilter();
-  updateMarkerPreview();
-}
-
-async function saveMarkerEditor() {
-  const payload = sanitizeMarkerSettings(markerDraft());
-  showEditorToast("保存中…");
-  try {
-    await apiPost("/api/save-marker-settings", payload);
-    ctx.MARKER_SETTINGS = payload;
-    markerEditor.original = sanitizeMarkerSettings(payload);
-    markerEditor.draft = sanitizeMarkerSettings(payload);
-    applyMarkerDraft();
-    closeMarkerEditor();
-    showEditorToast("标点设定已保存 ✓");
-  } catch (error) {
-    showEditorToast(`保存失败：${error.message}`, true);
-  }
 }
 
 function getRawById(id) {
@@ -4764,447 +3130,6 @@ async function onCreateRecord(event) {
   }
 }
 
-// ---- 投稿收件箱（仅本机）：拉 Google 表单投稿 → 审核/改信息/定坐标 → 增加为正式标点 ----
-
-const inboxState = { modal: null, listEl: null, detailEl: null, submissions: [], currentKey: null, collapsed: new Set(), thumbCache: new Map() };
-
-function buildInboxModal() {
-  const modal = document.createElement("div");
-  modal.className = "editor-inbox-modal";
-  modal.hidden = true;
-  modal.innerHTML = `
-    <div class="editor-inbox-card" role="dialog" aria-label="投稿收件箱">
-      <header class="editor-inbox-head">
-        <div class="editor-inbox-head-left">
-          <button type="button" class="editor-inbox-back editor-icon-btn" aria-label="返回列表" title="返回列表" hidden><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
-          <strong class="editor-inbox-title">投稿收件箱</strong>
-        </div>
-        <div class="editor-inbox-head-actions">
-          <button type="button" class="editor-inbox-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
-          <button type="button" class="editor-inbox-close" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-        </div>
-      </header>
-      <div class="editor-inbox-body">
-        <div class="editor-inbox-list"></div>
-        <div class="editor-inbox-detail"></div>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-  inboxState.modal = modal;
-  inboxState.cardEl = modal.querySelector(".editor-inbox-card");
-  inboxState.backBtn = modal.querySelector(".editor-inbox-back");
-  inboxState.titleEl = modal.querySelector(".editor-inbox-title");
-  inboxState.listEl = modal.querySelector(".editor-inbox-list");
-  inboxState.detailEl = modal.querySelector(".editor-inbox-detail");
-  inboxState.backBtn.addEventListener("click", () => setInboxView("list"));
-  modal.querySelector(".editor-inbox-close").addEventListener("click", closeInbox);
-  modal.querySelector(".editor-inbox-refresh").addEventListener("click", loadInbox);
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) {
-      closeInbox();
-    }
-  });
-}
-
-function openInbox() {
-  closeOtherWorkbenchTools("inbox");
-  if (!inboxState.modal) {
-    buildInboxModal();
-  }
-  showLeftPanelOverlay(inboxState.modal);
-  loadInbox();
-}
-
-function closeInbox() {
-  if (inboxState.modal) {
-    inboxState.modal.hidden = true;
-  }
-}
-
-// ---- 已隐藏面板 / hidden-records panel (local-only) --------------------------
-// 列出 filebox/hidden 里所有被隐藏的标点，每条一个「恢复显示」按钮：点了搬回原
-// 分类 + rebuild，标点重新出现在地图/档案/统计/列表里。
-const hiddenState = { modal: null, listEl: null, items: [] };
-
-function buildHiddenModal() {
-  const modal = document.createElement("div");
-  modal.className = "editor-inbox-modal editor-hidden-modal";
-  modal.hidden = true;
-  modal.innerHTML = `
-    <div class="editor-inbox-card editor-hidden-card" role="dialog" aria-label="已隐藏的标点">
-      <header class="editor-inbox-head">
-        <strong>已隐藏的标点</strong>
-        <div class="editor-inbox-head-actions">
-          <button type="button" class="editor-hidden-refresh editor-icon-btn" aria-label="刷新" title="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg></button>
-          <button type="button" class="editor-hidden-close" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-        </div>
-      </header>
-      <div class="editor-hidden-body">
-        <div class="editor-hidden-list"></div>
-      </div>
-    </div>`;
-  document.body.appendChild(modal);
-  hiddenState.modal = modal;
-  hiddenState.listEl = modal.querySelector(".editor-hidden-list");
-  modal.querySelector(".editor-hidden-close").addEventListener("click", closeHiddenPanel);
-  modal.querySelector(".editor-hidden-refresh").addEventListener("click", loadHiddenList);
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) {
-      closeHiddenPanel();
-    }
-  });
-  hiddenState.listEl.addEventListener("click", (event) => {
-    const img = event.target.closest?.("[data-hidden-photo]");
-    if (img) {
-      const src = img.getAttribute("data-hidden-photo");
-      if (src) {
-        const box = document.createElement("div");
-        box.style.cssText =
-          "position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;";
-        box.innerHTML = `<img src="${escapeHtml(src)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 8px 32px rgba(0,0,0,0.4);" />`;
-        box.addEventListener("click", () => box.remove());
-        document.body.appendChild(box);
-      }
-      return;
-    }
-    const btn = event.target.closest(".editor-hidden-restore");
-    if (btn) {
-      unhideFromPanel(btn.dataset.rel);
-    }
-  });
-}
-
-function openHiddenPanel() {
-  closeOtherWorkbenchTools("hidden");
-  if (!hiddenState.modal) {
-    buildHiddenModal();
-  }
-  showLeftPanelOverlay(hiddenState.modal);
-  loadHiddenList();
-}
-
-function closeHiddenPanel() {
-  if (hiddenState.modal) {
-    hiddenState.modal.hidden = true;
-  }
-}
-
-async function loadHiddenList() {
-  hiddenState.listEl.innerHTML = `<p class="editor-inbox-empty">读取中…</p>`;
-  try {
-    const res = await apiPost("/api/hidden-list", {});
-    hiddenState.items = res.items || [];
-    renderHiddenList();
-  } catch (error) {
-    hiddenState.listEl.innerHTML = `<p class="editor-inbox-empty">读取失败：${escapeHtml(error.message)}</p>`;
-  }
-}
-
-function renderHiddenList() {
-  const items = hiddenState.items;
-  if (!items.length) {
-    hiddenState.listEl.innerHTML = `<p class="editor-inbox-empty">还没有隐藏任何标点。</p>`;
-    return;
-  }
-  hiddenState.listEl.innerHTML = items
-    .map((it) => {
-      const label = it.title ? `${escapeHtml(it.id)}（${escapeHtml(it.title)}）` : escapeHtml(it.id);
-      const sub = [it.category, it.time || it.date, it.locationText].filter(Boolean).map(escapeHtml).join(" · ");
-      const thumb = it.photo
-        ? `<img class="editor-hidden-thumb" src="${escapeHtml(it.photo)}" data-hidden-photo="${escapeHtml(it.photo)}" title="点击查看大图" alt="" loading="lazy" style="cursor:zoom-in" />`
-        : `<span class="editor-hidden-thumb is-empty"></span>`;
-      return `<div class="editor-hidden-item">
-          ${thumb}
-          <span class="editor-hidden-meta">
-            <span class="editor-hidden-item-title">${label}</span>
-            <span class="editor-hidden-item-sub">${sub || "&nbsp;"}</span>
-          </span>
-          <button type="button" class="editor-hidden-restore editor-icon-btn" data-rel="${escapeHtml(it.relDir)}" aria-label="恢复显示" title="恢复显示"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-sync preview-icon" aria-hidden="true"><path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5"/><path d="M12 10v4h4"/><path d="m12 14 1.535-1.605a5 5 0 0 1 8 1.5"/><path d="M22 22v-4h-4"/><path d="m22 18-1.535 1.605a5 5 0 0 1-8-1.5"/></svg></button>
-        </div>`;
-    })
-    .join("");
-}
-
-async function unhideFromPanel(relDir) {
-  if (!relDir) {
-    return;
-  }
-  const target = hiddenState.items.find((it) => it.relDir === relDir);
-  try {
-    await apiPost("/api/unhide-record", { relDir });
-    hiddenState.items = hiddenState.items.filter((it) => it.relDir !== relDir);
-    renderHiddenList();
-    state.umbrellas = await loadUmbrellaData();
-    if (target?.id) {
-      recordEditHistory(target.id, "unhide", {
-        label: target.title ? `${target.id}（${target.title}）` : target.id,
-      });
-    }
-    render();
-    showEditorToast("已恢复显示 ✓");
-  } catch (error) {
-    showEditorToast(`恢复失败：${error.message}`, true);
-  }
-}
-
-function setInboxView(mode, titleText) {
-  const isDetail = mode === "detail";
-  inboxState.cardEl?.classList.toggle("is-detail-view", isDetail);
-  if (inboxState.backBtn) inboxState.backBtn.hidden = !isDetail;
-  if (inboxState.titleEl) inboxState.titleEl.textContent = isDetail ? (titleText || "投稿详情") : "投稿收件箱";
-}
-
-async function loadInbox() {
-  setInboxView("list");
-  inboxState.listEl.innerHTML = `<p class="editor-inbox-empty">读取中…</p>`;
-  inboxState.detailEl.replaceChildren();
-  inboxState.currentKey = null;
-  try {
-    const res = await apiPost("/api/submissions/list", {});
-    inboxState.submissions = res.submissions || [];
-    renderInboxList();
-  } catch (error) {
-    inboxState.listEl.innerHTML = `<p class="editor-inbox-empty">读取失败：${escapeHtml(submissionReadErrorMessage(error.message))}</p>`;
-  }
-}
-
-// 投稿时间戳 → 年月（分组用）/ 年月日（显示用）。Google 时间戳含「下午」等本地化词，
-// new Date 认不了，所以直接正则抽前面的「四位年 + 月 + 日」。都抽不到就回退原文。
-function inboxSubmissionDate(sub) {
-  const raw = String(sub.timestamp || "").trim();
-  const m = raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  if (m) {
-    const mo = String(m[2]).padStart(2, "0");
-    const day = String(m[3]).padStart(2, "0");
-    return { month: `${m[1]}-${mo}`, ymd: `${m[1]}-${mo}-${day}` };
-  }
-  return { month: raw || "未知时间", ymd: raw || "?" };
-}
-
-function inboxSubmitterName(sub) {
-  const s = (sub.submitter || "").trim();
-  return s || "Anonymous";
-}
-
-function inboxItemHtml(s) {
-  const badge = s.imported ? `<span class="editor-inbox-badge">已导入</span>` : "";
-  const done = s.imported ? " is-imported" : "";
-  const subParts = [inboxSubmitterName(s), inboxSubmissionDate(s).ymd, (s.location || "").trim()].filter(Boolean);
-  const firstPhotoId = s.mainPhotoIds?.[0] || s.additionalPhotoIds?.[0] || "";
-  const cachedSrc = firstPhotoId ? inboxState.thumbCache.get(firstPhotoId) : "";
-  const thumbInner = cachedSrc
-    ? `<img src="${escapeHtml(cachedSrc)}" alt="" />`
-    : firstPhotoId
-      ? `<span class="editor-inbox-thumb-ph"></span>`
-      : `<span class="editor-inbox-thumb-ph">无图</span>`;
-  return `<button type="button" class="editor-inbox-item${done}" data-key="${escapeHtml(s.rowKey)}">
-      <span class="editor-inbox-item-thumb" data-inbox-thumb="${escapeHtml(firstPhotoId)}">${thumbInner}</span>
-      <div class="editor-inbox-item-main">
-        <span class="editor-inbox-item-title">${escapeHtml(s.folderId || "(待定 id)")}${badge}</span>
-        <span class="editor-inbox-item-sub">${escapeHtml(subParts.join(" · "))}</span>
-      </div>
-      <span class="editor-inbox-item-arrow" aria-hidden="true">›</span>
-    </button>`;
-}
-
-function renderInboxList() {
-  const subs = inboxState.submissions;
-  const listEl = inboxState.listEl;
-  if (subs.length === 0) {
-    listEl.innerHTML = `<p class="editor-inbox-empty">表单里还没有投稿。</p>`;
-    return;
-  }
-  // 按投稿月份分组（用户 1.2），每组可折叠。
-  const groups = new Map();
-  subs.forEach((s) => {
-    const key = inboxSubmissionDate(s).month;
-    if (!groups.has(key)) {
-      groups.set(key, []);
-    }
-    groups.get(key).push(s);
-  });
-  const collapsed = inboxState.collapsed;
-  listEl.innerHTML = [...groups.entries()]
-    .map(([month, items]) => {
-      const isCollapsed = collapsed.has(month);
-      return `<div class="editor-inbox-group${isCollapsed ? " is-collapsed" : ""}">
-        <button type="button" class="editor-inbox-group-head" data-month="${escapeHtml(month)}">
-          <span class="editor-inbox-group-caret">▾</span>
-          <span class="editor-inbox-group-title">${escapeHtml(month)}</span>
-          <span class="editor-inbox-group-count">${items.length}</span>
-        </button>
-        <div class="editor-inbox-group-body">${items.map(inboxItemHtml).join("")}</div>
-      </div>`;
-    })
-    .join("");
-  listEl.querySelectorAll(".editor-inbox-group-head").forEach((head) => {
-    head.addEventListener("click", () => {
-      const m = head.dataset.month;
-      if (collapsed.has(m)) {
-        collapsed.delete(m);
-      } else {
-        collapsed.add(m);
-      }
-      renderInboxList();
-    });
-  });
-  listEl.querySelectorAll(".editor-inbox-item").forEach((btn) => {
-    btn.addEventListener("click", () => openInboxDetail(btn.dataset.key));
-  });
-  listEl.querySelectorAll("[data-inbox-thumb]").forEach(async (slot) => {
-    const fileId = slot.dataset.inboxThumb;
-    if (!fileId || inboxState.thumbCache.has(fileId)) return;
-    try {
-      const res = await apiPost("/api/submissions/photo", { fileId });
-      if (res?.dataUrl) {
-        inboxState.thumbCache.set(fileId, res.dataUrl);
-        slot.innerHTML = `<img src="${escapeHtml(res.dataUrl)}" alt="" />`;
-      }
-    } catch {
-      // 忽略单张缩略图加载失败，详情页会单独提示
-    }
-  });
-}
-
-// 内容段落默认文字（和后端 buildBlocks 一致：观察/环境/追加メモ + 记忆天气）。
-function inboxDefaultBlocksText(sub) {
-  const parts = [];
-  [sub.observation, sub.surroundings, sub.additionalNotes].forEach((t) => {
-    if (t && t.trim()) {
-      parts.push(t.trim());
-    }
-  });
-  const w = (sub.weather || "").trim();
-  if (w && !/覚えていない|don'?t remember/i.test(w)) {
-    parts.push(`（投稿者记忆的天气 / Weather as recalled: ${w}）`);
-  }
-  return parts.join("\n\n");
-}
-
-// 收件箱右侧「只看信息、不编辑」（用户 1.3）。所有修改进编辑器做。
-function openInboxDetail(key) {
-  const sub = inboxState.submissions.find((s) => s.rowKey === key);
-  if (!sub) {
-    return;
-  }
-  inboxState.currentKey = key;
-  renderInboxList();
-  setInboxView("detail", sub.folderId || "投稿详情");
-  const d = inboxState.detailEl;
-  const content = inboxDefaultBlocksText(sub);
-  const row = (label, val) =>
-    val ? `<div class="editor-inbox-info-row"><dt>${label}</dt><dd>${escapeHtml(val)}</dd></div>` : "";
-  d.innerHTML = `
-    <div class="editor-inbox-photos"></div>
-    <dl class="editor-inbox-info">
-      ${row("文件夹 ID", sub.folderId || "(导入时生成)")}
-      ${row("投稿者", inboxSubmitterName(sub))}
-      ${row("投稿时间", inboxSubmissionDate(sub).ymd)}
-      ${row("发现时间", sub.dateFound)}
-      ${row("地点", sub.location)}
-    </dl>
-    ${
-      content
-        ? `<div class="editor-inbox-content"><dt>内容</dt><p>${escapeHtml(content).replace(/\n/g, "<br>")}</p></div>`
-        : ""
-    }
-    <div class="editor-inbox-actions">
-      <button type="button" class="ib-import">导入并编辑</button>
-      <span class="ib-status"></span>
-    </div>
-    <p class="editor-inbox-hint">点击将生成待审核草稿并打开编辑器，主图若有 GPS 会自动定位。</p>`;
-
-  // 主图若有 GPS，记下来当导入时的初始坐标（不再让用户手填）。
-  const picked = { coords: null };
-  renderInboxPhotos(sub, d.querySelector(".editor-inbox-photos"), (lat, lng) => {
-    if (!picked.coords && Number.isFinite(lat) && Number.isFinite(lng)) {
-      picked.coords = { lat, lng };
-    }
-  });
-
-  const importBtn = d.querySelector(".ib-import");
-  const status = d.querySelector(".ib-status");
-  if (sub.imported) {
-    importBtn.disabled = true;
-    importBtn.textContent = "已导入";
-    status.textContent = "这条已经导入过了。";
-  }
-  importBtn.addEventListener("click", () => doInboxImport(sub, d, picked));
-}
-
-async function renderInboxPhotos(sub, container, onMainCoords) {
-  const ids = [...sub.mainPhotoIds, ...sub.additionalPhotoIds];
-  container.innerHTML = ids.map(() => `<div class="editor-inbox-photo is-loading">加载中…</div>`).join("");
-  const slots = container.querySelectorAll(".editor-inbox-photo");
-  ids.forEach(async (fileId, i) => {
-    const slot = slots[i];
-    if (!slot) {
-      return;
-    }
-    try {
-      const res = await apiPost("/api/submissions/photo", { fileId });
-      if (res.heic) {
-        slot.className = "editor-inbox-photo is-heic";
-        slot.innerHTML = `<span>HEIC 照片<br>浏览器打不开<br>EXIF 也读不了<br>导入后请手动转 jpg</span>`;
-        return;
-      }
-      slot.className = "editor-inbox-photo";
-      // 照片 + 它的 EXIF（拍摄时间 / GPS 坐标）。读不到就显示「无 EXIF」。
-      const exif = res.exif || {};
-      const gps = exif.coordinates;
-      const hasGps = gps && Number.isFinite(gps.lat) && Number.isFinite(gps.lng);
-      const parts = [];
-      const inlineIco = (inner) =>
-        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:1em;height:1em;vertical-align:-0.15em">${inner}</svg>`;
-      if (exif.dateTime) {
-        parts.push(`${inlineIco('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')} ${escapeHtml(exif.dateTime)}`);
-      }
-      if (hasGps) {
-        parts.push(
-          `${inlineIco('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>')} ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`,
-        );
-      }
-      const metaHtml = parts.length
-        ? `<div class="editor-inbox-photo-exif">${parts.join(" · ")}</div>`
-        : `<div class="editor-inbox-photo-exif is-empty">无 EXIF</div>`;
-      slot.innerHTML = `<img src="${res.dataUrl}" alt="" />${metaHtml}`;
-      // 主图（第一张）的 GPS 回报给详情，导入时当初始坐标。
-      if (hasGps && i === 0 && typeof onMainCoords === "function") {
-        onMainCoords(gps.lat, gps.lng);
-      }
-    } catch {
-      slot.className = "editor-inbox-photo is-error";
-      slot.textContent = "加载失败";
-    }
-  });
-}
-
-async function doInboxImport(sub, d, picked) {
-  const importBtn = d.querySelector(".ib-import");
-  const status = d.querySelector(".ib-status");
-  const coords = picked && picked.coords ? picked.coords : null;
-  importBtn.disabled = true;
-  status.textContent = "导入中…";
-  try {
-    // 只传 rowKey + 主图 GPS（若有）；署名/时间/地点/内容用投稿原值（后端回退），进编辑器再改。
-    const res = await apiPost("/api/submissions/import", { rowKey: sub.rowKey, coords });
-    sub.imported = true;
-    // 刷新数据 → 关收件箱 → 直接打开完整编辑器继续改。
-    state.umbrellas = await loadUmbrellaData();
-    render();
-    closeInbox();
-    openEditor(res.id);
-    switchToMapView();
-    if (coords) {
-      centerInEditorGap(coords);
-    }
-    const heicNote = res.heicCount ? `（${res.heicCount} 张 HEIC 待手动转 jpg）` : "";
-    showEditorToast(`已导入草稿 ${res.id}，继续编辑吧 ✓${heicNote}`);
-  } catch (error) {
-    status.textContent = "导入失败：" + error.message;
-    importBtn.disabled = false;
-  }
-}
 
 // ---- Categories (the whole folder name = the type tag) ---------------------
 
@@ -5416,295 +3341,6 @@ async function hideCurrentRecord() {
   }
 }
 
-// ---- 修改记录 / edit history (local-only) -----------------------------------
-// Records the last 50 markers the user created / modified / deleted, one entry per
-// marker (newest first). Each entry keeps enough to fully UNDO that marker's
-// changes: a modify keeps the raw pre-edit record (baseline) to write back; a
-// create is undone by deleting the marker; a delete is undone by restoring the
-// soft-deleted folder from filebox/.trash (trashKey). Stored in localStorage so it
-// survives reloads. 全部只在本机编辑模式出现。
-const EDIT_HISTORY_KEY = "fu-edit-history";
-const EDIT_HISTORY_MAX = 50;
-
-function loadEditHistory() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(EDIT_HISTORY_KEY) || "[]");
-    return Array.isArray(raw) ? raw.filter((e) => e && e.id && e.action) : [];
-  } catch {
-    return [];
-  }
-}
-
-function persistEditHistory() {
-  const list = state.editHistory || [];
-  try {
-    localStorage.setItem(EDIT_HISTORY_KEY, JSON.stringify(list));
-  } catch {
-    /* ignore storage failure */
-  }
-  if (IS_LOCAL) {
-    apiPost("/api/edit-history/save", { items: list }).catch(() => {});
-  }
-}
-
-function hydrateEditHistoryFromServer() {
-  if (!IS_LOCAL) return;
-  apiPost("/api/edit-history/get", {}).then((res) => {
-    if (Array.isArray(res?.items) && res.items.length) {
-      state.editHistory = res.items.filter((e) => e && e.id && e.action);
-      try {
-        localStorage.setItem(EDIT_HISTORY_KEY, JSON.stringify(state.editHistory));
-      } catch {
-        /* ignore */
-      }
-      syncEditHistory();
-    }
-  }).catch(() => {});
-}
-
-function historyLabelFor(id, rawOrRecord) {
-  const t = rawOrRecord?.title;
-  const title = t && typeof t === "object" ? t.ja || t.en : t;
-  const dispId = (rawOrRecord?.displayId || "").trim() || id;
-  return title ? `${dispId}（${title}）` : dispId;
-}
-
-// Push (or update) a marker's history entry. action: "create" | "modify" | "delete".
-// extra: { previous } for modify baseline, { record, trashKey } for delete, { label }.
-function recordEditHistory(id, action, extra = {}) {
-  if (!id) {
-    return;
-  }
-  if (!Array.isArray(state.editHistory)) {
-    state.editHistory = loadEditHistory();
-  }
-  const list = state.editHistory;
-  const existing = list.find((e) => e.id === id);
-  const label = extra.label || historyLabelFor(id, extra.record || extra.previous) || id;
-  const ts = Date.now();
-
-  if (action === "modify") {
-    if (existing) {
-      // Keep the ORIGINAL pre-modification baseline (so 撤回 reverts every change),
-      // and keep a "create" action as create (undo = delete). Just bump the time.
-      existing.ts = ts;
-      existing.label = label;
-      if (existing.action === "modify" && !existing.baseline && extra.previous) {
-        existing.baseline = extra.previous;
-      }
-      moveHistoryEntryToTop(id);
-    } else {
-      list.unshift({ id, action: "modify", baseline: extra.previous || null, ts, label });
-    }
-  } else if (action === "create") {
-    removeHistoryEntry(id, { silent: true });
-    list.unshift({ id, action: "create", baseline: null, ts, label });
-  } else if (action === "delete") {
-    removeHistoryEntry(id, { silent: true });
-    list.unshift({ id, action: "delete", baseline: extra.record || null, trashKey: extra.trashKey || "", ts, label });
-  } else if (action === "hide") {
-    removeHistoryEntry(id, { silent: true });
-    list.unshift({ id, action: "hide", baseline: null, relDir: extra.relDir || "", ts, label });
-  } else if (action === "unhide") {
-    removeHistoryEntry(id, { silent: true });
-    list.unshift({ id, action: "unhide", baseline: null, ts, label });
-  }
-
-  if (list.length > EDIT_HISTORY_MAX) {
-    list.length = EDIT_HISTORY_MAX;
-  }
-  persistEditHistory();
-  syncEditHistory();
-}
-
-function moveHistoryEntryToTop(id) {
-  const list = state.editHistory || [];
-  const idx = list.findIndex((e) => e.id === id);
-  if (idx > 0) {
-    const [entry] = list.splice(idx, 1);
-    list.unshift(entry);
-  }
-}
-
-function removeHistoryEntry(id, { silent = false } = {}) {
-  if (!Array.isArray(state.editHistory)) {
-    return;
-  }
-  const idx = state.editHistory.findIndex((e) => e.id === id);
-  if (idx >= 0) {
-    state.editHistory.splice(idx, 1);
-    if (!silent) {
-      persistEditHistory();
-      syncEditHistory();
-    }
-  }
-}
-
-function clearEditHistory() {
-  if (!(state.editHistory || []).length) {
-    return;
-  }
-  if (!window.confirm("清空「修改记录」列表？\n（只是清掉这个列表，不会改动或删除任何已保存的标点数据。）")) {
-    return;
-  }
-  state.editHistory = [];
-  persistEditHistory();
-  syncEditHistory();
-}
-
-const HISTORY_ACTION_LABELS = { create: "新增", modify: "修改", delete: "删除", hide: "隐藏", unhide: "恢复" };
-
-function formatHistoryTime(ts) {
-  const diff = Date.now() - ts;
-  if (diff < 60000) return "刚刚";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)} 分钟前`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小时前`;
-  const d = new Date(ts);
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-// Show/hide (edit mode only) + re-render the history list.
-function syncEditHistory() {
-  if (!editor.history) {
-    return;
-  }
-  if (!Array.isArray(state.editHistory)) {
-    state.editHistory = loadEditHistory();
-  }
-  // 用户 v122 T4: the 修改记录 panel is bound to the editor drawer + preview — it only
-  // shows while a record is open (editingId), and hides the moment the drawer closes,
-  // so the three appear/disappear as one unit (no more orphaned history panel).
-  const show = Boolean(state.editMode && state.editingId && state.historyOpen);
-  editor.history.classList.toggle("is-open", show);
-  document.body.classList.toggle("editor-history-open", show);
-  editor.historyToggle?.classList.toggle("is-active", show);
-  if (!show) {
-    return;
-  }
-  renderEditHistory();
-}
-
-function renderEditHistory() {
-  if (!editor.historyList) {
-    return;
-  }
-  const list = state.editHistory || [];
-  if (!list.length) {
-    editor.historyList.innerHTML = `<p class="editor-history-empty">还没有修改记录。<br>新增 / 修改 / 删除标点后会出现在这里。</p>`;
-    return;
-  }
-  editor.historyList.innerHTML = list
-    .map((e) => {
-      const actionCls = `is-${e.action}`;
-      const actionLabel = HISTORY_ACTION_LABELS[e.action] || e.action;
-      const deleted = e.action === "delete";
-      // A modify entry can only be undone if we captured its baseline.
-      const canUndo = e.action !== "modify" || e.baseline;
-      const rowHint = deleted ? "点击恢复这个被删除的标点" : "点击重新编辑这个标点";
-      return `<div class="editor-history-row ${actionCls}" data-history-id="${escapeHtml(e.id)}" title="${rowHint}">
-          <span class="editor-history-badge ${actionCls}">${actionLabel}</span>
-          <span class="editor-history-label">${escapeHtml(e.label || e.id)}</span>
-          <span class="editor-history-time">${formatHistoryTime(e.ts)}</span>
-          <button type="button" class="editor-history-undo" data-history-undo="${escapeHtml(e.id)}"${canUndo ? "" : " disabled"}>撤回</button>
-        </div>`;
-    })
-    .join("");
-}
-
-function onEditHistoryClick(event) {
-  const undoBtn = event.target.closest?.("[data-history-undo]");
-  if (undoBtn) {
-    event.stopPropagation();
-    undoHistoryEntry(undoBtn.dataset.historyUndo);
-    return;
-  }
-  const row = event.target.closest?.("[data-history-id]");
-  if (row) {
-    reeditHistoryEntry(row.dataset.historyId);
-  }
-}
-
-// Re-open a marker from its history entry. Deleted markers must be restored first.
-async function reeditHistoryEntry(id) {
-  const entry = (state.editHistory || []).find((e) => e.id === id);
-  if (!entry) {
-    return;
-  }
-  if (entry.action === "delete" || entry.action === "hide") {
-    await undoHistoryEntry(id); // restore, then it's editable again
-    return;
-  }
-  if (!getRawById(id)) {
-    showEditorToast(`标点「${id}」已不存在，无法编辑`, true);
-    return;
-  }
-  closeFocusMode();
-  openEditor(id);
-  const raw = getRawById(id);
-  if (raw && hasCoordinates(raw) && state.googleReady) {
-    switchToMapView();
-    centerInEditorGap(raw.coordinates);
-  }
-}
-
-// 撤回 = undo ALL of a marker's recorded changes, then drop the history entry.
-async function undoHistoryEntry(id) {
-  const entry = (state.editHistory || []).find((e) => e.id === id);
-  if (!entry) {
-    return;
-  }
-  const kind = HISTORY_ACTION_LABELS[entry.action] || entry.action;
-  const confirmDesc =
-    entry.action === "delete" || entry.action === "hide"
-      ? "会把它恢复回地图。"
-      : entry.action === "create"
-        ? "会删除这个新增的标点。"
-        : entry.action === "unhide"
-          ? "会重新隐藏这个标点。"
-          : "会把它还原到修改前的样子。";
-  if (!window.confirm(`撤回「${entry.label || id}」的${kind}？\n${confirmDesc}`)) {
-    return;
-  }
-  try {
-    if (entry.action === "modify") {
-      if (!entry.baseline) {
-        throw new Error("缺少还原基线，无法撤回");
-      }
-      await apiPost("/api/restore-record-data", { id, record: entry.baseline });
-    } else if (entry.action === "create") {
-      // Undo a create = delete it (soft-delete; its own trash entry isn't tracked).
-      await apiPost("/api/delete-record", { id });
-    } else if (entry.action === "delete") {
-      if (!entry.trashKey) {
-        throw new Error("缺少回收站标识，无法恢复");
-      }
-      await apiPost("/api/restore-trashed", { trashKey: entry.trashKey });
-    } else if (entry.action === "hide") {
-      let relDir = entry.relDir || "";
-      if (!relDir) {
-        const res = await fetch("/api/hidden-list");
-        const data = await res.json();
-        relDir = (data.items || []).find((it) => it.id === id)?.relDir || "";
-      }
-      if (!relDir) {
-        throw new Error("在已隐藏列表中未找到该标点");
-      }
-      await apiPost("/api/unhide-record", { relDir });
-    } else if (entry.action === "unhide") {
-      await apiPost("/api/hide-record", { id });
-    }
-    // If the editor is open on this marker, close it (its data just changed underfoot).
-    if (state.editingId === id) {
-      closeEditor({ force: true });
-    }
-    removeHistoryEntry(id);
-    state.umbrellas = await loadUmbrellaData();
-    render();
-    showEditorToast(`已撤回：${entry.label || id}`);
-  } catch (error) {
-    showEditorToast(`撤回失败：${error.message}`, true);
-  }
-}
 
 function showEditorToast(message, isError = false) {
   let toast = document.querySelector(".editor-toast");
@@ -5728,12 +3364,12 @@ function showEditorToast(message, isError = false) {
   hydrateEditHistoryFromServer();
 
   const EDITOR_ESCAPE_HANDLERS = {
-    "close-inbox": () => closeInbox(),
-    "close-hidden": () => closeHiddenPanel(),
+    "close-inbox": () => inboxCtl.close(),
+    "close-hidden": () => hiddenPanelCtl.close(),
     "close-create": () => closeCreateDialog(),
-    "close-marker-editor": () => closeMarkerEditor(),
-    "close-theme-editor": () => closeThemeEditor(),
-    "close-texts-editor": () => closeTextsEditor(),
+    "close-marker-editor": () => markerEditorCtl.close(),
+    "close-theme-editor": () => themeEditorCtl.close(),
+    "close-texts-editor": () => textsEditorCtl.close(),
     "close-blur-adjust": () => {
       state.blurAdjustOpen = false;
       stopBlurPreview();
@@ -5811,12 +3447,12 @@ function showEditorToast(message, isError = false) {
       const action = editorEscapeAction({
         imageExpanded,
         navMenuOpen,
-        inboxOpen: Boolean(inboxState.modal && !inboxState.modal.hidden),
-        hiddenOpen: Boolean(hiddenState.modal && !hiddenState.modal.hidden),
+        inboxOpen: inboxCtl.isOpen(),
+        hiddenOpen: hiddenPanelCtl.isOpen(),
         createOpen: Boolean(editor.createDialog && !editor.createDialog.hidden),
-        markerEditorOpen: Boolean(markerEditor.overlay && !markerEditor.overlay.hidden),
-        themeEditorOpen: Boolean(themeEditor.overlay && !themeEditor.overlay.hidden),
-        textsEditorOpen: Boolean(textsEditor.overlay && !textsEditor.overlay.hidden),
+        markerEditorOpen: markerEditorCtl.isOpen(),
+        themeEditorOpen: themeEditorCtl.isOpen(),
+        textsEditorOpen: textsEditorCtl.isOpen(),
         blurAdjustOpen: state.blurAdjustOpen,
         welcomeBlurOpen: state.welcomeBlurOpen,
         mapLayersOpen: state.mapLayersOpen,

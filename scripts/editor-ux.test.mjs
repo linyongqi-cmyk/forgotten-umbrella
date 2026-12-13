@@ -4,11 +4,15 @@ import fs from "node:fs/promises";
 
 const editorCssDir = new URL("../styles/editor/", import.meta.url);
 const editorCssFiles = (await fs.readdir(editorCssDir)).filter((f) => f.endsWith(".css")).sort();
-const [editorJs, editorStyleChunks, html] = await Promise.all([
+const editorJsDir = new URL("../js/editor/", import.meta.url);
+const editorJsFiles = (await fs.readdir(editorJsDir)).filter((f) => f.endsWith(".mjs")).sort();
+const [editorMainJs, editorSubJsChunks, editorStyleChunks, html] = await Promise.all([
   fs.readFile(new URL("../editor.js", import.meta.url), "utf8"),
+  Promise.all(editorJsFiles.map((f) => fs.readFile(new URL(f, editorJsDir), "utf8"))),
   Promise.all(editorCssFiles.map((f) => fs.readFile(new URL(f, editorCssDir), "utf8"))),
   fs.readFile(new URL("../index.html", import.meta.url), "utf8"),
 ]);
+const editorJs = [editorMainJs, ...editorSubJsChunks].join("\n");
 const editorStyles = editorStyleChunks.join("\n");
 
 test("新增标点 stays on the persistent toolbar, not inside the workbench", () => {

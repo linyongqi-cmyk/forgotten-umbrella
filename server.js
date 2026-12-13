@@ -15,6 +15,7 @@ if (isDevReload) {
   const watchedByDir = new Map([
     [root, new Set(["index.html", "app.js", "editor.js"])],
     [path.join(root, "js"), null],
+    [path.join(root, "js", "editor"), null],
     [path.join(root, "book-studio"), null],
     [
       path.join(root, "styles"),

@@ -457,11 +457,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=845",
+    "styles/editor/01-toolbar-forms.css?v=846",
     "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=845",
+    "styles/editor/03-layout-skeleton.css?v=846",
     "styles/editor/04-cards-dock.css?v=808",
-    "styles/editor/05-translate-modal.css?v=845",
+    "styles/editor/05-translate-modal.css?v=846",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -604,7 +604,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=845");
+    const { initLocalEditor } = await import("./editor.js?v=846");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -6676,7 +6676,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=845", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=846", { updateViaCache: "none" });
   }
 }
 

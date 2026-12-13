@@ -50,15 +50,19 @@ test("LAN preview serves public assets and blocks local-only files and aliases",
   fs.mkdirSync(path.join(dir, "assets/icons"), { recursive: true });
   fs.mkdirSync(path.join(dir, "filebox/hidden"), { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), "<body>preview</body>");
+  fs.mkdirSync(path.join(dir, "js/editor"), { recursive: true });
   fs.writeFileSync(path.join(dir, "editor.js"), "// local editor");
+  fs.writeFileSync(path.join(dir, "js/editor/inbox.mjs"), "// local inbox");
   fs.writeFileSync(path.join(dir, "filebox/hidden/private.png"), "private fixture");
   fs.symlinkSync(path.join(dir, "filebox/hidden/private.png"), path.join(dir, "assets/icons/alias.png"));
   const { handle } = loadServer(dir);
   assert.equal(await status(handle, "/", "192.168.1.5"), 200);
   assert.equal(await status(handle, "/editor.js", "192.168.1.5"), 403);
+  assert.equal(await status(handle, "/js/editor/inbox.mjs", "192.168.1.5"), 403);
   assert.equal(await status(handle, "/filebox/hidden/private.png", "192.168.1.5"), 403);
   assert.equal(await status(handle, "/assets/icons/alias.png", "192.168.1.5"), 403);
   assert.equal(await status(handle, "/editor.js", "127.0.0.1"), 200);
+  assert.equal(await status(handle, "/js/editor/inbox.mjs", "127.0.0.1"), 200);
 });
 
 test("the js directory watcher accepts a filename and notifies reload clients", async () => {
