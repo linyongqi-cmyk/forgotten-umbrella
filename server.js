@@ -2,7 +2,29 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
-const { isPublicFile } = require("./scripts/public-files.cjs");
+let { isPublicFile } = require("./scripts/public-files.cjs");
+const publicFilesModulePath = typeof require.resolve === "function"
+  ? require.resolve("./scripts/public-files.cjs")
+  : null;
+let publicFilesMtime = publicFilesModulePath && fs.existsSync(publicFilesModulePath)
+  ? fs.statSync(publicFilesModulePath).mtimeMs
+  : 0;
+
+function checkIsPublicFile(relPath) {
+  if (publicFilesModulePath && require.cache) {
+    try {
+      const mtime = fs.statSync(publicFilesModulePath).mtimeMs;
+      if (mtime !== publicFilesMtime) {
+        delete require.cache[publicFilesModulePath];
+        ({ isPublicFile } = require("./scripts/public-files.cjs"));
+        publicFilesMtime = mtime;
+      }
+    } catch {
+      // 文件瞬时写入失败时保留上一份白名单
+    }
+  }
+  return isPublicFile(relPath);
+}
 
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "0.0.0.0";
@@ -174,7 +196,7 @@ const server = http.createServer((request, response) => {
   }
 
   const local = isLocalRequest(request);
-  if (!local && !isPublicFile(path.relative(root, filePath).split(path.sep).join("/"))) {
+  if (!local && !checkIsPublicFile(path.relative(root, filePath).split(path.sep).join("/"))) {
     response.writeHead(403);
     response.end("Forbidden");
     return;

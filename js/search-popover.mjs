@@ -101,7 +101,7 @@ export function createMapSearchPopover({
     const rect = els.toggleList.getBoundingClientRect();
     const topbarRect = document.querySelector(".topbar")?.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
-    const width = mapSearchState.popover.getBoundingClientRect().width;
+    const width = mapSearchState.popover.offsetWidth || mapSearchState.popover.getBoundingClientRect().width;
     const left = Math.round(Math.max(12, Math.min(window.innerWidth - width - 12, topbarRect?.left ?? rect.left)));
     const top = Math.round((topbarRect ? topbarRect.bottom : rect.bottom) + 4);
     mapSearchState.popover.style.left = `${left}px`;

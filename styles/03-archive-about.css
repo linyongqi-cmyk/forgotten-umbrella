@@ -1241,30 +1241,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
     pointer-events: none;
   }
 
-  /* 筛选面板改成「向下弹」（原来是向右弹）：钉在按钮正下方 + 一个下滑淡入动画。 */
-  .map-filter-panel {
-    top: calc(100% + 8px);
-    bottom: auto;
-    left: 0;
-    right: auto;
-  }
-
-  .map-filter-panel:not([hidden]) {
-    animation: map-filter-drop 160ms ease;
-    transform-origin: top center;
-  }
-
-  @keyframes map-filter-drop {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   .focus-blur {
     --focus-x: 50vw;
     --focus-y: 25vh;

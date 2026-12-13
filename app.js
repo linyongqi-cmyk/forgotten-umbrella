@@ -492,11 +492,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=851",
-    "styles/editor/02-panels-preview.css?v=851",
-    "styles/editor/03-layout-skeleton.css?v=851",
-    "styles/editor/04-cards-dock.css?v=851",
-    "styles/editor/05-translate-modal.css?v=851",
+    "styles/editor/01-toolbar-forms.css?v=852",
+    "styles/editor/02-panels-preview.css?v=852",
+    "styles/editor/03-layout-skeleton.css?v=852",
+    "styles/editor/04-cards-dock.css?v=852",
+    "styles/editor/05-translate-modal.css?v=852",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -639,7 +639,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=851");
+    const { initLocalEditor } = await import("./editor.js?v=852");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -776,12 +776,14 @@ function syncNavPopoverMount(open) {
       document.body.appendChild(nav);
     }
     const rect = els.topbar.getBoundingClientRect();
+    const navRight = Math.max(8, Math.round(window.innerWidth - rect.right));
     nav.style.top = `${Math.round(rect.bottom + 4)}px`;
-    nav.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`;
+    nav.style.right = `${navRight}px`;
     nav.classList.add("is-nav-popover-open");
     const updateBubble = attachBubbleShape(nav);
     const toggle = els.navToggle.getBoundingClientRect();
-    nav.style.setProperty("--caret-left", `${toggle.left + toggle.width / 2 - nav.getBoundingClientRect().left}px`);
+    const navLeft = window.innerWidth - navRight - nav.offsetWidth;
+    nav.style.setProperty("--caret-left", `${toggle.left + toggle.width / 2 - navLeft}px`);
     updateBubble();
   } else if (nav.classList.contains("is-nav-popover-open") && nav.parentElement === document.body) {
     // 先播完 140ms 气泡收起动画，再把 #view-tabs 归位回顶栏（自动触发从右侧滑入）
@@ -1138,8 +1140,8 @@ function bindEvents() {
     }
     const cat = row.dataset.markerCat;
     state.markerFilter[cat] = !state.markerFilter[cat];
+    row.classList.toggle("is-on", state.markerFilter[cat] !== false);
     applyExpandedMarkerGroupAction({ type: "filter-change" });
-    syncMarkerFilter();
     renderMapMarkers(filteredUmbrellas());
   });
   syncMarkerFilter();
@@ -1786,7 +1788,8 @@ function syncMarkerFilter() {
 function positionMarkerFilter() {
   const rect = els.mapFilterToggle.getBoundingClientRect();
   const topbarRect = els.topbar.getBoundingClientRect();
-  const panelWidth = els.mapFilterPanel.getBoundingClientRect().width;
+  // 用未受 @starting-style scale(0.95) 影响的布局宽度，避免打开后再点击时面板发生偏移。
+  const panelWidth = els.mapFilterPanel.offsetWidth || els.mapFilterPanel.getBoundingClientRect().width;
   const centerX = rect.left + rect.width / 2;
   const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
   els.mapFilterPanel.style.left = `${left}px`;
@@ -4301,7 +4304,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=851", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=852", { updateViaCache: "none" });
   }
 }
 
