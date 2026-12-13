@@ -40,11 +40,9 @@ import {
   createMarkerIconController,
 } from "./js/marker-icons.mjs";
 import {
-  mapStyles,
   MAP_LAYER_CATEGORIES,
   MAP_VIS_CYCLE,
   MAP_VIS_LABELS,
-  SATELLITE_BASE_STYLES,
   createMapStylesController,
 } from "./js/map-styles.mjs";
 import {
@@ -63,15 +61,18 @@ import { createLightboxController } from "./js/lightbox.mjs";
 import {
   COLOR_NEEDS_DETAIL,
   COUNT_WORDS,
-  I18N,
-  SUBMIT_FORM_URL,
   UI_TEXT,
   UMBRELLA_COLOR_OPTIONS,
   UMBRELLA_COUNT_OPTIONS,
   UMBRELLA_KIND_OPTIONS,
   UMBRELLA_STATUS_OPTIONS,
-  splitTextParagraphs,
 } from "./js/ui-constants.mjs";
+import {
+  getStoredLang,
+  renderCopyParagraph,
+  createTopbarAboutController,
+} from "./js/topbar-about.mjs";
+import { createGeoNavigationController } from "./js/geo-navigation.mjs";
 
 const MOBILE_VIEWPORT_QUERY = "(max-width: 820px)";
 function isMobileViewport() {
@@ -220,35 +221,8 @@ const FOCUS_MARKER_SCREEN = {
 const MARKER_VISUAL_CENTER_OFFSET_Y = 20;
 // Fallback center when geolocation is denied / unavailable / outside Japan: Tokyo Station.
 const DEFAULT_MAP_CENTER = { lat: 35.681236, lng: 139.767125 };
-// Rough bounding box of Japan; geolocation only jumps to the user when inside it.
-const JAPAN_BOUNDS = { minLat: 24, maxLat: 46, minLng: 122, maxLng: 154 };
 const DEFAULT_MAP_ZOOM = 15;
 const AUTO_MARKER_CLUSTER_RADIUS = 64;
-// 定位成功、在日本、但默认级别看不到伞时：保持 15 级、移到「离定位点最近的伞」，
-// 并提示已自动移动（用户 2026-08-04 重定义，取代旧的 11 级聚簇回退）。
-const NEAREST_MARKER_ZOOM = DEFAULT_MAP_ZOOM;
-// 定位在日本以外 / 拒绝 / 超时 / 不支持时的回退：13 级、把「离东京站最近的标点」放正中。
-const TOKYO_FALLBACK_ZOOM = 13;
-// 开站定位后的一次性提示（按当前界面语言单行显示）。null=不提示（A 情况：脚下就有伞）。
-//   sparse  —— 在日本但周边没伞，已移到最近的伞（仍 15 级）
-//   outside —— 定位点在日本境外，已移到东京
-//   failed  —— 定位失败/拒绝/超时/不支持，已移到东京
-const ENTRY_NOTICES = {
-  sparse: {
-    ja: "現在地の周辺に記録が少ないため、最寄りの記録へ移動しました",
-    en: "Few records near your location — moved to the nearest one",
-  },
-  outside: {
-    ja: "現在地が日本国外のため、東京へ移動しました",
-    en: "Your location is outside Japan — moved to Tokyo",
-  },
-  failed: {
-    ja: "現在地を取得できなかったため、東京へ移動しました",
-    en: "Couldn't get your location — moved to Tokyo",
-  },
-};
-// Floor on zoom-out: keeps the map from receding past the "whole of Japan" scale
-// (without this the user could zoom out to the whole globe).
 const MIN_MAP_ZOOM = 3;
 const FOCUS_MAP_ZOOM = 18;
 // 任务5（手机端）：聚焦时把地图再拉远约 1.5 倍（18 - log2(1.5) ≈ 17.42），屏幕看到更多周边；
@@ -259,164 +233,10 @@ function focusMapZoom() {
   return isMobileSheet() ? FOCUS_MAP_ZOOM_MOBILE : FOCUS_MAP_ZOOM;
 }
 const RESET_ZOOM_ANIMATION_MS = 760;
-const GEOLOCATION_TIMEOUT_MS = 2500;
 // First entry into the map zooms in from a "whole main island" scale.
 const ENTRY_START_ZOOM = 5;
 const ENTRY_JAPAN_CENTER = { lat: 36.2, lng: 138.2 };
 const ENTRY_ZOOM_ANIMATION_MS = 1600;
-
-// ---- Language (日本語 / English) -------------------------------------------
-// Bilingual values are stored as { ja, en }; legacy records use a plain string
-// (treated as the Japanese version). localize() picks the active language and
-// falls back to whatever is filled in.
-const LANG_STORAGE_KEY = "fu-lang";
-
-function localize(value) {
-  if (value == null) {
-    return "";
-  }
-  if (typeof value === "string") {
-    return value;
-  }
-  if (typeof value === "object") {
-    return value[state.lang] || value.ja || value.en || "";
-  }
-  return String(value);
-}
-
-function normalizeLangCode(value) {
-  return String(value || "").trim().toLowerCase().replace("_", "-");
-}
-
-function inferInitialLang() {
-  const browserLangs = Array.isArray(navigator.languages) && navigator.languages.length
-    ? navigator.languages
-    : [navigator.language || navigator.userLanguage || ""];
-  const normalized = browserLangs.map(normalizeLangCode).filter(Boolean);
-
-  if (normalized.some((lang) => lang === "ja" || lang.startsWith("ja-"))) {
-    return "ja";
-  }
-  if (normalized.some((lang) => lang === "en" || lang.startsWith("en-"))) {
-    return "en";
-  }
-  if (normalized.some((lang) => /(^|-)jp$/.test(lang))) {
-    return "ja";
-  }
-
-  try {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    if (timeZone === "Asia/Tokyo") {
-      return "ja";
-    }
-  } catch {
-    // If timezone detection is blocked, fall through to the public default.
-  }
-  return "en";
-}
-
-function getStoredLang() {
-  try {
-    const stored = localStorage.getItem(LANG_STORAGE_KEY);
-    if (stored === "ja" || stored === "en") {
-      return stored;
-    }
-  } catch {
-    // Storage can be unavailable in private/restricted browsers; detection still works.
-  }
-  return inferInitialLang();
-}
-
-function applyLanguage() {
-  document.documentElement.lang = state.lang;
-  renderAbout();
-  // Swap every static labelled element (archive controls, about stats, topbar labels) to the current language.
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const entry = I18N[el.dataset.i18n];
-    if (entry) {
-      el.textContent = entry[state.lang] || entry.ja;
-    }
-  });
-  const lang = state.lang === "en" ? "en" : "ja";
-  // 纯图标或字面看不出点击功能的公开按钮：悬停小标签与无障碍标签随日/英切换。
-  const submitTab = document.querySelector(".tab-submit");
-  if (submitTab) {
-    submitTab.title = UI_TEXT.submitTooltip[lang];
-  }
-  const setTip = (el, textObj) => {
-    if (!el || !textObj) return;
-    const text = textObj[lang] || textObj.ja;
-    el.setAttribute("title", text);
-    el.setAttribute("aria-label", text);
-  };
-  setTip(els.locateMe, UI_TEXT.locateMeTooltip);
-  setTip(els.resetMap, UI_TEXT.resetMapTooltip);
-  setTip(els.focusSheetHandle, UI_TEXT.sheetHandleTooltip);
-  setTip(els.focusSheetClose, UI_TEXT.closeDetailTooltip);
-  setTip(els.focusZoomHint, UI_TEXT.enlargeImageTooltip);
-  syncColorThemeTooltip();
-  syncSearchPopoverLanguage();
-  if (mapSearchState.open) {
-    renderMapSearchResults();
-  }
-  // The map base / label toggle buttons set their own text — refresh it too.
-  syncMapTypeButton();
-  mapLegendHint?.render();
-  // Re-render everything that contains per-record bilingual text.
-  render();
-}
-
-function renderCopyParagraph(text) {
-  return escapeHtml(text).replace(/\n/g, "<br>");
-}
-
-function renderAbout() {
-  const root = document.getElementById("about-copy");
-  if (!root) {
-    return;
-  }
-  const about = TEXTS.about || {};
-  const lang = state.lang;
-  const justify = lang === "ja" ? " is-justify" : "";
-  const sections = [about.section1, about.section2].filter(Boolean);
-  root.innerHTML = sections
-    .map((sec) => {
-      const title = (lang === "ja" ? sec.titleJa : sec.titleEn) || sec.titleJa || "";
-      const bodyArr = lang === "ja" ? sec.bodyJa : sec.bodyEn?.length ? sec.bodyEn : sec.bodyJa;
-      const bodyHtml = splitTextParagraphs(bodyArr)
-        .map((p) => `<p class="about-para${justify}">${renderCopyParagraph(p)}</p>`)
-        .join("");
-      return `<section class="about-section">
-          ${title ? `<h3 class="about-section-title">${escapeHtml(title)}</h3>` : ""}
-          ${bodyHtml}
-        </section>`;
-    })
-    .join("");
-  renderWelcomeCopy();
-}
-
-// 欢迎页简介：优先读取 data/texts.json 中 welcomeIntro（可在工作台「文案编辑」修改），无值时兜底 about.section1。
-function renderWelcomeCopy() {
-  const root = document.getElementById("welcome-intro");
-  if (!root) {
-    return;
-  }
-  const welcome = TEXTS.welcomeIntro;
-  const hasWelcome = welcome && ((welcome.en && welcome.en.length) || (welcome.ja && welcome.ja.length));
-  const enArr = hasWelcome ? welcome.en : TEXTS.about?.section1?.bodyEn;
-  const jaArr = hasWelcome ? welcome.ja : TEXTS.about?.section1?.bodyJa;
-  const renderGroup = (arr, lang) => {
-    const paras = splitTextParagraphs(arr);
-    if (!paras.length) {
-      return "";
-    }
-    const cls = lang === "ja" ? "welcome-para is-justify" : "welcome-para";
-    return `<div class="welcome-intro-group" lang="${lang}">${paras
-      .map((p) => `<p class="${cls}">${renderCopyParagraph(p)}</p>`)
-      .join("")}</div>`;
-  };
-  root.innerHTML = renderGroup(enArr, "en") + renderGroup(jaArr, "ja");
-}
 
 const els = {
   welcome: document.querySelector("#welcome-screen"),
@@ -492,11 +312,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=853",
-    "styles/editor/02-panels-preview.css?v=853",
-    "styles/editor/03-layout-skeleton.css?v=853",
-    "styles/editor/04-cards-dock.css?v=853",
-    "styles/editor/05-translate-modal.css?v=853",
+    "styles/editor/01-toolbar-forms.css?v=854",
+    "styles/editor/02-panels-preview.css?v=854",
+    "styles/editor/03-layout-skeleton.css?v=854",
+    "styles/editor/04-cards-dock.css?v=854",
+    "styles/editor/05-translate-modal.css?v=854",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -627,7 +447,7 @@ async function init() {
       document.body.classList.contains("edit-mode") ||
       document.body.classList.contains("editor-open"),
     ),
-    isAboutModalOpen: () => Boolean(aboutModalOpen),
+    isAboutModalOpen: () => isAboutModalOpen(),
     isMobileViewport,
     escapeHtml,
   });
@@ -639,14 +459,13 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=853");
+    const { initLocalEditor } = await import("./editor.js?v=854");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
 }
 
 let TEXTS = emptyTexts();
-let locateFeedbackToken = 0;
 let SITE_SETTINGS = null;
 let MARKER_SETTINGS = null;
 let THEME = { ...THEME_DEFAULTS };
@@ -664,452 +483,6 @@ function loadUmbrellaData() {
 }
 
 const mobileSheetQuery = window.matchMedia("(max-width: 820px)");
-let topbarCompactLevel = 0;
-let topbarLastHasNearest = false;
-let topbarLastLang = "";
-
-function syncTopbarCollapse() {
-  if (!els.topbar) return;
-  const avail = Math.max(0, els.topbar.clientWidth - 32);
-  const inMap = document.body.classList.contains("view-map");
-  const inArchive = document.body.classList.contains("view-archive");
-  const inAbout = document.body.classList.contains("view-about");
-  const inFocus = document.body.classList.contains("is-focus-mode");
-  const navLabel = document.querySelector("#nav-toggle-label");
-  if (navLabel) {
-    navLabel.textContent = state.lang === "ja" ? "メニュー" : "Menu";
-  }
-
-  // 手机端关于页：左侧显示完整日/英切换，右侧折叠为「メニュー/Menu + 汉堡按钮」。
-  if (inAbout && !isDesktopAboutModal()) {
-    topbarCompactLevel = 1;
-    els.topbar.classList.add("is-nav-collapsed");
-    els.topbar.classList.remove("is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter", "is-compact-type", "is-back-compact");
-    els.topbar.dataset.langMode = "full";
-    return;
-  }
-
-  // 单一 6 档状态机（0 全展开 → 1 折导航 → 2 缩菜单为纯图标 → 3 缩首个按钮 → 4 缩次个按钮 → 5 缩更多按钮）
-  // 地图页（非聚焦）与档案页共用同一套静态阈值 + 10px 滞回缓冲，左右最小呼吸间距 24px。
-  if ((inMap && !inFocus) || inArchive) {
-    const isEn = state.lang === "en";
-    const nearestBtn = document.querySelector("#nearest-marker");
-    const hasNearest = inMap && Boolean(nearestBtn && !nearestBtn.hidden);
-    const baseLeft = inArchive ? (isEn ? 262 : 246) : (isEn ? 328 : 310);
-    const extraNearest = hasNearest ? (isEn ? 102 : 98) : 0;
-    const t1 = baseLeft + extraNearest + 465; // 折右侧完整导航 → メニュー
-    const t2 = baseLeft + extraNearest + 100; // 右侧メニュー(84px) + 呼吸间距(16px)，不足先缩菜单文字为纯图标
-    const t3 = baseLeft + extraNearest + 52;  // 纯汉堡图标(36px) + 呼吸间距(16px)，不足再缩左侧第1个按钮文字
-    const t4 = t3 - 42;                       // 缩左侧第2个按钮文字
-    const t5 = t4 - 36;                       // 缩左侧第3个按钮文字
-    const t6 = t5 - 36;                       // 缩左侧第4个按钮文字（档案页 タイプ）
-    const thresholds = inArchive ? [t1, t2, t3, t4, t5, t6] : [t1, t2, t3, t4, t5];
-    const maxLevel = thresholds.length;
-    const thresholdChanged = hasNearest !== topbarLastHasNearest || state.lang !== topbarLastLang;
-    topbarLastHasNearest = hasNearest;
-    topbarLastLang = state.lang;
-    const hyst = thresholdChanged ? 0 : 10;
-
-    let level = Math.min(topbarCompactLevel, maxLevel);
-    while (level < maxLevel && avail < thresholds[level]) level += 1;
-    while (level > 0 && avail > thresholds[level - 1] + hyst) level -= 1;
-    topbarCompactLevel = level;
-
-    const shouldCollapse = level >= 1;
-    els.topbar.classList.toggle("is-nav-collapsed", shouldCollapse);
-    els.topbar.classList.toggle("is-compact-menu", level >= 2);
-    els.topbar.classList.toggle("is-compact-search", level >= 3);
-    els.topbar.classList.toggle("is-compact-layer", level >= 4);
-    els.topbar.classList.toggle("is-compact-filter", level >= 5);
-    els.topbar.classList.toggle("is-compact-type", inArchive && level >= 6);
-    els.topbar.classList.remove("is-back-compact");
-    // 语言切换按钮三形态：宽栏 Ja/En+地球 → 中栏 当前语言+地球 → 窄栏 纯地球（折叠进汉堡菜单后恢复完整）
-    const langMode = shouldCollapse
-      ? "full"
-      : avail >= t1 + 64
-        ? "full"
-        : avail >= t1 + 28
-          ? "single"
-          : "icon";
-    els.topbar.dataset.langMode = langMode;
-    if (!shouldCollapse) {
-      closeNavMenu();
-    }
-    return;
-  }
-
-  // 档案、关于和地图详情使用行内导航。
-  topbarCompactLevel = 0;
-  closeNavMenu();
-  els.topbar.classList.remove("is-nav-collapsed", "is-compact-menu", "is-compact-search", "is-compact-layer", "is-compact-filter", "is-compact-type");
-  els.topbar.classList.remove("is-back-compact");
-  if (inMap && inFocus && isMobileViewport()) {
-    const titleEl = document.querySelector("#topbar-detail-title");
-    const titleTextEl = titleEl?.querySelector(".topbar-detail-title-text");
-    const overflowed = Boolean(
-      (titleEl && titleEl.scrollWidth > titleEl.clientWidth + 1) ||
-      (titleTextEl && titleTextEl.scrollWidth > titleTextEl.clientWidth + 1),
-    );
-    if (overflowed) {
-      els.topbar.classList.add("is-back-compact");
-    }
-  }
-  els.topbar.dataset.langMode = avail >= 470 ? "full" : avail >= 390 ? "single" : "icon";
-}
-
-let navPopoverCloseTimer = 0;
-
-function syncNavPopoverMount(open) {
-  const nav = document.querySelector("#view-tabs");
-  if (!nav || !els.topbar) return;
-  open = open && (document.body.classList.contains("view-map") || document.body.classList.contains("view-archive") || document.body.classList.contains("view-about"))
-    && els.topbar.classList.contains("is-nav-collapsed");
-  els.topbar.classList.toggle("is-nav-open", open);
-  els.navToggle?.setAttribute("aria-expanded", String(open));
-  if (navPopoverCloseTimer) {
-    clearTimeout(navPopoverCloseTimer);
-    navPopoverCloseTimer = 0;
-  }
-  if (open) {
-    nav.classList.remove("is-nav-popover-closing");
-    if (nav.parentElement !== document.body) {
-      document.body.appendChild(nav);
-    }
-    const rect = els.topbar.getBoundingClientRect();
-    const navRight = Math.max(8, Math.round(window.innerWidth - rect.right));
-    nav.style.top = `${Math.round(rect.bottom + 4)}px`;
-    nav.style.right = `${navRight}px`;
-    nav.classList.add("is-nav-popover-open");
-    const updateBubble = attachBubbleShape(nav);
-    const toggle = els.navToggle.getBoundingClientRect();
-    const navLeft = window.innerWidth - navRight - nav.offsetWidth;
-    nav.style.setProperty("--caret-left", `${toggle.left + toggle.width / 2 - navLeft}px`);
-    updateBubble();
-  } else if (nav.classList.contains("is-nav-popover-open") && nav.parentElement === document.body) {
-    // 先播完 140ms 气泡收起动画，再把 #view-tabs 归位回顶栏（自动触发从右侧滑入）
-    nav.classList.add("is-nav-popover-closing");
-    navPopoverCloseTimer = setTimeout(() => {
-      navPopoverCloseTimer = 0;
-      nav.classList.remove("is-nav-popover-open", "is-nav-popover-closing", "fu-bubble-shaped");
-      nav.style.top = "";
-      nav.style.right = "";
-      if (nav.parentElement !== els.topbar) {
-        els.topbar.appendChild(nav);
-      }
-    }, 140);
-  } else {
-    nav.classList.remove("is-nav-popover-open", "is-nav-popover-closing", "fu-bubble-shaped");
-    nav.style.top = "";
-    nav.style.right = "";
-    if (nav.parentElement !== els.topbar) {
-      els.topbar.appendChild(nav);
-    }
-  }
-}
-
-function closeNavMenu() {
-  syncNavPopoverMount(false);
-}
-
-function closeMarkerFilterMenu() {
-  if (!state.markerFilterOpen) return;
-  state.markerFilterOpen = false;
-  syncMarkerFilter();
-}
-
-function closeMobileMapMenus() {
-  closeNavMenu();
-  closeMarkerFilterMenu();
-}
-
-let viewLeaveTimer = 0;
-let aboutModalOpen = false;
-let aboutModalReturnView = "map";
-
-function isDesktopAboutModal() {
-  return !isMobileViewport();
-}
-
-function closeAllOverlaysForAbout() {
-  closeMobileMapMenus();
-  closeMapSearchPopover();
-  if (state.imageExpanded) {
-    closeExpandedImage(false);
-  }
-  if (els.mapView?.classList.contains("is-focus-mode")) {
-    closeFocusMode({ resetZoom: false, reason: "view-change" });
-  }
-  applyExpandedMarkerGroupAction({ type: "view-change" });
-}
-
-function openAboutModal() {
-  const aboutView = document.getElementById("about-view");
-  if (!aboutView) return;
-  const currentActive = Array.from(els.views).find((s) => s.classList.contains("is-active") && s.id !== "about-view");
-  aboutModalReturnView = currentActive?.id === "archive-view" ? "archive" : "map";
-
-  closeAllOverlaysForAbout();
-  if (viewLeaveTimer) {
-    clearTimeout(viewLeaveTimer);
-    viewLeaveTimer = 0;
-  }
-  aboutView.classList.remove("is-leaving");
-  aboutView.setAttribute("role", "dialog");
-  aboutView.setAttribute("aria-modal", "true");
-  aboutView.classList.add("is-active");
-  document.body.classList.add("is-about-modal-open");
-  aboutModalOpen = true;
-
-  const panel = document.getElementById("about-modal-panel");
-  if (panel) panel.scrollTop = 0;
-
-  els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === "about"));
-  mapLegendHint?.onContextChange();
-}
-
-function clearAboutModalState({ deactivateView = true } = {}) {
-  const aboutView = document.getElementById("about-view");
-  aboutModalOpen = false;
-  document.body.classList.remove("is-about-modal-open");
-  if (aboutView) {
-    if (deactivateView) {
-      aboutView.classList.remove("is-active", "is-leaving");
-    }
-    aboutView.removeAttribute("role");
-    aboutView.removeAttribute("aria-modal");
-  }
-}
-
-function closeAboutModal({ restoreTab = true } = {}) {
-  if (!aboutModalOpen) return;
-  clearAboutModalState({ deactivateView: true });
-  if (restoreTab) {
-    els.tabs.forEach((item) => item.classList.toggle("is-active", item.dataset.view === aboutModalReturnView));
-  }
-  mapLegendHint?.onContextChange();
-}
-
-function bindNavigationEvents() {
-  document.querySelector("#topbar-back-to-map")?.addEventListener("click", () => {
-    closeFocusMode({ resetZoom: true });
-  });
-
-  document.querySelector("#topbar-detail-random")?.addEventListener("click", () => {
-    els.randomMarker?.click();
-  });
-
-  document.querySelector("#topbar-detail-nearest")?.addEventListener("click", () => {
-    goToNextNearestUmbrella();
-  });
-
-  const infoToggle = document.querySelector("#focus-info-toggle");
-  const infoBlock = document.querySelector("#focus-info-block");
-  const infoHint = infoToggle?.querySelector(".focus-info-hint");
-  infoToggle?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    const open = !infoBlock?.classList.contains("is-open");
-    if (open && infoHint) infoHint.hidden = true;
-    infoBlock?.classList.toggle("is-open", open);
-    infoToggle.setAttribute("aria-expanded", String(open));
-  });
-
-  els.navToggle?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    const open = !els.topbar.classList.contains("is-nav-open");
-    if (open) {
-      closeMarkerFilterMenu();
-      closeMapSearchPopover();
-    }
-    syncNavPopoverMount(open);
-  });
-
-  document.getElementById("about-view")?.addEventListener("click", (event) => {
-    if (aboutModalOpen && event.target === event.currentTarget) {
-      closeAboutModal();
-    }
-  });
-
-  window.addEventListener("resize", () => {
-    syncTopbarCollapse();
-    if (els.topbar?.classList.contains("is-nav-open")) {
-      syncNavPopoverMount(true);
-    }
-    if (state.markerFilterOpen) positionMarkerFilter();
-    if (mapSearchState.open) positionMapSearchPopover();
-    if (aboutModalOpen && !isDesktopAboutModal()) {
-      clearAboutModalState({ deactivateView: false });
-      els.views.forEach((section) => section.classList.toggle("is-active", section.id === "about-view"));
-      document.body.classList.remove("view-map", "view-archive");
-      document.body.classList.add("view-about");
-      syncTopbarCollapse();
-    }
-  });
-  if (els.mapFilterPanel) attachBubbleShape(els.mapFilterPanel);
-  requestAnimationFrame(syncTopbarCollapse);
-  if (els.topbar && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => syncTopbarCollapse()).observe(els.topbar);
-  }
-  const nearestBtn = document.querySelector("#nearest-marker");
-  if (nearestBtn && typeof MutationObserver !== "undefined") {
-    new MutationObserver(() => syncTopbarCollapse()).observe(nearestBtn, { attributes: true, attributeFilter: ["hidden"] });
-  }
-
-  // 点菜单外面收起（选了 tab / 语言由各自的 click 收起）。
-  document.addEventListener("click", (event) => {
-    const navEl = document.querySelector("#view-tabs");
-    if (els.topbar?.classList.contains("is-nav-open") && !els.topbar.contains(event.target) && !navEl?.contains(event.target)) {
-      closeNavMenu();
-    }
-    if (state.markerFilterOpen && !els.mapFilter?.contains(event.target)) {
-      closeMarkerFilterMenu();
-    }
-  });
-
-  els.tabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      // 选了入口就收起汉堡菜单（Submit 会开新标签，也一样收起）。
-      closeMobileMapMenus();
-      closeMapSearchPopover();
-      const view = tab.dataset.view;
-      if (!view) return;
-
-      // Submit 不是一个页面：直接新标签打开 Google 表单，不切换当前视图（用户 4）。
-      if (view === "submit") {
-        window.open(SUBMIT_FORM_URL, "_blank", "noopener");
-        return;
-      }
-
-      // 桌面端 About 作为居中毛玻璃弹窗打开，不切换底层视图；再点一次 About 关闭弹窗。
-      if (view === "about" && isDesktopAboutModal()) {
-        if (aboutModalOpen) {
-          closeAboutModal();
-        } else {
-          openAboutModal();
-        }
-        return;
-      }
-
-      if (aboutModalOpen) {
-        closeAboutModal({ restoreTab: false });
-      }
-
-      // Switching views from an open detail page closes it first (#4).
-      if (els.mapView?.classList.contains("is-focus-mode")) {
-        closeFocusMode({ resetZoom: false, reason: "view-change" });
-      }
-
-      const changedView = !tab.classList.contains("is-active");
-      const prevView = changedView ? Array.from(els.views).find((s) => s.classList.contains("is-active")) : null;
-      applyExpandedMarkerGroupAction({ type: "view-change" });
-      if (viewLeaveTimer) {
-        clearTimeout(viewLeaveTimer);
-        viewLeaveTimer = 0;
-      }
-      els.views.forEach((section) => section.classList.remove("is-leaving"));
-      els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
-      els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
-      if (prevView && (prevView.id === "archive-view" || prevView.id === "about-view")) {
-        prevView.classList.add("is-leaving");
-        viewLeaveTimer = setTimeout(() => {
-          prevView.classList.remove("is-leaving");
-          viewLeaveTimer = 0;
-        }, 200);
-      }
-      document.body.classList.toggle("view-map", view === "map");
-      document.body.classList.toggle("view-archive", view === "archive");
-      document.body.classList.toggle("view-about", view === "about");
-      syncTopbarCollapse();
-      mapLegendHint?.onContextChange();
-      if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
-
-      if (view === "map" && state.googleReady) {
-        setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);
-      }
-    });
-  });
-
-  // v155: 语言按钮点一下就在 ja↔en 之间循环切换（只有两种语言，等于 toggle）。
-  document.querySelector("#about-lang-toggle")?.addEventListener("click", () => {
-    els.languageToggle?.click();
-  });
-
-  els.languageToggle?.addEventListener("click", () => {
-    state.lang = state.lang === "ja" ? "en" : "ja";
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, state.lang);
-    } catch {
-      /* ignore storage errors */
-    }
-    applyLanguage();
-    syncLanguageMenu();
-    syncTopbarCollapse();
-  });
-
-  initColorTheme();
-}
-
-const COLOR_THEME_STORAGE_KEY = "fu-color-theme";
-
-function resolveSystemColorTheme() {
-  return window.matchMedia?.("(prefers-color-scheme: dark)")?.matches ? "dark" : "light";
-}
-
-function syncColorThemeTooltip() {
-  const btn = document.querySelector("#color-mode-toggle");
-  if (!btn) return;
-  const resolved = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  const lang = state.lang === "en" ? "en" : "ja";
-  const tip = (resolved === "dark" ? UI_TEXT.themeToLight : UI_TEXT.themeToDark)[lang];
-  btn.title = tip;
-  btn.setAttribute("aria-label", tip);
-}
-
-function applyColorTheme(theme) {
-  const resolved = theme === "dark" || theme === "light" ? theme : resolveSystemColorTheme();
-  document.documentElement.dataset.theme = resolved;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute("content", resolved === "dark" ? "#141515" : "#e6e7dd");
-  }
-  const btn = document.querySelector("#color-mode-toggle");
-  if (btn) {
-    btn.setAttribute("aria-pressed", String(resolved === "dark"));
-  }
-  syncColorThemeTooltip();
-}
-
-function initColorTheme() {
-  let saved = "";
-  try {
-    saved = localStorage.getItem(COLOR_THEME_STORAGE_KEY) || "";
-  } catch {
-    saved = "";
-  }
-  applyColorTheme(saved);
-
-  const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-  mq?.addEventListener?.("change", () => {
-    let currentSaved = "";
-    try {
-      currentSaved = localStorage.getItem(COLOR_THEME_STORAGE_KEY) || "";
-    } catch {
-      currentSaved = "";
-    }
-    if (!currentSaved) {
-      applyColorTheme("");
-    }
-  });
-
-  document.querySelector("#color-mode-toggle")?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    try {
-      localStorage.setItem(COLOR_THEME_STORAGE_KEY, next);
-    } catch {
-      /* ignore storage errors */
-    }
-    applyColorTheme(next);
-  });
-}
 
 function bindEvents() {
   els.enterSite?.addEventListener("click", enterSite);
@@ -1717,7 +1090,7 @@ const PUBLIC_ESCAPE_HANDLERS = {
     if (event.key !== "Escape") {
       return;
     }
-    if (aboutModalOpen) {
+    if (isAboutModalOpen()) {
       closeAboutModal();
       return;
     }
@@ -1927,129 +1300,8 @@ function syncArchiveControls() {
   });
 }
 
-// v155: 「JA / EN」两段里，把当前语言那段加粗（is-active），另一段变淡。
-function syncLanguageMenu() {
-  document.querySelectorAll("#language-toggle .lang-opt, #about-lang-toggle .lang-opt").forEach((opt) => {
-    const isActive = opt.dataset.lang === state.lang;
-    opt.classList.toggle("is-active", isActive);
-    opt.setAttribute("aria-current", isActive ? "true" : "false");
-  });
-}
-
-
 function lerp(a, b, n) {
   return (1 - n) * a + n * b;
-}
-
-function setWelcomeGpsState(mode) {
-  const btn = els.welcomeGpsBtn;
-  if (!btn) return;
-  if (mode === "locating") {
-    btn.disabled = true;
-    btn.classList.remove("is-failed");
-    btn.textContent = "Locating…";
-  } else if (mode === "failed") {
-    btn.disabled = true;
-    btn.classList.add("is-failed");
-    btn.textContent = "Location unavailable";
-  } else {
-    btn.disabled = false;
-    btn.classList.remove("is-failed");
-    btn.textContent = "Enable location";
-  }
-}
-
-function requestWelcomeLocation() {
-  if (!els.welcomeGpsBtn || els.welcomeGpsBtn.disabled) return;
-  if (!navigator.geolocation) {
-    setWelcomeGpsState("failed");
-    return;
-  }
-  setWelcomeGpsState("locating");
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      if (isInsideJapan(coords)) {
-        state.entryTargetCenter = coords;
-        state.entryTargetZoom = DEFAULT_MAP_ZOOM;
-        state.entryNotice = null;
-      } else {
-        state.entryNotice = "outside";
-      }
-      if (els.welcomeGpsBtn) els.welcomeGpsBtn.hidden = true;
-      enterSite();
-    },
-    () => {
-      setWelcomeGpsState("failed");
-    },
-    { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 },
-  );
-}
-
-function enterSite() {
-  document.body.classList.add("is-entered");
-  mapLegendHint?.onEnterSite();
-  window.setTimeout(() => {
-    if (document.body.classList.contains("is-entered") && !state.welcomeBlurOpen) {
-      if (els.welcome) els.welcome.hidden = true;
-    }
-  }, 960);
-
-  if (state.googleReady) {
-    google.maps.event.trigger(state.map, "resize");
-    renderMapMarkers(filteredUmbrellas());
-    playEntryZoom();
-  }
-}
-
-// On the first entry, sweep the camera from a whole-main-island scale down to
-// the default city view. Runs once per session.
-function playEntryZoom() {
-  if (state.entryZoomPlayed || !state.googleReady || !state.map) {
-    return;
-  }
-  state.entryZoomPlayed = true;
-
-  const startCenterObj = state.map.getCenter();
-  const startLat = startCenterObj ? startCenterObj.lat() : ENTRY_JAPAN_CENTER.lat;
-  const startLng = startCenterObj ? startCenterObj.lng() : ENTRY_JAPAN_CENTER.lng;
-  const targetCenter = state.entryTargetCenter || { lat: startLat, lng: startLng };
-  const endZoom = Number.isFinite(state.entryTargetZoom) ? state.entryTargetZoom : DEFAULT_MAP_ZOOM;
-  const deltaZoom = endZoom - ENTRY_START_ZOOM;
-  const startTime = performance.now();
-  // 未点击 Enter 前地图停在日本列岛视角（ENTRY_JAPAN_CENTER / ENTRY_START_ZOOM），
-  // 点击后按指数缩放比例反比插值中心点，确保镜头笔直奔向目标定位点，不会先拐向东京再横移。
-  const step = (now) => {
-    const t = Math.min((now - startTime) / ENTRY_ZOOM_ANIMATION_MS, 1);
-    const eased = easeInOutCubic(t);
-    const centerWeight =
-      Math.abs(deltaZoom) > 0.01
-        ? (1 - Math.pow(2, -deltaZoom * eased)) / (1 - Math.pow(2, -deltaZoom))
-        : eased;
-    setMapCamera(
-      {
-        lat: lerp(startLat, targetCenter.lat, centerWeight),
-        lng: lerp(startLng, targetCenter.lng, centerWeight),
-      },
-      lerp(ENTRY_START_ZOOM, endZoom, eased),
-    );
-    if (t < 1) {
-      requestAnimationFrame(step);
-    } else {
-      setMapCamera(targetCenter, endZoom);
-      flashEntryNotice();
-    }
-  };
-  requestAnimationFrame(step);
-}
-
-// 进场动画结束后弹一次定位提示（跟随当前界面语言单行显示）。只弹一次，弹完清空。
-function flashEntryNotice() {
-  const notice = ENTRY_NOTICES[state.entryNotice];
-  state.entryNotice = null;
-  if (notice) {
-    flashMapToast(state.lang === "en" ? notice.en : notice.ja);
-  }
 }
 
 // ---- 左上角毛玻璃气泡搜索框（已拆出至 search-popover.mjs，在文件末尾初始化） ----
@@ -2134,471 +1386,6 @@ async function initGoogleMap() {
   if (document.body.classList.contains("is-entered")) {
     playEntryZoom();
   }
-}
-
-function isInsideJapan(coords) {
-  return (
-    coords.lat >= JAPAN_BOUNDS.minLat &&
-    coords.lat <= JAPAN_BOUNDS.maxLat &&
-    coords.lng >= JAPAN_BOUNDS.minLng &&
-    coords.lng <= JAPAN_BOUNDS.maxLng
-  );
-}
-
-// Web Mercator world coordinates in a 256px tile at zoom 0 (multiply by 2^zoom
-// for pixels). Lets us test "would this marker be on screen" purely from math,
-// without waiting for a live map to become idle.
-function latLngToWorldPoint(lat, lng) {
-  const siny = Math.min(Math.max(Math.sin((lat * Math.PI) / 180), -0.9999), 0.9999);
-  return {
-    x: 256 * (0.5 + lng / 360),
-    y: 256 * (0.5 - Math.log((1 + siny) / (1 - siny)) / (4 * Math.PI)),
-  };
-}
-
-// How many of `items` fall inside a canvasW×canvasH-pixel screen centred on
-// `center` at `zoom`. 用户 task 2: counts ALL points (筛选隐藏的也算).
-function countMarkersOnScreen(center, zoom, items, canvasW, canvasH) {
-  const scale = Math.pow(2, zoom);
-  const c = latLngToWorldPoint(center.lat, center.lng);
-  const halfW = canvasW / 2 / scale;
-  const halfH = canvasH / 2 / scale;
-  let count = 0;
-  for (const it of items) {
-    const w = latLngToWorldPoint(it.coordinates.lat, it.coordinates.lng);
-    if (Math.abs(w.x - c.x) <= halfW && Math.abs(w.y - c.y) <= halfH) {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-// 任务5：在一堆标点里找离 point 最近的一个（经纬度平方距离，够用）。无标点返回 null。
-function nearestMarkerTo(point, items) {
-  let best = null;
-  let bestDist = Infinity;
-  for (const it of items) {
-    const dLat = it.coordinates.lat - point.lat;
-    const dLng = it.coordinates.lng - point.lng;
-    const dist = dLat * dLat + dLng * dLng;
-    if (dist < bestDist) {
-      bestDist = dist;
-      best = it;
-    }
-  }
-  return best;
-}
-
-// 任务5：无定位时的回退视图 —— 保持东京 13 级，优先落在东京站；
-// 若东京站一屏内不足超过 5 个标点，则在东京范围（30km 内）找离东京站最近、
-// 且一屏内包含超过 5 个标点的位置作为中心。没有任何带坐标的标点时退回东京站坐标。
-function getTokyoFallbackView() {
-  const items = state.umbrellas.filter(hasCoordinates);
-  const canvas = els.mapCanvas;
-  const canvasW = canvas?.clientWidth || window.innerWidth || 1280;
-  const canvasH = canvas?.clientHeight || window.innerHeight || 800;
-  // 扣掉手机顶部地址栏/导航胶囊、底部工具栏及边缘留白，只统计真正肉眼可见的安全区。
-  const safeW = Math.round(canvasW * 0.82);
-  const safeH = Math.round(canvasH * 0.62);
-  const minCount = 6; // 超过 5 个标点
-
-  if (countMarkersOnScreen(DEFAULT_MAP_CENTER, TOKYO_FALLBACK_ZOOM, items, safeW, safeH) >= minCount) {
-    return { center: DEFAULT_MAP_CENTER, zoom: TOKYO_FALLBACK_ZOOM };
-  }
-
-  const cosLat = Math.cos((DEFAULT_MAP_CENTER.lat * Math.PI) / 180);
-  const distKm = (coord) => {
-    const dLat = (coord.lat - DEFAULT_MAP_CENTER.lat) * 111;
-    const dLng = (coord.lng - DEFAULT_MAP_CENTER.lng) * 111 * cosLat;
-    return Math.hypot(dLat, dLng);
-  };
-
-  const tokyoCandidates = items
-    .map((item) => ({ coord: item.coordinates, dist: distKm(item.coordinates) }))
-    .filter((entry) => entry.dist <= 30)
-    .sort((a, b) => a.dist - b.dist);
-
-  for (const entry of tokyoCandidates) {
-    if (countMarkersOnScreen(entry.coord, TOKYO_FALLBACK_ZOOM, items, safeW, safeH) >= minCount) {
-      return { center: entry.coord, zoom: TOKYO_FALLBACK_ZOOM };
-    }
-  }
-
-  const nearest = nearestMarkerTo(DEFAULT_MAP_CENTER, items);
-  return {
-    center: nearest ? nearest.coordinates : DEFAULT_MAP_CENTER,
-    zoom: TOKYO_FALLBACK_ZOOM,
-  };
-}
-
-// 定位成功且在日本境内的落点（用户 2026-08-04 规则）：
-//   A —— 默认 15 级屏幕上已经能看到伞 → 就停在你所在位置，不提示。
-//   B+C —— 看不到伞 → 保持 15 级、移到「离你最近的那把伞」，提示 sparse。
-function resolveInJapanView(here) {
-  const items = state.umbrellas.filter(hasCoordinates);
-  const canvas = els.mapCanvas;
-  const canvasW = canvas?.clientWidth || window.innerWidth || 1280;
-  const canvasH = canvas?.clientHeight || window.innerHeight || 800;
-  if (countMarkersOnScreen(here, DEFAULT_MAP_ZOOM, items, canvasW, canvasH) > 0) {
-    return { center: here, zoom: DEFAULT_MAP_ZOOM, notice: null };
-  }
-  const nearest = nearestMarkerTo(here, items);
-  return {
-    center: nearest ? nearest.coordinates : DEFAULT_MAP_CENTER,
-    zoom: NEAREST_MARKER_ZOOM,
-    notice: "sparse",
-  };
-}
-
-// Resolves to { center, zoom, notice }. 规则（用户 2026-08-04）：
-//   定位成功·在日本 → resolveInJapanView（A 无提示 / B+C sparse）
-//   定位成功·境外   → 东京兜底 + outside
-//   拒绝/超时/不支持 → 东京兜底 + failed
-function getInitialMapCenter() {
-  const tokyo = getTokyoFallbackView();
-  const failed = { ...tokyo, notice: "failed" };
-  if (!navigator.geolocation) {
-    return Promise.resolve(failed);
-  }
-
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = (result) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      resolve(result);
-    };
-
-    const timeoutId = window.setTimeout(() => finish(failed), GEOLOCATION_TIMEOUT_MS);
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        window.clearTimeout(timeoutId);
-        const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-        // 只有确认在日本境内才跳到真实位置；境外当作「已移到东京」处理并提示 outside。
-        finish(isInsideJapan(here) ? resolveInJapanView(here) : { ...tokyo, notice: "outside" });
-      },
-      () => {
-        window.clearTimeout(timeoutId);
-        finish(failed);
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 60000,
-        timeout: GEOLOCATION_TIMEOUT_MS,
-      },
-    );
-  });
-}
-
-// 地图上的一次性小提示（右下浮出，几秒后自动消失）。用于定位失败等轻量反馈。
-let mapToastTimer = null;
-function flashMapToast(message) {
-  const host = els.mapView || document.querySelector("#map-view");
-  if (!host) {
-    return;
-  }
-  let toast = host.querySelector(".map-toast");
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.className = "map-toast";
-    toast.setAttribute("role", "status");
-    toast.setAttribute("aria-live", "polite");
-    host.appendChild(toast);
-  }
-  toast.textContent = message;
-  // 触发进入动画：先去掉再下一帧加上。
-  toast.classList.remove("is-show");
-  void toast.offsetWidth;
-  toast.classList.add("is-show");
-  window.clearTimeout(mapToastTimer);
-  mapToastTimer = window.setTimeout(() => toast.classList.remove("is-show"), 3600);
-}
-
-function restartLocateFeedback() {
-  const button = els.locateMe;
-  if (!button) return () => {};
-  const token = ++locateFeedbackToken;
-  const startedAt = performance.now();
-  button.classList.remove("is-locating");
-  // Force the CSS animation timeline to restart even when the previous click
-  // finished recently and the class value would otherwise look unchanged.
-  void button.offsetWidth;
-  button.classList.add("is-locating");
-
-  return () => {
-    const remaining = Math.max(0, 440 - (performance.now() - startedAt));
-    window.setTimeout(() => {
-      if (locateFeedbackToken === token) {
-        button.classList.remove("is-locating");
-      }
-    }, remaining);
-  };
-}
-
-// 定位按钮：把地图移到用户当前位置（用户 2026-07-05 要求）。用浏览器地理定位，
-// 拿到坐标后 panTo 过去并适当放大。失败会给一句轻提示（用户 item2：手机上点了没反应，
-// 多半是用 http 的局域网 IP 打开——iOS Safari 只在 https/localhost 才允许定位，会直接
-// 拒绝且不弹权限框；上线到 https 就正常）。
-function goToMyLocation() {
-  if (!state.googleReady) {
-    return;
-  }
-  const done = restartLocateFeedback();
-  // 非安全环境（http 的局域网 IP 等）：浏览器根本不会弹权限框，直接说明原因。
-  if (!window.isSecureContext || !navigator.geolocation) {
-    flashMapToast(
-      state.lang === "ja"
-        ? "位置情報は https（またはlocalhost）でのみ利用できます"
-        : "Location needs https (or localhost) to work",
-    );
-    done();
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      done();
-      const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-      state.map.panTo(here);
-      const z = state.map.getZoom() || DEFAULT_MAP_ZOOM;
-      state.map.setZoom(Math.max(z, 14));
-    },
-    (error) => {
-      done();
-      const ja = state.lang === "ja";
-      const msg =
-        error && error.code === error.PERMISSION_DENIED
-          ? ja
-            ? "位置情報の利用が許可されていません"
-            : "Location permission was denied"
-          : ja
-            ? "現在地を取得できませんでした"
-            : "Couldn't get your location";
-      flashMapToast(msg);
-    },
-    { enableHighAccuracy: true, maximumAge: 60000, timeout: GEOLOCATION_TIMEOUT_MS },
-  );
-}
-
-// 任务4：随机跳到一个标点。从「当前筛选后」的带坐标标点里随机挑一个，平移过去并
-// 保证够近能看清（比 16 级还远就拉到 16）。用户后续会细调跳转效果。
-function goToRandomMarker() {
-  if (!state.googleReady) {
-    return;
-  }
-  const items = filteredUmbrellas().filter(hasCoordinates);
-  if (!items.length) {
-    return;
-  }
-  const pick = items[Math.floor(Math.random() * items.length)];
-  // 用户 item8：随机后直接打开这个标点的详情页（不是只平移）。selectUmbrella(focus)
-  // 会带动画把镜头移过去 + 打开详情，正好满足 item7「要移动过去」+ item8「打开详情」。
-  selectUmbrella(pick.id, { focus: true, showGestureTip: true });
-}
-
-// 任务4：当前画面里一个标点都没有时才出现的「回到最近的标点」。以当前地图中心为基准
-// 找最近的带坐标标点，平移过去；若比默认级还远，拉回默认级让它落进视野。
-function goToNearestMarkerOnScreen() {
-  if (!state.googleReady) {
-    return;
-  }
-  const items = filteredUmbrellas().filter(hasCoordinates);
-  const center = state.map.getCenter();
-  if (!items.length || !center) {
-    return;
-  }
-  const nearest = nearestMarkerTo({ lat: center.lat(), lng: center.lng() }, items);
-  if (!nearest) {
-    return;
-  }
-  if (state.nearestWalkVisited) {
-    state.nearestWalkVisited.clear();
-  }
-  selectUmbrella(nearest.id, { focus: true });
-}
-
-// 详情页「最近标点」漫步：以当前聚焦的伞为起点，找地理距离最近且未逛过的下一把伞并切过去（不走回头路）。
-function goToNextNearestUmbrella() {
-  if (!state.googleReady) {
-    return;
-  }
-  const cur = currentFocusedItem();
-  if (!cur || !hasCoordinates(cur)) {
-    goToNearestMarkerOnScreen();
-    return;
-  }
-  if (!state.nearestWalkVisited) {
-    state.nearestWalkVisited = new Set();
-  }
-  state.nearestWalkVisited.add(cur.id);
-  const all = filteredUmbrellas().filter(hasCoordinates);
-  if (all.length <= 1) {
-    return;
-  }
-  let candidates = all.filter((item) => !state.nearestWalkVisited.has(item.id));
-  if (!candidates.length) {
-    state.nearestWalkVisited.clear();
-    state.nearestWalkVisited.add(cur.id);
-    candidates = all.filter((item) => item.id !== cur.id);
-  }
-  const next = nearestMarkerTo(cur.coordinates, candidates);
-  if (!next) {
-    return;
-  }
-  state.nearestWalkVisited.add(next.id);
-  selectUmbrella(next.id, { focus: true });
-}
-
-// 任务4：地图每次停下(idle)时判断当前画面里有没有标点，没有就露出「回到最近」按钮。
-// 「随机」按钮常显，聚焦详情时整组按钮由 CSS 隐藏，这里只管 nearest 的显隐。
-function updateNearestFabVisibility() {
-  if (!els.nearestMarker) {
-    return;
-  }
-  if (!state.googleReady || !state.map) {
-    els.nearestMarker.hidden = true;
-    return;
-  }
-  const items = filteredUmbrellas().filter(hasCoordinates);
-  const center = state.map.getCenter();
-  if (!items.length || !center) {
-    els.nearestMarker.hidden = true;
-    return;
-  }
-  const canvas = els.mapCanvas;
-  const canvasW = canvas?.clientWidth || window.innerWidth || 1280;
-  const canvasH = canvas?.clientHeight || window.innerHeight || 800;
-  const zoom = state.map.getZoom() || DEFAULT_MAP_ZOOM;
-  const onScreen = countMarkersOnScreen(
-    { lat: center.lat(), lng: center.lng() },
-    zoom,
-    items,
-    canvasW,
-    canvasH,
-  );
-  els.nearestMarker.hidden = onScreen > 0;
-}
-
-// 一个按钮循环三种地图（用户要求）：卫星1(无字) → 卫星2(有字) → 普通 → 卫星1…
-// 对应 state：卫星1 = satellite+labels off；卫星2 = satellite+labels on；普通 = roadmap。
-function cycleMapType() {
-  if (!state.googleReady) {
-    return;
-  }
-  if (state.mapBase === "satellite" && !state.mapLabels) {
-    state.mapLabels = true; // 卫星1 → 卫星2
-  } else if (state.mapBase === "satellite" && state.mapLabels) {
-    state.mapBase = "roadmap"; // 卫星2 → 普通
-  } else {
-    state.mapBase = "satellite"; // 普通 → 卫星1
-    state.mapLabels = false;
-  }
-  applyMapType();
-  syncMapTypeButton();
-  syncMapLayers(); // 编辑面板跟着切到当前那套（仅本地）
-}
-
-// 切换地图按钮的三个图标（用户手绘，基于 Lucide map）：一张地图折成三格，
-// 斜线画在第 1/2/3 格里，表示当前是哪张地图（卫星1/卫星2/普通）。不再用数字角标。
-const MAP_SWITCH_OUTLINE =
-  '<path d="M14.1,5.6c0.6,0.3,1.2,0.3,1.8,0l3.7-1.8c0.5-0.2,1.1,0,1.3,0.4C21,4.3,21,4.5,21,4.6v12.8c0,0.4-0.2,0.7-0.6,0.9l-4.6,2.3c-0.6,0.3-1.2,0.3-1.8,0l-4.2-2.1c-0.6-0.3-1.2-0.3-1.8,0l-3.7,1.8c-0.5,0.2-1.1,0-1.3-0.4C3,19.7,3,19.5,3,19.4V6.6c0-0.4,0.2-0.7,0.6-0.9l4.6-2.3c0.6-0.3,1.2-0.3,1.8,0L14.1,5.6z"/><path d="M15,5.8v15"/><path d="M9,3.2v15"/>';
-const MAP_SWITCH_HATCH = [
-  '<path d="M3,13.5l6-3"/><path d="M3,17.4l6-3"/><path d="M3,9.6l6-3"/>', // 左格
-  '<path d="M9,10.5l6,3"/><path d="M9,14.4l6,3"/><path d="M9,6.6l6,3"/>', // 中格
-  '<path d="M15,13.5l6-3"/><path d="M15,17.4l6-3"/><path d="M15,9.6l6-3"/>', // 右格
-];
-function mapSwitchIconSvg(num) {
-  const hatch = MAP_SWITCH_HATCH[Math.min(Math.max(num, 1), 3) - 1];
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${MAP_SWITCH_OUTLINE}${hatch}</svg>`;
-}
-
-// 当前地图对应的图标数字：卫星1=1、卫星2=2、普通=3。
-function mapTypeNumber() {
-  if (state.mapBase === "roadmap") {
-    return 3;
-  }
-  return state.mapLabels ? 2 : 1;
-}
-
-// The actual Google map type id. 用户 T6: satellite always uses "hybrid" so the label
-// layer EXISTS and can be shown/hidden per-category by the filter (the plain
-// "satellite" type has no label layer, so 卫星1 could never reveal text). The clean
-// look of 卫星1 comes from the base style hiding all labels, not from the map type.
-function effectiveMapTypeId() {
-  if (state.mapBase === "roadmap") {
-    return "roadmap";
-  }
-  return "hybrid";
-}
-
-// Base styles for the active map + the per-set category overrides. 用户 T5: the
-// satellite base hides EVERY label (and the road lines) so nothing leaks through when
-// all filters are off; the category set then layers specific labels back on top.
-function currentMapStyles() {
-  const base = state.mapBase === "roadmap" ? mapStyles : SATELLITE_BASE_STYLES;
-  return [...base, ...categoryStyleRules()];
-}
-
-// Re-push styles to the live map (after a tuning change or threshold-crossing zoom).
-function applyMapCategoryStyles() {
-  if (state.googleReady) {
-    state.map.setOptions({ styles: currentMapStyles() });
-  }
-}
-
-function applyMapType() {
-  if (state.googleReady) {
-    state.map.setMapTypeId(effectiveMapTypeId());
-    state.map.setOptions({ styles: currentMapStyles() });
-  }
-}
-
-// Re-apply styles as the zoom changes, but only when the active set actually uses a
-// per-category zoom threshold (so we don't call setOptions on every zoom frame).
-function refreshSatellitePoi() {
-  if (!state.googleReady) {
-    return;
-  }
-  if (anyCategoryHasThreshold()) {
-    applyMapCategoryStyles();
-  }
-}
-
-function syncMapTypeButton() {
-  const onSatellite = state.mapBase === "satellite";
-  const lang = state.lang;
-  // Normal (roadmap) map has light tiles, so the top-right nav switches to black
-  // (only takes visible effect on the map view — see CSS `.view-map.is-roadmap`).
-  document.body.classList.toggle("is-roadmap", !onSatellite);
-  if (els.mapTypeToggle) {
-    // 一个按钮循环三态；图标中间显示当前地图编号（1/2/3），tooltip 说下一张。
-    const num = mapTypeNumber();
-    const currentName =
-      num === 1
-        ? { ja: "衛星", en: "Satellite" }
-        : num === 2
-          ? { ja: "ラベル", en: "Hybrid" }
-          : { ja: "地図", en: "Map" };
-    const labelEl = els.mapTypeToggle.querySelector(".map-type-label");
-    if (labelEl) {
-      labelEl.textContent = currentName[lang] || currentName.ja;
-    }
-    const nextHint =
-      num === 1
-        ? { ja: "衛星2（文字）へ", en: "To satellite 2 (labels)" }
-        : num === 2
-          ? { ja: "普通地図へ", en: "To normal map" }
-          : { ja: "衛星1へ", en: "To satellite 1" };
-    els.mapTypeToggle.setAttribute("aria-label", nextHint[lang] || nextHint.ja);
-    els.mapTypeToggle.setAttribute("title", nextHint[lang] || nextHint.ja);
-    if (els.mapTypeIco) {
-      els.mapTypeIco.innerHTML = mapSwitchIconSvg(num);
-    }
-  }
-  // The map-layers switches only apply to the plain map (hidden on satellite).
-  syncMapLayers();
 }
 
 function loadGoogleMaps(apiKey) {
@@ -4304,7 +3091,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=853", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=854", { updateViaCache: "none" });
   }
 }
 
@@ -4378,6 +3165,40 @@ function registerServiceWorker() {
 })();
 
 const {
+  localize,
+  renderAbout,
+  renderWelcomeCopy,
+  applyLanguage,
+  syncLanguageMenu,
+  syncTopbarCollapse,
+  closeNavMenu,
+  closeMarkerFilterMenu,
+  closeMobileMapMenus,
+  isAboutModalOpen,
+  closeAboutModal,
+  bindNavigationEvents,
+} = createTopbarAboutController({
+  state,
+  els,
+  isMobileViewport,
+  getTexts: () => TEXTS,
+  getMapLegendHint: () => mapLegendHint,
+  getMapSearchState: () => mapSearchState,
+  positionMapSearchPopover: () => positionMapSearchPopover(),
+  closeMapSearchPopover: () => closeMapSearchPopover(),
+  syncSearchPopoverLanguage: () => syncSearchPopoverLanguage(),
+  renderMapSearchResults: () => renderMapSearchResults(),
+  syncMarkerFilter,
+  positionMarkerFilter,
+  closeExpandedImage: (animate) => closeExpandedImage(animate),
+  closeFocusMode,
+  applyExpandedMarkerGroupAction,
+  goToNextNearestUmbrella: () => goToNextNearestUmbrella(),
+  syncMapTypeButton: () => syncMapTypeButton(),
+  render,
+});
+
+const {
   markerIconCache,
   flagColorFor,
   markerLabel,
@@ -4415,6 +3236,44 @@ const {
   DEFAULT_MAP_ZOOM,
   getSiteSettings: () => SITE_SETTINGS,
   persistSiteSettings,
+});
+
+const {
+  setWelcomeGpsState,
+  requestWelcomeLocation,
+  enterSite,
+  playEntryZoom,
+  getInitialMapCenter,
+  goToMyLocation,
+  goToRandomMarker,
+  goToNearestMarkerOnScreen,
+  goToNextNearestUmbrella,
+  updateNearestFabVisibility,
+  cycleMapType,
+  effectiveMapTypeId,
+  currentMapStyles,
+  applyMapCategoryStyles,
+  refreshSatellitePoi,
+  syncMapTypeButton,
+} = createGeoNavigationController({
+  state,
+  els,
+  DEFAULT_MAP_CENTER,
+  DEFAULT_MAP_ZOOM,
+  ENTRY_JAPAN_CENTER,
+  ENTRY_START_ZOOM,
+  ENTRY_ZOOM_ANIMATION_MS,
+  getMapLegendHint: () => mapLegendHint,
+  lerp,
+  easeInOutCubic,
+  setMapCamera,
+  filteredUmbrellas,
+  renderMapMarkers,
+  syncMapLayers,
+  currentFocusedItem,
+  selectUmbrella,
+  categoryStyleRules,
+  anyCategoryHasThreshold,
 });
 
 const {
