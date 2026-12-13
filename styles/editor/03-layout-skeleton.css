@@ -16,63 +16,34 @@
 
 .editor-drawer,
 .editor-history,
-.editor-preview,
-.editor-workbench,
-.editor-create-card {
-  border-radius: 23px !important;
-}
-
-.editor-drawer,
-.editor-history,
 .editor-preview {
   top: var(--editor-panel-top, 70px);
   bottom: var(--editor-panel-bottom, 16px);
   height: auto;
   overflow: hidden;
-  border: 1px solid #dddddd !important;
+  border: 1px solid #dddddd;
+  border-radius: 23px;
 }
 
 .editor-drawer[hidden],
 body:not(.editor-open) .editor-drawer,
 body:not(.editor-open) .editor-history-toggle,
 body:not(.is-entered) .editor-toolbar {
-  display: none !important;
+  display: none;
 }
 
-/* 3. 编辑工具栏与工作台定位 */
-
-body.edit-mode .editor-toolbar,
-body.editor-open .editor-toolbar {
-  top: 20px;
-  bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-}
+/* 3. 编辑工具栏按钮基础尺寸 */
 
 body.is-local .editor-toolbar > button {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  box-shadow: none;
 }
 
 body.is-local .editor-toolbar > button svg {
   width: 16px;
   height: 16px;
-}
-
-body.edit-mode .editor-workbench,
-body.editor-open .editor-workbench {
-  top: 66px;
-  bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  overflow: hidden;
 }
 
 /* 4. 图层/模糊度内嵌内容区重置（由外层抽屉承载定位与滚动） */
@@ -276,11 +247,11 @@ div[aria-label="文案編集"] > footer {
 .marker-editor-overlay[hidden],
 .theme-editor-overlay[hidden],
 .texts-editor-overlay[hidden] {
-  display: flex !important;
-  transform: translateX(calc(-100% - 40px)) !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s !important;
+  display: flex;
+  transform: translateX(calc(-100% - 40px));
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
 }
 
 .theme-sample-step {
@@ -331,7 +302,7 @@ div[aria-label="文案編集"] {
   max-height: none;
   margin: 0;
   border: 0;
-  border-radius: 0 !important;
+  border-radius: 0;
   box-shadow: none;
   transition: none;
   animation: none;
@@ -561,12 +532,8 @@ div[aria-label="文案編集"] {
 
 /* 11. 左侧预览面板呼吸感排版 & 修改记录三色状态标签 */
 
-.editor-preview {
-  padding: 18px 20px 26px !important;
-}
-
 .editor-preview .editor-preview-cover {
-  margin: 12px 0 16px !important;
+  margin: 12px 0 16px;
 }
 
 .editor-preview .focus-caption-inner {
@@ -577,7 +544,7 @@ div[aria-label="文案編集"] {
 
 .editor-preview .item-story,
 .editor-preview .focus-dialogue {
-  line-height: 1.75 !important;
+  line-height: 1.75;
 }
 
 .editor-preview .focus-inline-figure,
@@ -590,9 +557,9 @@ div[aria-label="文案編集"] {
 .editor-preview .weather-strip *,
 .editor-preview .weather-timeline,
 .editor-preview .weather-timeline * {
-  filter: none !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
+  filter: none;
+  text-shadow: none;
+  box-shadow: none;
 }
 
 .editor-history-badge {
@@ -624,8 +591,8 @@ div[aria-label="文案編集"] {
 .editor-drawer,
 .editor-preview,
 .editor-history {
-  width: 360px !important;
-  max-width: calc(100vw - 32px) !important;
+  width: 360px;
+  max-width: calc(100vw - 32px);
 }
 
 .editor-drawer .editor-body {
@@ -705,13 +672,13 @@ div[aria-label="文案編集"] {
   gap: 4px;
   padding: 3px;
   background: #f0f0ed;
-  border-radius: 10px !important;
+  border-radius: 10px;
 }
 
 .editor-drawer .editor-source > label {
   justify-content: center;
   border: 0;
-  border-radius: 7px !important;
+  border-radius: 7px;
   background: transparent;
   padding: 6px 8px;
   margin: 0;
@@ -962,7 +929,7 @@ div[aria-label="文案編集"] {
 
 .editor-preview .editor-preview-content-head,
 .editor-preview .editor-flow {
-  display: none !important;
+  display: none;
 }
 
 .editor-preview-content-row {
@@ -1093,10 +1060,10 @@ div[aria-label="文案編集"] {
 /* 15. 左侧预览底部常驻操作栏（+段落 / +对话 / +媒体 / 排序）与向上弹出排序小面板 */
 
 .editor-preview {
-  display: flex !important;
-  flex-direction: column !important;
-  padding: 0 !important;
-  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
 }
 
 .editor-preview .editor-preview-inner {
@@ -1123,44 +1090,44 @@ div[aria-label="文案編集"] {
 }
 
 .editor-preview-dock .editor-dock-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  height: 30px !important;
-  margin: 0 !important;
-  padding: 0 6px !important;
-  border: 1px solid #dcdcda !important;
-  border-radius: 9px !important;
-  background: #ffffff !important;
-  color: #202020 !important;
-  font-family: inherit !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  box-sizing: border-box !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  margin: 0;
+  padding: 0 6px;
+  border: 1px solid #dcdcda;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #202020;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  box-sizing: border-box;
   transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .editor-preview-dock .editor-dock-btn span {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
 }
 
 @media (hover: hover) {
   .editor-preview-dock .editor-dock-btn:hover {
-  background: #f0f0ed !important;
-  border-color: #c8c8c4 !important;
+  background: #f0f0ed;
+  border-color: #c8c8c4;
 }
 }
 
 .editor-preview-dock .editor-dock-btn.is-active {
-  background: #202020 !important;
-  border-color: #202020 !important;
-  color: #ffffff !important;
+  background: #202020;
+  border-color: #202020;
+  color: #ffffff;
 }
 
 .editor-preview-text-group {
@@ -1168,11 +1135,11 @@ div[aria-label="文案編集"] {
 }
 
 .editor-preview .editor-preview-text-group .item-story {
-  margin: 0 0 0.45em 0 !important;
+  margin: 0 0 0.45em 0;
 }
 
 .editor-preview .editor-preview-text-group .item-story:last-child {
-  margin-bottom: 0 !important;
+  margin-bottom: 0;
 }
 
 .editor-preview .editor-preview-cover {
@@ -1186,8 +1153,9 @@ div[aria-label="文案編集"] {
   right: 0;
   bottom: 0;
   padding: 28px 12px 10px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.32) 65%, rgba(0, 0, 0, 0) 100%);
-  color: #ffffff !important;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -1199,8 +1167,8 @@ div[aria-label="文案編集"] {
 .editor-preview-cover-overlay .item-detail dt,
 .editor-preview-cover-overlay .item-detail dd,
 .editor-preview-cover-overlay svg {
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.7) !important;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.7);
 }
 
 .editor-sort-popover-head {
@@ -1208,10 +1176,10 @@ div[aria-label="文案編集"] {
 }
 
 .editor-preview-dock .editor-dock-btn svg {
-  width: 12px !important;
-  height: 12px !important;
-  display: block !important;
-  flex-shrink: 0 !important;
+  width: 12px;
+  height: 12px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .editor-inline-btn {
@@ -1222,43 +1190,43 @@ div[aria-label="文案編集"] {
 
 .editor-preview .editor-preview-inner figure.focus-photo,
 .editor-preview .editor-preview-inner figure.focus-photo img {
-  background: #555552 !important;
+  background: #555552;
   border-radius: var(--detail-media-radius, 22px);
 }
 
 .editor-preview .editor-sort-thumb {
-  background: #555552 !important;
+  background: #555552;
   border-radius: 8px;
 }
 
 .editor-preview h3.focus-title {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  font-size: 14px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
 }
 
 .editor-preview .focus-dialogue {
-  background: rgba(0, 0, 0, 0.04) !important;
-  border-left-color: rgba(0, 0, 0, 0.22) !important;
+  background: rgba(0, 0, 0, 0.04);
+  border-left-color: rgba(0, 0, 0, 0.22);
 }
 
 .editor-preview .focus-dialogue,
 .editor-preview .focus-dialogue * {
-  color: #202020 !important;
+  color: #202020;
 }
 
 /* 16. 预览去掉放大镜图标与鼠标样式 + 媒体属性内联卡片 + 裁剪弹窗统一 23px 暖白风格 */
 
 .editor-preview .focus-photo-zoom,
 .editor-preview .focus-zoom-hint {
-  display: none !important;
+  display: none;
 }
 
 .editor-preview .focus-photo,
 .editor-preview .focus-photo img,
 .editor-preview .editor-preview-cover img {
-  cursor: default !important;
+  cursor: default;
 }
 
 .editor-preview-media-meta {
@@ -1441,7 +1409,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-optional-pills .editor-head-check input[type="checkbox"] {
-  display: none !important;
+  display: none;
 }
 
 .editor-optional-pills .editor-head-check:has(input:checked) {
@@ -1565,7 +1533,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-pill-bubble .editor-group-picker[hidden] {
-  display: none !important;
+  display: none;
 }
 
 /* 18. 方案 B：右侧详细修改面板统一分组白卡片风（14px 圆角卡片 + 9px 柔和控件 + 胶囊开关） */
@@ -1585,7 +1553,7 @@ div[aria-label="文案編集"] {
 .editor-drawer.is-group-editor .editor-flag-btn,
 .editor-drawer.is-group-editor .editor-hide-record,
 .editor-drawer.is-group-editor .editor-save {
-  display: none !important;
+  display: none;
 }
 
 .editor-drawer .editor-save.is-saving {
@@ -1625,7 +1593,7 @@ div[aria-label="文案編集"] {
   padding: 12px 14px;
   background: #ffffff;
   border: 1px solid #e5e5e1;
-  border-radius: 14px !important;
+  border-radius: 14px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   margin: 0;
 }
@@ -1637,10 +1605,10 @@ div[aria-label="文案編集"] {
 .editor-drawer textarea,
 .editor-drawer .editor-coord-place,
 .editor-drawer .editor-coord-reset {
-  border-radius: 9px !important;
-  border: 1px solid #dcdcda !important;
-  background: #fbfbfa !important;
-  color: #202020 !important;
+  border-radius: 9px;
+  border: 1px solid #dcdcda;
+  background: #fbfbfa;
+  color: #202020;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -1659,7 +1627,7 @@ div[aria-label="文案編集"] {
   height: 20px;
   padding: 0 8px;
   border: 1px solid #dcdcda;
-  border-radius: 999px !important;
+  border-radius: 999px;
   background: #fbfbfa;
   color: #666662;
   font-size: 10px;
@@ -1668,7 +1636,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-drawer .editor-mini-check input[type="checkbox"] {
-  display: none !important;
+  display: none;
 }
 
 .editor-drawer .editor-mini-check:has(input:checked) {
@@ -1682,7 +1650,7 @@ div[aria-label="文案編集"] {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #d5d5d2;
-  border-radius: 10px !important;
+  border-radius: 10px;
   background: #fbfbfa;
 }
 
@@ -1704,7 +1672,7 @@ div[aria-label="文案編集"] {
   position: relative;
   width: 32px;
   height: 18px;
-  border-radius: 999px !important;
+  border-radius: 999px;
   background: #d5d5d2;
   border: 0;
   cursor: pointer;
@@ -1719,7 +1687,7 @@ div[aria-label="文案編集"] {
   left: 2px;
   width: 14px;
   height: 14px;
-  border-radius: 50% !important;
+  border-radius: 50%;
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transition: transform 0.16s ease;
@@ -1731,11 +1699,6 @@ div[aria-label="文案編集"] {
 
 .editor-drawer input[type="checkbox"].editor-umbrella-check:checked::after {
   transform: translateX(14px);
-}
-
-.editor-preview-cover-overlay {
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45) !important;
 }
 
 .crop-modal {

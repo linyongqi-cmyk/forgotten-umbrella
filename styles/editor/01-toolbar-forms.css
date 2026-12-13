@@ -1,41 +1,5 @@
 /* Local-only editor styles (loaded lazily when IS_LOCAL is true) */
 
-body.is-local:not(.edit-mode) .editor-toolbar {
-  top: 21px;
-  bottom: auto;
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 65;
-}
-
-body.edit-mode .editor-toolbar {
-  right: auto;
-  bottom: auto;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  flex-direction: row;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid #dddddd;
-  background: #fbfbfa;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  z-index: 1400;
-}
-
-body.edit-mode .editor-toolbar > .editor-toggle,
-body.edit-mode .editor-toolbar > .editor-preview-toggle,
-body.edit-mode .editor-toolbar > .editor-history-toggle,
-body.edit-mode .editor-toolbar > .editor-workbench-toggle,
-body.edit-mode .editor-toolbar > .editor-add {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  box-shadow: none;
-}
-
 body.edit-mode .editor-toolbar > .editor-toggle svg,
 body.edit-mode .editor-toolbar > .editor-preview-toggle svg,
 body.edit-mode .editor-toolbar > .editor-history-toggle svg,
@@ -142,52 +106,7 @@ body.editor-open .archive-view {
  * Local-only admin editor (never rendered on the published site)
  * ------------------------------------------------------------------------- */
 
-/* Local-only toolbar holding the 编辑模式 + 文案編集 buttons, side by side. */
-
-/* Local-only buttons stacked at the bottom-right, just above the globe button
-   (item 11). column-reverse puts the edit toggle (first child) at the bottom. */
-
-.editor-toolbar {
-  position: fixed;
-  right: 40px;
-  bottom: 102px;
-  z-index: 1400;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 10px;
-}
-
-/* When a record editor is open, the left preview + right drawer sandwich the map;
-   float the toolbar horizontally in the middle of that free gap, up top (item 12). */
-
-body.editor-open .editor-toolbar {
-  right: auto;
-  bottom: auto;
-  top: 12px;
-  left: calc(var(--preview-w) + (100vw - var(--preview-w) - var(--editor-w)) / 2);
-  transform: translateX(-50%);
-  flex-direction: row;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid #dddddd;
-  background: #fbfbfa;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-body.editor-open .editor-toolbar > .editor-toggle,
-body.editor-open .editor-toolbar > .editor-preview-toggle,
-body.editor-open .editor-toolbar > .editor-history-toggle,
-body.editor-open .editor-toolbar > .editor-workbench-toggle,
-body.editor-open .editor-toolbar > .editor-add {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  box-shadow: none;
-}
+/* Local-only admin editor toolbar (positioned as bottom floating dock in 04-cards-dock.css). */
 
 body.editor-open .editor-toolbar > .editor-toggle svg,
 body.editor-open .editor-toolbar > .editor-preview-toggle svg,
@@ -201,11 +120,6 @@ body.editor-toolbar > .editor-add svg {
 body:not(.editor-open) .editor-preview-toggle,
 body:not(.edit-mode) .editor-history-toggle {
   display: none;
-}
-
-body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-toolbar,
-body.editor-open:not(.editor-preview-open):not(.editor-history-open) .editor-workbench {
-  left: calc((100vw - var(--editor-w)) / 2);
 }
 
 /* The whole local editor UI is always light mode (用户要求). */
@@ -306,18 +220,8 @@ body:not(.edit-mode) .editor-workbench-toggle {
 }
 
 .editor-workbench {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 10px);
-  width: min(392px, calc(100vw - 32px));
   max-height: min(74vh, 680px);
-  overflow: auto;
-  padding: 14px;
-  border: 1px solid #dddddd;
-  border-radius: 2px;
-  background: #fbfbfa;
   color: #202020;
-  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.12);
 }
 
 .editor-workbench[hidden] {
@@ -356,23 +260,6 @@ body:not(.edit-mode) .editor-workbench-toggle {
   gap: 2px;
 }
 
-body.view-map .editor-workbench-action .map-layer-btn,
-.editor-workbench-action .editor-add,
-.editor-workbench-action .editor-inbox-btn,
-.editor-workbench-action .editor-hidden-btn,
-.editor-workbench-action .editor-toggle,
-.editor-workbench-action .map-layer-btn {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #e0e0dd;
-  border-radius: 2px;
-  background: #f4f4f2;
-  color: #202020;
-  box-shadow: none;
-  filter: none;
-}
-
 body.view-map .editor-workbench-action .map-layer-btn svg,
 .editor-workbench-action .editor-add svg,
 .editor-workbench-action .editor-inbox-btn svg,
@@ -385,7 +272,7 @@ body.view-map .editor-workbench-action .map-layer-btn svg,
   stroke: currentColor;
 }
 
-/* 新增标点始终留在右侧常驻工具栏，不随工作台开合而移动。 */
+/* 新增标点始终留在常驻工具栏，不随工作台开合而移动。 */
 
 .editor-toolbar > .editor-add {
   position: relative;
@@ -415,24 +302,6 @@ body.view-map .editor-workbench-action .map-layer-btn svg,
   -webkit-backdrop-filter: none;
 }
 
-.editor-workbench-action.has-panel .map-layer-btn {
-  width: 30px;
-  height: 30px;
-  border: 1px solid #e0e0dd;
-  border-radius: 2px;
-  background: #f4f4f2;
-  color: #202020;
-  box-shadow: none;
-}
-
-body.editor-open .editor-workbench {
-  top: 64px;
-  bottom: auto;
-  right: auto;
-  left: calc(var(--preview-w) + (100vw - var(--preview-w) - var(--editor-w)) / 2);
-  transform: translateX(-50%);
-}
-
 /* 文案 + 新增 only appear once edit mode is on (item 11). */
 
 body:not(.edit-mode) .texts-toggle,
@@ -454,13 +323,6 @@ body:not(.edit-mode) .marker-settings-toggle {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   pointer-events: none;
-}
-
-/* display:flex above overrides the default [hidden] (display:none), so the panel
-   never hid on close — restore it explicitly (bug fix). */
-
-.texts-editor-overlay[hidden] {
-  display: none;
 }
 
 .texts-editor {
@@ -1120,11 +982,6 @@ body:not(.edit-mode) .marker-settings-toggle {
 }
 }
 
-body.editor-ui-hidden .editor-toolbar,
-body.editor-ui-hidden .editor-workbench {
-  display: none !important;
-}
-
 body.editor-ui-hidden .map-scale-readout {
   opacity: 0.55;
 }
@@ -1155,10 +1012,6 @@ body.edit-mode .map-stage {
 
 .editor-drawer.is-open {
   transform: translateX(0);
-}
-
-.editor-drawer.is-group-editor {
-  width: min(420px, 92vw);
 }
 
 .editor-head {
@@ -1427,8 +1280,9 @@ body.edit-mode .map-stage {
   cursor: pointer;
 }
 
+.editor-row .editor-mini-check input,
 .editor-mini-check input {
-  width: auto !important;
+  width: auto;
   margin: 0;
 }
 
