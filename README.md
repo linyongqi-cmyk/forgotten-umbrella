@@ -4,89 +4,53 @@ An art-map website and installable PWA documenting forgotten umbrellas in public
 
 ## Local preview
 
-Requires [Node.js](https://nodejs.org/) 20 or newer (see `.nvmrc`). On a new clone, install the local tools with `npm install` (Google APIs for the submissions inbox and Sharp for image processing).
+Requires [Node.js](https://nodejs.org/) 20 or newer (see `.nvmrc`). On a new clone, install local dependencies first:
 
-The project must run through its local server. Opening `index.html` with a `file://` URL will not load the map or archive data correctly.
-
-```powershell
+```bash
+npm install
 npm start
 ```
 
 Then open:
 
-```text
-http://127.0.0.1:4173/
-```
+- Local (with admin editor & Book Studio): `http://127.0.0.1:4173/`
+- Same-Wi-Fi mobile preview (public view only; editor & API blocked with `403`): printed in the terminal on startup
+
+Opening `index.html` via `file://` is not supported.
 
 ## Project structure
 
-- `filebox/records/`: the canonical editable source, one folder per record with its own `record.json`.
-- `data/umbrellas.json`: the generated website/app database.
-- `filebox/choice/`: the legacy pre-migration image source. Kept locally for reference but git-ignored (it is ~400MB of duplicates) and never deployed.
-- `filebox/thumbs/`: web thumbnails referenced by the database.
-- `filebox/welcome-pic/2.png`: welcome-screen image.
-- `config.js`: the browser-restricted Google Maps JavaScript API key.
+### Public site (deployed via `scripts/public-files.cjs` whitelist)
+- `index.html` + `app.js` + `js/*.mjs`: map controller, topbar, search, archive, statistics, detail sheet, lightbox, and weather timeline (native ES modules).
+- `styles/01~06*.css`: public stylesheets (base/welcome/map, detail/lightbox, archive/about, theme polish, motion/topbar, legend hint).
+- `sw.js` + `manifest.json` + `assets/icons/`: PWA offline caching and icons.
+- `config.js`: domain-restricted Google Maps JavaScript API key.
+- `data/`: generated `umbrellas.json` plus editable site/theme/marker/text JSON configs.
+- `filebox/records/` & `filebox/welcome-pic/`: canonical record folders (`record.json`, original media, `.thumb.webp`, `.web.webp`) and welcome background.
 
-## Record workflow
+### Local-only tools (never deployed; `127.0.0.1` only)
+- `server.js` + `scripts/editor-api.mjs` + `scripts/editor-api/*.mjs`: local dev server and `/api/*` backend handlers.
+- `editor.js` + `js/editor/*.mjs` + `styles/editor/01~05*.css`: visual admin editor (bottom floating toolbar).
+- `book-studio/` + `scripts/book-api.mjs`: standalone local photo-curation studio for print/InDesign exports (`/book-studio/`).
+- `scripts/`: data build, image derivative generation, table/book export, Google submissions pull, translation scan, staging, and unit tests (`node --test scripts/*.test.mjs`).
 
-Records live as one folder per entry under `filebox/records/`; `data/umbrellas.json` is generated from them. The local editor rebuilds the aggregate when it saves a record. For manual edits:
+## Common commands
 
-1. Rebuild the website/app aggregate after editing a `record.json`:
-
-```powershell
-npm run records:build
+```bash
+npm run records:build        # Rebuild data/umbrellas.json from filebox/records/**/record.json
+npm run records:sync-media   # Sync new/renamed media files into each record.json
+npm run records:format       # Normalize all record.json files with inline Chinese notes
+npm run images:build         # Generate missing .thumb.webp (400px) and .web.webp (1280px)
+npm run i18n:scan            # Check untranslated/inconsistent fields (-- --all for full scan)
+npm run book:export          # Export versioned InDesign CSV + shared images to iCloud
+npm run submissions:pull     # Pull new Google Form submissions into submission(pending)
 ```
 
-2. If you add, remove, or rename image files inside a record folder, update its `media` list, then rebuild:
+> Local editor saves update `record.json` and rebuild `data/umbrellas.json` automatically. Treat `data/umbrellas.json` as generated output — never edit it by hand.
 
-```powershell
-npm run records:sync-media
-npm run records:build
-```
+## Documentation & publishing
 
-3. To rewrite all `record.json` files into the standard format with Chinese notes (this also syncs each `media` list):
-
-```powershell
-npm run records:format
-```
-
-The old `records:seed` migration command is retired. Do not recreate source records from `data/umbrellas.json`; the seed script overwrote current records with an older field layout.
-
-Each record folder lives at:
-
-```text
-filebox/records/<category>(<group>)/<record-id>/
-```
-
-and contains:
-
-```text
-record.json
-<primary image>
-```
-
-`record.json` is now the canonical editable source. `data/umbrellas.json` should be treated as generated output.
-
-These `record.json` files now support inline Chinese comments for manual editing. The build script strips comments before parsing, so you can keep the notes in place.
-Additional image files placed inside a record folder can be synced into the `media` array automatically.
-
-## Local editor
-
-When the site is opened on `127.0.0.1` (your own machine) it shows a local-only admin editor (top-right "编辑模式"); it is never rendered on the published site. It edits records visually — fields, cascading Japan address dropdowns, per-umbrella attributes, images, content layout, categories, drag-to-set coordinates — and saves straight back to `record.json` via the local server, auto-rebuilding `data/umbrellas.json`. See `CLAUDE.md` for the full architecture.
-
-## Data model
-
-Photo EXIF values provide the map position and capture time. Displayed place names are manually curated and never translated at runtime. **`CLAUDE.md` holds the authoritative, up-to-date field reference** — the highlights:
-
-- `id`, `media[]` (each `{id, file, role, title, photoTime, story}`; role ∈ primary/supplement/detail/illustration).
-- `photoCoordinates` / `locationCoordinates`, `photoTime` / `time`.
-- `locationText` + `locationLevels` (romaji, from the cascading address dropdowns; `data/japan-areas.json`).
-- `umbrellaCount` and `umbrellaUnits[]` — one object per umbrella `{color, colorDetail, kind, status[], statusOther}` (built for future statistics).
-- `blocks[]` — the detail-page content order (text paragraphs interleaved with photos); `story` is derived from it.
-- `editFlag` — edit-only marker colour. `category`/`categoryGroup` — from the folder name.
-
-Empty optional fields are not rendered.
-
-## Publishing
-
-The site is published through GitHub Pages. Local changes only appear online after they are committed and pushed to GitHub.
+- Authoritative AI & architecture guide: [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` points there).
+- Latest progress & frontend version: [`交接.md`](交接.md); recent changelog: [`修改记录.md`](修改记录.md).
+- Detailed playbooks (updating, translation, submissions, UI icon spec): [`docs/`](docs/).
+- Publishing uses GitHub Pages via `.github/workflows/deploy.yml` and `scripts/stage-public-site.mjs` (staging only files listed in `scripts/public-files.cjs`). Local commits stay offline until pushed.

@@ -7,10 +7,6 @@ node_modules/
 .env
 .env.*
 
-# Legacy pre-migration image source (~400MB). Superseded by filebox/records/.
-# Keep on disk for reference, but never commit it to the repo.
-filebox/choice/
-
 # 「修改记录」软删除回收站（删除的标点先移到这里，可撤回恢复）。本地临时，不进仓库。
 filebox/.trash/
 
@@ -43,3 +39,4 @@ data/.book-selection.json
 # 本地 AI/IDE 工作目录（不进仓库）
 .codebuddy/
 .workbuddy/
+.impeccable/

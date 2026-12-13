@@ -11,12 +11,12 @@
 - `npm start` → http://127.0.0.1:4173/（不能 `file://`；Node 20+；新机器先 `npm install`）。
 - 手改 `filebox/records/**/record.json` 后：`npm run records:build`（生成 `data/umbrellas.json`，**勿手改**）。本地编辑器 API 保存会自动重建。`npm run records:format` 可规范化 record.json。
 - 图片：每张原图旁有生成物 `.thumb.webp`(400px)/`.web.webp`(1280px)，补齐用 `npm run images:build`；`record-utils.mjs` 靠 `isDerivativeFile` 排除它们，别让它们进 media。
-- 预览用 Preview MCP，`.claude/launch.json` 里 node 是 Mac 绝对路径，升级 Node 要改。改了 `scripts/editor-api.mjs` 要重启：`pkill -f "node server.js"`。
+- 预览用 Preview MCP，`.claude/launch.json` 里 node 是 Mac 绝对路径，升级 Node 要改。改了 `scripts/editor-api.mjs` 或 `scripts/editor-api/*.mjs` 要重启：`pkill -f "node server.js"`。
 
 ## 架构
 - 前端 `index.html` + `app.js` + `js/*.mjs` + `styles/01~06*.css`（均走原生 ES 模块）；PWA 是 `sw.js` + `manifest.json`；上线白名单在 `scripts/public-files.cjs`（新增前台文件必须同步登记到白名单与 `sw.js` 的 `ASSETS`）。
 - 真源 `filebox/records/<category>(<group>)/<id>/record.json`（约 187 条）→ `scripts/build-umbrellas.mjs` → `data/umbrellas.json`。
-- 本地编辑器只在 127.0.0.1 出现（`IS_LOCAL`，不进上线白名单）：前端在 `editor.js` + `js/editor/*.mjs` + `styles/editor/01~05*.css`，后端 `server.js` + `scripts/editor-api.mjs`（`/api/*` 仅本机 POST）；序列化在 `scripts/record-utils.mjs`。独立本地选书台在 `book-studio/` + `scripts/book-api.mjs`。
+- 本地编辑器只在 127.0.0.1 出现（`IS_LOCAL`，不进上线白名单）：前端在 `editor.js` + `js/editor/*.mjs` + `styles/editor/01~05*.css`，后端 `server.js` + `scripts/editor-api.mjs` + `scripts/editor-api/*.mjs`（`/api/*` 仅本机 POST）；序列化在 `scripts/record-utils.mjs`。独立本地选书台在 `book-studio/` + `scripts/book-api.mjs`。
 - `data/japan-areas.json`：日本地址级联下拉数据。`data/texts.json`：可编辑 UI 文案（ja/en，直接改即源，不需 build，**别在 app.js 硬编码这些文案**）。
 - `config.js`：Google Maps Key（已限域名）。
 
@@ -44,4 +44,4 @@
 - 最终回复短：改了什么 / 验证了什么 / 还需你看什么。
 
 ## 文档地图
-根目录只放 `README.md`、`AGENTS.md`、`CLAUDE.md`、`交接.md`、`修改记录.md`；其余在 `docs/`（操作手册、翻译流程与对照表、写作指南、归档）。`docs/翻译对照表.md` 被 `scripts/scan-untranslated.mjs` 读取，挪动要改脚本。
+根目录只放 `README.md`、`AGENTS.md`、`CLAUDE.md`、`交接.md`、`修改记录.md`；其余在 `docs/`（操作手册、翻译流程与对照表、写作指南、修改记录归档等）。`docs/翻译对照表.md` 被 `scripts/scan-untranslated.mjs` 读取，挪动要改脚本。
