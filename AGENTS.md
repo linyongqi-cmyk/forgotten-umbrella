@@ -14,9 +14,9 @@
 - 预览用 Preview MCP，`.claude/launch.json` 里 node 是 Mac 绝对路径，升级 Node 要改。改了 `scripts/editor-api.mjs` 要重启：`pkill -f "node server.js"`。
 
 ## 架构
-- 前端 `index.html` + `app.js` + `styles.css`；PWA 是 `sw.js` + `manifest.json`。
-- 真源 `filebox/records/<category>(<group>)/<id>/record.json`（约 183 条）→ `scripts/build-umbrellas.mjs` → `data/umbrellas.json`。
-- 本地编辑器只在 127.0.0.1 出现（`IS_LOCAL`），后端 `server.js` + `scripts/editor-api.mjs`（`/api/*` 仅本机）。编辑器逻辑在 `app.js` 后半段；序列化在 `scripts/record-utils.mjs`。
+- 前端 `index.html` + `app.js` + `js/*.mjs` + `styles/01~06*.css`（均走原生 ES 模块）；PWA 是 `sw.js` + `manifest.json`；上线白名单在 `scripts/public-files.cjs`（新增前台文件必须同步登记到白名单与 `sw.js` 的 `ASSETS`）。
+- 真源 `filebox/records/<category>(<group>)/<id>/record.json`（约 187 条）→ `scripts/build-umbrellas.mjs` → `data/umbrellas.json`。
+- 本地编辑器只在 127.0.0.1 出现（`IS_LOCAL`，不进上线白名单）：前端在 `editor.js` + `js/editor/*.mjs` + `styles/editor/01~05*.css`，后端 `server.js` + `scripts/editor-api.mjs`（`/api/*` 仅本机 POST）；序列化在 `scripts/record-utils.mjs`。独立本地选书台在 `book-studio/` + `scripts/book-api.mjs`。
 - `data/japan-areas.json`：日本地址级联下拉数据。`data/texts.json`：可编辑 UI 文案（ja/en，直接改即源，不需 build，**别在 app.js 硬编码这些文案**）。
 - `config.js`：Google Maps Key（已限域名）。
 
@@ -26,10 +26,10 @@
 - `markerGroupId/Name`：集合；记录仍独立，空编号=不属于集合。
 - `blocks` 决定详情页图文顺序；`media[].role` ∈ primary/extra（按文件后缀区分图片/视频；无描边 `showBorder: false` 视为插图，不可放大且触发卡片插图角标）；天气在每张图自己的 `weather/showWeather`（新上传默认关闭）。
 - 其余字段（坐标、时间、editFlag 等）直接看现有 record.json。
-- 详情页展示：固定头部 + 可滚动文章；`object` = 数量+颜色+种类（count=1 不写 one）；类型直接显示文件夹名。字体行距在 `styles.css` 搜「详情页字体设置」。
+- 详情页展示：固定头部 + 可滚动文章；`object` = 数量+颜色+种类（count=1 不写 one）；类型直接显示文件夹名。字体行距可在 `styles/` 搜 `--detail-`。
 
 ## 版本号
-改前端要同步 +1 四处：`index.html` 的 `styles.css?v=NN`、`app.js?v=NN`，`app.js` 里 `sw.js?v=NN`，`sw.js` 的 `CACHE_NAME`。改完 grep `v=` 核对。当前版本见 `交接.md`；纯数据改动不 bump。
+改前端要同步 +1：`index.html` 的 `styles/*.css?v=NN` 与 `app.js?v=NN`，`app.js` 里 `styles/editor/*.css?v=NN`、`editor.js?v=NN`、`sw.js?v=NN`，以及 `sw.js` 的 `CACHE_NAME`。改完 grep `v=` 核对。当前版本见 `交接.md`；纯数据改动不 bump。
 
 ## 工作约定
 - 开工前先用人话说：我理解要改什么、可能的坑、会动哪些文件/数据；方案不合理或有更小做法要先说。用户说「讨论一下」就先给 2-3 个方案等选择。

@@ -77,7 +77,7 @@ const MOBILE_VIEWPORT_QUERY = "(max-width: 820px)";
 function isMobileViewport() {
   return typeof window !== "undefined" && Boolean(window.matchMedia?.(MOBILE_VIEWPORT_QUERY)?.matches);
 }
-import { attachBubbleShape } from "./js/popover-bubble.js?v=517";
+import { attachBubbleShape } from "./js/popover-bubble.js";
 import {
   DEFAULT_AUTO_MARKER_CLUSTER_MAX_ZOOM,
   autoClusterMarkerItems,
@@ -492,11 +492,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=848",
-    "styles/editor/02-panels-preview.css?v=808",
-    "styles/editor/03-layout-skeleton.css?v=848",
-    "styles/editor/04-cards-dock.css?v=808",
-    "styles/editor/05-translate-modal.css?v=848",
+    "styles/editor/01-toolbar-forms.css?v=849",
+    "styles/editor/02-panels-preview.css?v=849",
+    "styles/editor/03-layout-skeleton.css?v=849",
+    "styles/editor/04-cards-dock.css?v=849",
+    "styles/editor/05-translate-modal.css?v=849",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -639,7 +639,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=848");
+    const { initLocalEditor } = await import("./editor.js?v=849");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -4301,7 +4301,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=848", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=849", { updateViaCache: "none" });
   }
 }
 

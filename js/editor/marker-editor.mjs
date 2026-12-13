@@ -1,4 +1,4 @@
-import { showLeftPanelOverlay } from "../editor-panel-utils.js?v=510";
+import { showLeftPanelOverlay } from "../editor-panel-utils.js";
 import { draftCloseAction } from "../../scripts/editor-feedback.mjs";
 import { sanitizeMarkerGroupStyle } from "../marker-groups.mjs";
 import { escapeHtml } from "../record-format.mjs";

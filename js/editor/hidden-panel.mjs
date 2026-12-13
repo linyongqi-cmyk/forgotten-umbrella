@@ -1,4 +1,4 @@
-import { showLeftPanelOverlay } from "../editor-panel-utils.js?v=510";
+import { showLeftPanelOverlay } from "../editor-panel-utils.js";
 import { escapeHtml } from "../record-format.mjs";
 
 // ---- 已隐藏面板 / hidden-records panel (local-only) --------------------------

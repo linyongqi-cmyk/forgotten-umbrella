@@ -281,8 +281,7 @@ export function createEditHistoryController({
       } else if (entry.action === "hide") {
         let relDir = entry.relDir || "";
         if (!relDir) {
-          const res = await fetch("/api/hidden-list");
-          const data = await res.json();
+          const data = await apiPost("/api/hidden-list", {});
           relDir = (data.items || []).find((it) => it.id === id)?.relDir || "";
         }
         if (!relDir) {

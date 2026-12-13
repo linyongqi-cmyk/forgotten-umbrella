@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v848";
+const CACHE_NAME = "forgotten-umbrella-v849";
 const ASSETS = [
   ".",
   "index.html",
@@ -30,6 +30,9 @@ const ASSETS = [
   "config.js",
   "data/umbrellas.json",
   "data/texts.json",
+  "data/site-settings.json",
+  "data/marker-settings.json",
+  "data/theme.json",
   "manifest.json",
   "assets/icons/icon.svg",
   "filebox/welcome-pic/2.png",
@@ -75,11 +78,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const cloned = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+          if (response.ok) {
+            const cloned = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+          }
           return response;
         })
-        .catch(() => caches.match(event.request)),
+        .catch(() => caches.match(event.request, { ignoreSearch: true })),
     );
     return;
   }
@@ -101,7 +106,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (isDerivative) {
+          if (isDerivative && response.ok) {
             const cloned = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
           }

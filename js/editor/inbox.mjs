@@ -1,4 +1,4 @@
-import { showLeftPanelOverlay } from "../editor-panel-utils.js?v=510";
+import { showLeftPanelOverlay } from "../editor-panel-utils.js";
 import { submissionReadErrorMessage } from "../../scripts/editor-feedback.mjs";
 import { escapeHtml } from "../record-format.mjs";
 

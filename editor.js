@@ -1,5 +1,5 @@
-import { createWorkbenchDrawer } from "./js/editor-panel-utils.js?v=510";
-import { attachBubbleShape } from "./js/popover-bubble.js?v=517";
+import { createWorkbenchDrawer } from "./js/editor-panel-utils.js";
+import { attachBubbleShape } from "./js/popover-bubble.js";
 import {
   autoSaveStatusMessage,
   editorEscapeAction,

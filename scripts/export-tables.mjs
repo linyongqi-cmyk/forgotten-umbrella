@@ -4,82 +4,30 @@
 // 数据直接从 filebox/records（正常）和 filebox/hidden（已隐藏，单独标记）读取，随记录内容
 // 自动同步：build-umbrellas 每次跑（含编辑器保存自动重建）都会重生成。
 //
-// 用户要求：**表里所有值都以「详情页的显示效果」为准**。所以这里把 app.js 里的展示格式化逻辑
-// （时间/object/地址回退/approx 前缀）原样搬过来，保证两边一致。不载入图片，补充照片只列文件名。
+// 用户要求：**表里所有值都以「详情页的显示效果」为准**。这里直接复用前台的展示格式化纯函数
+// （js/record-format.mjs / js/contributed-archive.mjs / js/ui-constants.mjs），保证两边真源一致。
+// 不载入图片，补充照片只列文件名。
 import fs from "node:fs/promises";
 import path from "node:path";
 import { readRecordFile } from "./record-utils.mjs";
+import { formatLocationLevels, buildObjectGroups } from "../js/record-format.mjs";
+import { formatLooseDate } from "../js/contributed-archive.mjs";
+import { UI_TEXT } from "../js/ui-constants.mjs";
 
 const rootDir = process.cwd();
 const recordsRoot = path.join(rootDir, "filebox", "records");
 const hiddenRoot = path.join(rootDir, "filebox", "hidden");
 const outDir = path.join(rootDir, "导出表格");
 
-// ───────────────── 与 app.js 保持一致的展示格式化（勿单独改，改要两边一起） ─────────────────
-const COUNT_WORDS = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five" };
-const COLOR_NEEDS_DETAIL = new Set(["colored", "patterned", "other"]);
-const APPROX_PREFIX = "approx. ";
+// ───────────────── 复用前台纯函数的展示格式化 ─────────────────
+const APPROX_PREFIX = UI_TEXT.approxPrefix.en;
 
-function normalizeLocationLevels(levels) {
-  return Array.isArray(levels)
-    ? levels
-        .map((level) => String(level || "").trim())
-        .filter((level) => level && level.toLowerCase() !== "unknown")
-        .slice(0, 3)
-    : [];
-}
-function formatLocationLevels(levels) {
-  return normalizeLocationLevels(levels).join(", ");
-}
 // 显示地址：手填 locationText 优先，为空则回退用层级地址（和详情页一致，用户 #2）。
 function displayLocation(rec) {
   const lt = String(rec.locationText || "").trim();
   return lt || formatLocationLevels(rec.locationLevels);
 }
 
-function applyUnitInheritance(count, units) {
-  const n = Number(count);
-  if (!Number.isInteger(n) || n < 1) return [];
-  const base = Array.isArray(units) ? units : [];
-  const first = base[0] || { color: "", colorDetail: "", kind: "" };
-  const result = [];
-  for (let i = 0; i < n; i += 1) {
-    const unit = base[i] || {};
-    const isEmpty = !unit.color && !unit.kind;
-    result.push(
-      isEmpty && i > 0
-        ? { color: first.color || "", colorDetail: first.colorDetail || "", kind: first.kind || "" }
-        : { color: unit.color || "", colorDetail: unit.colorDetail || "", kind: unit.kind || "" },
-    );
-  }
-  return result;
-}
-function describeUnit(unit) {
-  let colorWord = "";
-  if (COLOR_NEEDS_DETAIL.has(unit.color)) {
-    colorWord = String(unit.colorDetail || "").trim() || unit.color;
-  } else if (unit.color === "transparent" || unit.color === "translucent") {
-    colorWord = unit.color;
-  }
-  return [colorWord, unit.kind || ""].filter(Boolean).join(" ").trim();
-}
-function buildObjectGroups(count, units) {
-  if (count === "unknown") return [];
-  const list = applyUnitInheritance(count, units);
-  if (!list.length) return [];
-  const words = list.map(describeUnit).filter(Boolean);
-  if (!words.length) return [];
-  const groups = [];
-  words.forEach((word) => {
-    const existing = groups.find((g) => g.word === word);
-    if (existing) existing.count += 1;
-    else groups.push({ word, count: 1 });
-  });
-  return groups.map((g) => {
-    const num = g.count >= 2 ? COUNT_WORDS[g.count] || String(g.count) : "";
-    return [num, g.word].filter(Boolean).join(" ");
-  });
-}
 // 详情页 object：count=unknown → "unknown"；否则数量+颜色+种类（count=1 不显示 one）。
 function displayObject(rec) {
   const count = rec.umbrellaCount || "";
@@ -87,22 +35,6 @@ function displayObject(rec) {
   return buildObjectGroups(count, rec.umbrellaUnits).join(", ");
 }
 
-function parseLooseDateParts(value) {
-  const m = String(value || "").match(/(\d{4})[.\-/](\d{1,2})(?:[.\-/](\d{1,2}))?(?:[^\d]+(\d{1,2}):(\d{2}))?/);
-  if (!m) return null;
-  const [, y, mo, da, hh, mm] = m;
-  return { y: Number(y), mo: Number(mo), da: da ? Number(da) : 0, hh: hh != null ? Number(hh) : null, mm: mm != null ? Number(mm) : 0 };
-}
-// 投稿伞的宽松时间：如 "2026.03.29, 20:05" → "2026/03/29 20:05"；抓不到就原样。
-function formatLooseDate(value) {
-  const parts = parseLooseDateParts(value);
-  if (!parts) return String(value || "").trim();
-  const p = (n) => String(n).padStart(2, "0");
-  let out = `${parts.y}/${p(parts.mo)}`;
-  if (parts.da) out += `/${p(parts.da)}`;
-  if (parts.hh != null && !(parts.hh === 0 && parts.mm === 0)) out += ` ${p(parts.hh)}:${p(parts.mm)}`;
-  return out;
-}
 // 自己拍的伞的 ISO 时间 → "2026/07/02 13:08"（ja-JP 格式，和详情页一致）。抓不到就原样。
 const jaFmt = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 function formatDateTime(value) {
