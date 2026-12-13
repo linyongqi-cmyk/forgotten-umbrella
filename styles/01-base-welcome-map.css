@@ -332,10 +332,7 @@ body:not(.is-entered) .app-shell {
 }
 
 body:not(.is-entered) .topbar,
-body:not(.is-entered) .map-toolbar,
-body:not(.is-entered) .map-corner-controls,
-body:not(.is-entered) .nearest-marker-fab,
-body:not(.is-entered) .entry-notice-toast {
+body:not(.is-entered) .map-toolbar {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -722,11 +719,11 @@ body.view-map .view-tabs {
 }
 
 .map-layer-btn svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--icon-stroke, 1.8);
+  stroke-width: var(--icon-stroke, 1.7);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -926,8 +923,6 @@ body.view-map .view-tabs {
   font-size: 11px;
 }
 
-.panel-heading h2,
-.section-heading h2,
 .about-copy h2 {
   margin: 0;
   font-size: 26px;
@@ -1184,12 +1179,6 @@ body.view-map .view-tabs {
   }
   68% {
     transform: rotate(-7deg);
-  }
-}
-
-@keyframes locate-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

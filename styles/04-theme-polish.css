@@ -16,9 +16,7 @@
   transform: scale(0.96);
 }
 
-#result-count,
-.stat-card strong,
-.about-stat-value {
+#result-count {
   font-variant-numeric: tabular-nums;
 }
 
@@ -685,8 +683,7 @@ body:not(.view-map) #map-filter-panel {
   }
 }
 
-:root[data-theme="dark"] .topbar svg,
-:root[data-theme="dark"] .topbar-search-popover svg {
+:root[data-theme="dark"] .topbar svg {
   stroke: currentColor;
 }
 
@@ -761,10 +758,6 @@ body.view-map.is-focus-mode .topbar-detail-title {
 
 :root[data-theme="dark"] .nav-toggle {
   color: #f4f1ea;
-}
-
-.nav-toggle svg {
-  stroke: currentColor;
 }
 
 /* 挂载到 body 的汉堡气泡菜单：与顶栏、筛选气泡共用完全一致的真毛玻璃变量（v447） */
@@ -1114,6 +1107,7 @@ body,
 }
 
 .media-crop img {
+  display: block;
   border: 0;
   border-radius: 0;
   box-shadow: none;

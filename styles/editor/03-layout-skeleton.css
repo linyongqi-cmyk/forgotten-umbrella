@@ -2,16 +2,6 @@
  * Human-factors ergonomics: occlusion prevention, map topbar scrim, touch & a11y
  * ------------------------------------------------------------------------- */
 
-.editor-block-buttons button {
-  min-width: 24px;
-  min-height: 24px;
-  border-radius: 2px;
-}
-
-.editor-flow-role {
-  border-radius: 2px;
-}
-
 /* 2. 全站悬浮面板统一 23px 圆角与定位 */
 
 .editor-drawer,
@@ -74,9 +64,6 @@ body.is-local .editor-toolbar > button svg {
 .editor-inbox-close,
 .editor-hidden-close,
 .texts-editor-close,
-.marker-editor-close,
-.theme-editor-close,
-.workbench-drawer-close,
 .marker-panel-actions > button,
 .workbench-drawer-actions > button,
 div[aria-label="视觉设定"] > header > div > button,
@@ -103,9 +90,6 @@ div[aria-label="文案編集"] > footer > button {
 .editor-inbox-close > svg,
 .editor-hidden-close > svg,
 .texts-editor-close > svg,
-.marker-editor-close > svg,
-.theme-editor-close > svg,
-.workbench-drawer-close > svg,
 .marker-panel-actions > button > svg,
 .workbench-drawer-actions > button > svg,
 div[aria-label="视觉设定"] > header > div > button svg,
@@ -365,15 +349,18 @@ div[aria-label="文案編集"] {
 
 .marker-editor-overlay .marker-preview-table th,
 .marker-editor-overlay .marker-preview-table td {
-  padding: 2px 3px;
+  padding: 6px 4px;
   height: 28px;
   min-height: 0;
+  font-size: 11px;
   text-align: center;
   vertical-align: middle;
 }
 
 .marker-editor-overlay .marker-preview-table thead th {
-  height: 26px;
+  padding: 8px 4px;
+  height: auto;
+  line-height: 1.25;
 }
 
 .marker-editor-overlay .marker-preview-table tbody th {
@@ -387,8 +374,8 @@ div[aria-label="文案編集"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
 }
 
 .marker-preview-group-count {
@@ -404,8 +391,8 @@ div[aria-label="文案編集"] {
 }
 
 .marker-editor-overlay .marker-preview-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
 }
 
 .marker-preview-table.is-dark-bg tbody td {
@@ -436,13 +423,7 @@ div[aria-label="文案編集"] {
 /* 9. 标点设定三个标签页内部表单统一为单列对齐，彻底消除 360px 抽屉内的重叠 */
 
 .marker-editor-overlay .marker-editor-grid,
-.marker-editor-overlay .marker-color-grid,
-.marker-editor-overlay .marker-part-grid,
-.marker-editor-overlay .marker-group-part-list,
-.marker-editor-overlay .marker-state-grid,
-.marker-editor-overlay .marker-state-subgrid,
-.marker-editor-overlay .marker-state-controls,
-.marker-editor-overlay .marker-state-groups {
+.marker-editor-overlay .marker-color-grid {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -536,12 +517,6 @@ div[aria-label="文案編集"] {
   margin: 12px 0 16px;
 }
 
-.editor-preview .focus-caption-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .editor-preview .item-story,
 .editor-preview .focus-dialogue {
   line-height: 1.75;
@@ -560,30 +535,6 @@ div[aria-label="文案編集"] {
   filter: none;
   text-shadow: none;
   box-shadow: none;
-}
-
-.editor-history-badge {
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-weight: 500;
-}
-
-.editor-history-badge.is-create {
-  background: #e6f4ea;
-  color: #137333;
-  border: 1px solid #ceead6;
-}
-
-.editor-history-badge.is-modify {
-  background: #e8f0fe;
-  color: #1967d2;
-  border: 1px solid #d2e3fc;
-}
-
-.editor-history-badge.is-delete {
-  background: #fce8e6;
-  color: #c5221f;
-  border: 1px solid #fad2cf;
 }
 
 /* 12. 第1阶段：左右对称 360px 布局（右侧单列属性 + 左侧预览兼内容区）与右侧视觉减负 */
@@ -696,8 +647,8 @@ div[aria-label="文案編集"] {
 }
 
 .editor-preview-content-row {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid #dddddd;
 }
 
@@ -745,10 +696,12 @@ div[aria-label="文案編集"] {
 }
 
 .editor-sort-popover {
-  position: sticky;
-  top: 0;
-  z-index: 12;
-  margin-bottom: 14px;
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 58px;
+  z-index: 20;
+  margin: 0;
   padding: 10px 12px;
   background: #ffffff;
   border: 1px solid #dddddd;
@@ -757,11 +710,7 @@ div[aria-label="文案編集"] {
 }
 
 .editor-sort-popover-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 12px;
+  display: none;
 }
 
 .editor-sort-popover-list {
@@ -932,11 +881,6 @@ div[aria-label="文案編集"] {
   display: none;
 }
 
-.editor-preview-content-row {
-  margin-top: 16px;
-  padding-top: 12px;
-}
-
 .editor-preview-editable {
   border-radius: 8px;
   padding: 4px 6px;
@@ -1059,13 +1003,6 @@ div[aria-label="文案編集"] {
 
 /* 15. 左侧预览底部常驻操作栏（+段落 / +对话 / +媒体 / 排序）与向上弹出排序小面板 */
 
-.editor-preview {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-}
-
 .editor-preview .editor-preview-inner {
   flex: 1 1 auto;
   min-height: 0;
@@ -1171,10 +1108,6 @@ div[aria-label="文案編集"] {
   border-color: rgba(255, 255, 255, 0.7);
 }
 
-.editor-sort-popover-head {
-  display: none;
-}
-
 .editor-preview-dock .editor-dock-btn svg {
   width: 12px;
   height: 12px;
@@ -1197,13 +1130,6 @@ div[aria-label="文案編集"] {
 .editor-preview .editor-sort-thumb {
   background: #555552;
   border-radius: 8px;
-}
-
-.editor-preview h3.focus-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 14px;
 }
 
 .editor-preview .focus-dialogue {
@@ -1385,10 +1311,12 @@ div[aria-label="文案編集"] {
 
 .editor-optional-pills {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: stretch;
+  width: 100%;
   gap: 6px;
-  margin-bottom: 12px;
+  margin: 0 0 2px 0;
   padding: 0;
 }
 
@@ -1396,8 +1324,9 @@ div[aria-label="文案編集"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 4px;
   border: 1px solid #dcdcda;
   border-radius: 999px;
   background: #ffffff;
@@ -1538,10 +1467,6 @@ div[aria-label="文案編集"] {
 
 /* 18. 方案 B：右侧详细修改面板统一分组白卡片风（14px 圆角卡片 + 9px 柔和控件 + 胶囊开关） */
 
-.editor-drawer {
-  background: #f4f4f1;
-}
-
 .editor-drawer .editor-head {
   background: #fbfbfa;
   border-bottom: 1px solid #e6e6e2;
@@ -1567,22 +1492,8 @@ div[aria-label="文案編集"] {
   gap: 10px;
 }
 
-.editor-optional-pills {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  justify-content: stretch;
-  width: 100%;
-  margin: 0 0 2px 0;
-  gap: 6px;
-}
-
 .editor-optional-pills .editor-pill-bubble-wrap {
   width: 100%;
-}
-
-.editor-optional-pills .editor-head-check {
-  width: 100%;
-  padding: 0 4px;
 }
 
 .editor-card-group,
@@ -1659,8 +1570,7 @@ div[aria-label="文案編集"] {
   padding: 8px 10px;
 }
 
-.editor-drawer .editor-unit-summary::after,
-.editor-drawer .editor-unit-chevron {
+.editor-drawer .editor-unit-summary::after {
   font-size: 13px;
   color: #666662;
   opacity: 1;
@@ -1699,21 +1609,6 @@ div[aria-label="文案編集"] {
 
 .editor-drawer input[type="checkbox"].editor-umbrella-check:checked::after {
   transform: translateX(14px);
-}
-
-.crop-modal {
-  background: rgba(20, 20, 18, 0.42);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-
-.crop-modal-inner {
-  background: #fbfbfa;
-  border: 1px solid #dddddd;
-  border-radius: 23px;
-  padding: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-  color: #202020;
 }
 
 .crop-modal-inner .crop-ratios {
@@ -1767,14 +1662,4 @@ div[aria-label="文案編集"] {
   background: #202020;
   border-color: #202020;
   color: #ffffff;
-}
-
-.editor-sort-popover {
-  position: absolute;
-  top: auto;
-  left: 12px;
-  right: 12px;
-  bottom: 58px;
-  margin: 0;
-  z-index: 20;
 }

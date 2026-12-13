@@ -441,8 +441,7 @@ body.view-map.is-focus-mode .topbar-back-btn {
     overscroll-behavior-y: contain;
   }
   body.view-map .topbar,
-  body.view-map .map-toolbar,
-  body.view-map .map-bottom-bar {
+  body.view-map .map-toolbar {
     touch-action: none;
   }
   /* v565：手机端详情抽屉改为 position: absolute，避免 fixed 抽屉下滑收起时触发 Safari 底部实心白条检测 */
@@ -686,8 +685,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
 }
 
 .archive-mode-intro .stats-intro,
-.archive-mode-intro .archive-type-desc,
-.archive-mode-intro .type-intro {
+.archive-mode-intro .archive-type-desc {
   margin-bottom: 0;
 }
 
@@ -954,7 +952,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
 }
 
 /* 档案页全端（桌面+手机）所有字重超过 500 的元素统一降为 500 */
-.archive-view :is(h1, h2, h3, h4, h5, th, strong, b, .stats-table thead th, .stats-table tbody th, .stats-total, .stats-heading, .stats-section-title, .stats-overview td:first-child, .overview-filter-btn, .overview-filter-option.is-active, .archive-group-title, .archive-subcontrol.is-active) {
+.archive-view :is(h1, h2, h3, h4, h5, th, strong, b, .stats-table thead th, .stats-table tbody th, .stats-total, .stats-heading, .stats-overview td:first-child, .overview-filter-btn, .overview-filter-option.is-active, .archive-subcontrol.is-active) {
   font-weight: 500;
 }
 

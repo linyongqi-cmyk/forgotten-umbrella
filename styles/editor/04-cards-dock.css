@@ -911,6 +911,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  word-break: break-all;
 }
 
 .editor-inbox-item-sub {
@@ -1247,35 +1248,13 @@
   overflow: hidden;
 }
 
-.marker-editor-overlay .marker-preview-table th,
-.marker-editor-overlay .marker-preview-table td {
-  padding: 6px 4px;
-  font-size: 11px;
-}
-
 .marker-editor-overlay .marker-preview-table th:first-child {
   width: 50px;
-}
-
-.marker-editor-overlay .marker-preview-table thead th {
-  padding: 8px 4px;
-  height: auto;
-  line-height: 1.25;
 }
 
 .marker-editor-overlay .marker-preview-table tbody td {
   padding: 12px 4px;
   height: 56px;
-}
-
-.marker-editor-overlay .marker-preview-icon {
-  width: 34px;
-  height: 34px;
-}
-
-.marker-editor-overlay .marker-preview-icon svg {
-  width: 30px;
-  height: 30px;
 }
 
 .marker-editor-overlay .marker-preview-group-count {
@@ -1432,10 +1411,6 @@ body.edit-mode .topbar .view-tabs {
   overflow: visible;
 }
 
-.editor-workbench[hidden] {
-  display: none;
-}
-
 .editor-workbench .editor-workbench-action {
   background: rgba(255, 255, 255, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.55);
@@ -1479,10 +1454,6 @@ body.view-map .editor-workbench-action .map-layer-btn {
   width: 15px;
   height: 15px;
   stroke-width: var(--icon-stroke, 1.7);
-}
-
-.editor-toast {
-  bottom: 82px;
 }
 
 /* 地址层级：2×2 网格排版，节省标点表单纵向空间 */
@@ -1543,10 +1514,6 @@ body.view-map .editor-workbench-action .map-layer-btn {
 .marker-editor-overlay,
 .theme-editor-overlay,
 .texts-editor-overlay,
-.submissions-overlay,
-.map-layers-overlay,
-.blur-adjust-overlay,
-.hidden-panel-overlay,
 .create-dialog,
 .editor-toast {
   color-scheme: light;
@@ -1577,10 +1544,6 @@ body.editor-ui-hidden .editor-workbench {
 
 /* 修改记录「清空」与下方「撤回」按钮左右精确对齐 */
 
-.editor-history-head {
-  padding: 10px 19px 8px 18px;
-}
-
 .editor-history-clear,
 .editor-history-undo {
   min-width: 44px;
@@ -1591,7 +1554,7 @@ body.editor-ui-hidden .editor-workbench {
 /* 标点设定「普通」面板内的整体线宽白卡片 */
 
 .marker-stroke-card {
-  margin-top: 10px;
+  margin: 0 0 10px;
   padding: 12px 14px;
   background: #ffffff;
   border: 1px solid #e7e7e3;
@@ -1641,11 +1604,6 @@ body.editor-ui-hidden .editor-workbench {
 .marker-preview-table.is-dark-bg .marker-preview-col-btn.is-selected {
   background: #ffffff;
   color: #1d1d1c;
-}
-
-.marker-stroke-card {
-  margin-top: 0;
-  margin-bottom: 10px;
 }
 
 .marker-type-hint {
@@ -1751,10 +1709,6 @@ body.editor-ui-hidden .editor-workbench {
 .workbench-drawer-overlay,
 .marker-editor-overlay,
 .texts-editor-overlay,
-.submissions-overlay,
-.map-layers-overlay,
-.blur-adjust-overlay,
-.hidden-panel-overlay,
 .editor-inbox-modal,
 .editor-hidden-modal {
   left: var(--editor-panel-inset-x);

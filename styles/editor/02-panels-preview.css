@@ -28,10 +28,6 @@
   overflow: hidden;
 }
 
-.editor-hidden-card {
-  width: min(360px, 92vw);
-}
-
 .editor-inbox-head {
   display: flex;
   align-items: center;
@@ -118,20 +114,6 @@
 
 .editor-inbox-item.is-imported {
   opacity: 0.55;
-}
-
-.editor-inbox-item-title {
-  font-weight: 500;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  word-break: break-all;
-}
-
-.editor-inbox-item-sub {
-  font-size: 12px;
-  color: rgba(31, 45, 45, 0.6);
 }
 
 .editor-inbox-badge {
@@ -246,9 +228,7 @@
   line-height: 1.5;
 }
 
-.editor-inbox-coords .ib-use-center,
-.editor-inbox-actions .ib-import,
-.editor-inbox-actions .ib-open {
+.editor-inbox-actions .ib-import {
   border: 1px solid rgba(31, 45, 45, 0.2);
   background: #f4f3ed;
   border-radius: 6px;
@@ -451,9 +431,9 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(20, 20, 20, 0.52);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(20, 20, 18, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   color-scheme: light;
 }
 
@@ -466,10 +446,10 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid #dddddd;
-  border-radius: 2px;
-  background: #ffffff;
+  border-radius: 23px;
+  background: #fbfbfa;
   color: #202020;
-  box-shadow: 0 16px 70px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
 }
 
 .crop-stage {
@@ -638,11 +618,6 @@
 
 .editor-create-type-row[hidden] {
   display: none;
-}
-
-.editor-create-actions {
-  display: flex;
-  gap: 10px;
 }
 
 .editor-create-actions button {
@@ -825,11 +800,6 @@
   outline-offset: 1px;
 }
 
-.texts-editor {
-  background: var(--local-edit-panel, #fbfbfa);
-  color: var(--local-edit-ink, #202020);
-}
-
 .marker-editor {
   --ink: #202020;
   --muted: #777777;
@@ -838,18 +808,15 @@
   color: var(--local-edit-ink, #202020);
 }
 
-.marker-editor .texts-editor-hint,
-.marker-editor-section {
+.marker-editor .texts-editor-hint {
   color: var(--local-edit-ink, #202020);
   border-color: var(--local-edit-line, #e4e4e1);
 }
 
-.texts-editor-actions,
 .editor-actions {
   align-items: center;
 }
 
-.texts-editor-actions button,
 .editor-actions > button,
 .editor-create-actions button,
 .editor-group-preview {
@@ -874,7 +841,6 @@
 }
 }
 
-.texts-editor-cancel,
 .texts-editor-reset,
 .editor-actions .editor-cancel,
 .editor-create-cancel {
@@ -884,7 +850,6 @@
 }
 
 @media (hover: hover) {
-  .texts-editor-cancel:hover,
   .texts-editor-reset:hover,
   .editor-create-cancel:hover {
   border-color: #333333;
@@ -907,28 +872,9 @@
 }
 }
 
-.editor-workbench-section h2,
 .texts-editor-hint,
 .editor-group-settings-hint {
   color: var(--local-edit-muted, #68736e);
-}
-
-.editor-group-settings-hint {
-  font-size: 11px;
-}
-
-.editor-flag {
-  padding: 5px 9px;
-  border: 1px solid rgba(31, 45, 45, 0.3);
-  border-radius: 8px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.editor-flag.is-active {
-  outline: 2px solid #b4502f;
-  outline-offset: 1px;
 }
 
 .editor-media-controls {
@@ -1333,8 +1279,11 @@
   gap: 4px 10px;
 }
 
+/* Status checkboxes: label text left, checkbox right (item 4) */
+
 .editor-status-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 6px;
   font-size: 12px;
@@ -1592,14 +1541,6 @@
 /* Structured dialogue editor: one row per line = speaker selector + ja/en body
    (item 9). */
 
-.editor-dlg {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .editor-dlg-speaker {
   flex: 0 0 auto;
   width: auto;
@@ -1651,8 +1592,10 @@
 .editor-block-buttons button {
   width: 26px;
   height: 26px;
+  min-width: 24px;
+  min-height: 24px;
   border: 1px solid rgba(31, 45, 45, 0.2);
-  border-radius: 6px;
+  border-radius: 2px;
   background: #f4f3ed;
   cursor: pointer;
   font-size: 13px;
@@ -1672,15 +1615,6 @@
   font: inherit;
   font-size: 13px;
   cursor: pointer;
-}
-
-/* Status checkboxes: label text left, checkbox right (item 4) */
-
-.editor-status-item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 6px;
 }
 
 .editor-status-item span {
@@ -1737,7 +1671,7 @@
 .editor-flow-role {
   padding: 4px 6px;
   border: 1px solid rgba(31, 45, 45, 0.25);
-  border-radius: 6px;
+  border-radius: 2px;
   font: inherit;
   font-size: 12px;
   background: #fff;
@@ -1752,9 +1686,11 @@
   position: fixed;
   left: 0;
   top: 0;
+  display: flex;
+  flex-direction: column;
   width: var(--preview-w);
   box-sizing: border-box;
-  padding: 12px 14px;
+  padding: 0;
   /* Always light mode (用户要求) — keeps the rendered detail preview readable. */
   color-scheme: light;
   /* 预览内容整体缩小一档（用户: 对话/段落字号太大）。字号缩小，字重跟随面板设定继承。 */
@@ -1771,15 +1707,8 @@
   transform: translateX(-100%);
   transition: transform 0.22s ease;
   z-index: 1290;
-  overflow-y: auto;
+  overflow: hidden;
   scrollbar-width: none;
-}
-
-/* 用户 T4 (v122): the preview / history split is a draggable divider — its Y is
-   --preview-split (default 40vh). Preview takes the top, history the rest. */
-
-.editor-preview {
-  height: 100dvh;
 }
 
 .editor-preview.is-open {
@@ -1829,7 +1758,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px 8px;
+  padding: 10px 19px 8px 18px;
   background: #fbfbfa;
   border-bottom: 1px solid #e4e4e1;
 }
@@ -1898,22 +1827,28 @@
 .editor-history-badge {
   font-size: 10px;
   font-weight: 500;
-  padding: 2px 6px;
-  border-radius: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
   color: #ffffff;
   white-space: nowrap;
 }
 
 .editor-history-badge.is-create {
-  background: #3a6b54;
+  background: #e6f4ea;
+  color: #137333;
+  border: 1px solid #ceead6;
 }
 
 .editor-history-badge.is-modify {
-  background: #555555;
+  background: #e8f0fe;
+  color: #1967d2;
+  border: 1px solid #d2e3fc;
 }
 
 .editor-history-badge.is-delete {
-  background: #9a4a4a;
+  background: #fce8e6;
+  color: #c5221f;
+  border: 1px solid #fad2cf;
 }
 
 .editor-history-row.is-delete .editor-history-label {
@@ -1970,30 +1905,27 @@
 
 .editor-preview .focus-caption-inner {
   margin-top: 10px;
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .editor-preview h3.focus-title {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 500;
   margin: 0;
   color: var(--local-edit-ink, #202020);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.editor-preview .item-detail,
 .editor-preview .item-story {
-  /* 用户: 预览里的段落文字太大 → 调小。 */
+  /* 用户: 预览里的段落文字太大 → 调小；同时让「段落间距」与详情页一致（用户 item6）。 */
   font-size: 11px;
   line-height: 1.45;
   color: #1f2d2d;
-  margin: 0;
-}
-
-/* 预览里也让「段落间距」如实生效（换行后段落之间），和详情页一致（用户 item6）。 */
-
-.editor-preview .item-story {
-  margin-bottom: var(--detail-para-gap, 8px);
+  margin: 0 0 var(--detail-para-gap, 8px);
 }
 
 .editor-preview .item-story:last-child {

@@ -178,15 +178,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   text-align: justify;
 }
 
-/* 統計 scope toggle: 自己拍的 / 投稿. The active button is filled. */
-
-.stats-scope {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 24px;
-  flex-wrap: wrap;
-}
-
 .stats-block {
   margin: 0;
 }
@@ -1904,16 +1895,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   }
 }
 
-.map-layer-btn svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--icon-stroke, 1.7);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* Local-only zoom readout, flush to the top-right corner (item 6). */
 
 .map-scale-readout {
@@ -2073,13 +2054,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   box-shadow: var(--capsule-glass-shadow);
 }
 
-.media-crop img {
-  display: block;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-
 /* Inline video player — muted by default with a big centre play button; native
    controls only appear once it's playing (用户 #7/#13). */
 
@@ -2199,14 +2173,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   .focus-image-panel:not(.is-expanded) .focus-photo-zoom {
     display: none;
   }
-}
-
-/* Illustrations are usually transparent PNGs — kill the inherited drop-shadow so
-   it doesn't paint a rectangular halo around the transparent edges (用户要求). */
-
-.focus-photo.is-illustration img {
-  box-shadow: none;
-  border-radius: 0;
 }
 
 /* #2/#3: the photo caption (title, id, time) overlays the bottom-right corner of
@@ -2399,7 +2365,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 }
 
-.focus-image-panel figcaption .item-detail,
 .focus-image-panel figcaption .item-story {
   font-size: var(--detail-para-size);
   line-height: var(--detail-para-line);
