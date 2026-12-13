@@ -12,7 +12,7 @@ button:focus:not(:focus-visible),
 a:focus:not(:focus-visible),
 [role="button"]:focus:not(:focus-visible),
 summary:focus:not(:focus-visible) {
-  outline: none !important;
+  outline: none;
 }
 
 /* 3-1: 顶部 3 个弹出气泡从尖角锚点轻弹展开 */
@@ -224,7 +224,7 @@ body > #view-tabs.is-nav-popover-open .tab.tab-submit {
 
 .archive-view.is-leaving,
 .about-view.is-leaving {
-  display: block !important;
+  display: block;
   position: fixed;
   inset: 0;
   z-index: 15;
@@ -243,13 +243,13 @@ body > #view-tabs.is-nav-popover-open .tab.tab-submit {
 }
 
 body:not(.view-map) .topbar-left .map-toolbar {
-  display: flex !important;
-  position: absolute !important;
+  display: flex;
+  position: absolute;
   left: 7px;
-  opacity: 0 !important;
-  transform: translateX(-10px) !important;
-  pointer-events: none !important;
-  visibility: hidden !important;
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  visibility: hidden;
 }
 
 body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
@@ -337,12 +337,12 @@ body .topbar:not(.is-nav-collapsed) .nav-toggle {
 /* 汉堡气泡收起退场动画（朝尖角锚点缩小淡出，140ms） */
 
 body > #view-tabs.is-nav-popover-open.is-nav-popover-closing {
-  opacity: 0 !important;
-  transform: translateY(-4px) scale(0.95) !important;
-  pointer-events: none !important;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.95);
+  pointer-events: none;
   transition:
     opacity 140ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 140ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* 详情页顶栏：标点名称（左）与 Back to map（右）对称淡入 */
@@ -370,25 +370,44 @@ body.view-map.is-focus-mode .topbar-back-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #topbar-left,
+  body.view-map.is-focus-mode #topbar-left,
+  .topbar-back-btn,
+  body.view-map.is-focus-mode .topbar-back-btn,
+  .focus-image-panel,
+  .workspace.is-focus-mode .focus-image-panel,
+  .workspace.is-focus-mode.is-focus-map-active .focus-image-panel:not(.is-expanded) {
+    transform: none;
+    transition: opacity 180ms ease;
+  }
+  .topbar-detail-title,
+  body.view-map.is-focus-mode .topbar-detail-title {
+    transform: translateY(-50%);
+    transition: opacity 180ms ease;
+  }
   .archive-view.is-active,
   .about-view.is-active,
   #map-view.is-active,
   .topbar-left .map-toolbar,
+  body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar,
   .topbar .nav-toggle,
   .topbar .view-tabs,
+  .topbar:not(.is-nav-collapsed) .view-tabs,
   body > #view-tabs.is-nav-popover-open.is-nav-popover-closing,
   body.view-map.is-focus-mode .topbar-detail-title,
   body.view-map.is-focus-mode .topbar-back-btn {
-    transition-duration: 100ms !important;
-    transition-delay: 0ms !important;
+    transition-duration: 100ms;
+    transition-delay: 0ms;
   }
   @starting-style {
     .archive-view.is-active,
     .about-view.is-active,
     .topbar:not(.is-nav-collapsed) .view-tabs,
-    body.view-map.is-focus-mode .topbar-detail-title,
     body.view-map.is-focus-mode .topbar-back-btn {
       transform: none;
+    }
+    body.view-map.is-focus-mode .topbar-detail-title {
+      transform: translateY(-50%);
     }
   }
   .archive-view.is-leaving,
@@ -483,8 +502,8 @@ body.view-map.is-focus-mode .topbar-back-btn {
   }
 
   .about-view.is-leaving {
-    display: flex !important;
-    animation: none !important;
+    display: flex;
+    animation: none;
   }
 
   .about-modal-panel {
@@ -526,11 +545,13 @@ body.view-map.is-focus-mode .topbar-back-btn {
 
   @media (prefers-reduced-motion: reduce) {
     .about-view,
+    :root[data-theme] .about-view,
     .about-view.is-active,
+    :root[data-theme] .about-view.is-active,
     .about-modal-panel,
     .about-view.is-active .about-modal-panel {
-      transition-duration: 100ms !important;
-      transform: none !important;
+      transition-duration: 100ms;
+      transform: none;
     }
   }
 }
@@ -553,16 +574,16 @@ body:not(.view-map) #topbar-left > #map-type-toggle,
 body:not(.view-map) #topbar-left > #map-filter,
 body:not(.view-map) #topbar-left > #random-marker,
 body:not(.view-map) #topbar-left > #nearest-marker {
-  display: none !important;
+  display: none;
 }
 
 body:not(.view-archive) .topbar-left .archive-topbar-tools {
-  position: absolute !important;
+  position: absolute;
   left: 7px;
-  opacity: 0 !important;
-  transform: translateX(-10px) !important;
-  pointer-events: none !important;
-  visibility: hidden !important;
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  visibility: hidden;
 }
 
 body.view-archive .topbar-left .archive-topbar-tools {
@@ -965,7 +986,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
   }
 
   body.view-about > #view-tabs.is-nav-popover-open .language-switcher {
-    display: none !important;
+    display: none;
   }
 }
 .archive-subcontrol.has-sort-ico {

@@ -2,21 +2,6 @@
  * Public UI focus & micro-interaction polish (preserves frosted glass & theme)
  * ------------------------------------------------------------------------- */
 
-.tab:focus-visible,
-.topbar-pill-btn:focus-visible,
-.map-layer-btn:focus-visible,
-.map-fab:focus-visible,
-.map-locate-btn:focus-visible,
-.map-reset-btn:focus-visible,
-.language-toggle:focus-visible,
-.nav-toggle:focus-visible,
-.focus-close:focus-visible,
-.focus-zoom-hint:focus-visible,
-.focus-sheet-close:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .map-layer-btn,
 .map-fab,
 .map-locate-btn,
@@ -85,7 +70,7 @@ label {
 
 .map-filter-panel,
 .dlg-modal-card {
-  border-radius: 23px !important;
+  border-radius: 23px;
 }
 
 /* 5. 全站面板标题栏与 28px 圆形图标按钮统一规范 */
@@ -135,8 +120,8 @@ button[aria-label="关闭"] > svg {
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid #1d1d1c !important;
-  outline-offset: 2px !important;
+  outline: 2px solid #1d1d1c;
+  outline-offset: 2px;
 }
 
 .map-layer-card {
@@ -514,7 +499,7 @@ a:focus-visible,
 }
 
 body:not(.view-map):not(.view-archive):not(.view-about) #topbar-left {
-  display: none !important;
+  display: none;
 }
 
 body:not(.view-map):not(.view-archive):not(.view-about) .topbar {
@@ -593,7 +578,7 @@ body:not(.view-map):not(.view-archive):not(.view-about) .topbar:not(.is-nav-coll
 
 body:not(.view-map) #map-search-popover,
 body:not(.view-map) #map-filter-panel {
-  display: none !important;
+  display: none;
 }
 
 /* =========================================================================
@@ -708,9 +693,9 @@ body:not(.view-map) #map-filter-panel {
 /* 详情页聚焦模式：顶栏左侧隐藏地图工具，平滑淡入显示当前标点 ID / 标题（v436） */
 
 body.view-map.is-focus-mode #topbar-left {
-  opacity: 0 !important;
-  transform: translateX(-8px) !important;
-  pointer-events: none !important;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
 }
 
 .topbar-detail-title {
@@ -756,16 +741,10 @@ body.view-map.is-focus-mode .topbar-detail-title {
 
 .focus-image-frame,
 .focus-image-frame #focus-image {
-  border-radius: var(--detail-media-radius, 22px) !important;
+  border-radius: var(--detail-media-radius, 22px);
 }
 
-@media (min-width: 821px) {
-  .focus-image-panel .focus-overlay-head {
-    display: none !important;
-  }
-}
-
-/* 顶栏左右边距已统一收归文末 --topbar-inset-x 两态标尺（v744 移除此处旧 !important 覆盖） */
+/* 顶栏左右边距已统一收归文末 --topbar-inset-x 两态标尺（v744） */
 
 /* 导航文字禁止换行 + 窄屏（≤980px）自动收缩为汉堡按钮 + 汉堡图标跟随浅/深色模式（v441） */
 
@@ -964,39 +943,42 @@ body.view-map.is-focus-mode .topbar-detail-title {
   max-width: calc(100% - 340px);
 }
 
+/* 详情页顶栏接管标题与返回：统一隐藏旧的左上角标题、旧手机返回钮、右上角关闭钮与底部栏 */
+
 #focus-image-panel .focus-footer,
+.focus-image-panel .focus-overlay-head,
+#focus-mobile-back,
+#focus-sheet-close,
 #focus-close,
 #focus-scroll-hint {
-  display: none !important;
+  display: none;
 }
 
 /* 桌面端详情页：短内容/横图在剩余空间垂直居中 + 纵向封面图限高一屏完整显示（v457） */
 
 @media (min-width: 821px) {
   .focus-image-panel.is-focus-short:not(.is-expanded) .focus-scroll {
-    margin-top: auto !important;
-    margin-bottom: auto !important;
+    margin-top: auto;
+    margin-bottom: auto;
   }
 
   .focus-image-panel:not(.is-focus-short):not(.is-expanded) .focus-scroll {
-    margin-top: 0 !important;
-    margin-bottom: auto !important;
+    margin-top: 0;
+    margin-bottom: auto;
   }
 
   .focus-image-panel .focus-stage {
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+    margin-top: 0;
+    margin-bottom: 0;
   }
 
   .focus-image-panel:not(.is-expanded) .focus-image-frame {
-    background: transparent !important;
+    background: transparent;
   }
 
   .focus-image-panel:not(.is-expanded) #focus-image {
     width: 100%;
     height: auto;
-    display: block;
-    border-radius: 22px;
   }
 }
 
@@ -1015,14 +997,14 @@ body.view-map.is-focus-mode .topbar-detail-title {
   --fb-grain: var(--fb-grain-n, 0.08);
   --fb-grain-size: var(--fb-grain-size-n, 140px);
   --fb-grain-contrast: var(--fb-grain-contrast-n, 1.2);
-  backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat)) !important;
-  -webkit-backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat)) !important;
+  backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat));
+  -webkit-backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat));
   background: radial-gradient(
     circle at var(--focus-x) var(--focus-y),
     transparent 18%,
     rgba(var(--fb-vignette-rgb), calc(var(--fb-vignette) * 0.45)) 56%,
     rgba(var(--fb-vignette-rgb), var(--fb-vignette)) 100%
-  ) !important;
+  );
 }
 
 .is-blur-approx .focus-blur {
@@ -1044,23 +1026,6 @@ body.view-map.is-focus-mode .topbar-detail-title {
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: var(--fb-grain-size) var(--fb-grain-size);
-}
-
-/* 无障碍减动效：保留柔和透明度淡入淡出，取消横向位移（v472） */
-
-@media (prefers-reduced-motion: reduce) {
-  #topbar-left,
-  .topbar-detail-title,
-  .topbar-back-btn,
-  .focus-image-panel {
-    transform: none !important;
-    transition: opacity 180ms ease !important;
-  }
-
-  .topbar-detail-title,
-  .topbar-back-btn {
-    transform: translateY(-50%) !important;
-  }
 }
 
 /* =========================================================================
@@ -1096,20 +1061,6 @@ body,
     opacity 220ms cubic-bezier(0.23, 1, 0.32, 1), transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* 4. 无障碍「降低透明度」适配：退化为近实心高对比底色并关闭模糊 */
-
-@media (prefers-reduced-transparency: reduce) {
-.topbar,
-#map-filter-panel,
-#map-search-popover,
-body > #view-tabs.is-nav-popover-open,
-.map-toast {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    background: light-dark(#fbfbfa, #1a1b1b) !important;
-  }
-}
-
 /* ===== 2026-11-28 详情页三项修正（v484） =====
    1) 只有封面一张图：完全不可滚动。
    2) 多图多内容：封面与正文、正文各块之间统一一个间距 --detail-block-gap。
@@ -1127,7 +1078,7 @@ body > #view-tabs.is-nav-popover-open,
   }
 
   .focus-image-panel.is-focus-single:not(.is-expanded) .focus-scroll {
-    overflow: hidden !important;
+    overflow: hidden;
     overscroll-behavior: contain;
     touch-action: none;
   }
@@ -1292,20 +1243,13 @@ body > #view-tabs.is-nav-popover-open,
  * v496: 手机端详情顶栏同步 + 胶囊栏渐进缩放 + 主图左下角可收纳信息卡（方案 A）
  * ============================================================================ */
 
-/* 1) 手机端同步桌面详情顶栏：隐藏旧的左上角标题、旧手机返回钮与右上角关闭钮；抽屉拉起时顶栏保持可见 */
-
-.focus-image-panel .focus-overlay-head,
-#focus-mobile-back,
-#focus-sheet-close,
-#focus-close {
-  display: none !important;
-}
+/* 1) 手机端抽屉拉起时顶栏保持可见 */
 
 body.view-map.is-focus-sheet-raised .topbar {
-  opacity: 1 !important;
-  pointer-events: auto !important;
-  transform: none !important;
-  z-index: 1100 !important;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  z-index: 1100;
 }
 
 /* 3) 胶囊栏 4 级渐进收缩 + 平滑收合动效（顺序 A：搜索 → 菜单 → 卫星 → 筛选）
@@ -1381,24 +1325,24 @@ body.view-map.is-focus-sheet-raised .topbar {
   #map-filter-toggle .topbar-btn-label,
   #topbar-back-to-map span,
   .nav-toggle-label {
-    transition: none !important;
+    transition: none;
   }
 }
 
 @media (max-width: 820px) {
   .focus-image-panel:not(.is-expanded) .focus-scroll {
-    touch-action: pan-y !important;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
 
   /* 手机端单图与多图统一显示顶部可滑动提示箭头 */
   .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-handle {
-    display: grid !important;
+    display: grid;
   }
 
   .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-hint {
-    opacity: 0.78 !important;
-    visibility: visible !important;
+    opacity: 0.78;
+    visibility: visible;
   }
 }
 
@@ -1526,14 +1470,15 @@ body.view-map.is-focus-sheet-raised .topbar {
 
 .workspace:not(.is-focus-mode) .focus-image-panel,
 .workspace:not(.is-focus-mode) .focus-image-panel * {
-  pointer-events: none !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .focus-image-frame .focus-overlay-info {
-    transform: none !important;
+  .focus-image-frame .focus-overlay-info,
+  .focus-image-frame .focus-overlay-info.is-open {
+    transform: none;
     transition: opacity 160ms ease;
   }
 }
@@ -1633,4 +1578,19 @@ body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
   :root[data-theme="dark"] #map-search-popover .map-search-row:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+}
+
+/* 无障碍「降低透明度」适配：置于深色覆盖之后，退化为近实心高对比底色并关闭模糊 */
+
+@media (prefers-reduced-transparency: reduce) {
+  .topbar,
+  #map-filter-panel,
+  #map-search-popover,
+  :root[data-theme="dark"] #map-search-popover,
+  body > #view-tabs.is-nav-popover-open,
+  .map-toast {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: light-dark(#fbfbfa, #1a1b1b);
+  }
 }

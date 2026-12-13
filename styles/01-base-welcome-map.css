@@ -416,8 +416,8 @@ body.is-entered .welcome-panel {
 
 .topbar-left .map-reset-btn,
 .topbar-left .map-reset-btn #result-count {
-  color: #202020 !important;
-  text-shadow: none !important;
+  color: #202020;
+  text-shadow: none;
 }
 
 .topbar-left .topbar-pill-btn {
@@ -955,14 +955,14 @@ body.view-map .view-tabs {
 
 .gm-style [role="button"],
 .gm-style [role="button"] img {
-  outline: none !important;
-  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important; /* 覆盖 Google Maps 第三方注入样式 */
+  -webkit-tap-highlight-color: transparent !important; /* 覆盖 Google Maps 第三方注入样式 */
 }
 
 .gm-style [role="button"]:focus,
 .gm-style [role="button"]:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+  outline: none !important; /* 覆盖 Google Maps 第三方注入样式 */
+  box-shadow: none !important; /* 覆盖 Google Maps 第三方注入样式 */
 }
 
 /* 右下角工具组：定位按钮(navigation)在上、「139 item」计数在下，纵向居中排

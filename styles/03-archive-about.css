@@ -27,7 +27,6 @@ body.is-image-expanded .view-tabs {
   pointer-events: none;
 }
 
-body.view-map.is-focus-sheet-raised .topbar,
 body.view-map.is-focus-sheet-raised .view-tabs,
 body.view-map.is-focus-sheet-raised .nav-toggle {
   pointer-events: none;
@@ -374,8 +373,8 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   font-weight: 500;
 }
 
-.stats-corner {
-  text-align: left !important;
+.stats-table .stats-corner {
+  text-align: left;
   color: var(--muted);
   font-weight: 500;
 }
@@ -1238,7 +1237,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
     opacity: calc(1 - var(--focus-sheet-progress, 0));
   }
 
-  body.view-map.is-focus-sheet-raised .topbar,
   body.view-map.is-focus-sheet-raised .nav-toggle {
     pointer-events: none;
   }
@@ -2089,20 +2087,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   box-shadow: var(--capsule-glass-shadow);
 }
 
-.focus-photo.is-borderless img,
-.focus-photo.is-borderless video,
-.focus-photo.is-borderless .media-crop,
-.focus-image-frame.is-borderless {
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-.media-crop img {
-  border: 0;
-  box-shadow: none;
-}
-
 /* 用户 #8: non-destructive crop wrapper — shows only the cropped region (styles set
    inline from cropStyles()); the underlying file is never changed. */
 
@@ -2113,18 +2097,11 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   box-shadow: var(--capsule-glass-shadow);
 }
 
-.focus-photo.is-borderless img,
-.focus-photo.is-borderless video,
-.focus-photo.is-borderless .media-crop,
-.focus-image-frame.is-borderless {
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
 .media-crop img {
   display: block;
+  border: 0;
   border-radius: 0;
+  box-shadow: none;
 }
 
 /* Inline video player — muted by default with a big centre play button; native
@@ -2244,7 +2221,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 @media (max-width: 820px) {
   .focus-image-panel:not(.is-expanded) .focus-zoom-hint,
   .focus-image-panel:not(.is-expanded) .focus-photo-zoom {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -2379,7 +2356,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 
 .focus-image-panel,
 .focus-image-panel *:not(.focus-link):not(.focus-link *):not(.focus-overlay-info):not(.focus-overlay-info *) {
-  color: #fff !important;
+  color: #fff;
 }
 
 .focus-header {

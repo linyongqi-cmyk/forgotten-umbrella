@@ -36,9 +36,6 @@
   z-index: 30;
   opacity: 0;
   pointer-events: none;
-  backdrop-filter: blur(var(--fb-blur));
-  -webkit-backdrop-filter: blur(var(--fb-blur));
-  background: var(--fb-tint);
   -webkit-mask-image: radial-gradient(
     circle at var(--focus-x) var(--focus-y),
     rgba(0, 0, 0, var(--fb-mask-center)) 0,
@@ -796,7 +793,7 @@
   background: #000;
 }
 
-.focus-image-panel.is-expanded .focus-expanded-video {
+.focus-image-panel.is-expanded .focus-expanded-video:not([hidden]) {
   display: block;
   width: 100%;
   height: 100%;
@@ -807,7 +804,7 @@
 
 #focus-image[hidden],
 .focus-expanded-video[hidden] {
-  display: none !important;
+  display: none;
 }
 
 /* #3: keep the lightbox invisible until an enlarged video knows its size, so it
