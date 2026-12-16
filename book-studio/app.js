@@ -56,6 +56,9 @@ const state = {
     includeAllIndexes: false,
   },
   lastExportDir: "",
+  indesignFitMode: localStorage.getItem("bs_id_fit_mode") || "fill",
+  indesignActivate: localStorage.getItem("bs_id_activate") !== "0",
+  placingInDesign: false,
   toastTimer: null,
   noteTimer: null,
   preloadCache: new Set(),
@@ -115,6 +118,11 @@ const els = {
   starBtns: $$(".bs-star-btn"),
   likeBtn: $("#bs-like-btn"),
   clearStarBtn: $("#bs-clear-star-btn"),
+  idPlaceBtn: $("#bs-id-place-btn"),
+  idPlaceLabel: $("#bs-id-place-label"),
+  idFitSelect: $("#bs-id-fit-select"),
+  idActivateCb: $("#bs-id-activate-cb"),
+  idLastStatus: $("#bs-id-last-status"),
   metaList: $("#bs-meta-list"),
   storyBlock: $("#bs-story-block"),
   storyJa: $("#bs-story-ja"),
@@ -155,13 +163,21 @@ async function apiPost(endpoint, payload = {}) {
   return data;
 }
 
-function showToast(msg) {
+function showToast(msg, { isError = false, duration = 2200 } = {}) {
   els.toast.textContent = msg;
+  els.toast.classList.toggle("is-error", Boolean(isError));
   els.toast.hidden = false;
+  if (typeof document.ariaNotify === "function") {
+    try {
+      document.ariaNotify(msg);
+    } catch {
+      // 忽略不支持或权限受限情况
+    }
+  }
   clearTimeout(state.toastTimer);
   state.toastTimer = setTimeout(() => {
     els.toast.hidden = true;
-  }, 2000);
+  }, duration);
 }
 
 function getStars(key) {
@@ -876,6 +892,7 @@ function renderStageMedia(rec) {
       btn.addEventListener("click", () => {
         state.activeMediaIndex = idx;
         renderStageMedia(rec);
+        updateInDesignActionUI(rec);
       });
       els.submedia.appendChild(btn);
     });
@@ -905,6 +922,71 @@ function renderLikeUI(liked) {
   els.likeBtn.title = active ? "取消喜欢 (L)" : "喜欢 / Like (L)";
 }
 
+function activeMediaOf(rec) {
+  const media = rec?.media || [];
+  return media[state.activeMediaIndex] || media[0] || null;
+}
+
+function updateInDesignActionUI(rec) {
+  const media = activeMediaOf(rec);
+  const isVideo = Boolean(media?.isVideo);
+  const disabled = !rec || !media || isVideo || state.placingInDesign;
+  els.idPlaceBtn.disabled = disabled;
+  if (state.placingInDesign) {
+    els.idPlaceLabel.textContent = "置入中…";
+    els.idPlaceBtn.title = "正在向 InDesign 置入当前图片…";
+  } else if (isVideo) {
+    els.idPlaceLabel.textContent = "视频不可置入";
+    els.idPlaceBtn.title = "当前选中的是视频附件，无法直接置入 InDesign 印刷页面";
+  } else {
+    els.idPlaceLabel.textContent = "置入 InDesign";
+    els.idPlaceBtn.title = "将当前图片置入 InDesign 选中的图片框 (P)";
+  }
+}
+
+async function placeCurrentInInDesign() {
+  if (state.placingInDesign) return;
+  const rec = currentRecord();
+  const media = activeMediaOf(rec);
+  if (!rec || !media) {
+    showToast("当前没有可置入的图片", { isError: true });
+    return;
+  }
+  if (media.isVideo) {
+    showToast("视频附件无法直接置入 InDesign 印刷页面", { isError: true });
+    return;
+  }
+
+  state.placingInDesign = true;
+  updateInDesignActionUI(rec);
+  showToast("正在置入到 InDesign…", { duration: 4000 });
+
+  try {
+    const res = await apiPost("/api/book/place-in-indesign", {
+      key: rec.key,
+      mediaIndex: state.activeMediaIndex,
+      fitMode: state.indesignFitMode,
+      activateApp: state.indesignActivate,
+    });
+    const docText = res.docName ? `《${res.docName}》` : "InDesign ";
+    const okMsg = `已置入 ${docText}${res.pageLabel} · ${res.fileName}`;
+    els.idLastStatus.hidden = false;
+    els.idLastStatus.classList.remove("is-error");
+    els.idLastStatus.textContent = `已置入 ${res.pageLabel}`;
+    els.idLastStatus.title = okMsg;
+    showToast(okMsg, { duration: 3200 });
+  } catch (err) {
+    els.idLastStatus.hidden = false;
+    els.idLastStatus.classList.add("is-error");
+    els.idLastStatus.textContent = "置入失败";
+    els.idLastStatus.title = err.message;
+    showToast(err.message, { isError: true, duration: 3800 });
+  } finally {
+    state.placingInDesign = false;
+    updateInDesignActionUI(currentRecord());
+  }
+}
+
 function addMetaRow(iconKey, text) {
   if (!text) return;
   const row = document.createElement("div");
@@ -927,6 +1009,7 @@ function renderInspector(rec) {
     renderStarsUI(0);
     renderLikeUI(false);
     els.likeBtn.disabled = true;
+    updateInDesignActionUI(null);
     els.metaList.innerHTML = "";
     els.storyBlock.hidden = true;
     els.noteInput.value = "";
@@ -965,6 +1048,7 @@ function renderInspector(rec) {
   renderStarsUI(getStars(rec.key));
   els.likeBtn.disabled = false;
   renderLikeUI(getLiked(rec.key));
+  updateInDesignActionUI(rec);
 
   els.metaList.innerHTML = "";
   addMetaRow("date", rec.dateDisplay);
@@ -1323,6 +1407,28 @@ function bindEvents() {
 
   els.clearStarBtn.addEventListener("click", () => setCurrentStars(0));
 
+  const validFits = new Set(["fill", "fit", "keep", "frame"]);
+  if (!validFits.has(state.indesignFitMode)) state.indesignFitMode = "fill";
+  els.idFitSelect.value = state.indesignFitMode;
+  els.idActivateCb.checked = state.indesignActivate;
+
+  els.idPlaceBtn.addEventListener("click", () => {
+    placeCurrentInInDesign();
+    els.idPlaceBtn.blur();
+  });
+
+  els.idFitSelect.addEventListener("change", () => {
+    state.indesignFitMode = els.idFitSelect.value;
+    localStorage.setItem("bs_id_fit_mode", state.indesignFitMode);
+    els.idFitSelect.blur();
+  });
+
+  els.idActivateCb.addEventListener("change", () => {
+    state.indesignActivate = els.idActivateCb.checked;
+    localStorage.setItem("bs_id_activate", state.indesignActivate ? "1" : "0");
+    els.idActivateCb.blur();
+  });
+
   els.noteInput.addEventListener("input", () => {
     const rec = currentRecord();
     if (!rec) return;
@@ -1442,6 +1548,9 @@ function bindEvents() {
     } else if (key === "l" || key === "L") {
       e.preventDefault();
       toggleCurrentLike();
+    } else if (key === "p" || key === "P") {
+      e.preventDefault();
+      placeCurrentInInDesign();
     }
   });
 }

@@ -125,11 +125,18 @@ kbd {
   left: 50%;
   bottom: 84px;
   transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
   padding: 7px 14px;
   border-radius: 999px;
   background: var(--bs-accent);
   color: var(--bs-accent-ink);
   font-size: 12px;
+  text-align: center;
   box-shadow: var(--bs-shadow);
   z-index: 20;
+}
+
+.bs-toast.is-error {
+  background: var(--bs-danger);
+  color: #ffffff;
 }

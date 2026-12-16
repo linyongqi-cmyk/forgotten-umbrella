@@ -798,6 +798,306 @@ function openExportFolder(payload) {
   });
 }
 
+function detectRunningInDesignApp() {
+  return new Promise((resolve) => {
+    execFile("pgrep", ["-lf", "Adobe InDesign"], (error, stdout) => {
+      if (error || !stdout) {
+        resolve(null);
+        return;
+      }
+      const matches = stdout.match(/Adobe InDesign \d{4}/g);
+      if (matches && matches.length) {
+        // 优先取版本号最新的运行中 InDesign
+        matches.sort((a, b) => b.localeCompare(a));
+        resolve(matches[0]);
+        return;
+      }
+      if (/Adobe InDesign\.app/i.test(stdout)) {
+        resolve("Adobe InDesign");
+        return;
+      }
+      resolve(null);
+    });
+  });
+}
+
+async function prepareMediaForInDesign(rec, mediaIndex) {
+  const mediaList = Array.isArray(rec.media) ? rec.media : [];
+  const idx = Number.isInteger(mediaIndex) && mediaIndex >= 0 ? mediaIndex : 0;
+  const targetMedia = mediaList[idx] || mediaList[0];
+  if (!targetMedia) {
+    throw new BookApiError(404, "该记录没有可置入的图片。");
+  }
+  if (targetMedia.isVideo) {
+    throw new BookApiError(400, "当前选中的是视频附件，无法直接置入 InDesign 印刷页面。");
+  }
+
+  const srcAbs = path.join(ROOT, targetMedia.originalRel);
+  if (!fs.existsSync(srcAbs)) {
+    throw new BookApiError(404, "找不到原始图片文件，请检查本地素材目录。");
+  }
+
+  const imgRoot = path.join(getExportRoot(), "images");
+  const folderName = safeFolderName(rec);
+  const destDir = path.join(imgRoot, folderName);
+  fs.mkdirSync(destDir, { recursive: true });
+
+  const primaryMedia =
+    mediaList.find((m) => !m.isVideo && m.role === "primary") ||
+    mediaList.find((m) => !m.isVideo);
+
+  // 与 ensureExportAssets 保持完全一致的文件命名规则，优先复用已有印刷图
+  let destName = "";
+  let extraK = 2;
+  for (const m of mediaList) {
+    if (m.isVideo) continue;
+    const ext = path.extname(m.originalRel).toLowerCase();
+    const outExt = CONVERT_EXT.has(ext) ? ".jpg" : ext || ".jpg";
+    const isPrimary = m === primaryMedia;
+    const candidateName = isPrimary ? `${folderName}${outExt}` : `${folderName}_${extraK++}${outExt}`;
+    if (m === targetMedia) {
+      destName = candidateName;
+      break;
+    }
+  }
+  if (!destName) {
+    const ext = path.extname(srcAbs).toLowerCase();
+    const outExt = CONVERT_EXT.has(ext) ? ".jpg" : ext || ".jpg";
+    destName = `${folderName}${outExt}`;
+  }
+
+  const srcExt = path.extname(srcAbs).toLowerCase();
+  const destAbs = path.join(destDir, destName);
+  const converted = await materializeImage(srcAbs, destAbs, srcExt);
+  return { destAbs, fileName: destName, converted };
+}
+
+const INDESIGN_PLACE_JSX = `
+(function (imgPath, fitMode) {
+  fitMode = fitMode || 'fill';
+
+  if (app.documents.length === 0) {
+    return 'ERR|请先在 InDesign 里打开书籍文档。';
+  }
+  var doc = app.activeDocument;
+  if (!app.selection || app.selection.length === 0) {
+    return 'ERR|请先在 InDesign 里点击选中 1 个图片框。';
+  }
+  if (app.selection.length > 1) {
+    return 'ERR|当前选中了多个对象，请只选中 1 个图片框。';
+  }
+
+  var sel = app.selection[0];
+  var cn = sel && sel.constructor ? sel.constructor.name : '';
+  if (
+    cn === 'TextFrame' || cn === 'Text' || cn === 'InsertionPoint' ||
+    cn === 'Character' || cn === 'Word' || cn === 'Line' || cn === 'Paragraph' ||
+    cn === 'TextColumn' || cn === 'Story' || cn === 'Table' || cn === 'Cell'
+  ) {
+    return 'ERR|当前选中的是文本框，请改选一个图片框。';
+  }
+  if (cn === 'Group') {
+    return 'ERR|当前选中的是一个编组，请双击进入或用白箭头选中里面的图片框。';
+  }
+
+  var frame = sel;
+  if (
+    cn === 'Image' || cn === 'PDF' || cn === 'EPS' ||
+    cn === 'ImportedPage' || cn === 'Graphic' || cn === 'PICT' || cn === 'WMF' || cn === 'SVG'
+  ) {
+    frame = sel.parent;
+  }
+
+  if (!frame || typeof frame.place !== 'function') {
+    return 'ERR|当前选中的对象（' + (cn || '未知') + '）不支持置入图片，请选中一个图片框。';
+  }
+  try {
+    if (frame.locked || (frame.itemLayer && frame.itemLayer.locked)) {
+      return 'ERR|这个图片框（或所在图层）已锁定，请先解锁后再置入。';
+    }
+  } catch (e) {}
+
+  var imgFile = new File(imgPath);
+  if (!imgFile.exists) {
+    return 'ERR|找不到准备好的图片文件。';
+  }
+
+  var outcome = '';
+  try {
+    app.doScript(
+      function () {
+        var origFit = null;
+        try {
+          origFit = frame.frameFittingOptions.fittingOnEmptyFrame;
+        } catch (e) {}
+
+        frame.place(imgFile);
+
+        if (fitMode === 'fill') {
+          frame.fit(FitOptions.FILL_PROPORTIONALLY);
+          frame.fit(FitOptions.CENTER_CONTENT);
+        } else if (fitMode === 'fit') {
+          frame.fit(FitOptions.PROPORTIONALLY);
+          frame.fit(FitOptions.CENTER_CONTENT);
+        } else if (fitMode === 'frame') {
+          frame.fit(FitOptions.PROPORTIONALLY);
+          frame.fit(FitOptions.CENTER_CONTENT);
+          frame.fit(FitOptions.FRAME_TO_CONTENT);
+        } else if (fitMode === 'keep') {
+          if (origFit && origFit !== EmptyFrameFittingOptions.NONE) {
+            if (origFit === EmptyFrameFittingOptions.FILL_PROPORTIONALLY) {
+              frame.fit(FitOptions.FILL_PROPORTIONALLY);
+              frame.fit(FitOptions.CENTER_CONTENT);
+            } else if (origFit === EmptyFrameFittingOptions.PROPORTIONALLY) {
+              frame.fit(FitOptions.PROPORTIONALLY);
+              frame.fit(FitOptions.CENTER_CONTENT);
+            } else if (origFit === EmptyFrameFittingOptions.CONTENT_TO_FRAME) {
+              frame.fit(FitOptions.CONTENT_TO_FRAME);
+            }
+          }
+        }
+        try {
+          app.select(frame);
+        } catch (e) {}
+      },
+      ScriptLanguage.JAVASCRIPT,
+      undefined,
+      UndoModes.ENTIRE_SCRIPT,
+      '从选片台置入图片'
+    );
+
+    var pgName = '';
+    try {
+      pgName = frame.parentPage ? String(frame.parentPage.name) : '画板外';
+    } catch (e) {
+      pgName = '未知页';
+    }
+    outcome = 'OK|' + doc.name + '|' + pgName;
+  } catch (err) {
+    outcome = 'ERR|置入失败：' + String(err && err.message ? err.message : err);
+  }
+  return outcome;
+})(arguments[0], arguments[1]);
+`;
+
+function buildPlaceAppleScript(appName) {
+  if (!/^Adobe InDesign(?: \d{4})?$/.test(appName)) {
+    throw new BookApiError(400, "检测到不受支持的 InDesign 应用名称。");
+  }
+  return `
+on run argv
+  set jsCode to item 1 of argv
+  set imgPath to item 2 of argv
+  set fitMode to item 3 of argv
+  set shouldActivate to item 4 of argv
+  tell application "${appName}"
+    set res to do script jsCode language javascript with arguments {imgPath, fitMode}
+    if shouldActivate is "1" and res starts with "OK|" then
+      activate
+    end if
+  end tell
+  return res
+end run
+`;
+}
+
+function sendMacNotification(title, subtitle, message) {
+  const script = `
+on run argv
+  display notification (item 3 of argv) with title (item 1 of argv) subtitle (item 2 of argv)
+end run
+`;
+  execFile("osascript", ["-e", script, "--", title, subtitle, message], () => {
+    // 通知属于附加反馈，失败时静默忽略
+  });
+}
+
+async function placeImageInInDesign(payload) {
+  if (process.platform !== "darwin") {
+    throw new BookApiError(400, "一键置入 InDesign 目前仅支持 macOS。");
+  }
+
+  const key = String(payload?.key || "").trim();
+  if (!key) {
+    throw new BookApiError(400, "缺少记录标识。");
+  }
+  const mediaIndex = Number.isFinite(Number(payload?.mediaIndex))
+    ? Math.max(0, Math.floor(Number(payload.mediaIndex)))
+    : 0;
+  const validFitModes = new Set(["fill", "fit", "keep", "frame"]);
+  const fitMode = validFitModes.has(payload?.fitMode) ? payload.fitMode : "fill";
+  const activateApp = payload?.activateApp !== false;
+
+  const allNodes = loadAllNodes();
+  const allRecs = [...allNodes.own, ...allNodes.contributed, ...allNodes.hidden];
+  const rec = allRecs.find((r) => r.key === key);
+  if (!rec) {
+    throw new BookApiError(404, "找不到该条记录，请先刷新选片台数据。");
+  }
+
+  const appName = await detectRunningInDesignApp();
+  if (!appName) {
+    throw new BookApiError(400, "未检测到正在运行的 Adobe InDesign，请先打开 InDesign 和书籍文档。");
+  }
+
+  const { destAbs, fileName, converted } = await prepareMediaForInDesign(rec, mediaIndex);
+
+  const appleScript = buildPlaceAppleScript(appName);
+  const rawResult = await new Promise((resolve, reject) => {
+    execFile(
+      "osascript",
+      [
+        "-e",
+        appleScript,
+        "--",
+        INDESIGN_PLACE_JSX,
+        destAbs,
+        fitMode,
+        activateApp ? "1" : "0",
+      ],
+      { timeout: 20000 },
+      (error, stdout, stderr) => {
+        if (error) {
+          const detail = String(stderr || error.message || "").trim();
+          reject(new BookApiError(500, `无法与 ${appName} 通信：${detail}`));
+          return;
+        }
+        resolve(String(stdout || "").trim());
+      }
+    );
+  });
+
+  if (!rawResult.startsWith("OK|")) {
+    const msg = rawResult.startsWith("ERR|")
+      ? rawResult.slice(4)
+      : `InDesign 返回异常：${rawResult || "无响应"}`;
+    throw new BookApiError(400, msg);
+  }
+
+  const [, docName = "", pageName = ""] = rawResult.split("|");
+  const pageLabel = pageName === "画板外" || pageName === "未知页" ? pageName : `第 ${pageName} 页`;
+
+  if (activateApp) {
+    sendMacNotification(
+      "已置入 InDesign",
+      docName || appName,
+      `${pageLabel} · ${fileName}`
+    );
+  }
+
+  return {
+    ok: true,
+    appName,
+    docName,
+    pageName,
+    pageLabel,
+    fileName,
+    destPath: destAbs,
+    converted,
+    fitMode,
+  };
+}
+
 export async function handleBookApi(pathname, payload) {
   switch (pathname) {
     case "/api/book/state": {
@@ -856,6 +1156,9 @@ export async function handleBookApi(pathname, payload) {
 
     case "/api/book/open-folder":
       return openExportFolder(payload);
+
+    case "/api/book/place-in-indesign":
+      return placeImageInInDesign(payload);
 
     default:
       throw new BookApiError(404, `Unknown book endpoint: ${pathname}`);
