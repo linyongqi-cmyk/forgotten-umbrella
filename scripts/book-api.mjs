@@ -6,6 +6,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile, execFileSync } from "node:child_process";
 import sharp from "sharp";
+import {
+  buildOriginIndex,
+  buildOriginMediaItems,
+  getOriginDir,
+} from "./book-origin.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELECTION_FILE = path.join(ROOT, "data", ".book-selection.json");
@@ -191,6 +196,8 @@ function resolveMediaItem(m, dirRel, fallbackPrimaryRel) {
 
   return {
     file: m.file,
+    source: "site",
+    isOrigin: false,
     role: m.role === "primary" ? "primary" : "extra",
     title: String(m.title || "").trim(),
     photoTime: String(m.photoTime || "").trim(),
@@ -264,6 +271,8 @@ function normalizeRecord(raw, node, dirRel = "") {
     storyJa,
     storyEn,
     media,
+    siteMediaCount: media.length,
+    originMediaCount: 0,
     _raw: raw,
   };
 }
@@ -304,7 +313,7 @@ function loadHiddenRecords() {
   return list;
 }
 
-function loadAllNodes() {
+function loadAllNodes({ includeOrigin = true, forceRefreshOrigin = false } = {}) {
   const rawVisible = fs.existsSync(UMBRELLAS_FILE)
     ? JSON.parse(fs.readFileSync(UMBRELLAS_FILE, "utf8"))
     : [];
@@ -319,7 +328,24 @@ function loadAllNodes() {
     }
   }
   const hidden = loadHiddenRecords();
-  return { own, contributed, hidden };
+
+  let originStats = null;
+  if (includeOrigin) {
+    const ownCandidates = [...own, ...hidden.filter((r) => r.submissionType !== "contributed")];
+    const originIdx = buildOriginIndex(ownCandidates, { forceRefresh: forceRefreshOrigin });
+    originStats = originIdx.stats || null;
+    if (originIdx.available && originIdx.byRecord) {
+      for (const rec of ownCandidates) {
+        const extraEntries = originIdx.byRecord[rec.key];
+        if (!extraEntries?.length) continue;
+        const originMedia = buildOriginMediaItems(extraEntries);
+        rec.media = [...rec.media, ...originMedia];
+        rec.originMediaCount = originMedia.length;
+      }
+    }
+  }
+
+  return { own, contributed, hidden, originStats };
 }
 
 function stripRaw(rec) {
@@ -491,7 +517,9 @@ async function ensureExportAssets(selectedRecords, outRoot) {
     }
     usedNames.add(nm);
 
-    const primaryMedia = rec.media.find((m) => !m.isVideo && m.role === "primary") || rec.media.find((m) => !m.isVideo);
+    const siteMedia = rec.media.filter((m) => !m.isOrigin);
+    const primaryMedia =
+      siteMedia.find((m) => !m.isVideo && m.role === "primary") || siteMedia.find((m) => !m.isVideo);
     if (!primaryMedia) continue;
 
     const destDir = path.join(imgOut, nm);
@@ -499,7 +527,7 @@ async function ensureExportAssets(selectedRecords, outRoot) {
 
     let extraK = 2;
     let vidK = 0;
-    for (const m of rec.media) {
+    for (const m of siteMedia) {
       const mAbs = path.join(ROOT, m.originalRel);
       if (!fs.existsSync(mAbs)) continue;
       const ext = path.extname(mAbs).toLowerCase();
@@ -832,24 +860,42 @@ async function prepareMediaForInDesign(rec, mediaIndex) {
     throw new BookApiError(400, "当前选中的是视频附件，无法直接置入 InDesign 印刷页面。");
   }
 
-  const srcAbs = path.join(ROOT, targetMedia.originalRel);
-  if (!fs.existsSync(srcAbs)) {
-    throw new BookApiError(404, "找不到原始图片文件，请检查本地素材目录。");
-  }
-
   const imgRoot = path.join(getExportRoot(), "images");
   const folderName = safeFolderName(rec);
   const destDir = path.join(imgRoot, folderName);
   fs.mkdirSync(destDir, { recursive: true });
 
+  if (targetMedia.isOrigin) {
+    const srcAbs = path.join(getOriginDir(), targetMedia.originFile);
+    if (!fs.existsSync(srcAbs)) {
+      throw new BookApiError(404, "找不到原片文件，请检查 010-Photos/origin 目录。");
+    }
+    const srcExt = path.extname(srcAbs).toLowerCase();
+    const outExt = CONVERT_EXT.has(srcExt) ? ".jpg" : srcExt || ".jpg";
+    const origStem = path.basename(targetMedia.originFile, srcExt).replace(/[/\\]/g, "_");
+    // 防止极端情况下与主图文件重名
+    const primaryStem = folderName.toLowerCase();
+    const safeStem = origStem.toLowerCase() === primaryStem ? `${origStem}_origin` : origStem;
+    const destName = `${safeStem}${outExt}`;
+    const destAbs = path.join(destDir, destName);
+    const converted = await materializeImage(srcAbs, destAbs, srcExt);
+    return { destAbs, fileName: destName, converted };
+  }
+
+  const srcAbs = path.join(ROOT, targetMedia.originalRel);
+  if (!fs.existsSync(srcAbs)) {
+    throw new BookApiError(404, "找不到原始图片文件，请检查本地素材目录。");
+  }
+
+  const siteMedia = mediaList.filter((m) => !m.isOrigin);
   const primaryMedia =
-    mediaList.find((m) => !m.isVideo && m.role === "primary") ||
-    mediaList.find((m) => !m.isVideo);
+    siteMedia.find((m) => !m.isVideo && m.role === "primary") ||
+    siteMedia.find((m) => !m.isVideo);
 
   // 与 ensureExportAssets 保持完全一致的文件命名规则，优先复用已有印刷图
   let destName = "";
   let extraK = 2;
-  for (const m of mediaList) {
+  for (const m of siteMedia) {
     if (m.isVideo) continue;
     const ext = path.extname(m.originalRel).toLowerCase();
     const outExt = CONVERT_EXT.has(ext) ? ".jpg" : ext || ".jpg";
@@ -1101,11 +1147,15 @@ async function placeImageInInDesign(payload) {
 export async function handleBookApi(pathname, payload) {
   switch (pathname) {
     case "/api/book/state": {
-      const nodes = loadAllNodes();
+      const nodes = loadAllNodes({
+        includeOrigin: true,
+        forceRefreshOrigin: Boolean(payload?.refreshOrigin),
+      });
       const selection = loadSelection();
       return {
         theme: loadTheme(),
         exportBaseDir: path.join(getExportRoot(), "selected"),
+        originStats: nodes.originStats,
         selection,
         nodes: {
           own: nodes.own.map(stripRaw),

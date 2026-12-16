@@ -62,6 +62,46 @@
   flex: none;
 }
 
+.bs-origin-badge {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--bs-origin) 55%, transparent);
+  background: color-mix(in srgb, var(--bs-origin) 10%, transparent);
+  color: var(--bs-origin);
+  flex: none;
+}
+
+.bs-origin-badge[hidden] { display: none; }
+
+.bs-stage-tag {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  max-width: calc(100% - 140px);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-line);
+  background: color-mix(in srgb, var(--bs-surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--bs-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.bs-stage-tag.is-origin {
+  border-color: color-mix(in srgb, var(--bs-origin) 48%, transparent);
+  background: color-mix(in srgb, var(--bs-origin) 14%, var(--bs-surface));
+  color: var(--bs-origin);
+}
+
+.bs-stage-tag[hidden] { display: none; }
+
 .bs-title-ja { margin-top: 8px; font-size: 14.5px; font-weight: 500; }
 .bs-title-en { margin-top: 2px; font-size: 12.5px; color: var(--bs-muted); }
 

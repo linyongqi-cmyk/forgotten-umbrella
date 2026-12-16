@@ -110,9 +110,11 @@ const els = {
   stageImg: null,
   stageVideo: null,
   submedia: $("#bs-submedia"),
+  stageTag: $("#bs-stage-tag"),
   recId: $("#bs-rec-id"),
   sourceBadge: $("#bs-source-badge"),
   mediaBadge: $("#bs-media-badge"),
+  originBadge: $("#bs-origin-badge"),
   titleJa: $("#bs-title-ja"),
   titleEn: $("#bs-title-en"),
   starBtns: $$(".bs-star-btn"),
@@ -845,6 +847,7 @@ function renderStageMedia(rec) {
         : "暂无记录";
     els.emptyResetBtn.hidden = !filteredEmpty;
     els.submedia.hidden = true;
+    els.stageTag.hidden = true;
     return;
   }
 
@@ -871,15 +874,48 @@ function renderStageMedia(rec) {
     img.alt = rec.labelId;
   }
 
+  // 舞台左下角来源标签：有多种图或正在看 origin 原片时清晰标明来源与序号
+  const activeIdx = Math.max(0, media.indexOf(active));
+  if (media.length > 1 || active.isOrigin) {
+    els.stageTag.hidden = false;
+    els.stageTag.classList.toggle("is-origin", Boolean(active.isOrigin));
+    if (active.isOrigin) {
+      els.stageTag.textContent = `原片库 · ${active.file} · ${activeIdx + 1}/${media.length}`;
+      els.stageTag.title = active.exifDisplay
+        ? `来自 010-Photos/origin（拍摄于 ${active.exifDisplay}），仅在选书工作台展示`
+        : "来自 010-Photos/origin，仅在选书工作台展示";
+    } else {
+      const roleLabel = active.role === "primary" ? "网站主图" : "网站补充";
+      els.stageTag.textContent = `${roleLabel} · ${activeIdx + 1}/${media.length}`;
+      els.stageTag.title = active.file;
+    }
+  } else {
+    els.stageTag.hidden = true;
+  }
+
   if (media.length > 1) {
     const prevKey = els.submedia.dataset.recKey;
     els.submedia.hidden = false;
     els.submedia.innerHTML = "";
+    let addedOriginDivider = false;
+    let activeThumbBtn = null;
     media.forEach((m, idx) => {
+      if (m.isOrigin && !addedOriginDivider) {
+        addedOriginDivider = true;
+        const div = document.createElement("div");
+        div.className = "bs-sub-divider";
+        div.setAttribute("aria-hidden", "true");
+        div.textContent = "原片";
+        els.submedia.appendChild(div);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "bs-sub-thumb" + (idx === state.activeMediaIndex ? " is-active" : "");
-      btn.title = m.title || m.file;
+      const isAct = idx === state.activeMediaIndex;
+      btn.className =
+        "bs-sub-thumb" + (m.isOrigin ? " is-origin" : "") + (isAct ? " is-active" : "");
+      btn.title = m.isOrigin
+        ? `原片库 · ${m.title || m.file}`
+        : `网站 · ${m.title || m.file}`;
       if (m.isVideo) {
         btn.innerHTML = `<span class="bs-sub-video-tag">${META_ICONS.play}</span>`;
       } else {
@@ -889,21 +925,46 @@ function renderStageMedia(rec) {
         img.loading = "lazy";
         btn.appendChild(img);
       }
+      if (m.isOrigin) {
+        const dot = document.createElement("span");
+        dot.className = "bs-sub-origin-dot";
+        dot.setAttribute("aria-hidden", "true");
+        btn.appendChild(dot);
+      }
       btn.addEventListener("click", () => {
         state.activeMediaIndex = idx;
         renderStageMedia(rec);
         updateInDesignActionUI(rec);
       });
+      if (isAct) activeThumbBtn = btn;
       els.submedia.appendChild(btn);
     });
     if (prevKey !== rec.key) {
       els.submedia.dataset.recKey = rec.key;
       els.submedia.scrollTop = 0;
+    } else if (activeThumbBtn) {
+      activeThumbBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
+    preloadCurrentRecordMedia(rec);
   } else {
     els.submedia.hidden = true;
     els.submedia.innerHTML = "";
     delete els.submedia.dataset.recKey;
+  }
+}
+
+function preloadCurrentRecordMedia(rec) {
+  const media = rec?.media || [];
+  if (media.length <= 1) return;
+  for (const offset of [-1, 1]) {
+    const idx = (state.activeMediaIndex + offset + media.length) % media.length;
+    const item = media[idx];
+    const url = item && !item.isVideo ? item.srcUrl : "";
+    if (url && !state.preloadCache.has(url)) {
+      state.preloadCache.add(url);
+      const img = new Image();
+      img.src = url;
+    }
   }
 }
 
@@ -1004,6 +1065,7 @@ function renderInspector(rec) {
     els.recId.textContent = "—";
     els.sourceBadge.hidden = true;
     els.mediaBadge.hidden = true;
+    els.originBadge.hidden = true;
     els.titleJa.hidden = true;
     els.titleEn.hidden = true;
     renderStarsUI(0);
@@ -1032,12 +1094,29 @@ function renderInspector(rec) {
     els.sourceBadge.hidden = true;
   }
 
-  const extraCount = Math.max(0, (rec.media?.length || 0) - 1);
+  const siteCount =
+    Number.isFinite(rec.siteMediaCount)
+      ? rec.siteMediaCount
+      : (rec.media || []).filter((m) => !m.isOrigin).length;
+  const originCount =
+    Number.isFinite(rec.originMediaCount)
+      ? rec.originMediaCount
+      : (rec.media || []).filter((m) => m.isOrigin).length;
+
+  const extraCount = Math.max(0, siteCount - 1);
   if (extraCount > 0) {
     els.mediaBadge.hidden = false;
     els.mediaBadge.textContent = `+${extraCount} 补充`;
   } else {
     els.mediaBadge.hidden = true;
+  }
+
+  if (originCount > 0) {
+    els.originBadge.hidden = false;
+    els.originBadge.textContent = `+${originCount} 原片`;
+    els.originBadge.title = "来自 010-Photos/origin 的额外多角度原片（仅在选书工作台显示，不进网站）";
+  } else {
+    els.originBadge.hidden = true;
   }
 
   els.titleJa.hidden = !rec.titleJa;
@@ -1141,8 +1220,8 @@ function renderCurrent() {
 
   const total = state.filtered.length;
   els.progress.textContent = total ? `${state.currentIndex + 1} / ${total}` : "0 / 0";
-  els.prevBtn.disabled = state.currentIndex <= 0;
-  els.nextBtn.disabled = state.currentIndex >= total - 1;
+  els.prevBtn.disabled = total <= 1;
+  els.nextBtn.disabled = total <= 1;
 
   renderStageMedia(rec);
   renderInspector(rec);
@@ -1164,11 +1243,19 @@ function goToIndex(idx) {
 }
 
 function step(delta) {
-  if (!state.filtered.length) return;
-  const next = state.currentIndex + delta;
-  if (next < 0 || next >= state.filtered.length) return;
-  state.currentIndex = next;
+  const total = state.filtered.length;
+  if (total <= 1) return;
+  state.currentIndex = (state.currentIndex + delta + total) % total;
   renderCurrent();
+}
+
+function stepMedia(delta) {
+  const rec = currentRecord();
+  const len = rec?.media?.length || 0;
+  if (len <= 1) return;
+  state.activeMediaIndex = (state.activeMediaIndex + delta + len) % len;
+  renderStageMedia(rec);
+  updateInDesignActionUI(rec);
 }
 
 async function persistRecordState(rec, stars, liked, note) {
@@ -1453,8 +1540,8 @@ function bindEvents() {
   });
 
   els.refreshBtn.addEventListener("click", async () => {
-    await loadData(currentRecord()?.key || null);
-    showToast("已刷新");
+    await loadData(currentRecord()?.key || null, { refreshOrigin: true });
+    showToast("已刷新（含原片库索引）");
   });
 
   els.exportOpenBtn.addEventListener("click", openExportDialog);
@@ -1522,7 +1609,7 @@ function bindEvents() {
     });
   }
 
-  // 全局键盘操作（方向键 + WASD + Space + C + 1/2/3 + L）；浮层或弹窗打开时暂停避免误触
+  // 全局键盘操作：←/→(A/D) 循环切换标点，↑/↓(W/S) 循环切换当前标点图片，Space/C/1/2/3/L/P
   document.addEventListener("keydown", (e) => {
     if (els.exportDialog.open || hasOpenPopover()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1530,12 +1617,18 @@ function bindEvents() {
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
     const key = e.key;
-    if (key === "ArrowLeft" || key === "ArrowUp" || key === "a" || key === "A" || key === "w" || key === "W") {
+    if (key === "ArrowLeft" || key === "a" || key === "A") {
       e.preventDefault();
       step(-1);
-    } else if (key === "ArrowRight" || key === "ArrowDown" || key === "d" || key === "D" || key === "s" || key === "S") {
+    } else if (key === "ArrowRight" || key === "d" || key === "D") {
       e.preventDefault();
       step(1);
+    } else if (key === "ArrowUp" || key === "w" || key === "W") {
+      e.preventDefault();
+      stepMedia(-1);
+    } else if (key === "ArrowDown" || key === "s" || key === "S") {
+      e.preventDefault();
+      stepMedia(1);
     } else if (e.code === "Space" || key === " ") {
       e.preventDefault();
       cycleCurrentStars();
@@ -1555,9 +1648,9 @@ function bindEvents() {
   });
 }
 
-async function loadData(preserveKey = null) {
+async function loadData(preserveKey = null, { refreshOrigin = false } = {}) {
   try {
-    const data = await apiPost("/api/book/state");
+    const data = await apiPost("/api/book/state", refreshOrigin ? { refreshOrigin: true } : {});
     applyTheme(data.theme);
     state.nodes = data.nodes || { own: [], contributed: [], hidden: [] };
     state.items = data.selection?.items || {};

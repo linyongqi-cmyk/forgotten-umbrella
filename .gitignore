@@ -35,6 +35,8 @@ book-export/
 data/.edit-history.json
 # 本机书籍选片清单（仅本机使用，不进仓库）
 data/.book-selection.json
+# 本机选片台原片库索引缓存（仅本机使用，不进仓库）
+data/.book-origin-index.json
 
 # 本地 AI/IDE 工作目录（不进仓库）
 .codebuddy/

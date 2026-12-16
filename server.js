@@ -171,6 +171,31 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (url.pathname === "/api/book/origin-media" && request.method === "GET") {
+    if (!isLocalRequest(request)) {
+      response.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "Origin media is only available on the local machine." }));
+      return;
+    }
+    import("./scripts/book-origin.mjs")
+      .then(({ resolveOriginMediaBuffer }) =>
+        resolveOriginMediaBuffer(url.searchParams.get("file"), url.searchParams.get("size"))
+      )
+      .then(({ buffer, contentType }) => {
+        response.writeHead(200, {
+          "Content-Type": contentType,
+          "Cache-Control": "private, max-age=86400",
+        });
+        response.end(buffer);
+      })
+      .catch((error) => {
+        const statusCode = Number(error?.statusCode) || 500;
+        response.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+        response.end(JSON.stringify({ error: String(error?.message || error) }));
+      });
+    return;
+  }
+
   if (url.pathname.startsWith("/api/")) {
     handleEditorRequest(request, response, url);
     return;

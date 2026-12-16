@@ -246,7 +246,7 @@
 
     <main class="bs-workspace" id="bs-workspace">
       <section class="bs-stage" aria-label="图片预览区">
-        <button type="button" class="bs-nav-arrow bs-nav-prev" id="bs-prev-btn" aria-label="上一张" title="上一张 (← / A)">
+        <button type="button" class="bs-nav-arrow bs-nav-prev" id="bs-prev-btn" aria-label="上一把伞" title="上一把伞 (← / A，循环)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </button>
 
@@ -257,11 +257,12 @@
           </div>
         </div>
 
-        <button type="button" class="bs-nav-arrow bs-nav-next" id="bs-next-btn" aria-label="下一张" title="下一张 (→ / D)">
+        <button type="button" class="bs-nav-arrow bs-nav-next" id="bs-next-btn" aria-label="下一把伞" title="下一把伞 (→ / D，循环)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
         </button>
 
         <div class="bs-submedia" id="bs-submedia" hidden aria-label="该记录的全部图片"></div>
+        <div class="bs-stage-tag" id="bs-stage-tag" hidden></div>
       </section>
 
       <aside class="bs-inspector" id="bs-inspector" aria-label="记录详情">
@@ -272,6 +273,7 @@
               <div class="bs-id-badges">
                 <span class="bs-source-badge" id="bs-source-badge" hidden></span>
                 <span class="bs-media-badge" id="bs-media-badge" hidden></span>
+                <span class="bs-origin-badge" id="bs-origin-badge" hidden></span>
               </div>
             </div>
             <div class="bs-title-ja" id="bs-title-ja" hidden></div>
@@ -436,8 +438,8 @@
 
     <!-- 快捷键按需浮层（Popover API） -->
     <div id="bs-shortcuts-popover" popover class="bs-popover" aria-label="快捷键">
-      <div class="bs-shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd><span>切换记录</span></div>
-      <div class="bs-shortcut-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>切换记录</span></div>
+      <div class="bs-shortcut-row"><kbd>←</kbd><kbd>→</kbd><kbd>A</kbd><kbd>D</kbd><span>切换标点（循环）</span></div>
+      <div class="bs-shortcut-row"><kbd>↑</kbd><kbd>↓</kbd><kbd>W</kbd><kbd>S</kbd><span>切换当前标点图片（循环）</span></div>
       <div class="bs-shortcut-row"><kbd>Space</kbd><span>星级循环</span></div>
       <div class="bs-shortcut-row"><kbd>C</kbd><span>清空星级</span></div>
       <div class="bs-shortcut-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>直设星级</span></div>
