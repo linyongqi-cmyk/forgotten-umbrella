@@ -833,6 +833,7 @@ function renderStageMedia(rec) {
   }
 
   if (media.length > 1) {
+    const prevKey = els.submedia.dataset.recKey;
     els.submedia.hidden = false;
     els.submedia.innerHTML = "";
     media.forEach((m, idx) => {
@@ -855,9 +856,14 @@ function renderStageMedia(rec) {
       });
       els.submedia.appendChild(btn);
     });
+    if (prevKey !== rec.key) {
+      els.submedia.dataset.recKey = rec.key;
+      els.submedia.scrollTop = 0;
+    }
   } else {
     els.submedia.hidden = true;
     els.submedia.innerHTML = "";
+    delete els.submedia.dataset.recKey;
   }
 }
 
