@@ -9,6 +9,7 @@ const META_ICONS = {
   group: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>`,
   play: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
   check: `<svg class="bs-menu-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+  heart: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
 };
 
 const NONE_KEY = "__none__";
@@ -41,6 +42,7 @@ const state = {
     locations: new Set(),
     types: new Set(),
     star: "all",
+    likedOnly: false,
   },
   locationQuery: "",
   filtered: [],
@@ -48,6 +50,7 @@ const state = {
   activeMediaIndex: 0,
   exportConfig: {
     minStars: 1,
+    onlyLiked: false,
     sortBy: "time",
     nodes: new Set(["own", "contributed"]),
     includeAllIndexes: false,
@@ -72,6 +75,7 @@ const els = {
   filterTypeLabel: $("#bs-filter-type-label"),
   filterStarBtn: $("#bs-filter-star-btn"),
   filterStarLabel: $("#bs-filter-star-label"),
+  filterLikeBtn: $("#bs-filter-like-btn"),
   filterResetBtn: $("#bs-filter-reset-btn"),
   sortBtn: $("#bs-sort-btn"),
   sortLabel: $("#bs-sort-label"),
@@ -91,6 +95,7 @@ const els = {
   progress: $("#bs-progress"),
   selectedPill: $("#bs-selected-pill"),
   selectedCount: $("#bs-selected-count"),
+  likedCount: $("#bs-liked-count"),
   refreshBtn: $("#bs-refresh-btn"),
   exportOpenBtn: $("#bs-export-open-btn"),
   prevBtn: $("#bs-prev-btn"),
@@ -108,6 +113,7 @@ const els = {
   titleJa: $("#bs-title-ja"),
   titleEn: $("#bs-title-en"),
   starBtns: $$(".bs-star-btn"),
+  likeBtn: $("#bs-like-btn"),
   clearStarBtn: $("#bs-clear-star-btn"),
   metaList: $("#bs-meta-list"),
   storyBlock: $("#bs-story-block"),
@@ -121,6 +127,7 @@ const els = {
   exportNodes: $("#bs-export-nodes"),
   exportStars: $("#bs-export-stars"),
   exportSort: $("#bs-export-sort"),
+  exportOnlyLiked: $("#bs-export-only-liked"),
   exportAllIndexes: $("#bs-export-all-indexes"),
   exportPreview: $("#bs-export-preview"),
   exportResult: $("#bs-export-result"),
@@ -159,6 +166,10 @@ function showToast(msg) {
 
 function getStars(key) {
   return Number(state.items[key]?.stars) || 0;
+}
+
+function getLiked(key) {
+  return Boolean(state.items[key]?.liked);
 }
 
 function getNote(key) {
@@ -207,7 +218,8 @@ function hasActiveFilters() {
     state.filters.times.size > 0 ||
     state.filters.locations.size > 0 ||
     state.filters.types.size > 0 ||
-    state.filters.star !== "all"
+    state.filters.star !== "all" ||
+    state.filters.likedOnly
   );
 }
 
@@ -231,6 +243,9 @@ function matchesFilters(rec, excludeFacet = null) {
   }
   if (excludeFacet !== "star" && state.filters.star !== "all") {
     if (!matchesStarValue(rec, state.filters.star)) return false;
+  }
+  if (excludeFacet !== "like" && state.filters.likedOnly) {
+    if (!getLiked(rec.key)) return false;
   }
   return true;
 }
@@ -363,11 +378,13 @@ function updateTopbarCounts() {
 
   const curList = getNodeRecords();
   const ratedCount = curList.filter((r) => getStars(r.key) > 0).length;
+  const likedCount = curList.filter((r) => getLiked(r.key)).length;
   els.selectedCount.textContent = String(ratedCount);
+  els.likedCount.textContent = String(likedCount);
   els.selectedPill.title =
     state.currentNode === "all"
-      ? "当前「全部」已标星数量（不含隐藏）"
-      : "当前节点已标星数量";
+      ? "当前「全部」已标星与喜欢数量（不含隐藏）"
+      : "当前节点已标星与喜欢数量";
 
   // 筛选按钮摘要与高亮
   const timeSum = summarizeTimeSelection();
@@ -389,6 +406,11 @@ function updateTopbarCounts() {
   els.filterStarLabel.textContent = starOpt.shortLabel;
   els.filterStarBtn.title = state.filters.star === "all" ? "按星级筛选" : `星级：${starOpt.label}`;
   els.filterStarBtn.classList.toggle("is-filtered", state.filters.star !== "all");
+
+  els.filterLikeBtn.setAttribute("aria-pressed", String(state.filters.likedOnly));
+  els.filterLikeBtn.title = state.filters.likedOnly
+    ? "已筛选：仅看喜欢（点击取消）"
+    : "仅看已喜欢 (♥)";
 
   els.filterResetBtn.hidden = !hasActiveFilters();
 
@@ -758,6 +780,7 @@ function clearAllFilters() {
   state.filters.locations.clear();
   state.filters.types.clear();
   state.filters.star = "all";
+  state.filters.likedOnly = false;
   state.locationQuery = "";
   if (els.locSearch) els.locSearch.value = "";
   applyFilterChange();
@@ -876,6 +899,12 @@ function renderStarsUI(stars) {
   els.clearStarBtn.hidden = stars === 0;
 }
 
+function renderLikeUI(liked) {
+  const active = Boolean(liked);
+  els.likeBtn.setAttribute("aria-pressed", String(active));
+  els.likeBtn.title = active ? "取消喜欢 (L)" : "喜欢 / Like (L)";
+}
+
 function addMetaRow(iconKey, text) {
   if (!text) return;
   const row = document.createElement("div");
@@ -896,6 +925,8 @@ function renderInspector(rec) {
     els.titleJa.hidden = true;
     els.titleEn.hidden = true;
     renderStarsUI(0);
+    renderLikeUI(false);
+    els.likeBtn.disabled = true;
     els.metaList.innerHTML = "";
     els.storyBlock.hidden = true;
     els.noteInput.value = "";
@@ -932,6 +963,8 @@ function renderInspector(rec) {
   els.titleEn.textContent = rec.titleEn;
 
   renderStarsUI(getStars(rec.key));
+  els.likeBtn.disabled = false;
+  renderLikeUI(getLiked(rec.key));
 
   els.metaList.innerHTML = "";
   addMetaRow("date", rec.dateDisplay);
@@ -958,6 +991,11 @@ function buildStripDots(stars) {
   return `<span class="bs-strip-dots">${'<span class="bs-strip-dot"></span>'.repeat(stars)}</span>`;
 }
 
+function buildStripLike(liked) {
+  if (!liked) return "";
+  return `<span class="bs-strip-like" aria-hidden="true">${META_ICONS.heart}</span>`;
+}
+
 function renderFilmstrip() {
   els.stripTrack.innerHTML = "";
   const frag = document.createDocumentFragment();
@@ -978,6 +1016,7 @@ function renderFilmstrip() {
     }
     const stars = getStars(rec.key);
     if (stars > 0) btn.insertAdjacentHTML("beforeend", buildStripDots(stars));
+    if (getLiked(rec.key)) btn.insertAdjacentHTML("beforeend", buildStripLike(true));
     btn.addEventListener("click", () => goToIndex(idx));
     frag.appendChild(btn);
   });
@@ -985,12 +1024,14 @@ function renderFilmstrip() {
   scrollActiveStripIntoView("auto");
 }
 
-function updateStripItemStars(key) {
+function updateStripItemBadges(key) {
   const btn = els.stripTrack.querySelector(`.bs-strip-item[data-key="${CSS.escape(key)}"]`);
   if (!btn) return;
   btn.querySelector(".bs-strip-dots")?.remove();
+  btn.querySelector(".bs-strip-like")?.remove();
   const stars = getStars(key);
   if (stars > 0) btn.insertAdjacentHTML("beforeend", buildStripDots(stars));
+  if (getLiked(key)) btn.insertAdjacentHTML("beforeend", buildStripLike(true));
 }
 
 function scrollActiveStripIntoView(behavior = "smooth") {
@@ -1046,19 +1087,21 @@ function step(delta) {
   renderCurrent();
 }
 
-async function persistRecordState(rec, stars, note) {
-  if (stars === 0 && !note.trim()) {
+async function persistRecordState(rec, stars, liked, note) {
+  const isLiked = Boolean(liked);
+  if (stars === 0 && !isLiked && !note.trim()) {
     delete state.items[rec.key];
   } else {
-    state.items[rec.key] = { stars, note };
+    state.items[rec.key] = { stars, liked: isLiked, note };
   }
   renderStarsUI(stars);
+  renderLikeUI(isLiked);
   updateTopbarCounts();
-  updateStripItemStars(rec.key);
+  updateStripItemBadges(rec.key);
   refreshOpenPopover();
 
   try {
-    await apiPost("/api/book/save-selection", { key: rec.key, stars, note });
+    await apiPost("/api/book/save-selection", { key: rec.key, stars, liked: isLiked, note });
   } catch (err) {
     showToast(`保存失败：${err.message}`);
   }
@@ -1068,7 +1111,13 @@ function setCurrentStars(nextStars) {
   const rec = currentRecord();
   if (!rec) return;
   const stars = Math.min(3, Math.max(0, nextStars));
-  persistRecordState(rec, stars, getNote(rec.key));
+  persistRecordState(rec, stars, getLiked(rec.key), getNote(rec.key));
+}
+
+function toggleCurrentLike() {
+  const rec = currentRecord();
+  if (!rec) return;
+  persistRecordState(rec, getStars(rec.key), !getLiked(rec.key), getNote(rec.key));
 }
 
 function cycleCurrentStars() {
@@ -1096,17 +1145,20 @@ function switchNode(node) {
 }
 
 // ---------- 导出弹窗 ----------
-function countMatchingForExport(node, minStars) {
-  return (state.nodes[node] || []).filter((r) => getStars(r.key) >= minStars).length;
+function countMatchingForExport(node, minStars, onlyLiked) {
+  return (state.nodes[node] || []).filter((r) =>
+    onlyLiked ? getLiked(r.key) : getStars(r.key) >= minStars
+  ).length;
 }
 
 function updateExportDialogSummary() {
-  const { minStars, nodes, includeAllIndexes } = state.exportConfig;
+  const { minStars, onlyLiked, nodes, includeAllIndexes } = state.exportConfig;
+  els.exportStars.classList.toggle("is-disabled", onlyLiked);
   let total = 0;
   const files = [];
 
   for (const node of ["own", "contributed", "hidden"]) {
-    const n = countMatchingForExport(node, minStars);
+    const n = countMatchingForExport(node, minStars, onlyLiked);
     const numEl = els.exportNodes.querySelector(`[data-exp-count="${node}"]`);
     if (numEl) numEl.textContent = String(n);
     if (nodes.has(node) && n > 0) {
@@ -1124,7 +1176,9 @@ function updateExportDialogSummary() {
     els.exportPreview.textContent = `将生成 ${files.length} 个文件：${files.join("、")}（共 ${total} 条）`;
     els.exportRunBtn.disabled = false;
   } else {
-    els.exportPreview.textContent = "当前条件下暂无已标星记录";
+    els.exportPreview.textContent = onlyLiked
+      ? "当前节点下暂无已标 ♥ 喜欢记录"
+      : "当前条件下暂无已标星记录";
     els.exportRunBtn.disabled = true;
   }
 }
@@ -1139,6 +1193,7 @@ function openExportDialog() {
   els.exportNodes.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
     cb.checked = state.exportConfig.nodes.has(cb.value);
   });
+  els.exportOnlyLiked.checked = state.exportConfig.onlyLiked;
   els.exportSort.querySelectorAll(".bs-seg-btn").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.expSort === state.exportConfig.sortBy);
   });
@@ -1166,6 +1221,7 @@ async function runExport() {
     const res = await apiPost("/api/book/export", {
       nodes: [...state.exportConfig.nodes],
       minStars: state.exportConfig.minStars,
+      onlyLiked: state.exportConfig.onlyLiked,
       sortBy: state.exportConfig.sortBy,
       sortDir: exportSortDir,
       includeAllIndexes: state.exportConfig.includeAllIndexes,
@@ -1225,6 +1281,12 @@ function bindEvents() {
     renderLocationPopover();
   });
 
+  els.filterLikeBtn.addEventListener("click", () => {
+    state.filters.likedOnly = !state.filters.likedOnly;
+    applyFilterChange();
+    els.filterLikeBtn.blur();
+  });
+
   els.filterResetBtn.addEventListener("click", () => {
     clearAllFilters();
     els.filterResetBtn.blur();
@@ -1254,6 +1316,11 @@ function bindEvents() {
     });
   });
 
+  els.likeBtn.addEventListener("click", () => {
+    toggleCurrentLike();
+    els.likeBtn.blur();
+  });
+
   els.clearStarBtn.addEventListener("click", () => setCurrentStars(0));
 
   els.noteInput.addEventListener("input", () => {
@@ -1262,7 +1329,7 @@ function bindEvents() {
     clearTimeout(state.noteTimer);
     const val = els.noteInput.value;
     state.noteTimer = setTimeout(() => {
-      persistRecordState(rec, getStars(rec.key), val);
+      persistRecordState(rec, getStars(rec.key), getLiked(rec.key), val);
     }, 360);
   });
 
@@ -1324,6 +1391,11 @@ function bindEvents() {
     });
   });
 
+  els.exportOnlyLiked.addEventListener("change", () => {
+    state.exportConfig.onlyLiked = els.exportOnlyLiked.checked;
+    updateExportDialogSummary();
+  });
+
   els.exportAllIndexes.addEventListener("change", () => {
     state.exportConfig.includeAllIndexes = els.exportAllIndexes.checked;
     updateExportDialogSummary();
@@ -1344,7 +1416,7 @@ function bindEvents() {
     });
   }
 
-  // 全局键盘操作（方向键 + WASD + Space + C + 1/2/3）；浮层或弹窗打开时暂停避免误触
+  // 全局键盘操作（方向键 + WASD + Space + C + 1/2/3 + L）；浮层或弹窗打开时暂停避免误触
   document.addEventListener("keydown", (e) => {
     if (els.exportDialog.open || hasOpenPopover()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1367,6 +1439,9 @@ function bindEvents() {
     } else if (key === "1" || key === "2" || key === "3") {
       e.preventDefault();
       setCurrentStars(Number(key));
+    } else if (key === "l" || key === "L") {
+      e.preventDefault();
+      toggleCurrentLike();
     }
   });
 }

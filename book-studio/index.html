@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/book-studio/tokens.css" />
     <link rel="stylesheet" href="/book-studio/layout.css" />
     <link rel="stylesheet" href="/book-studio/components.css" />
+    <link rel="stylesheet" href="/book-studio/dialogs.css" />
     <link rel="stylesheet" href="/book-studio/filters.css" />
   </head>
   <body>
@@ -122,6 +123,19 @@
 
           <button
             type="button"
+            class="bs-filter-like"
+            id="bs-filter-like-btn"
+            aria-pressed="false"
+            title="仅看已喜欢 (♥)"
+            aria-label="仅看已喜欢"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
             class="bs-filter-reset"
             id="bs-filter-reset-btn"
             title="清空全部筛选条件"
@@ -172,11 +186,20 @@
 
       <div class="bs-topbar-right">
         <div class="bs-progress" id="bs-progress" aria-live="polite">0 / 0</div>
-        <div class="bs-selected-pill" id="bs-selected-pill" title="当前节点已标星数量">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-          </svg>
-          <span id="bs-selected-count">0</span>
+        <div class="bs-selected-pill" id="bs-selected-pill" title="当前节点已标星与喜欢数量">
+          <span class="bs-stat-item bs-stat-star">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span id="bs-selected-count">0</span>
+          </span>
+          <span class="bs-stat-sep" aria-hidden="true"></span>
+          <span class="bs-stat-item bs-stat-like">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+            </svg>
+            <span id="bs-liked-count">0</span>
+          </span>
         </div>
 
         <button
@@ -254,21 +277,36 @@
             <div class="bs-title-en" id="bs-title-en" hidden></div>
           </div>
 
-          <div class="bs-rating-block" aria-label="星级评定">
-            <div class="bs-stars" id="bs-stars" role="group" aria-label="星级">
-              <button type="button" class="bs-star-btn" data-star="1" aria-label="1 星">
+          <div class="bs-rating-block" aria-label="星级与喜欢标记">
+            <div class="bs-rating-main">
+              <div class="bs-stars" id="bs-stars" role="group" aria-label="星级">
+                <button type="button" class="bs-star-btn" data-star="1" aria-label="1 星">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button type="button" class="bs-star-btn" data-star="2" aria-label="2 星">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+                <button type="button" class="bs-star-btn" data-star="3" aria-label="3 星">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                </button>
+              </div>
+              <span class="bs-rating-sep" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="bs-like-btn"
+                id="bs-like-btn"
+                aria-pressed="false"
+                aria-label="喜欢"
+                title="喜欢 / Like (L)"
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              </button>
-              <button type="button" class="bs-star-btn" data-star="2" aria-label="2 星">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              </button>
-              <button type="button" class="bs-star-btn" data-star="3" aria-label="3 星">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
                 </svg>
               </button>
             </div>
@@ -362,6 +400,7 @@
       <div class="bs-shortcut-row"><kbd>Space</kbd><span>星级循环</span></div>
       <div class="bs-shortcut-row"><kbd>C</kbd><span>清空星级</span></div>
       <div class="bs-shortcut-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>直设星级</span></div>
+      <div class="bs-shortcut-row"><kbd>L</kbd><span>喜欢 / Like</span></div>
     </div>
 
     <!-- 精简导出弹窗（原生 Dialog） -->
@@ -416,6 +455,11 @@
             <button type="button" class="bs-seg-btn" data-exp-sort="stars">星级</button>
           </div>
         </div>
+
+        <label class="bs-inline-toggle">
+          <input type="checkbox" id="bs-export-only-liked" />
+          <span>仅导出 ♥ 喜欢（不限星级）</span>
+        </label>
 
         <label class="bs-inline-toggle">
           <input type="checkbox" id="bs-export-all-indexes" />

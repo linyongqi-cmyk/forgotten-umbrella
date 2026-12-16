@@ -89,6 +89,35 @@
 
 .bs-filter-btn.is-filtered svg { opacity: 0.9; }
 
+/* 顶栏一键「仅看已喜欢」开关与右上角统计徽标 */
+.bs-filter-like {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-line);
+  background: var(--bs-surface);
+  color: var(--bs-muted);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--bs-ease-out);
+}
+
+.bs-filter-like svg { width: 13.5px; height: 13.5px; }
+.bs-filter-like:active { transform: scale(0.95); }
+
+.bs-filter-like[aria-pressed="true"] {
+  border-color: var(--bs-like);
+  background: color-mix(in srgb, var(--bs-like) 12%, var(--bs-surface));
+  color: var(--bs-like);
+}
+
+.bs-filter-like[aria-pressed="true"] svg { fill: var(--bs-like); }
+
+.bs-stat-item { display: inline-flex; align-items: center; gap: 4px; }
+.bs-stat-sep { width: 1px; height: 12px; background: var(--bs-line); margin: 0 3px; }
+.bs-stat-like svg { fill: var(--bs-like); stroke: var(--bs-like); }
+
 .bs-filter-reset {
   display: inline-flex;
   align-items: center;
@@ -345,6 +374,11 @@
   .bs-pop-clear:hover,
   .bs-facet-group-head:hover,
   .bs-menu-row:hover { background: var(--bs-subtle); color: var(--bs-ink); }
+  .bs-filter-like:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--bs-like) 10%, var(--bs-surface));
+    border-color: color-mix(in srgb, var(--bs-like) 40%, transparent);
+    color: var(--bs-like);
+  }
   .bs-filter-btn.is-filtered:hover,
   .bs-node-hidden[aria-pressed="true"]:hover { opacity: 0.9; }
   .bs-sort-trigger:hover,

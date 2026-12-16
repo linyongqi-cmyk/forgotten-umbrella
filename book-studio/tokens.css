@@ -13,6 +13,8 @@
   --bs-line-dark: rgba(244, 241, 234, 0.13);
   --bs-star-light: #c4922a;
   --bs-star-dark: #dfae47;
+  --bs-like-light: #cf4b4b;
+  --bs-like-dark: #e66d6d;
   --bs-accent-light: #202020;
   --bs-accent-dark: #f2f0ea;
   --bs-accent-ink-light: #ffffff;
@@ -25,6 +27,7 @@
   --bs-muted: var(--bs-muted-light);
   --bs-line: var(--bs-line-light);
   --bs-star: var(--bs-star-light);
+  --bs-like: var(--bs-like-light);
   --bs-accent: var(--bs-accent-light);
   --bs-accent-ink: var(--bs-accent-ink-light);
   --bs-danger: #c54f35;
@@ -56,6 +59,7 @@
     --bs-muted: var(--bs-muted-dark);
     --bs-line: var(--bs-line-dark);
     --bs-star: var(--bs-star-dark);
+    --bs-like: var(--bs-like-dark);
     --bs-accent: var(--bs-accent-dark);
     --bs-accent-ink: var(--bs-accent-ink-dark);
     --bs-circle-bg: #1f2121;
@@ -73,6 +77,7 @@
     --bs-muted: light-dark(var(--bs-muted-light), var(--bs-muted-dark));
     --bs-line: light-dark(var(--bs-line-light), var(--bs-line-dark));
     --bs-star: light-dark(var(--bs-star-light), var(--bs-star-dark));
+    --bs-like: light-dark(var(--bs-like-light), var(--bs-like-dark));
     --bs-accent: light-dark(var(--bs-accent-light), var(--bs-accent-dark));
     --bs-accent-ink: light-dark(var(--bs-accent-ink-light), var(--bs-accent-ink-dark));
     --bs-circle-bg: light-dark(#ffffff, #1f2121);

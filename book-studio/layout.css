@@ -169,6 +169,9 @@ svg {
 .bs-selected-pill svg {
   width: 13px;
   height: 13px;
+}
+
+.bs-stat-star svg {
   fill: var(--bs-star);
   stroke: var(--bs-star);
 }

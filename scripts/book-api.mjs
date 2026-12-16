@@ -440,6 +440,10 @@ function starsDisplay(n) {
   return n > 0 ? "★".repeat(Math.min(3, Math.max(0, n))) : "";
 }
 
+function likeDisplay(liked) {
+  return liked ? "♥" : "";
+}
+
 function winPath(p) {
   return p.replace(/\//g, "\\");
 }
@@ -566,6 +570,7 @@ async function runSelectedExport(payload) {
   }
 
   const minStars = Math.min(3, Math.max(1, Number(payload?.minStars) || 1));
+  const onlyLiked = Boolean(payload?.onlyLiked);
   const sortBy = ["time", "location", "type", "stars"].includes(payload?.sortBy)
     ? payload.sortBy
     : "time";
@@ -575,12 +580,15 @@ async function runSelectedExport(payload) {
   const allNodes = loadAllNodes();
   const selection = loadSelection();
   const starsOf = (key) => Number(selection.items[key]?.stars) || 0;
+  const likedOf = (key) => Boolean(selection.items[key]?.liked);
   const noteOf = (key) => String(selection.items[key]?.note || "").trim();
 
   const pickedByNode = {};
   const allPicked = [];
   for (const node of requestedNodes) {
-    const matched = allNodes[node].filter((r) => starsOf(r.key) >= minStars);
+    const matched = allNodes[node].filter((r) =>
+      onlyLiked ? likedOf(r.key) : starsOf(r.key) >= minStars
+    );
     const sorted = sortRecords(matched, sortBy, sortDir, starsOf);
     pickedByNode[node] = sorted;
     allPicked.push(...sorted);
@@ -589,7 +597,9 @@ async function runSelectedExport(payload) {
   if (!allPicked.length) {
     throw new BookApiError(
       400,
-      `当前条件下没有达到 ${minStars} 星及以上的记录，请先标星再导出。`
+      onlyLiked
+        ? "当前节点下没有标记 ♥ 喜欢的记录，请先按 L 标记后再导出。"
+        : `当前条件下没有达到 ${minStars} 星及以上的记录，请先标星再导出。`
     );
   }
 
@@ -612,7 +622,7 @@ async function runSelectedExport(payload) {
 
   if (pickedByNode.own?.length) {
     const head = [
-      "@Image", "Folder", "ID", "Stars", "Title", "Type", "Date",
+      "@Image", "Folder", "ID", "Stars", "Like", "Title", "Type", "Date",
       "Object", "State", "Location", "Story_JP", "Story_EN", "BookNote",
     ];
     const rows = [
@@ -622,6 +632,7 @@ async function runSelectedExport(payload) {
         folderLink(r.key, r.labelId),
         r.labelId,
         starsDisplay(starsOf(r.key)),
+        likeDisplay(likedOf(r.key)),
         titleField(r),
         r.typeLabel,
         r.dateDisplay,
@@ -640,7 +651,7 @@ async function runSelectedExport(payload) {
 
   if (pickedByNode.contributed?.length) {
     const head = [
-      "@Image", "Folder", "ID", "Stars", "Date",
+      "@Image", "Folder", "ID", "Stars", "Like", "Date",
       "Location", "PhotoBy", "Note_JP", "Note_EN", "BookNote",
     ];
     const rows = [
@@ -650,6 +661,7 @@ async function runSelectedExport(payload) {
         folderLink(r.key, r.labelId),
         r.labelId,
         starsDisplay(starsOf(r.key)),
+        likeDisplay(likedOf(r.key)),
         r.dateDisplay,
         r.locationText,
         r.submitter,
@@ -665,7 +677,7 @@ async function runSelectedExport(payload) {
 
   if (pickedByNode.hidden?.length) {
     const head = [
-      "@Image", "Folder", "ID", "Stars", "Source", "Title", "Type", "Date",
+      "@Image", "Folder", "ID", "Stars", "Like", "Source", "Title", "Type", "Date",
       "Object", "State", "Location", "Story_JP", "Story_EN", "PhotoBy", "BookNote",
     ];
     const rows = [
@@ -675,6 +687,7 @@ async function runSelectedExport(payload) {
         folderLink(r.key, r.labelId),
         r.labelId,
         starsDisplay(starsOf(r.key)),
+        likeDisplay(likedOf(r.key)),
         r.submissionType,
         titleField(r),
         r.typeLabel,
@@ -694,7 +707,7 @@ async function runSelectedExport(payload) {
   }
 
   const idxHead = [
-    "Group", "Source", "Stars", "ID", "Title_JP", "Title_EN",
+    "Group", "Source", "Stars", "Like", "ID", "Title_JP", "Title_EN",
     "Location", "Date", "@Thumb", "PageRef",
   ];
   const groupFor = (rec, mode) => {
@@ -709,6 +722,7 @@ async function runSelectedExport(payload) {
       groupFor(r, mode),
       r.hidden ? `hidden-${r.submissionType}` : r.submissionType,
       starsDisplay(starsOf(r.key)),
+      likeDisplay(likedOf(r.key)),
       r.labelId,
       r.titleJa,
       r.titleEn,
@@ -741,6 +755,7 @@ async function runSelectedExport(payload) {
     counts,
     total: allPicked.length,
     minStars,
+    onlyLiked,
     sortBy,
     generatedImages: madeImg,
     generatedThumbs: madeThumb,
@@ -804,20 +819,27 @@ export async function handleBookApi(pathname, payload) {
       return enqueueWrite(() => {
         const cur = loadSelection();
         if (typeof payload?.key === "string" && payload.key) {
-          const stars = Math.min(3, Math.max(0, Math.round(Number(payload.stars) || 0)));
-          const note = String(payload.note ?? cur.items[payload.key]?.note ?? "").slice(0, 300);
-          if (stars === 0 && !note.trim()) {
+          const prev = cur.items[payload.key] || {};
+          const stars =
+            payload.stars === undefined
+              ? Math.min(3, Math.max(0, Math.round(Number(prev.stars) || 0)))
+              : Math.min(3, Math.max(0, Math.round(Number(payload.stars) || 0)));
+          const liked =
+            payload.liked === undefined ? Boolean(prev.liked) : Boolean(payload.liked);
+          const note = String(payload.note ?? prev.note ?? "").slice(0, 300);
+          if (stars === 0 && !liked && !note.trim()) {
             delete cur.items[payload.key];
           } else {
-            cur.items[payload.key] = { stars, note };
+            cur.items[payload.key] = { stars, liked, note };
           }
         } else if (payload?.items && typeof payload.items === "object") {
           const nextItems = {};
           for (const [k, v] of Object.entries(payload.items)) {
             if (!v || typeof v !== "object") continue;
             const stars = Math.min(3, Math.max(0, Math.round(Number(v.stars) || 0)));
+            const liked = Boolean(v.liked);
             const note = String(v.note || "").slice(0, 300);
-            if (stars > 0 || note.trim()) nextItems[k] = { stars, note };
+            if (stars > 0 || liked || note.trim()) nextItems[k] = { stars, liked, note };
           }
           cur.items = nextItems;
         } else {
