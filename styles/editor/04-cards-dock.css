@@ -1417,6 +1417,7 @@ body.edit-mode .topbar .view-tabs {
   border-radius: 12px;
   padding: 7px 10px;
   gap: 8px;
+  cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -1425,6 +1426,50 @@ body.edit-mode .topbar .view-tabs {
   background: rgba(255, 255, 255, 0.86);
   border-color: rgba(255, 255, 255, 0.85);
 }
+}
+
+/* 独立外部跳转入口（书籍选片）：独占底行、顶部分割线与低饱和深底区分于站内面板按钮 */
+
+.editor-workbench .editor-workbench-action.is-external {
+  grid-column: 1 / -1;
+  position: relative;
+  margin-top: 4px;
+  padding-right: 12px;
+  background: rgba(29, 29, 28, 0.065);
+  border-color: rgba(29, 29, 28, 0.14);
+}
+
+.editor-workbench .editor-workbench-action.is-external::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -7px;
+  height: 1px;
+  background: rgba(29, 29, 28, 0.1);
+  pointer-events: none;
+}
+
+.editor-workbench .editor-workbench-external-icon {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: rgba(29, 29, 28, 0.62);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+@media (hover: hover) {
+  .editor-workbench .editor-workbench-action.is-external:hover {
+    background: rgba(29, 29, 28, 0.11);
+    border-color: rgba(29, 29, 28, 0.24);
+  }
+
+  .editor-workbench .editor-workbench-action.is-external:hover .editor-workbench-external-icon {
+    color: #1d1d1c;
+    transform: translate(1px, -1px);
+  }
 }
 
 /* 工作台内小项图标：统一为 28×28 圆形图标徽章 */
@@ -1454,6 +1499,11 @@ body.view-map .editor-workbench-action .map-layer-btn {
   width: 15px;
   height: 15px;
   stroke-width: var(--icon-stroke, 1.7);
+}
+
+.editor-workbench .editor-workbench-action .editor-workbench-external-icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 /* 地址层级：2×2 网格排版，节省标点表单纵向空间 */

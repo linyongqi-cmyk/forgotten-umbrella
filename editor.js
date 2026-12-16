@@ -149,6 +149,9 @@ const EDITOR_ICON_HIDE =
 // 书籍选片（Lucide book-open）图标 —— 本地工作台快捷跳转独立选书工作台。
 const EDITOR_ICON_BOOK_STUDIO =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>';
+// 外部链接（Lucide external-link）图标 —— 本地工作台独立跳转入口右侧标识。
+const EDITOR_ICON_EXTERNAL_LINK =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 
 const {
   loadAreas,
@@ -949,8 +952,8 @@ function setupEditor() {
   bookStudioButton.id = "book-studio-btn";
   bookStudioButton.className = "editor-toggle book-studio-toggle";
   bookStudioButton.innerHTML = EDITOR_ICON_BOOK_STUDIO;
-  bookStudioButton.title = "书籍选片（独立本地工作台）";
-  bookStudioButton.setAttribute("aria-label", "书籍选片");
+  bookStudioButton.title = "书籍选片（新标签页打开独立选书工作台）";
+  bookStudioButton.setAttribute("aria-label", "书籍选片（新标签页打开）");
   bookStudioButton.addEventListener("click", () => {
     window.open("/book-studio/", "_blank", "noopener");
   });
@@ -1232,13 +1235,13 @@ function setupEditorWorkbench() {
   const controls = [
     ["#editor-inbox-btn", "投稿收件箱"],
     ["#editor-hidden-btn", "已隐藏标点"],
-    ["#book-studio-btn", "书籍选片"],
+    ["#texts-toggle", "文案编辑"],
     ["#map-layers", "地图图层"],
     ["#blur-adjust", "聚焦模糊度"],
     ["#welcome-blur-adjust", "氛围设定"],
     ["#marker-settings-toggle", "标点样式"],
     ["#theme-toggle", "视觉设定"],
-    ["#texts-toggle", "文案编辑"],
+    ["#book-studio-btn", "书籍选片", { external: true }],
   ];
 
   editor.mapLayersDrawer = wrapPanelAsWorkbenchDrawer(els.mapLayersPanel, "默认卫星地图图层", () => {
@@ -1294,11 +1297,13 @@ function setupEditorWorkbench() {
   editor.workbench.innerHTML = `<div class="editor-workbench-grid editor-workbench-flat"></div>`;
   attachBubbleShape(editor.workbench, { side: "bottom", radius: 18 });
   const grid = editor.workbench.querySelector(".editor-workbench-grid");
-  controls.forEach(([selector, labelText]) => {
+  controls.forEach(([selector, labelText, opts = {}]) => {
     const control = document.querySelector(selector);
     if (!control) return;
     const action = document.createElement("div");
-    action.className = "editor-workbench-action";
+    action.className = opts.external
+      ? "editor-workbench-action is-external"
+      : "editor-workbench-action";
     const btn = control.matches("#map-layers, #blur-adjust, #welcome-blur-adjust")
       ? control.querySelector("button") || control
       : control;
@@ -1309,6 +1314,13 @@ function setupEditorWorkbench() {
     label.textContent = labelText;
     info.appendChild(label);
     action.appendChild(info);
+    if (opts.external) {
+      const extIcon = document.createElement("span");
+      extIcon.className = "editor-workbench-external-icon";
+      extIcon.setAttribute("aria-hidden", "true");
+      extIcon.innerHTML = EDITOR_ICON_EXTERNAL_LINK;
+      action.appendChild(extIcon);
+    }
     action.addEventListener("click", (event) => {
       if (!event.target.closest("button")) {
         btn.click();
