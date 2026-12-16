@@ -30,6 +30,28 @@
   word-break: break-word;
 }
 
+.bs-id-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.bs-source-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-line);
+  color: var(--bs-muted);
+  flex: none;
+}
+
+.bs-source-badge.is-hidden-src {
+  border-style: dashed;
+  color: var(--bs-star);
+  border-color: color-mix(in srgb, var(--bs-star) 45%, transparent);
+}
+
 .bs-media-badge {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -85,6 +107,7 @@
 
 .bs-clear-btn svg { width: 14px; height: 14px; }
 .bs-clear-btn:hover { background: var(--bs-subtle); color: var(--bs-ink); }
+.bs-clear-btn[hidden] { display: none; }
 
 .bs-meta-list {
   margin: 16px 0 0;
@@ -119,6 +142,8 @@
   flex-direction: column;
   gap: 12px;
 }
+
+.bs-story-block[hidden] { display: none; }
 
 .bs-story-text {
   font-size: 13px;

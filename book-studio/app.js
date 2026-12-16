@@ -8,22 +8,48 @@ const META_ICONS = {
   user: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
   group: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>`,
   play: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>`,
+  check: `<svg class="bs-menu-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`,
+};
+
+const NONE_KEY = "__none__";
+const SORT_LABELS = { time: "时间", location: "地点", type: "分类", stars: "星级" };
+const STAR_OPTIONS = [
+  { value: "all", label: "全部", shortLabel: "星级" },
+  { value: "rated", label: "已标星 (★+)", shortLabel: "已标星" },
+  { value: "unrated", label: "未标记", shortLabel: "未标记" },
+  { value: "1", label: "★ 1 星", shortLabel: "★" },
+  { value: "2", label: "★★ 2 星", shortLabel: "★★" },
+  { value: "3", label: "★★★ 3 星", shortLabel: "★★★" },
+];
+const TYPE_GROUP_ORDER = ["affordance", "behavior", "place", "pending", "other"];
+const TYPE_GROUP_TITLES = {
+  affordance: "affordance",
+  behavior: "behavior",
+  place: "place",
+  pending: "投稿",
+  other: "其他",
 };
 
 const state = {
   nodes: { own: [], contributed: [], hidden: [] },
   items: {},
-  currentNode: "own",
+  currentNode: "all", // 默认停在「全部」（= 自己拍 + 投稿，绝不含隐藏）
   sortBy: "time",
   sortDir: "asc",
-  starFilter: "all",
+  filters: {
+    times: new Set(),
+    locations: new Set(),
+    types: new Set(),
+    star: "all",
+  },
+  locationQuery: "",
   filtered: [],
   currentIndex: 0,
   activeMediaIndex: 0,
   exportConfig: {
     minStars: 1,
     sortBy: "time",
-    nodes: new Set(["own"]),
+    nodes: new Set(["own", "contributed"]),
     includeAllIndexes: false,
   },
   lastExportDir: "",
@@ -36,8 +62,34 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 
 const els = {
-  starFilter: $("#bs-star-filter"),
+  nodeTabs: $$(".bs-nodes .bs-seg-btn"),
+  hiddenNodeBtn: $("#bs-node-hidden-btn"),
+  filterTimeBtn: $("#bs-filter-time-btn"),
+  filterTimeLabel: $("#bs-filter-time-label"),
+  filterLocBtn: $("#bs-filter-loc-btn"),
+  filterLocLabel: $("#bs-filter-loc-label"),
+  filterTypeBtn: $("#bs-filter-type-btn"),
+  filterTypeLabel: $("#bs-filter-type-label"),
+  filterStarBtn: $("#bs-filter-star-btn"),
+  filterStarLabel: $("#bs-filter-star-label"),
+  filterResetBtn: $("#bs-filter-reset-btn"),
+  sortBtn: $("#bs-sort-btn"),
+  sortLabel: $("#bs-sort-label"),
+  sortDirBtn: $("#bs-sort-dir-btn"),
+  popTime: $("#bs-pop-time"),
+  popTimeBody: $("#bs-pop-time-body"),
+  popLocation: $("#bs-pop-location"),
+  popLocationBody: $("#bs-pop-location-body"),
+  locSearchWrap: $("#bs-loc-search-wrap"),
+  locSearch: $("#bs-loc-search"),
+  popType: $("#bs-pop-type"),
+  popTypeBody: $("#bs-pop-type-body"),
+  popStar: $("#bs-pop-star"),
+  popStarBody: $("#bs-pop-star-body"),
+  popSort: $("#bs-pop-sort"),
+  popSortBody: $("#bs-pop-sort-body"),
   progress: $("#bs-progress"),
+  selectedPill: $("#bs-selected-pill"),
   selectedCount: $("#bs-selected-count"),
   refreshBtn: $("#bs-refresh-btn"),
   exportOpenBtn: $("#bs-export-open-btn"),
@@ -45,10 +97,13 @@ const els = {
   nextBtn: $("#bs-next-btn"),
   mediaViewport: $("#bs-media-viewport"),
   empty: $("#bs-empty"),
+  emptyText: $("#bs-empty-text"),
+  emptyResetBtn: $("#bs-empty-reset-btn"),
   stageImg: null,
   stageVideo: null,
   submedia: $("#bs-submedia"),
   recId: $("#bs-rec-id"),
+  sourceBadge: $("#bs-source-badge"),
   mediaBadge: $("#bs-media-badge"),
   titleJa: $("#bs-title-ja"),
   titleEn: $("#bs-title-en"),
@@ -73,6 +128,14 @@ const els = {
   openFolderBtn: $("#bs-open-folder-btn"),
   toast: $("#bs-toast"),
 };
+
+const POPOVER_PAIRS = [
+  { key: "time", btn: els.filterTimeBtn, pop: els.popTime },
+  { key: "location", btn: els.filterLocBtn, pop: els.popLocation },
+  { key: "type", btn: els.filterTypeBtn, pop: els.popType },
+  { key: "star", btn: els.filterStarBtn, pop: els.popStar },
+  { key: "sort", btn: els.sortBtn, pop: els.popSort },
+];
 
 async function apiPost(endpoint, payload = {}) {
   const res = await fetch(endpoint, {
@@ -111,11 +174,74 @@ function cmpText(a, b) {
   return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true });
 }
 
+// 「全部」= 自己拍 + 投稿，绝不包含隐藏。
+function getNodeRecords(node = state.currentNode) {
+  if (node === "all") {
+    return [...(state.nodes.own || []), ...(state.nodes.contributed || [])];
+  }
+  return state.nodes[node] || [];
+}
+
+function timeKeyOf(rec) {
+  return rec.dateYm ? rec.dateYm : NONE_KEY;
+}
+
+function locationKeyOf(rec) {
+  return isUnknownVal(rec.prefecture) ? NONE_KEY : rec.prefecture;
+}
+
+function typeKeyOf(rec) {
+  return isUnknownVal(rec.typeLabel) ? NONE_KEY : rec.typeLabel;
+}
+
+function shortTypeLabel(typeKey) {
+  if (typeKey === NONE_KEY) return "未分类";
+  const m = String(typeKey).match(/^(.+?)\(([^)]+)\)$/);
+  if (!m) return typeKey;
+  if (m[2] === "pending") return "投稿待分类";
+  return m[1];
+}
+
+function hasActiveFilters() {
+  return (
+    state.filters.times.size > 0 ||
+    state.filters.locations.size > 0 ||
+    state.filters.types.size > 0 ||
+    state.filters.star !== "all"
+  );
+}
+
+function matchesStarValue(rec, starVal) {
+  const s = getStars(rec.key);
+  if (starVal === "all") return true;
+  if (starVal === "rated") return s > 0;
+  if (starVal === "unrated") return s === 0;
+  return s === Number(starVal);
+}
+
+function matchesFilters(rec, excludeFacet = null) {
+  if (excludeFacet !== "time" && state.filters.times.size > 0) {
+    if (!state.filters.times.has(timeKeyOf(rec))) return false;
+  }
+  if (excludeFacet !== "location" && state.filters.locations.size > 0) {
+    if (!state.filters.locations.has(locationKeyOf(rec))) return false;
+  }
+  if (excludeFacet !== "type" && state.filters.types.size > 0) {
+    if (!state.filters.types.has(typeKeyOf(rec))) return false;
+  }
+  if (excludeFacet !== "star" && state.filters.star !== "all") {
+    if (!matchesStarValue(rec, state.filters.star)) return false;
+  }
+  return true;
+}
+
 function sortList(list) {
   const dir = state.sortDir === "desc" ? -1 : 1;
   return list.toSorted((a, b) => {
     let c = 0;
-    if (state.sortBy === "location") {
+    if (state.sortBy === "stars") {
+      c = (getStars(a.key) - getStars(b.key)) * dir;
+    } else if (state.sortBy === "location") {
       const la = isUnknownVal(a.prefecture) ? "\uffff" : a.prefecture;
       const lb = isUnknownVal(b.prefecture) ? "\uffff" : b.prefecture;
       c = cmpText(la, lb) * dir;
@@ -137,17 +263,36 @@ function sortList(list) {
   });
 }
 
-function matchesStarFilter(rec) {
-  const s = getStars(rec.key);
-  if (state.starFilter === "all") return true;
-  if (state.starFilter === "rated") return s > 0;
-  if (state.starFilter === "unrated") return s === 0;
-  return s === Number(state.starFilter);
+function pruneFiltersForCurrentNode() {
+  const records = getNodeRecords();
+  const availTimes = new Set(records.map(timeKeyOf));
+  const availLocs = new Set(records.map(locationKeyOf));
+  const availTypes = new Set(records.map(typeKeyOf));
+  let pruned = false;
+  for (const v of [...state.filters.times]) {
+    if (!availTimes.has(v)) {
+      state.filters.times.delete(v);
+      pruned = true;
+    }
+  }
+  for (const v of [...state.filters.locations]) {
+    if (!availLocs.has(v)) {
+      state.filters.locations.delete(v);
+      pruned = true;
+    }
+  }
+  for (const v of [...state.filters.types]) {
+    if (!availTypes.has(v)) {
+      state.filters.types.delete(v);
+      pruned = true;
+    }
+  }
+  return pruned;
 }
 
 function rebuildFiltered(preserveKey = null) {
-  const source = state.nodes[state.currentNode] || [];
-  state.filtered = sortList(source.filter(matchesStarFilter));
+  const source = getNodeRecords();
+  state.filtered = sortList(source.filter((r) => matchesFilters(r)));
   if (preserveKey) {
     const idx = state.filtered.findIndex((r) => r.key === preserveKey);
     if (idx >= 0) {
@@ -170,23 +315,455 @@ function applyTheme(theme) {
   if (theme.darkBg) root.style.setProperty("--bs-bg-dark", theme.darkBg);
 }
 
-function updateTopbarCounts() {
-  for (const node of ["own", "contributed", "hidden"]) {
-    const el = document.querySelector(`[data-node-count="${node}"]`);
-    if (el) el.textContent = String((state.nodes[node] || []).length);
+// ---------- 顶栏状态与筛选摘要 ----------
+function summarizeTimeSelection() {
+  const sel = state.filters.times;
+  if (!sel.size) return { label: "时间", title: "按时间筛选" };
+  const allTimes = [...new Set(getNodeRecords().map(timeKeyOf))];
+  const years = new Set([...sel].filter((k) => k !== NONE_KEY).map((k) => k.slice(0, 4)));
+  if (years.size === 1 && !sel.has(NONE_KEY)) {
+    const [y] = years;
+    const monthsInYear = allTimes.filter((k) => k.startsWith(`${y}.`));
+    if (monthsInYear.length > 1 && monthsInYear.every((k) => sel.has(k))) {
+      return { label: `${y}年`, title: `时间：${y} 全年` };
+    }
   }
-  const curList = state.nodes[state.currentNode] || [];
+  const readable = [...sel].sort().map((k) => (k === NONE_KEY ? "无日期" : k));
+  if (readable.length === 1) return { label: readable[0], title: `时间：${readable[0]}` };
+  return { label: `时间 · ${readable.length}`, title: `时间：${readable.join("、")}` };
+}
+
+function summarizeSetSelection(set, defaultLabel, formatItem) {
+  if (!set.size) return { label: defaultLabel, title: `按${defaultLabel}筛选` };
+  const readable = [...set].map(formatItem);
+  if (readable.length === 1) return { label: readable[0], title: `${defaultLabel}：${readable[0]}` };
+  return { label: `${defaultLabel} · ${readable.length}`, title: `${defaultLabel}：${readable.join("、")}` };
+}
+
+function updateTopbarCounts() {
+  const counts = {
+    all: (state.nodes.own || []).length + (state.nodes.contributed || []).length,
+    own: (state.nodes.own || []).length,
+    contributed: (state.nodes.contributed || []).length,
+    hidden: (state.nodes.hidden || []).length,
+  };
+  for (const [node, num] of Object.entries(counts)) {
+    const el = document.querySelector(`[data-node-count="${node}"]`);
+    if (el) el.textContent = String(num);
+  }
+
+  els.nodeTabs.forEach((b) => {
+    const active = b.dataset.node === state.currentNode;
+    b.classList.toggle("is-active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+  const isHidden = state.currentNode === "hidden";
+  els.hiddenNodeBtn.setAttribute("aria-pressed", String(isHidden));
+  document.body.classList.toggle("is-hidden-node", isHidden);
+
+  const curList = getNodeRecords();
   const ratedCount = curList.filter((r) => getStars(r.key) > 0).length;
   els.selectedCount.textContent = String(ratedCount);
+  els.selectedPill.title =
+    state.currentNode === "all"
+      ? "当前「全部」已标星数量（不含隐藏）"
+      : "当前节点已标星数量";
 
-  $$(".bs-sort .bs-seg-btn").forEach((btn) => {
-    const active = btn.dataset.sort === state.sortBy;
-    btn.classList.toggle("is-active", active);
-    const dirEl = btn.querySelector(".bs-sort-dir");
-    if (dirEl) dirEl.textContent = active ? (state.sortDir === "asc" ? "↑" : "↓") : "";
+  // 筛选按钮摘要与高亮
+  const timeSum = summarizeTimeSelection();
+  els.filterTimeLabel.textContent = timeSum.label;
+  els.filterTimeBtn.title = timeSum.title;
+  els.filterTimeBtn.classList.toggle("is-filtered", state.filters.times.size > 0);
+
+  const locSum = summarizeSetSelection(state.filters.locations, "地点", (k) => (k === NONE_KEY ? "无地点" : k));
+  els.filterLocLabel.textContent = locSum.label;
+  els.filterLocBtn.title = locSum.title;
+  els.filterLocBtn.classList.toggle("is-filtered", state.filters.locations.size > 0);
+
+  const typeSum = summarizeSetSelection(state.filters.types, "分类", shortTypeLabel);
+  els.filterTypeLabel.textContent = typeSum.label;
+  els.filterTypeBtn.title = typeSum.title;
+  els.filterTypeBtn.classList.toggle("is-filtered", state.filters.types.size > 0);
+
+  const starOpt = STAR_OPTIONS.find((o) => o.value === state.filters.star) || STAR_OPTIONS[0];
+  els.filterStarLabel.textContent = starOpt.shortLabel;
+  els.filterStarBtn.title = state.filters.star === "all" ? "按星级筛选" : `星级：${starOpt.label}`;
+  els.filterStarBtn.classList.toggle("is-filtered", state.filters.star !== "all");
+
+  els.filterResetBtn.hidden = !hasActiveFilters();
+
+  // 排序组合按钮状态
+  els.sortLabel.textContent = SORT_LABELS[state.sortBy] || "时间";
+  const isDesc = state.sortDir === "desc";
+  els.sortDirBtn.classList.toggle("is-desc", isDesc);
+  els.sortDirBtn.title = isDesc ? "当前降序，点击切换升序" : "当前升序，点击切换降序";
+
+  // 浮层内清空按钮显隐
+  updateClearButtons();
+}
+
+function updateClearButtons() {
+  const activeMap = {
+    time: state.filters.times.size > 0,
+    location: state.filters.locations.size > 0,
+    type: state.filters.types.size > 0,
+    star: state.filters.star !== "all",
+  };
+  $$(".bs-pop-clear").forEach((btn) => {
+    btn.hidden = !activeMap[btn.dataset.clearFacet];
   });
 }
 
+// ---------- 筛选与排序浮层渲染 ----------
+function applyFilterChange(preserveKey = currentRecord()?.key || null) {
+  rebuildFiltered(preserveKey);
+  updateTopbarCounts();
+  renderFilmstrip();
+  renderCurrent();
+  refreshOpenPopover();
+}
+
+function renderTimePopover() {
+  const nodeRecs = getNodeRecords();
+  const ctxRecs = nodeRecs.filter((r) => matchesFilters(r, "time"));
+  const ctxCounts = new Map();
+  for (const r of ctxRecs) {
+    const k = timeKeyOf(r);
+    ctxCounts.set(k, (ctxCounts.get(k) || 0) + 1);
+  }
+
+  const byYear = new Map();
+  let hasNone = false;
+  for (const r of nodeRecs) {
+    const k = timeKeyOf(r);
+    if (k === NONE_KEY) {
+      hasNone = true;
+      continue;
+    }
+    const y = k.slice(0, 4);
+    if (!byYear.has(y)) byYear.set(y, new Set());
+    byYear.get(y).add(k);
+  }
+
+  els.popTimeBody.innerHTML = "";
+  const years = [...byYear.keys()].sort((a, b) => b.localeCompare(a));
+
+  for (const year of years) {
+    const months = [...byYear.get(year)].sort();
+    const yearTotal = months.reduce((sum, m) => sum + (ctxCounts.get(m) || 0), 0);
+    const allSelected = months.every((m) => state.filters.times.has(m));
+
+    const group = document.createElement("div");
+    group.className = "bs-facet-group";
+
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "bs-facet-group-head" + (allSelected ? " is-selected" : "");
+    head.title = allSelected ? `取消勾选 ${year} 全年` : `全选 ${year} 年`;
+    head.innerHTML = `<span>${year} 年</span><span class="bs-facet-num">${yearTotal}</span>`;
+    head.addEventListener("click", () => {
+      if (allSelected) months.forEach((m) => state.filters.times.delete(m));
+      else months.forEach((m) => state.filters.times.add(m));
+      applyFilterChange();
+    });
+    group.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "bs-time-months";
+    for (const ym of months) {
+      const n = ctxCounts.get(ym) || 0;
+      const selected = state.filters.times.has(ym);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "bs-facet-chip" + (selected ? " is-selected" : "") + (n === 0 ? " is-zero" : "");
+      chip.innerHTML = `<span>${Number(ym.slice(5))}月</span><span class="bs-facet-num">${n}</span>`;
+      chip.addEventListener("click", () => {
+        if (state.filters.times.has(ym)) state.filters.times.delete(ym);
+        else state.filters.times.add(ym);
+        applyFilterChange();
+      });
+      grid.appendChild(chip);
+    }
+    group.appendChild(grid);
+    els.popTimeBody.appendChild(group);
+  }
+
+  if (hasNone) {
+    const n = ctxCounts.get(NONE_KEY) || 0;
+    const selected = state.filters.times.has(NONE_KEY);
+    const wrap = document.createElement("div");
+    wrap.className = "bs-facet-chips bs-time-none";
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "bs-facet-chip" + (selected ? " is-selected" : "") + (n === 0 ? " is-zero" : "");
+    chip.innerHTML = `<span>无日期</span><span class="bs-facet-num">${n}</span>`;
+    chip.addEventListener("click", () => {
+      if (state.filters.times.has(NONE_KEY)) state.filters.times.delete(NONE_KEY);
+      else state.filters.times.add(NONE_KEY);
+      applyFilterChange();
+    });
+    wrap.appendChild(chip);
+    els.popTimeBody.appendChild(wrap);
+  }
+
+  if (!years.length && !hasNone) {
+    els.popTimeBody.innerHTML = `<div class="bs-pop-empty">暂无时间数据</div>`;
+  }
+  updateClearButtons();
+}
+
+function renderLocationPopover() {
+  const nodeRecs = getNodeRecords();
+  const baseCounts = new Map();
+  for (const r of nodeRecs) {
+    const k = locationKeyOf(r);
+    baseCounts.set(k, (baseCounts.get(k) || 0) + 1);
+  }
+
+  const ctxRecs = nodeRecs.filter((r) => matchesFilters(r, "location"));
+  const ctxCounts = new Map();
+  for (const r of ctxRecs) {
+    const k = locationKeyOf(r);
+    ctxCounts.set(k, (ctxCounts.get(k) || 0) + 1);
+  }
+
+  const keys = [...baseCounts.keys()].sort((a, b) => {
+    if (a === NONE_KEY) return 1;
+    if (b === NONE_KEY) return -1;
+    const diff = (baseCounts.get(b) || 0) - (baseCounts.get(a) || 0);
+    return diff !== 0 ? diff : cmpText(a, b);
+  });
+
+  els.locSearchWrap.hidden = keys.length < 8;
+  const q = state.locationQuery.trim().toLowerCase();
+  const visibleKeys = q
+    ? keys.filter((k) => (k === NONE_KEY ? "无地点" : k).toLowerCase().includes(q))
+    : keys;
+
+  els.popLocationBody.innerHTML = "";
+  if (!visibleKeys.length) {
+    els.popLocationBody.innerHTML = `<div class="bs-pop-empty">${q ? "没有匹配的地区" : "暂无地点数据"}</div>`;
+    updateClearButtons();
+    return;
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "bs-facet-chips";
+  for (const k of visibleKeys) {
+    const n = ctxCounts.get(k) || 0;
+    const selected = state.filters.locations.has(k);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "bs-facet-chip" + (selected ? " is-selected" : "") + (n === 0 ? " is-zero" : "");
+    const label = document.createElement("span");
+    label.textContent = k === NONE_KEY ? "无地点" : k;
+    const num = document.createElement("span");
+    num.className = "bs-facet-num";
+    num.textContent = String(n);
+    chip.append(label, num);
+    chip.addEventListener("click", () => {
+      if (state.filters.locations.has(k)) state.filters.locations.delete(k);
+      else state.filters.locations.add(k);
+      applyFilterChange();
+    });
+    wrap.appendChild(chip);
+  }
+  els.popLocationBody.appendChild(wrap);
+  updateClearButtons();
+}
+
+function renderTypePopover() {
+  const nodeRecs = getNodeRecords();
+  const groupMap = new Map();
+  for (const r of nodeRecs) {
+    const k = typeKeyOf(r);
+    const g = k === NONE_KEY ? "other" : TYPE_GROUP_TITLES[r.categoryGroup] ? r.categoryGroup : "other";
+    if (!groupMap.has(g)) groupMap.set(g, new Set());
+    groupMap.get(g).add(k);
+  }
+
+  const ctxRecs = nodeRecs.filter((r) => matchesFilters(r, "type"));
+  const ctxCounts = new Map();
+  for (const r of ctxRecs) {
+    const k = typeKeyOf(r);
+    ctxCounts.set(k, (ctxCounts.get(k) || 0) + 1);
+  }
+
+  els.popTypeBody.innerHTML = "";
+  const groups = TYPE_GROUP_ORDER.filter((g) => groupMap.has(g));
+  if (!groups.length) {
+    els.popTypeBody.innerHTML = `<div class="bs-pop-empty">暂无分类数据</div>`;
+    updateClearButtons();
+    return;
+  }
+
+  for (const g of groups) {
+    const items = [...groupMap.get(g)].sort((a, b) => {
+      if (a === NONE_KEY) return 1;
+      if (b === NONE_KEY) return -1;
+      return cmpText(a, b);
+    });
+    const groupTotal = items.reduce((sum, k) => sum + (ctxCounts.get(k) || 0), 0);
+    const allSelected = items.every((k) => state.filters.types.has(k));
+
+    const sec = document.createElement("div");
+    sec.className = "bs-facet-group";
+
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "bs-facet-group-head" + (allSelected ? " is-selected" : "");
+    head.title = allSelected ? `取消勾选 ${TYPE_GROUP_TITLES[g]}` : `全选 ${TYPE_GROUP_TITLES[g]}`;
+    head.innerHTML = `<span>${TYPE_GROUP_TITLES[g]}</span><span class="bs-facet-num">${groupTotal}</span>`;
+    head.addEventListener("click", () => {
+      if (allSelected) items.forEach((k) => state.filters.types.delete(k));
+      else items.forEach((k) => state.filters.types.add(k));
+      applyFilterChange();
+    });
+    sec.appendChild(head);
+
+    const wrap = document.createElement("div");
+    wrap.className = "bs-facet-chips";
+    for (const k of items) {
+      const n = ctxCounts.get(k) || 0;
+      const selected = state.filters.types.has(k);
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "bs-facet-chip" + (selected ? " is-selected" : "") + (n === 0 ? " is-zero" : "");
+      const label = document.createElement("span");
+      label.textContent = shortTypeLabel(k);
+      const num = document.createElement("span");
+      num.className = "bs-facet-num";
+      num.textContent = String(n);
+      chip.append(label, num);
+      chip.addEventListener("click", () => {
+        if (state.filters.types.has(k)) state.filters.types.delete(k);
+        else state.filters.types.add(k);
+        applyFilterChange();
+      });
+      wrap.appendChild(chip);
+    }
+    sec.appendChild(wrap);
+    els.popTypeBody.appendChild(sec);
+  }
+  updateClearButtons();
+}
+
+function renderStarPopover() {
+  const ctxRecs = getNodeRecords().filter((r) => matchesFilters(r, "star"));
+  els.popStarBody.innerHTML = "";
+  const list = document.createElement("div");
+  list.className = "bs-menu-list";
+
+  for (const opt of STAR_OPTIONS) {
+    const n = ctxRecs.filter((r) => matchesStarValue(r, opt.value)).length;
+    const selected = state.filters.star === opt.value;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "bs-menu-row" + (selected ? " is-selected" : "");
+    row.innerHTML = `<span class="bs-menu-row-main">${META_ICONS.check}<span>${opt.label}</span></span><span class="bs-facet-num">${n}</span>`;
+    row.addEventListener("click", () => {
+      state.filters.star = opt.value;
+      els.popStar.hidePopover?.();
+      applyFilterChange();
+    });
+    list.appendChild(row);
+  }
+  els.popStarBody.appendChild(list);
+  updateClearButtons();
+}
+
+function renderSortPopover() {
+  els.popSortBody.innerHTML = "";
+  const list = document.createElement("div");
+  list.className = "bs-menu-list";
+  for (const [val, label] of Object.entries(SORT_LABELS)) {
+    const selected = state.sortBy === val;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "bs-menu-row" + (selected ? " is-selected" : "");
+    row.innerHTML = `<span class="bs-menu-row-main">${META_ICONS.check}<span>按${label}</span></span>`;
+    row.addEventListener("click", () => {
+      const keepKey = currentRecord()?.key || null;
+      if (state.sortBy !== val) {
+        state.sortBy = val;
+        state.sortDir = val === "stars" ? "desc" : "asc";
+      }
+      els.popSort.hidePopover?.();
+      applyFilterChange(keepKey);
+    });
+    list.appendChild(row);
+  }
+  els.popSortBody.appendChild(list);
+
+  const dirLabels =
+    state.sortBy === "time"
+      ? ["从早到晚 ↑", "从晚到早 ↓"]
+      : state.sortBy === "stars"
+        ? ["从低到高 ↑", "从高到低 ↓"]
+        : ["升序 ↑", "降序 ↓"];
+
+  const dirRow = document.createElement("div");
+  dirRow.className = "bs-pop-sort-dir-row";
+  [
+    ["asc", dirLabels[0]],
+    ["desc", dirLabels[1]],
+  ].forEach(([dirVal, text]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bs-pop-dir-opt" + (state.sortDir === dirVal ? " is-selected" : "");
+    btn.textContent = text;
+    btn.addEventListener("click", () => {
+      if (state.sortDir === dirVal) return;
+      state.sortDir = dirVal;
+      els.popSort.hidePopover?.();
+      applyFilterChange();
+    });
+    dirRow.appendChild(btn);
+  });
+  els.popSortBody.appendChild(dirRow);
+}
+
+function renderPopoverByKey(key) {
+  if (key === "time") renderTimePopover();
+  else if (key === "location") renderLocationPopover();
+  else if (key === "type") renderTypePopover();
+  else if (key === "star") renderStarPopover();
+  else if (key === "sort") renderSortPopover();
+}
+
+function refreshOpenPopover() {
+  for (const { key, pop } of POPOVER_PAIRS) {
+    if (pop?.matches(":popover-open")) renderPopoverByKey(key);
+  }
+}
+
+function hasOpenPopover() {
+  return POPOVER_PAIRS.some(({ pop }) => pop?.matches(":popover-open"));
+}
+
+function positionPopoverFallback(btn, pop) {
+  if (CSS.supports("position-area", "block-end")) return;
+  const r = btn.getBoundingClientRect();
+  const pw = pop.offsetWidth || 280;
+  const ph = pop.offsetHeight || 240;
+  const below = r.bottom + 6 + ph <= window.innerHeight - 12;
+  const top = below ? r.bottom + 6 : Math.max(12, r.top - ph - 6);
+  const left = Math.max(12, Math.min(r.left, window.innerWidth - pw - 12));
+  pop.style.top = `${top}px`;
+  pop.style.left = `${left}px`;
+}
+
+function clearAllFilters() {
+  state.filters.times.clear();
+  state.filters.locations.clear();
+  state.filters.types.clear();
+  state.filters.star = "all";
+  state.locationQuery = "";
+  if (els.locSearch) els.locSearch.value = "";
+  applyFilterChange();
+}
+
+// ---------- 大图舞台与右侧详情 ----------
 function ensureStageImg() {
   if (!els.stageImg) {
     const img = document.createElement("img");
@@ -221,7 +798,13 @@ function renderStageMedia(rec) {
     if (els.stageImg) els.stageImg.hidden = true;
     if (els.stageVideo) els.stageVideo.hidden = true;
     els.empty.hidden = false;
-    els.empty.textContent = rec ? "无图片文件" : "暂无符合条件的记录";
+    const filteredEmpty = !rec && hasActiveFilters();
+    els.emptyText.textContent = rec
+      ? "无图片文件"
+      : filteredEmpty
+        ? "当前筛选条件下暂无记录"
+        : "暂无记录";
+    els.emptyResetBtn.hidden = !filteredEmpty;
     els.submedia.hidden = true;
     return;
   }
@@ -302,6 +885,7 @@ function addMetaRow(iconKey, text) {
 function renderInspector(rec) {
   if (!rec) {
     els.recId.textContent = "—";
+    els.sourceBadge.hidden = true;
     els.mediaBadge.hidden = true;
     els.titleJa.hidden = true;
     els.titleEn.hidden = true;
@@ -314,6 +898,20 @@ function renderInspector(rec) {
   }
 
   els.recId.textContent = rec.labelId;
+
+  // 在「全部」或「隐藏」视图中标注来源，方便区分自己拍 / 投稿 / 隐藏
+  if (state.currentNode === "all") {
+    els.sourceBadge.hidden = false;
+    els.sourceBadge.classList.remove("is-hidden-src");
+    els.sourceBadge.textContent = rec.submissionType === "contributed" ? "投稿" : "自己拍";
+  } else if (state.currentNode === "hidden") {
+    els.sourceBadge.hidden = false;
+    els.sourceBadge.classList.add("is-hidden-src");
+    els.sourceBadge.textContent = rec.submissionType === "contributed" ? "隐藏 · 投稿" : "隐藏";
+  } else {
+    els.sourceBadge.hidden = true;
+  }
+
   const extraCount = Math.max(0, (rec.media?.length || 0) - 1);
   if (extraCount > 0) {
     els.mediaBadge.hidden = false;
@@ -451,6 +1049,7 @@ async function persistRecordState(rec, stars, note) {
   renderStarsUI(stars);
   updateTopbarCounts();
   updateStripItemStars(rec.key);
+  refreshOpenPopover();
 
   try {
     await apiPost("/api/book/save-selection", { key: rec.key, stars, note });
@@ -471,6 +1070,23 @@ function cycleCurrentStars() {
   if (!rec) return;
   const cur = getStars(rec.key);
   setCurrentStars((cur + 1) % 4);
+}
+
+// ---------- 节点切换 ----------
+function switchNode(node) {
+  if (node === state.currentNode) return;
+  const keepKey = currentRecord()?.key || null;
+  state.currentNode = node;
+  state.locationQuery = "";
+  if (els.locSearch) els.locSearch.value = "";
+  const pruned = pruneFiltersForCurrentNode();
+  state.currentIndex = 0;
+  rebuildFiltered(keepKey);
+  updateTopbarCounts();
+  renderFilmstrip();
+  renderCurrent();
+  refreshOpenPopover();
+  if (pruned) showToast("已自动清理当前节点不存在的筛选条件");
 }
 
 // ---------- 导出弹窗 ----------
@@ -508,7 +1124,11 @@ function updateExportDialogSummary() {
 }
 
 function openExportDialog() {
-  state.exportConfig.nodes = new Set([state.currentNode]);
+  // 在「全部」视图打开导出时，默认勾选「自己拍 + 投稿」，不勾选「隐藏」。
+  state.exportConfig.nodes =
+    state.currentNode === "all"
+      ? new Set(["own", "contributed"])
+      : new Set([state.currentNode]);
   state.exportConfig.sortBy = state.sortBy;
   els.exportNodes.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
     cb.checked = state.exportConfig.nodes.has(cb.value);
@@ -529,12 +1149,19 @@ async function runExport() {
   els.exportResult.hidden = true;
   els.exportResult.classList.remove("is-error");
 
+  const exportSortDir =
+    state.exportConfig.sortBy === "stars"
+      ? state.sortBy === "stars" && state.sortDir === "asc"
+        ? "desc"
+        : "asc"
+      : state.sortDir;
+
   try {
     const res = await apiPost("/api/book/export", {
       nodes: [...state.exportConfig.nodes],
       minStars: state.exportConfig.minStars,
       sortBy: state.exportConfig.sortBy,
-      sortDir: state.sortDir,
+      sortDir: exportSortDir,
       includeAllIndexes: state.exportConfig.includeAllIndexes,
     });
     state.lastExportDir = res.outputDir;
@@ -553,48 +1180,59 @@ async function runExport() {
 
 // ---------- 事件绑定 ----------
 function bindEvents() {
-  $$(".bs-nodes .bs-seg-btn").forEach((btn) => {
+  els.nodeTabs.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const node = btn.dataset.node;
-      if (node === state.currentNode) return;
-      state.currentNode = node;
-      $$(".bs-nodes .bs-seg-btn").forEach((b) => {
-        const active = b.dataset.node === node;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      state.currentIndex = 0;
-      rebuildFiltered();
-      updateTopbarCounts();
-      renderFilmstrip();
-      renderCurrent();
+      switchNode(btn.dataset.node);
+      btn.blur();
     });
   });
 
-  $$(".bs-sort .bs-seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const nextSort = btn.dataset.sort;
-      const keepKey = currentRecord()?.key || null;
-      if (state.sortBy === nextSort) {
-        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
-      } else {
-        state.sortBy = nextSort;
-        state.sortDir = "asc";
+  els.hiddenNodeBtn.addEventListener("click", () => {
+    switchNode(state.currentNode === "hidden" ? "all" : "hidden");
+    els.hiddenNodeBtn.blur();
+  });
+
+  POPOVER_PAIRS.forEach(({ key, btn, pop }) => {
+    pop.addEventListener("toggle", (e) => {
+      const open = e.newState === "open";
+      btn.setAttribute("aria-expanded", String(open));
+      if (open) {
+        renderPopoverByKey(key);
+        positionPopoverFallback(btn, pop);
       }
-      rebuildFiltered(keepKey);
-      updateTopbarCounts();
-      renderFilmstrip();
-      renderCurrent();
     });
   });
 
-  els.starFilter.addEventListener("change", () => {
-    const keepKey = currentRecord()?.key || null;
-    state.starFilter = els.starFilter.value;
-    els.starFilter.blur();
-    rebuildFiltered(keepKey);
-    renderFilmstrip();
-    renderCurrent();
+  $$(".bs-pop-clear").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const facet = btn.dataset.clearFacet;
+      if (facet === "time") state.filters.times.clear();
+      else if (facet === "location") state.filters.locations.clear();
+      else if (facet === "type") state.filters.types.clear();
+      else if (facet === "star") state.filters.star = "all";
+      applyFilterChange();
+    });
+  });
+
+  els.locSearch.addEventListener("input", () => {
+    state.locationQuery = els.locSearch.value;
+    renderLocationPopover();
+  });
+
+  els.filterResetBtn.addEventListener("click", () => {
+    clearAllFilters();
+    els.filterResetBtn.blur();
+  });
+
+  els.emptyResetBtn.addEventListener("click", () => {
+    clearAllFilters();
+    els.emptyResetBtn.blur();
+  });
+
+  els.sortDirBtn.addEventListener("click", () => {
+    state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+    applyFilterChange();
+    els.sortDirBtn.blur();
   });
 
   els.prevBtn.addEventListener("click", () => step(-1));
@@ -700,9 +1338,9 @@ function bindEvents() {
     });
   }
 
-  // 全局键盘操作（方向键 + WASD + Space + C + 1/2/3）
+  // 全局键盘操作（方向键 + WASD + Space + C + 1/2/3）；浮层或弹窗打开时暂停避免误触
   document.addEventListener("keydown", (e) => {
-    if (els.exportDialog.open) return;
+    if (els.exportDialog.open || hasOpenPopover()) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -734,13 +1372,16 @@ async function loadData(preserveKey = null) {
     state.nodes = data.nodes || { own: [], contributed: [], hidden: [] };
     state.items = data.selection?.items || {};
     state.lastExportDir = data.selection?.lastExport?.outputDir || "";
+    pruneFiltersForCurrentNode();
     rebuildFiltered(preserveKey);
     updateTopbarCounts();
     renderFilmstrip();
     renderCurrent();
+    refreshOpenPopover();
   } catch (err) {
     els.empty.hidden = false;
-    els.empty.textContent = `加载失败：${err.message}`;
+    els.emptyText.textContent = `加载失败：${err.message}`;
+    els.emptyResetBtn.hidden = true;
   }
 }
 
