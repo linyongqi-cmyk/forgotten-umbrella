@@ -312,11 +312,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=859",
-    "styles/editor/02-panels-preview.css?v=859",
-    "styles/editor/03-layout-skeleton.css?v=859",
-    "styles/editor/04-cards-dock.css?v=859",
-    "styles/editor/05-translate-modal.css?v=859",
+    "styles/editor/01-toolbar-forms.css?v=860",
+    "styles/editor/02-panels-preview.css?v=860",
+    "styles/editor/03-layout-skeleton.css?v=860",
+    "styles/editor/04-cards-dock.css?v=860",
+    "styles/editor/05-translate-modal.css?v=860",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -459,7 +459,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=859");
+    const { initLocalEditor } = await import("./editor.js?v=860");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -515,7 +515,12 @@ function bindEvents() {
     state.markerFilter[cat] = !state.markerFilter[cat];
     row.classList.toggle("is-on", state.markerFilter[cat] !== false);
     applyExpandedMarkerGroupAction({ type: "filter-change" });
-    renderMapMarkers(filteredUmbrellas());
+    const visibleItems = filteredUmbrellas();
+    renderMapMarkers(visibleItems);
+    if (els.resultCount) {
+      els.resultCount.textContent = `${visibleItems.length} item`;
+    }
+    updateNearestFabVisibility();
   });
   syncMarkerFilter();
 
@@ -1103,7 +1108,7 @@ const PUBLIC_ESCAPE_HANDLERS = {
       return;
     }
     const publicFlags = {
-      imageExpanded: state.imageExpanded,
+      imageExpanded: Boolean(state.imageExpanded || state.collapseTimer),
       navMenuOpen: Boolean(els.topbar?.classList.contains("is-nav-open")),
       focusMode: els.mapView.classList.contains("is-focus-mode"),
     };
@@ -1445,24 +1450,28 @@ function loadGoogleMaps(apiKey) {
 }
 
 function filteredUmbrellas() {
-  return state.umbrellas.slice();
+  return state.umbrellas.filter((item) => state.markerFilter[markerCategory(item)] !== false);
 }
 
 function render() {
   const items = filteredUmbrellas();
 
-  if (!items.some((item) => item.id === state.selectedId)) {
+  if (!state.umbrellas.some((item) => item.id === state.selectedId)) {
     state.selectedId = null;
   }
-  if (!items.some((item) => item.id === state.focusMarkerId)) {
+  if (!state.umbrellas.some((item) => item.id === state.focusMarkerId)) {
     state.focusMarkerId = null;
   }
 
   renderMapMarkers(items);
   renderFocusImage();
-  // 任务6：renderArchive 现在是统一分发器（内部按标签决定渲染 fieldwork/合并/投稿），
-  // 不再单独调 renderContributedArchive / syncArchiveScope。
-  renderArchive();
+  // 档案页隐藏时只标脏不重画 188 张卡片，切到档案页时由顶栏切换逻辑补渲染，避免地图点标点掉帧。
+  if (document.body.classList.contains("view-archive")) {
+    state.archiveDirty = false;
+    renderArchive();
+  } else {
+    state.archiveDirty = true;
+  }
 
   if (els.resultCount) {
     els.resultCount.textContent = `${items.length} item`;
@@ -1698,12 +1707,15 @@ function renderMapMarkers(items) {
       if (performance.now() < (state.suppressMarkerClickUntil || 0)) {
         return;
       }
+      closeMobileMapMenus();
+      closeMapSearchPopover();
       const focusMaskHandoffStartPoint = markerGroupFocusHandoffPoint(
         state.markerGroupFocusId,
         els.mapCanvas.getBoundingClientRect(),
       );
-      applyExpandedMarkerGroupAction(item.markerGroupId
-        ? { type: "member-click", groupId: item.markerGroupId }
+      const currentGroupId = liveItem()?.markerGroupId || "";
+      applyExpandedMarkerGroupAction(currentGroupId
+        ? { type: "member-click", groupId: currentGroupId }
         : { type: "other-marker-click" });
       if (state.editMode) {
         localEditor?.openEditor(id);
@@ -1753,6 +1765,7 @@ function renderMapMarkers(items) {
 }
 
 function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
+  if (!Array.isArray(members) || !members.length) return;
   const center = markerGroupPositionFor(members, siteMarkerGroupSettingsFor(groupId));
   if (!center) return;
   const representative = members[0];
@@ -1786,13 +1799,17 @@ function renderMarkerGroupMarker(groupId, members, { hover = false } = {}) {
     draggable: state.editMode,
   });
   const refreshGroupHover = (isHovered) => {
+    if (!state.markerGroupMarkers.has(groupId)) return;
     const currentMembers = filteredUmbrellas()
       .filter((item) => item.markerGroupId === groupId && hasCoordinates(item))
       .filter((item) => state.markerFilter[markerCategory(item)] !== false);
+    if (!currentMembers.length) return;
     renderMarkerGroupMarker(groupId, currentMembers, { hover: isHovered });
   };
   marker.addListener("click", (event) => {
     event.domEvent?.stopPropagation?.();
+    closeMobileMapMenus();
+    closeMapSearchPopover();
     const currentMembers = filteredUmbrellas()
       .filter((item) => item.markerGroupId === groupId && hasCoordinates(item))
       .filter((item) => state.markerFilter[markerCategory(item)] !== false);
@@ -1912,6 +1929,8 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
   marker.autoClusterData = group;
   marker.addListener("click", (event) => {
     event.domEvent?.stopPropagation?.();
+    closeMobileMapMenus();
+    closeMapSearchPopover();
     if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode({ reason: "group-expand" });
     collapseExpandedMarkerGroups();
     const currentGroup = marker.autoClusterData;
@@ -1938,8 +1957,14 @@ function renderAutoMarkerGroupMarker(group, { hover = false } = {}) {
       revealFocusUI: false,
     });
   });
-  marker.addListener("mouseover", () => renderAutoMarkerGroupMarker(marker.autoClusterData, { hover: true }));
-  marker.addListener("mouseout", () => renderAutoMarkerGroupMarker(marker.autoClusterData));
+  marker.addListener("mouseover", () => {
+    if (!state.autoMarkerGroupMarkers.has(group.id)) return;
+    renderAutoMarkerGroupMarker(marker.autoClusterData, { hover: true });
+  });
+  marker.addListener("mouseout", () => {
+    if (!state.autoMarkerGroupMarkers.has(group.id)) return;
+    renderAutoMarkerGroupMarker(marker.autoClusterData);
+  });
   state.autoMarkerGroupMarkers.set(group.id, marker);
   animateMarkerPopIn(marker, 0);
 }
@@ -2146,6 +2171,7 @@ function stopMarkerGroupFocus() {
 }
 
 function cancelFocusCameraAnimation() {
+  stopEntryZoom?.();
   if (state.cameraAnimationFrame) {
     cancelAnimationFrame(state.cameraAnimationFrame);
     state.cameraAnimationFrame = null;
@@ -2354,9 +2380,20 @@ function selectUmbrella(id, options = {}) {
     return;
   }
 
+  cancelSheetExit?.();
   if (options.focus) {
+    closeMobileMapMenus();
+    closeMapSearchPopover();
+    const targetItem = state.umbrellas.find((entry) => entry.id === id);
+    if (targetItem) {
+      const cat = markerCategory(targetItem);
+      if (state.markerFilter[cat] === false) {
+        state.markerFilter[cat] = true;
+        syncMarkerFilter();
+      }
+    }
     if (state.focusMarkerId !== id) hideMobileFocusGestureTip();
-    revealMarkerGroupForSelection(state.umbrellas.find((entry) => entry.id === id));
+    revealMarkerGroupForSelection(targetItem);
   }
 
   // 用户 bug 修复：已经在某标点的详情页时，再次点击同一个标点（不论是否平移/缩放过地图），
@@ -2719,6 +2756,10 @@ function setupMobileDoubleTapZoomGuard() {
 
 function dismissFocusAfterUserMapInteraction(interactionType) {
   closeMobileMapMenus();
+  closeMapSearchPopover();
+  if (interactionType === "dragstart" || interactionType === "zoom_changed") {
+    stopEntryZoom?.();
+  }
   if (interactionType === "dragstart" && (state.cameraAnimationFrame || state.markerGroupCameraAnimating || state.isFocusCameraAnimating)) {
     cancelFocusCameraAnimation();
   }
@@ -2881,6 +2922,7 @@ function animateMarkerToFocus(item, options = {}) {
   if (!hasCoordinates(item)) {
     return;
   }
+  stopEntryZoom?.();
   const onComplete = options.onComplete;
   state.markerGroupCameraAnimating = Boolean(onComplete);
   const finish = () => {
@@ -3091,7 +3133,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=859", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=860", { updateViaCache: "none" });
   }
 }
 
@@ -3139,6 +3181,11 @@ function registerServiceWorker() {
           return;
         }
         e.preventDefault();
+        return;
+      }
+      // 搜索结果气泡列表：手机端结果超出高度时放行原生滑动（欢迎页保持禁止滑动）
+      const searchResults = target.closest(".map-search-results");
+      if (searchResults && searchResults.scrollHeight > searchResults.clientHeight + 1) {
         return;
       }
       // 展开列表：仅当列表自身可滚动时放行
@@ -3196,6 +3243,7 @@ const {
   goToNextNearestUmbrella: () => goToNextNearestUmbrella(),
   syncMapTypeButton: () => syncMapTypeButton(),
   render,
+  renderArchive: () => renderArchive(),
 });
 
 const {
@@ -3243,6 +3291,7 @@ const {
   requestWelcomeLocation,
   enterSite,
   playEntryZoom,
+  stopEntryZoom,
   getInitialMapCenter,
   goToMyLocation,
   goToRandomMarker,
@@ -3331,11 +3380,10 @@ const {
   state,
   els,
   MARKER_COLORS,
+  getMarkerSettings: () => activeMarkerSettings(),
+  syncMarkerFilter,
   attachBubbleShape,
   escapeHtml,
-  hasCoordinates,
-  closeFocusMode,
-  animateMarkerToFocus,
   selectUmbrella,
   markerCategory,
   closeNavMenu,
@@ -3364,6 +3412,7 @@ const {
   setFocusSheetRaised,
   syncFocusSheetRaisedByImage,
   setSheetState,
+  cancelSheetExit,
   setupSheetGestures,
 } = createFocusSheetController({
   mobileSheetQuery,

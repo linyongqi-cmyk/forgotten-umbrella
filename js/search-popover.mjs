@@ -5,17 +5,49 @@ export function createMapSearchPopover({
   state,
   els,
   MARKER_COLORS,
+  getMarkerSettings,
+  syncMarkerFilter,
   attachBubbleShape,
   escapeHtml,
-  hasCoordinates,
-  closeFocusMode,
-  animateMarkerToFocus,
   selectUmbrella,
   markerCategory,
   closeNavMenu,
   closeMarkerFilterMenu,
 }) {
   const mapSearchState = { popover: null, input: null, list: null, clearBtn: null, open: false };
+
+  function searchDotColor(cat) {
+    const cfg = getMarkerSettings?.()?.categories?.[cat];
+    return (
+      cfg?.regionColors?.region1 ||
+      cfg?.lineColors?.line2 ||
+      cfg?.lineColors?.line1 ||
+      MARKER_COLORS[cat] ||
+      "#d95d42"
+    );
+  }
+
+  function extractNarrativeTexts(u) {
+    const out = [];
+    const blocks = Array.isArray(u?.blocks) ? u.blocks : [];
+    const preferEn = state.lang === "en";
+    for (const b of blocks) {
+      if (b?.type !== "text" && b?.type !== "dialogue") continue;
+      if (b.text && typeof b.text === "object") {
+        const ordered = preferEn ? [b.text.en, b.text.ja] : [b.text.ja, b.text.en];
+        for (const t of ordered) {
+          const clean = String(t || "").trim();
+          if (clean) out.push(clean);
+        }
+      } else {
+        const clean = String(b?.text || "").trim();
+        if (clean) out.push(clean);
+      }
+    }
+    const legacy = String(u?.story || "").trim();
+    if (legacy && !out.includes(legacy)) out.push(legacy);
+    return out;
+  }
 
   function highlightSearchSnippet(text, query, maxBefore = 18) {
     const raw = String(text || "");
@@ -75,19 +107,14 @@ export function createMapSearchPopover({
       const id = row.dataset.searchId;
       closeMapSearchPopover();
       const item = state.umbrellas.find((u) => u.id === id);
-      if (item && hasCoordinates(item) && state.googleReady && state.map) {
-        if (els.mapView?.classList.contains("is-focus-mode")) {
-          closeFocusMode({ reason: "switch-marker" });
+      if (item) {
+        const cat = markerCategory(item);
+        if (state.markerFilter[cat] === false) {
+          state.markerFilter[cat] = true;
+          syncMarkerFilter?.();
         }
-        animateMarkerToFocus(item, {
-          revealFocusUI: false,
-          onComplete: () => {
-            selectUmbrella(id, { focus: true });
-          },
-        });
-      } else {
-        selectUmbrella(id, { focus: true });
       }
+      selectUmbrella(id, { focus: true });
     });
     document.addEventListener("click", (event) => {
       if (!mapSearchState.open) return;
@@ -142,6 +169,7 @@ export function createMapSearchPopover({
       const unitsText = (u.umbrellaUnits || [])
         .map((unit) => [unit.color, unit.colorDetail, unit.kind, ...(unit.status || []), unit.statusOther].join(" "))
         .join(" ");
+      const narrativeTexts = extractNarrativeTexts(u);
       const hay = [
         u.id,
         u.displayId,
@@ -151,7 +179,7 @@ export function createMapSearchPopover({
         u.prefecture,
         u.adminArea,
         u.category,
-        u.story,
+        ...narrativeTexts,
         unitsText,
       ]
         .filter(Boolean)
@@ -169,19 +197,22 @@ export function createMapSearchPopover({
     mapSearchState.list.innerHTML = shown
       .map((u) => {
         const cat = markerCategory(u);
-        const color = MARKER_COLORS[cat] || "#d95d42";
+        const color = searchDotColor(cat);
         const title = (isJa ? u.title?.ja : u.title?.en) || u.title?.ja || u.title?.en || "";
         const primary = title ? `${u.displayId || u.id} · ${title}` : u.displayId || u.id;
         const unitsText = (u.umbrellaUnits || [])
           .map((unit) => [unit.color, unit.colorDetail, unit.kind, ...(unit.status || []), unit.statusOther].filter(Boolean).join(" "))
           .filter(Boolean)
           .join(" / ");
-        const subDefault = [u.locationText, u.submissionTime?.slice(0, 10)].filter(Boolean).join(" · ");
+        const narrativeTexts = extractNarrativeTexts(u);
+        const matchedNarrative = narrativeTexts.find((t) => t.toLowerCase().includes(q));
+        const dateStr = (u.submissionTime || u.time || "").slice(0, 10);
+        const subDefault = [u.locationText, dateStr].filter(Boolean).join(" · ");
         let subHtml = "";
         if (u.locationText && u.locationText.toLowerCase().includes(q)) {
           subHtml = highlightSearchSnippet(u.locationText, q, 18);
-        } else if (u.story && u.story.toLowerCase().includes(q)) {
-          subHtml = highlightSearchSnippet(u.story.replace(/\s+/g, " "), q, 16);
+        } else if (matchedNarrative) {
+          subHtml = highlightSearchSnippet(matchedNarrative.replace(/\s+/g, " "), q, 16);
         } else if (unitsText && unitsText.toLowerCase().includes(q)) {
           subHtml = highlightSearchSnippet(unitsText, q, 16);
         } else if (u.category && u.category.toLowerCase().includes(q)) {

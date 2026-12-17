@@ -52,12 +52,19 @@ function statsValueLabel(dim, value) {
 
 function statsOrderValues(values, dim) {
   if (dim === "type") {
-    return values.sort((a, b) => STATS_TYPE_ORDER.indexOf(a) - STATS_TYPE_ORDER.indexOf(b));
+    const order = (v) => {
+      const idx = STATS_TYPE_ORDER.indexOf(v);
+      return idx === -1 ? STATS_TYPE_ORDER.length : idx;
+    };
+    return values.sort((a, b) => order(a) - order(b) || String(a).localeCompare(String(b)));
   }
   if (dim === "month") {
     return values.sort();
   }
-  const trailing = (v) => (v === "unknown" || v === "no-time" ? 1 : 0);
+  const trailing = (v) => {
+    const low = String(v || "").toLowerCase();
+    return low === "unknown" || low === "no-time" ? 1 : 0;
+  };
   return values.sort((a, b) => trailing(a) - trailing(b) || String(a).localeCompare(String(b)));
 }
 
@@ -101,9 +108,10 @@ export function createStatsRenderer({
         Number.isInteger(n) && n >= 1 ? applyUnitInheritance(item.umbrellaCount, raw) : raw.length ? raw : [{}];
       desc.forEach((u, i) => {
         const rawUnit = raw[i] || {};
-        const inheritedBlank = i > 0 && !rawUnit.color && !rawUnit.kind;
+        const ownStatus = Array.isArray(rawUnit.status) ? rawUnit.status.filter(Boolean) : [];
+        const inheritedBlank = i > 0 && !rawUnit.color && !rawUnit.kind && !ownStatus.length;
         const src = inheritedBlank ? first : rawUnit;
-        const status = Array.isArray(src.status) && src.status.length ? src.status.slice() : ["unknown"];
+        const status = normalizeStateValues(src);
         units.push({
           type: item.type || "unknown",
           object: statsObjectCategory(u),
@@ -243,7 +251,8 @@ export function createStatsRenderer({
     const first = raw[0] || {};
     return desc.map((u, i) => {
       const rawUnit = raw[i] || {};
-      const inheritedBlank = i > 0 && !rawUnit.color && !rawUnit.kind;
+      const ownStatus = Array.isArray(rawUnit.status) ? rawUnit.status.filter(Boolean) : [];
+      const inheritedBlank = i > 0 && !rawUnit.color && !rawUnit.kind && !ownStatus.length;
       const src = inheritedBlank ? first : rawUnit;
       const stateValues = normalizeStateValues(src);
       return {

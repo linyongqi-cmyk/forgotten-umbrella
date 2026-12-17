@@ -40,6 +40,7 @@ export function createArchiveRenderer({
 
     if (useContributed) {
       renderArchiveSecondary([]);
+      updateArchiveModeIntro(document.getElementById("archive-mode-intro"), mode, false);
       state.contributedMode = "stats";
       renderContributedArchive();
       return;
@@ -785,15 +786,17 @@ export function createArchiveRenderer({
   const CARD_ICON_VIDEO =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>';
 
-  // A record "has text" if any of its content blocks is a non-empty paragraph
-  // (blocks store {ja,en}); fall back to the legacy joined story string.
+  // A record "has text" if any of its content blocks is a non-empty paragraph or
+  // dialogue (blocks store {ja,en}); fall back to the legacy joined story string.
   function recordHasText(item) {
     const blocks = Array.isArray(item.blocks) ? item.blocks : [];
     const hasBlockText = blocks.some((b) => {
-      if (b.type !== "text") {
+      if (b?.type !== "text" && b?.type !== "dialogue") {
         return false;
       }
-      return typeof b.text === "object" ? Boolean(b.text?.ja || b.text?.en) : Boolean(String(b.text || "").trim());
+      return b.text && typeof b.text === "object"
+        ? Boolean(String(b.text.ja || "").trim() || String(b.text.en || "").trim())
+        : Boolean(String(b.text || "").trim());
     });
     return hasBlockText || Boolean((item.story || "").trim());
   }

@@ -135,8 +135,8 @@ export function createBlurAdjustController({
     const validItems = filteredUmbrellas().filter(hasCoordinates);
     if (!validItems.length) return;
     const preferred = kind === "approx"
-      ? validItems.filter((item) => Boolean(item.approxLocation) || item.category === "submission-approx")
-      : validItems.filter((item) => !item.approxLocation && item.category !== "submission-approx");
+      ? validItems.filter((item) => Boolean(item.blurApprox))
+      : validItems.filter((item) => !item.blurApprox);
     const pool = preferred.length ? preferred : validItems;
     let nearest = pool[0];
     let bestDist = Infinity;

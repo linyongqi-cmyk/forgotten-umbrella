@@ -412,8 +412,8 @@ export function normalizeMedia(item) {
     file: entry.file || (entry.src || item.image || "").split("/").pop() || "",
     src: entry.src || item.image,
     thumb: entry.thumb || entry.src || item.thumb || item.image,
-    // 原图（放大后渐进式加载替换 src）。缺失则退回 src（视频/无生成物时）。
-    original: entry.original || item.imageOriginal || entry.src || item.image,
+    // 原图（放大后渐进式加载替换 src）。缺失则退回 src（视频/无生成物时），不要误退回封面主图原图。
+    original: entry.original || entry.src || item.imageOriginal || item.image,
     role: entry.role || (index === 0 ? "primary" : "detail"),
     title: entry.title || "",
     photoTime: entry.photoTime || "",

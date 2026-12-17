@@ -151,11 +151,22 @@ export function createGeoNavigationController({
     }
   }
 
+  let entryZoomFrame = 0;
+  let lastAppliedStylesJson = "";
+
+  function stopEntryZoom() {
+    if (entryZoomFrame) {
+      cancelAnimationFrame(entryZoomFrame);
+      entryZoomFrame = 0;
+    }
+  }
+
   function playEntryZoom() {
     if (state.entryZoomPlayed || !state.googleReady || !state.map) {
       return;
     }
     state.entryZoomPlayed = true;
+    stopEntryZoom();
 
     const startCenterObj = state.map.getCenter();
     const startLat = startCenterObj ? startCenterObj.lat() : ENTRY_JAPAN_CENTER.lat;
@@ -165,6 +176,7 @@ export function createGeoNavigationController({
     const deltaZoom = endZoom - ENTRY_START_ZOOM;
     const startTime = performance.now();
     const step = (now) => {
+      if (!entryZoomFrame) return;
       const t = Math.min((now - startTime) / ENTRY_ZOOM_ANIMATION_MS, 1);
       const eased = easeInOutCubic(t);
       const centerWeight =
@@ -179,13 +191,14 @@ export function createGeoNavigationController({
         lerp(ENTRY_START_ZOOM, endZoom, eased),
       );
       if (t < 1) {
-        requestAnimationFrame(step);
+        entryZoomFrame = requestAnimationFrame(step);
       } else {
+        entryZoomFrame = 0;
         setMapCamera(targetCenter, endZoom);
         flashEntryNotice();
       }
     };
-    requestAnimationFrame(step);
+    entryZoomFrame = requestAnimationFrame(step);
   }
 
   function enterSite() {
@@ -215,13 +228,23 @@ export function createGeoNavigationController({
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         if (isInsideJapan(coords)) {
-          state.entryTargetCenter = coords;
-          state.entryTargetZoom = DEFAULT_MAP_ZOOM;
-          state.entryNotice = null;
+          const resolved = resolveInJapanView(coords);
+          state.entryTargetCenter = resolved.center;
+          state.entryTargetZoom = resolved.zoom;
+          state.entryNotice = resolved.notice || null;
         } else {
           state.entryNotice = "outside";
         }
         if (els.welcomeGpsBtn) els.welcomeGpsBtn.hidden = true;
+        if (state.entryZoomPlayed || document.body.classList.contains("is-entered")) {
+          if (state.googleReady && state.map && isInsideJapan(coords)) {
+            stopEntryZoom();
+            state.map.setCenter(state.entryTargetCenter);
+            state.map.setZoom(state.entryTargetZoom);
+          }
+          flashEntryNotice();
+          return;
+        }
         enterSite();
       },
       () => {
@@ -490,16 +513,21 @@ export function createGeoNavigationController({
     return [...base, ...categoryStyleRules()];
   }
 
-  function applyMapCategoryStyles() {
-    if (state.googleReady) {
-      state.map.setOptions({ styles: currentMapStyles() });
+  function applyMapCategoryStyles(force = true) {
+    if (!state.googleReady) return;
+    const styles = currentMapStyles();
+    const stylesJson = JSON.stringify(styles);
+    if (!force && stylesJson === lastAppliedStylesJson) {
+      return;
     }
+    lastAppliedStylesJson = stylesJson;
+    state.map.setOptions({ styles });
   }
 
   function applyMapType() {
     if (state.googleReady) {
       state.map.setMapTypeId(effectiveMapTypeId());
-      state.map.setOptions({ styles: currentMapStyles() });
+      applyMapCategoryStyles(true);
     }
   }
 
@@ -508,7 +536,7 @@ export function createGeoNavigationController({
       return;
     }
     if (anyCategoryHasThreshold()) {
-      applyMapCategoryStyles();
+      applyMapCategoryStyles(false);
     }
   }
 
@@ -565,6 +593,7 @@ export function createGeoNavigationController({
     requestWelcomeLocation,
     enterSite,
     playEntryZoom,
+    stopEntryZoom,
     getInitialMapCenter,
     flashMapToast,
     goToMyLocation,

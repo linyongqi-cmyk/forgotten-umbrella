@@ -165,7 +165,7 @@ function mergeMapCategorySet(target, saved) {
     const s = saved[c.key];
     if (s && typeof s === "object") {
       if (MAP_VIS_CYCLE.includes(s.vis)) target[c.key].vis = s.vis;
-      if (s.zoom === "" || Number.isFinite(Number(s.zoom))) target[c.key].zoom = s.zoom === "" ? "" : Number(s.zoom);
+      if (s.zoom == null || s.zoom === "" || Number.isFinite(Number(s.zoom))) target[c.key].zoom = s.zoom == null || s.zoom === "" ? "" : Number(s.zoom);
       if (s.zoomMax === "" || Number.isFinite(Number(s.zoomMax))) target[c.key].zoomMax = s.zoomMax == null || s.zoomMax === "" ? "" : Number(s.zoomMax);
     }
   });

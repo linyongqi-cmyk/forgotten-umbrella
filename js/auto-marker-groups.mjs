@@ -25,9 +25,13 @@ export function autoMarkerGroupFocusTarget(group, currentZoom, {
   const startZoom = Number(currentZoom);
   if (![lat, lng, zoom, startZoom].every(Number.isFinite)) return null;
   const fitZoom = autoMarkerGroupFitZoom(screenPoints, viewportWidth, viewportHeight, startZoom, fillRatio);
+  const rawTarget = Math.max(startZoom, zoom, fitZoom ?? startZoom);
+  const targetZoom = rawTarget <= startZoom && startZoom < 18
+    ? Math.min(18, startZoom + 1)
+    : Math.min(18, rawTarget);
   return {
     coordinates: { lat, lng },
-    targetZoom: Math.min(18, Math.max(startZoom, zoom, fitZoom ?? startZoom)),
+    targetZoom,
   };
 }
 

@@ -72,6 +72,7 @@ export function createTopbarAboutController({
   goToNextNearestUmbrella,
   syncMapTypeButton,
   render,
+  renderArchive,
 }) {
   let topbarCompactLevel = 0;
   let topbarLastHasNearest = false;
@@ -508,6 +509,13 @@ export function createTopbarAboutController({
         document.body.classList.remove("view-map", "view-archive");
         document.body.classList.add("view-about");
         syncTopbarCollapse();
+      } else if (!aboutModalOpen && isDesktopAboutModal() && document.body.classList.contains("view-about")) {
+        const returnView = aboutModalReturnView === "archive" ? "archive" : "map";
+        els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${returnView}-view`));
+        document.body.classList.remove("view-about");
+        document.body.classList.toggle("view-map", returnView === "map");
+        document.body.classList.toggle("view-archive", returnView === "archive");
+        openAboutModal();
       }
     });
     if (els.mapFilterPanel) attachBubbleShape(els.mapFilterPanel);
@@ -579,6 +587,10 @@ export function createTopbarAboutController({
         document.body.classList.toggle("view-map", view === "map");
         document.body.classList.toggle("view-archive", view === "archive");
         document.body.classList.toggle("view-about", view === "about");
+        if (view === "archive" && state.archiveDirty) {
+          state.archiveDirty = false;
+          renderArchive?.();
+        }
         syncTopbarCollapse();
         getMapLegendHint()?.onContextChange();
         if (changedView) window.scrollTo({ top: 0, behavior: "instant" });

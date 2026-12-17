@@ -2,7 +2,12 @@
 import { COLOR_NEEDS_DETAIL, COUNT_WORDS } from "./ui-constants.mjs";
 
 export function hasCoordinates(item) {
-  return Number.isFinite(Number(item.coordinates?.lat)) && Number.isFinite(Number(item.coordinates?.lng));
+  const lat = item?.coordinates?.lat;
+  const lng = item?.coordinates?.lng;
+  if (lat === null || lat === undefined || lat === "" || lng === null || lng === undefined || lng === "") {
+    return false;
+  }
+  return Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
 }
 
 export function formatCategoryType(item) {

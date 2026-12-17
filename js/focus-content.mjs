@@ -262,18 +262,15 @@ export function createFocusContentController({
     if (!scroll || !hint) {
       return;
     }
-    const hasExtraContent = Boolean(
-      scroll.querySelector(
-        ".focus-dialogue:not([hidden]), .focus-story:not([hidden]), .focus-link a, .focus-block, .focus-photo, video, .focus-blocks p:not(:empty)",
-      ),
-    );
-    // 只有封面一张图（正文区没有任何块）：强制不可滚动（滚回顶部 + CSS 锁住）。
+    // 只有封面一张图（正文区没有任何块且没有关联链接）：强制不可滚动（滚回顶部 + CSS 锁住）。
     const captionInner = scroll.querySelector(".focus-caption-inner");
-    const isSingle = !captionInner || captionInner.children.length === 0;
+    const hasArticleBlocks = Boolean(captionInner && captionInner.children.length > 0);
+    const hasLink = Boolean(scroll.querySelector(".focus-link a"));
+    const isSingle = !hasArticleBlocks && !hasLink;
     els.focusPanel?.classList.toggle("is-focus-single", isSingle);
     if (isSingle && scroll.scrollTop !== 0) scroll.scrollTop = 0;
     const scrollable = scroll.scrollHeight - scroll.clientHeight;
-    const overflowing = !isSingle && hasExtraContent && scrollable > 8;
+    const overflowing = !isSingle && scrollable > 8;
     const hasBefore = scroll.scrollTop > 8;
     const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 8;
     const expanded = els.focusPanel?.classList.contains("is-expanded");

@@ -178,14 +178,31 @@ export function createFocusSheetController({
     if (nextFull !== s.startFull && Math.abs(s.dy) >= 30) hideMobileFocusGestureTip();
   }
 
+  let sheetExitTimer = 0;
+
+  function cancelSheetExit() {
+    if (sheetExitTimer) {
+      window.clearTimeout(sheetExitTimer);
+      sheetExitTimer = 0;
+    }
+    const panel = els.focusPanel;
+    if (panel?.classList.contains("is-sheet-exiting")) {
+      panel.classList.remove("is-sheet-exiting");
+      panel.style.transform = "";
+      panel.style.opacity = "";
+    }
+  }
+
   function animateSheetExit() {
     hideMobileFocusGestureTip();
+    cancelSheetExit();
     const panel = els.focusPanel;
     panel.classList.remove("is-sheet-dragging");
     panel.classList.add("is-sheet-exiting");
     panel.style.transform = "translateY(110%)";
     panel.style.opacity = "0";
-    window.setTimeout(() => {
+    sheetExitTimer = window.setTimeout(() => {
+      sheetExitTimer = 0;
       setSheetState("peek");
       closeFocusMode({ resetZoom: true });
     }, sheetTuning.sheetExitMs);
@@ -294,6 +311,7 @@ export function createFocusSheetController({
     setFocusSheetRaised,
     syncFocusSheetRaisedByImage,
     setSheetState,
+    cancelSheetExit,
     setupSheetGestures,
   };
 }

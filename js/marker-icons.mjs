@@ -230,6 +230,9 @@ export function createMarkerIconController({
   hasCoordinates,
 }) {
   const markerIconCache = new Map();
+  const MAX_MARKER_ICON_CACHE = 320;
+  let cachedSettingsRef = null;
+  let cachedSanitizedSettings = null;
 
   function flagColorFor(item) {
     return state.editMode && item && FLAG_COLORS[item.editFlag] ? FLAG_COLORS[item.editFlag] : null;
@@ -284,7 +287,13 @@ export function createMarkerIconController({
   }
 
   function activeMarkerSettings() {
-    return sanitizeMarkerSettings(getMarkerSettings());
+    const raw = getMarkerSettings();
+    if (cachedSanitizedSettings && raw === cachedSettingsRef) {
+      return cachedSanitizedSettings;
+    }
+    cachedSettingsRef = raw;
+    cachedSanitizedSettings = sanitizeMarkerSettings(raw);
+    return cachedSanitizedSettings;
   }
 
   function markerSvgForCategory(category) {
@@ -360,9 +369,13 @@ export function createMarkerIconController({
 
   function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null, countText = null) {
     const settings = activeMarkerSettings();
-    const key = JSON.stringify({ category, overrideColor, stateKey, transition, partColors, countText, settings });
-    if (markerIconCache.has(key)) {
-      return markerIconCache.get(key);
+    const isTransitionFrame = Boolean(transition);
+    let key = "";
+    if (!isTransitionFrame) {
+      key = JSON.stringify({ category, overrideColor, stateKey, partColors, countText, settings });
+      if (markerIconCache.has(key)) {
+        return markerIconCache.get(key);
+      }
     }
     const svg = markerSvgMarkup(category, {
       overrideColor,
@@ -375,7 +388,13 @@ export function createMarkerIconController({
       countText,
     });
     const url = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-    markerIconCache.set(key, url);
+    if (!isTransitionFrame) {
+      if (markerIconCache.size >= MAX_MARKER_ICON_CACHE) {
+        const oldestKey = markerIconCache.keys().next().value;
+        if (oldestKey !== undefined) markerIconCache.delete(oldestKey);
+      }
+      markerIconCache.set(key, url);
+    }
     return url;
   }
 

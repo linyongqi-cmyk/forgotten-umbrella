@@ -20,6 +20,17 @@ export function createLightboxController({
   formatMediaCaptionTime,
   recenterFocusedMarker,
 }) {
+  let clearReturnCleanup = null;
+  let clearFlipCleanup = null;
+
+  function queryMediaElement(file) {
+    if (!file || !els.focusCaption) return null;
+    const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(file)
+      : String(file).replace(/["\\]/g, "\\$&");
+    return els.focusCaption.querySelector(`img[data-media-file="${escaped}"], video[data-media-file="${escaped}"]`);
+  }
+
   // Entry point from clicking the cover image — expand at the cover's position.
   function openExpandedImage() {
     const list = state.focusMediaList || [];
@@ -51,7 +62,7 @@ export function createLightboxController({
       if (nextMedia.role === "primary" || nextIndex === 0) {
         originEl = els.focusPanel.querySelector(".focus-image-frame");
       } else if (nextMedia.file) {
-        originEl = els.focusCaption?.querySelector(`img[data-media-file="${nextMedia.file}"]`) || els.focusPanel.querySelector(".focus-image-frame");
+        originEl = queryMediaElement(nextMedia.file) || els.focusPanel.querySelector(".focus-image-frame");
       }
     }
     const originRect = originEl?.getBoundingClientRect();
@@ -366,16 +377,29 @@ export function createLightboxController({
     }
     // 等滚动位置与封面图全部恢复完毕后，再单次淡入显示详情面板，避免先闪一帧顶部再跳位置。
     if (els.focusPanel) {
+      clearReturnCleanup?.();
+      clearReturnCleanup = null;
       if (withReturnFade) {
         els.focusPanel.getBoundingClientRect();
         els.focusPanel.style.transition = "opacity 160ms cubic-bezier(0.23, 1, 0.32, 1)";
         els.focusPanel.style.opacity = "";
-        const clearReturn = (event) => {
-          if (event && (event.target !== els.focusPanel || event.propertyName !== "opacity")) return;
-          els.focusPanel.style.transition = "";
-          els.focusPanel.removeEventListener("transitionend", clearReturn);
+        let done = false;
+        let fallbackTimer = 0;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          window.clearTimeout(fallbackTimer);
+          els.focusPanel?.removeEventListener("transitionend", onEnd);
+          if (els.focusPanel) els.focusPanel.style.transition = "";
+          if (clearReturnCleanup === finish) clearReturnCleanup = null;
         };
-        els.focusPanel.addEventListener("transitionend", clearReturn);
+        const onEnd = (event) => {
+          if (event && (event.target !== els.focusPanel || event.propertyName !== "opacity")) return;
+          finish();
+        };
+        clearReturnCleanup = finish;
+        els.focusPanel.addEventListener("transitionend", onEnd);
+        fallbackTimer = window.setTimeout(finish, 260);
       } else {
         els.focusPanel.style.transition = "";
         els.focusPanel.style.opacity = "";
@@ -396,7 +420,7 @@ export function createLightboxController({
       scroll.scrollTo({ top: 0 });
       return;
     }
-    const fig = els.focusCaption?.querySelector(`img[data-media-file="${media.file}"]`)?.closest(".focus-photo");
+    const fig = queryMediaElement(media.file)?.closest(".focus-photo");
     if (!fig) {
       return;
     }
@@ -490,6 +514,8 @@ export function createLightboxController({
     if (!withTranslate && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) {
       return; // same size — nothing to morph
     }
+    clearFlipCleanup?.();
+    clearFlipCleanup = null;
     panel.style.transition = "none";
     panel.style.transform = withTranslate
       ? `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`
@@ -497,13 +523,24 @@ export function createLightboxController({
     panel.getBoundingClientRect(); // commit the inverted state
     panel.style.transition = `transform ${duration}ms cubic-bezier(0.23, 1, 0.32, 1)`;
     panel.style.transform = withTranslate ? "translate(0px, 0px) scale(1, 1)" : "scale(1, 1)";
-    const clear = (event) => {
-      if (event && (event.target !== panel || event.propertyName !== "transform")) return;
+    let done = false;
+    let fallbackTimer = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.clearTimeout(fallbackTimer);
+      panel.removeEventListener("transitionend", onEnd);
       panel.style.transition = "";
       panel.style.transform = "";
-      panel.removeEventListener("transitionend", clear);
+      if (clearFlipCleanup === finish) clearFlipCleanup = null;
     };
-    panel.addEventListener("transitionend", clear);
+    const onEnd = (event) => {
+      if (event && (event.target !== panel || event.propertyName !== "transform")) return;
+      finish();
+    };
+    clearFlipCleanup = finish;
+    panel.addEventListener("transitionend", onEnd);
+    fallbackTimer = window.setTimeout(finish, duration + 120);
   }
 
   function updateExpandedImageTransform() {

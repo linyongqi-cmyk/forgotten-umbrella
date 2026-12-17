@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v859";
+const CACHE_NAME = "forgotten-umbrella-v860";
 const ASSETS = [
   ".",
   "index.html",
@@ -61,20 +61,25 @@ self.addEventListener("fetch", (event) => {
   }
 
   const requestUrl = new URL(event.request.url);
+  // 跨站请求（如 Google Maps API / 瓦片）与视频分段请求直接放行给浏览器原生处理，不拦截。
+  if (requestUrl.origin !== self.location.origin || event.request.headers.has("range")) {
+    return;
+  }
   if (
-    requestUrl.origin === self.location.origin &&
-    (requestUrl.pathname.startsWith("/book-studio") || requestUrl.pathname.startsWith("/api/"))
+    requestUrl.pathname.startsWith("/book-studio") ||
+    requestUrl.pathname.startsWith("/api/") ||
+    /\.(?:mp4|mov|webm|m4v)$/i.test(requestUrl.pathname)
   ) {
     return;
   }
   const isAppShellRequest =
-    requestUrl.origin === self.location.origin &&
-    (requestUrl.pathname.endsWith(".html") ||
-      requestUrl.pathname.endsWith(".css") ||
-      requestUrl.pathname.endsWith(".js") ||
-      requestUrl.pathname.endsWith(".mjs") ||
-      requestUrl.pathname.endsWith(".json") ||
-      requestUrl.pathname === "/");
+    event.request.mode === "navigate" ||
+    requestUrl.pathname.endsWith("/") ||
+    requestUrl.pathname.endsWith(".html") ||
+    requestUrl.pathname.endsWith(".css") ||
+    requestUrl.pathname.endsWith(".js") ||
+    requestUrl.pathname.endsWith(".mjs") ||
+    requestUrl.pathname.endsWith(".json");
 
   if (isAppShellRequest) {
     event.respondWith(
