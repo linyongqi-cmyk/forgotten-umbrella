@@ -108,32 +108,6 @@ export function createEditorPreviewController({
     </div>`;
   }
 
-  function renderInlineMediaFieldEditor(flowIdx, field) {
-    const block = editor.flow[flowIdx];
-    if (!block || block.kind !== "photo") return null;
-    const isTitle = field === "title";
-    const wrap = document.createElement("div");
-    wrap.className = "editor-inline-editor editor-preview-media-meta";
-    wrap.innerHTML = `
-      <div class="editor-meta-inline-row">
-        <span class="editor-meta-title">${isTitle ? "小标题" : "时间"}</span>
-        <input type="text" value="${escapeHtml(isTitle ? (block.title || "") : (block.time || ""))}" placeholder="${isTitle ? "填了即显示，留空不显示" : "如 2026-04-24T18:14:04+09:00"}" />
-        <button type="button" class="editor-inline-btn is-done" data-meta-done>完成</button>
-      </div>`;
-    const inp = wrap.querySelector("input");
-    inp.addEventListener("input", () => {
-      if (isTitle) block.title = inp.value;
-      else block.time = inp.value;
-      renderFlow();
-      markEditorDirty();
-    });
-    wrap.querySelector("[data-meta-done]").addEventListener("click", () => {
-      editor.inlineMediaField = null;
-      renderEditorPreview();
-    });
-    return wrap;
-  }
-
   function renderSortPopover() {
     if (!editor.sortPopoverList) return;
     if (!editor.flow.length) {
@@ -306,11 +280,6 @@ export function createEditorPreviewController({
       .map((b, i) => (b.kind === "photo" && i !== coverFlowIdx ? i : -1))
       .filter((i) => i >= 0);
     const inlineFigures = editor.previewInner.querySelectorAll("figure.focus-photo, .focus-inline-figure, .focus-media-block");
-    if (coverFlowIdx >= 0 && editor.inlineMediaField?.idx === coverFlowIdx) {
-      const coverWrap = editor.previewInner.querySelector(".editor-preview-cover");
-      const metaBox = renderInlineMediaFieldEditor(coverFlowIdx, editor.inlineMediaField.field);
-      if (coverWrap && metaBox) coverWrap.after(metaBox);
-    }
 
     inlineFigures.forEach((fig, i) => {
       const fIdx = nonCoverMediaIndices[i];
@@ -321,10 +290,6 @@ export function createEditorPreviewController({
         fig.classList.add("is-png-preview");
       }
       fig.insertAdjacentHTML("beforeend", previewMediaToolbarHtml(fIdx));
-      if (editor.inlineMediaField?.idx === fIdx) {
-        const metaBox = renderInlineMediaFieldEditor(fIdx, editor.inlineMediaField.field);
-        if (metaBox) fig.after(metaBox);
-      }
     });
 
     // 给正文里的所有段落（含单块内多自然段）和对话挂上「点击原地编辑」能力

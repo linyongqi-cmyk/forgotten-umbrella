@@ -26,10 +26,6 @@ export function getOriginDir() {
   return DEFAULT_ORIGIN_DIR;
 }
 
-export function getUnmatchedDir() {
-  return path.join(path.dirname(getOriginDir()), "origin-unmatched");
-}
-
 function readExifDateFast(filePath) {
   let fd;
   try {
@@ -57,6 +53,86 @@ function readExifDateFast(filePath) {
       }
     }
   }
+}
+
+function parseExifRawTs(raw) {
+  const m = String(raw || "").match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})$/);
+  if (!m) return null;
+  const ts = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}`);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+function parseExifDisplayTs(display) {
+  const m = String(display || "").match(/^(\d{4})\.(\d{2})\.(\d{2}),\s*(\d{2}):(\d{2})$/);
+  if (!m) return null;
+  const ts = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00`);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+// 检测 macOS iCloud 已释放到本地外（dataless）的文件，绝不在同步索引阶段 open/read 它们，
+// 否则内核同步回拉 iCloud 文件会整站卡死 server.js 主线程数分钟。
+function listDatalessFileNames(originDir) {
+  const set = new Set();
+  if (process.platform !== "darwin") return set;
+  try {
+    const out = execFileSync(
+      "find",
+      [originDir, "-maxdepth", "1", "-type", "f", "-flags", "+dataless", "-print0"],
+      { encoding: "utf8", maxBuffer: 4 * 1024 * 1024, timeout: 5000 }
+    );
+    for (const full of out.split("\0")) {
+      if (full) set.add(path.basename(full));
+    }
+  } catch {
+    // 非 macOS 或目录不支持标志查询时优雅退回空集合
+  }
+  return set;
+}
+
+// 即使网站记录变动触发重匹配，也复用此前已提取过的逐文件 EXIF（含旧缓存兼容回填），
+// 既避免每次改记录都重扫几百张图，也能保留已被 iCloud 自动释放（dataless）照片的 EXIF。
+function loadPreviousFileExifCache(originDir) {
+  const map = new Map();
+  if (!fs.existsSync(INDEX_CACHE_FILE)) return map;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(INDEX_CACHE_FILE, "utf8"));
+    if (!parsed || (parsed.originDir && parsed.originDir !== originDir)) return map;
+    if (parsed.fileExifCache && typeof parsed.fileExifCache === "object") {
+      for (const [file, info] of Object.entries(parsed.fileExifCache)) {
+        if (info === null) {
+          map.set(file, null);
+        } else if (info && typeof info === "object" && Number.isFinite(info.ts)) {
+          map.set(file, { raw: info.raw || "", display: info.display || "", ts: info.ts });
+        }
+      }
+    }
+    if (Array.isArray(parsed.unmatched)) {
+      for (const u of parsed.unmatched) {
+        if (!u?.file || map.has(u.file)) continue;
+        const ts = parseExifRawTs(u.exifRaw) ?? parseExifDisplayTs(u.exifDisplay);
+        if (ts != null) {
+          map.set(u.file, { raw: u.exifRaw || "", display: u.exifDisplay || "", ts });
+        } else if (u.hasExif === false) {
+          map.set(u.file, null);
+        }
+      }
+    }
+    if (parsed.byRecord && typeof parsed.byRecord === "object") {
+      for (const list of Object.values(parsed.byRecord)) {
+        if (!Array.isArray(list)) continue;
+        for (const entry of list) {
+          if (!entry?.file || map.has(entry.file)) continue;
+          const ts = parseExifDisplayTs(entry.exifDisplay);
+          if (ts != null) {
+            map.set(entry.file, { raw: "", display: entry.exifDisplay || "", ts });
+          }
+        }
+      }
+    }
+  } catch {
+    return map;
+  }
+  return map;
 }
 
 function listOriginImageNames(originDir) {
@@ -133,6 +209,22 @@ function extractRecordStems(rec) {
   return stems;
 }
 
+function extractRecordStemTimestamps(rec) {
+  const map = new Map();
+  for (const m of rec.media || []) {
+    if (!m || m.isOrigin || !m.photoTime) continue;
+    const base = path.basename(m.file || "").replace(/\.[^.]+$/, "").toUpperCase();
+    if (!base) continue;
+    const raw = String(m.photoTime).trim();
+    const parsed = Date.parse(raw);
+    const ts = Number.isFinite(parsed)
+      ? parsed
+      : parseExifRawTs(raw) ?? parseExifDisplayTs(raw);
+    if (ts != null) map.set(base, ts);
+  }
+  return map;
+}
+
 export function buildOriginIndex(allOwnRecords, { forceRefresh = false } = {}) {
   const originDir = getOriginDir();
   if (!fs.existsSync(originDir)) {
@@ -159,15 +251,38 @@ export function buildOriginIndex(allOwnRecords, { forceRefresh = false } = {}) {
     key: r.key,
     ts: r.timestamp ?? null,
     stems: extractRecordStems(r),
+    stemTimestamps: extractRecordStemTimestamps(r),
     anchors: [],
     extras: [],
   }));
-  const recByKey = new Map(recEntries.map((e) => [e.key, e]));
+
+  const prevExifCache = loadPreviousFileExifCache(originDir);
+  const datalessFiles = listDatalessFileNames(originDir);
+  const nextExifCache = {};
+  let skippedDataless = 0;
 
   const items = fileNames.map((file) => {
     const stem = file.replace(/\.[^.]+$/, "").toUpperCase();
     const numMatch = stem.match(/^IMG_(\d+)/);
-    const exif = readExifDateFast(path.join(originDir, file));
+    const isDataless = datalessFiles.has(file);
+    let exif = null;
+    if (isDataless) {
+      // iCloud 云端占位文件：有旧缓存直接复用，绝不同步 open/read 触发阻塞下载
+      if (prevExifCache.has(file)) {
+        exif = prevExifCache.get(file);
+      } else {
+        skippedDataless++;
+      }
+    } else if (!forceRefresh && prevExifCache.has(file)) {
+      exif = prevExifCache.get(file);
+    } else {
+      exif = readExifDateFast(path.join(originDir, file));
+    }
+    if (exif) {
+      nextExifCache[file] = { raw: exif.raw || "", display: exif.display || "", ts: exif.ts };
+    } else if (!isDataless) {
+      nextExifCache[file] = null;
+    }
     return {
       file,
       stem,
@@ -207,8 +322,9 @@ export function buildOriginIndex(allOwnRecords, { forceRefresh = false } = {}) {
     }
     it.assigned = chosen.key;
     it.kind = "already_in_site";
-    if (it.num !== null && it.exifTs != null) {
-      chosen.anchors.push({ num: it.num, ts: it.exifTs });
+    const anchorTs = it.exifTs ?? chosen.stemTimestamps.get(it.stem) ?? chosen.ts;
+    if (it.num !== null && anchorTs != null) {
+      chosen.anchors.push({ num: it.num, ts: anchorTs });
     }
   }
 
@@ -314,7 +430,9 @@ export function buildOriginIndex(allOwnRecords, { forceRefresh = false } = {}) {
       matchedExtra,
       matchedRecords,
       unmatched: unmatched.length,
+      skippedDataless,
     },
+    fileExifCache: nextExifCache,
     byRecord,
     unmatched,
   };
@@ -341,58 +459,6 @@ export function buildOriginMediaItems(originEntries) {
       thumbUrl: `/api/book/origin-media?file=${encoded}&size=thumb`,
     };
   });
-}
-
-// 将未自动匹配的 origin 照片复制到独立的 origin-unmatched 文件夹（绝不删除或移动原图）
-export function exportUnmatchedOriginCopies(indexData) {
-  const originDir = getOriginDir();
-  const outRoot = getUnmatchedDir();
-  const noExifDir = path.join(outRoot, "01_缺拍摄时间");
-  const unrecordedDir = path.join(outRoot, "02_未录入网站");
-
-  fs.mkdirSync(noExifDir, { recursive: true });
-  fs.mkdirSync(unrecordedDir, { recursive: true });
-
-  const noExifList = [];
-  const unrecordedList = [];
-  let copied = 0;
-
-  for (const item of indexData.unmatched || []) {
-    const srcAbs = path.join(originDir, item.file);
-    if (!fs.existsSync(srcAbs)) continue;
-    const targetDir = item.hasExif ? unrecordedDir : noExifDir;
-    const destAbs = path.join(targetDir, item.file);
-    if (!fs.existsSync(destAbs)) {
-      fs.copyFileSync(srcAbs, destAbs);
-      copied++;
-    }
-    if (item.hasExif) {
-      unrecordedList.push(`${item.file}  (${item.exifDisplay || item.exifRaw})`);
-    } else {
-      noExifList.push(item.file);
-    }
-  }
-
-  const lines = [
-    "=== 010-Photos/origin 未自动归组照片清单 ===",
-    `生成时间：${new Date().toLocaleString("zh-CN", { hour12: false })}`,
-    "说明：以下文件均为从 010-Photos/origin 复制出的副本（原文件夹一张未删、一张未动），方便你直接翻看核对。",
-    "",
-    `【01_缺拍摄时间】（${noExifList.length} 张，无 EXIF 拍摄时间，为避免挂错伞未自动归组）：`,
-    ...(noExifList.length ? noExifList.map((x) => `  - ${x}`) : ["  （无）"]),
-    "",
-    `【02_未录入网站】（${unrecordedList.length} 张，有拍摄时间但未匹配到网站或隐藏档案中的标点）：`,
-    ...(unrecordedList.length ? unrecordedList.map((x) => `  - ${x}`) : ["  （无）"]),
-    "",
-  ];
-  fs.writeFileSync(path.join(outRoot, "未匹配清单.txt"), lines.join("\n"), "utf8");
-
-  return {
-    outRoot,
-    copied,
-    noExifCount: noExifList.length,
-    unrecordedCount: unrecordedList.length,
-  };
 }
 
 // 供仅本机 GET /api/book/origin-media?file=...&size=thumb|web 调用

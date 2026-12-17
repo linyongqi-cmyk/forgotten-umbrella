@@ -80,97 +80,7 @@ export function contributedSubmitterLabels(items) {
   return labels;
 }
 
-// The 47 Japanese prefectures (romaji, as stored in locationLevels[0]); anything
-// else (China, unknown, …) groups as 海外 / Overseas (item 10).
-const JAPAN_PREFECTURES = new Set([
-  "Hokkaido", "Aomori", "Iwate", "Miyagi", "Akita", "Yamagata", "Fukushima",
-  "Ibaraki", "Tochigi", "Gunma", "Saitama", "Chiba", "Tokyo", "Kanagawa",
-  "Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano", "Gifu",
-  "Shizuoka", "Aichi", "Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara",
-  "Wakayama", "Tottori", "Shimane", "Okayama", "Hiroshima", "Yamaguchi",
-  "Tokushima", "Kagawa", "Ehime", "Kochi", "Fukuoka", "Saga", "Nagasaki",
-  "Kumamoto", "Oita", "Miyazaki", "Kagoshima", "Okinawa",
-]);
-
-export function contributedPlaceLabel(item) {
-  const levels = Array.isArray(item.rawLocationLevels)
-    ? item.rawLocationLevels
-    : Array.isArray(item.locationLevels)
-      ? item.locationLevels
-      : [];
-  const pref = String(levels[0] || "").trim();
-  if (pref.toLowerCase() === "unknown") {
-    return "Unknown";
-  }
-  return JAPAN_PREFECTURES.has(pref) ? pref : "Overseas";
-}
-
-export function createContributedArchiveRenderer({
-  state,
-  els,
-  isMobileSheet,
-  placeGroupSortValue,
-  renderArchivePlaceDesktop,
-  renderMobilePlaceGroup,
-  renderArchivePlainGroup,
-  bindMobilePlaceGroupToggles,
-  bindArchivePlainGroupToggles,
-}) {
-  // Contributed photo time → month group (precise to month, item 10). Loose dates
-  // (dots/commas) are parsed with parseLooseDateParts so they group correctly.
-  function groupContributedByMonth(items) {
-    const groups = new Map();
-    items.forEach((it) => {
-      const parts = parseLooseDateParts(it.time || it.photoTime);
-      const key = parts ? `${parts.y}-${String(parts.mo).padStart(2, "0")}` : "0000-no";
-      const label = parts ? `${parts.y}/${String(parts.mo).padStart(2, "0")}` : state.lang === "ja" ? "時間不明" : "time needed";
-      if (!groups.has(key)) {
-        groups.set(key, { key: `m-${key}`, label, items: [] });
-      }
-      groups.get(key).items.push(it);
-    });
-    return Array.from(groups.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([, g]) => g);
-  }
-
-  // Contributed submission time → month group (item 8, 投稿時間). Same shape as
-  // groupContributedByMonth but keyed on submissionTime instead of the photo time.
-  function groupContributedBySubmission(items) {
-    const groups = new Map();
-    items.forEach((it) => {
-      const parts = parseLooseDateParts(it.submissionTime);
-      const key = parts ? `${parts.y}-${String(parts.mo).padStart(2, "0")}` : "0000-no";
-      const label = parts ? `${parts.y}/${String(parts.mo).padStart(2, "0")}` : state.lang === "ja" ? "時間不明" : "time needed";
-      if (!groups.has(key)) {
-        groups.set(key, { key: `s-${key}`, label, items: [] });
-      }
-      groups.get(key).items.push(it);
-    });
-    return Array.from(groups.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([, g]) => g);
-  }
-
-  // Contributed place → first address level only. Non-Japan / editor "other" free
-  // text is shown as "Overseas"; explicit unknown stays separate.
-  function groupContributedByPlace(items) {
-    const groups = new Map();
-    items.forEach((it) => {
-      const label = contributedPlaceLabel(it);
-      if (!groups.has(label)) {
-        groups.set(label, { key: `c-${label}`, label, items: [] });
-      }
-      groups.get(label).items.push(it);
-    });
-    return Array.from(groups.values()).sort((a, b) => {
-      const rank = (label) => (label === "Unknown" ? 2 : label === "Overseas" ? 1 : 0);
-      const rankDelta = rank(a.label) - rank(b.label);
-      if (rankDelta !== 0) return rankDelta;
-      return placeGroupSortValue(a.label) - placeGroupSortValue(b.label) || b.items.length - a.items.length || a.label.localeCompare(b.label);
-    });
-  }
-
+export function createContributedArchiveRenderer({ state, els }) {
   // Contributed stats overview: contributor / submitted / taken / place. English
   // labels regardless of site language (item 3/9). Default order = contributor
   // alphabetical; submitted/taken/place toggle direction; contributor resets.
@@ -231,58 +141,14 @@ export function createContributedArchiveRenderer({
     </section>`;
   }
 
-  // The contributed Archive scope: a sort toolbar over a photo-card grid, plus a
-  // stats overview table. Place grouping intentionally stays shallower than
-  // Fieldwork: first address level only.
+  // Contributed Archive stats overview table (driven by Stats(Contributed) tab).
   function renderContributedArchive() {
     if (!els.contributedContent) {
       return;
     }
     els.contributedContent.classList.remove("is-mobile-place");
     const items = state.umbrellas.filter((item) => item.submissionType === "contributed");
-    const mode = state.contributedMode || "photo";
-
-    // 任务6：投稿档案原来的独立工具栏取消 —— 现在由档案页统一标签栏的
-    // Stats(投稿) 驱动 state.contributedMode，这里不再自绘工具栏。
-    const toolbar = "";
-
-    if (mode === "stats") {
-      els.contributedContent.innerHTML = toolbar + renderContributedOverview(items);
-      return;
-    }
-
-    // Grouped grid. Contributed Place intentionally stops at the first address
-    // level (Kyoto / Tokyo / overseas); Fieldwork keeps the full hierarchy.
-    let groups =
-      mode === "location"
-        ? groupContributedByPlace(items)
-        : mode === "submitted"
-          ? groupContributedBySubmission(items)
-          : groupContributedByMonth(items);
-    // Time-based modes default newest-first; asc flips to oldest-first.
-    if ((mode === "photo" || mode === "submitted") && state.contributedOrder === "asc") {
-      groups = groups.toReversed();
-    }
-    const mobilePlace = mode === "location" && isMobileSheet();
-    els.contributedContent.classList.toggle("is-mobile-place", mobilePlace);
-    if (mode === "location" && !mobilePlace) {
-      els.contributedContent.innerHTML = toolbar;
-      renderArchivePlaceDesktop(groups, {
-        root: els.contributedContent,
-        selectedKeyName: "contributedPlaceSelectedKey",
-        collapsedKeyName: "contributedPlaceCollapsedKeys",
-        renderAgain: renderContributedArchive,
-        append: true,
-      });
-      return;
-    }
-    els.contributedContent.innerHTML =
-      toolbar + groups.map((group) => (mobilePlace ? renderMobilePlaceGroup(group) : renderArchivePlainGroup(group, `contrib-${mode}`))).join("");
-    if (mobilePlace) {
-      bindMobilePlaceGroupToggles(els.contributedContent, renderContributedArchive);
-    } else {
-      bindArchivePlainGroupToggles(els.contributedContent, renderContributedArchive);
-    }
+    els.contributedContent.innerHTML = renderContributedOverview(items);
   }
 
   return {

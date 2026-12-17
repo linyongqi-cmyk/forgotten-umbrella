@@ -3,18 +3,15 @@ import { STATS_TYPE_ORDER, createStatsRenderer } from "./js/stats.mjs";
 import { createFocusSheetController } from "./js/focus-sheet.mjs";
 import { createMapLegendHintController } from "./js/map-legend-hint.mjs";
 import { createMapSearchPopover } from "./js/search-popover.mjs";
-import { BLUR_PARAMS, BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./js/blur-adjust.mjs";
+import { BLUR_PARAM_BY_KEY, createBlurAdjustController } from "./js/blur-adjust.mjs";
 import { renderChevronIcon, createArchiveRenderer } from "./js/archive.mjs";
 import {
   hasCoordinates,
   formatCategoryType,
   formatLocationLevels,
   applyUnitInheritance,
-  describeUnit,
   getTimeValue,
   escapeHtml,
-  sortByTime,
-  groupByPlace,
 } from "./js/record-format.mjs";
 import {
   THEME_DEFAULTS,
@@ -60,8 +57,6 @@ import {
 import { createLightboxController } from "./js/lightbox.mjs";
 import {
   COLOR_NEEDS_DETAIL,
-  COUNT_WORDS,
-  UI_TEXT,
   UMBRELLA_COLOR_OPTIONS,
   UMBRELLA_COUNT_OPTIONS,
   UMBRELLA_KIND_OPTIONS,
@@ -90,7 +85,6 @@ import {
   markerGroupIdForSelection,
   includeExpandedMarkerGroupMembers,
   markerGroupCenter,
-  markerGroupFocusMaskCenter,
   markerGroupFocusHandoffPoint,
   markerGroupPositionFor,
   markerGroupSettingsFor,
@@ -312,11 +306,11 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=861",
-    "styles/editor/02-panels-preview.css?v=861",
-    "styles/editor/03-layout-skeleton.css?v=861",
-    "styles/editor/04-cards-dock.css?v=861",
-    "styles/editor/05-translate-modal.css?v=861",
+    "styles/editor/01-toolbar-forms.css?v=862",
+    "styles/editor/02-panels-preview.css?v=862",
+    "styles/editor/03-layout-skeleton.css?v=862",
+    "styles/editor/04-cards-dock.css?v=862",
+    "styles/editor/05-translate-modal.css?v=862",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -459,7 +453,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=861");
+    const { initLocalEditor } = await import("./editor.js?v=862");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -664,24 +658,12 @@ function bindEvents() {
     }
   });
   els.blurAdjustPanel?.addEventListener("click", (event) => {
-    if (event.target.closest?.("[data-blur-save]")) {
-      persistSiteSettings();
-      return;
-    }
     const preview = event.target.closest?.("[data-blur-preview]");
     if (preview) {
       if (els.mapView?.classList.contains("is-focus-mode")) {
         return;
       }
       startBlurPreview(preview.dataset.blurPreview);
-      return;
-    }
-    if (event.target.closest?.("[data-blur-stop]")) {
-      stopBlurPreview();
-      return;
-    }
-    if (event.target.closest?.("[data-blur-reset]")) {
-      resetBlurSettings();
     }
   });
   applyBlurSettings();
@@ -918,14 +900,6 @@ function bindEvents() {
   // 統計 overview (item 6): date/type/area headers sort (toggle direction on a
   // repeat click); object/state headers open a single-value filter dropdown.
   els.archiveContent?.addEventListener("click", (event) => {
-    // 統計 scope toggle: 自己拍的 / 投稿 — switch which stat set is shown.
-    const scopeBtn = event.target.closest?.("[data-stats-scope]");
-    if (scopeBtn) {
-      state.statsScope = scopeBtn.dataset.statsScope === "contributed" ? "contributed" : "own";
-      state.overviewMenuOpen = null;
-      renderArchive();
-      return;
-    }
     const sortHead = event.target.closest?.("[data-overview-sort]");
     if (sortHead) {
       const key = sortHead.dataset.overviewSort;
@@ -986,27 +960,8 @@ const PUBLIC_ESCAPE_HANDLERS = {
   "close-focus-mode": () => closeFocusMode({ resetZoom: true }),
 };
 
-  // Contributed Archive (item 3): toolbar switches grid sort mode / stats; the
-  // overview headers sort (contributor = reset to default); ✎ opens the editor;
-  // double-clicking a card or a contributor cell jumps to the map detail.
+  // Contributed Archive overview headers sort (toggles direction when active).
   els.contributedContent?.addEventListener("click", (event) => {
-    const modeBtn = event.target.closest?.("[data-contrib-mode]");
-    if (modeBtn) {
-      const m = modeBtn.dataset.contribMode;
-      if (m === state.contributedMode && m !== "stats") {
-        state.contributedOrder = state.contributedOrder === "asc" ? "desc" : "asc";
-      } else {
-        state.contributedMode = m;
-        if (m !== "stats") {
-          state.contributedOrder = m === "location" ? "asc" : "desc";
-        }
-        if (m === "location") {
-          state.contributedPlaceSelectedKey = "all";
-        }
-      }
-      renderContributedArchive();
-      return;
-    }
     const ovSort = event.target.closest?.("[data-contrib-overview-sort]");
     if (ovSort) {
       const k = ovSort.dataset.contribOverviewSort;
@@ -1289,19 +1244,6 @@ function syncArchiveControls() {
     const active = m === "statsMerged" ? isStatsMode : m === state.archiveMode;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
-  });
-
-  // Time 标签默认显示 Lucide 排序箭头，通过旋转切换降序（↓）/升序（↑）。
-  els.archiveModeControls.forEach((button) => {
-    const m = button.dataset.archiveMode;
-    if (m !== "time") {
-      return;
-    }
-    const arrow = button.querySelector(".sort-arrow");
-    if (!arrow) {
-      return;
-    }
-    arrow.classList.toggle("is-asc", state.archiveOrder === "asc");
   });
 }
 
@@ -1668,9 +1610,6 @@ function renderMapMarkers(items) {
       }
       setMarkerVisual(existing, item, { animate: !draggableChanged, force: draggableChanged });
       existing.setZIndex(markerZIndex(item));
-      if (state.editingId === item.id) {
-        localEditor?.syncEditingBadgeMarker();
-      }
       return;
     }
 
@@ -3133,7 +3072,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=861", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=862", { updateViaCache: "none" });
   }
 }
 
@@ -3454,17 +3393,7 @@ const {
   renderMapMarkers,
 });
 
-const {
-  renderArchive,
-  bindMobilePlaceGroupToggles,
-  bindArchivePlainGroupToggles,
-  renderArchivePlaceDesktop,
-  placeGroupSortValue,
-  sortByCount,
-  countByField,
-  renderArchivePlainGroup,
-  renderMobilePlaceGroup,
-} = createArchiveRenderer({
+const { renderArchive } = createArchiveRenderer({
   state,
   els,
   getTexts: () => TEXTS,
@@ -3482,19 +3411,9 @@ const {
   renderContributedArchive: () => renderContributedArchive(),
 });
 
-const {
-  renderContributedArchive,
-  renderContributedOverview,
-} = createContributedArchiveRenderer({
+const { renderContributedArchive } = createContributedArchiveRenderer({
   state,
   els,
-  isMobileSheet,
-  placeGroupSortValue,
-  renderArchivePlaceDesktop,
-  renderMobilePlaceGroup,
-  renderArchivePlainGroup,
-  bindMobilePlaceGroupToggles,
-  bindArchivePlainGroupToggles,
 });
 
 init();

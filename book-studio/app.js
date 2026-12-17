@@ -410,7 +410,6 @@ function updateTopbarCounts() {
   });
   const isHidden = state.currentNode === "hidden";
   els.hiddenNodeBtn.setAttribute("aria-pressed", String(isHidden));
-  document.body.classList.toggle("is-hidden-node", isHidden);
 
   const curList = getNodeRecords();
   const ratedCount = curList.filter((r) => getStars(r.key) > 0).length;

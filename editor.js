@@ -313,7 +313,6 @@ const {
   syncUnitsToCount,
   renderEditorUnits,
   collectUnitsForSave,
-  renderEditorStatuses,
 } = createFlowUnitsController({
   editor,
   COLOR_NEEDS_DETAIL,
@@ -321,12 +320,8 @@ const {
   UMBRELLA_KIND_OPTIONS,
   UMBRELLA_STATUS_OPTIONS,
   escapeHtml,
-  isVideoFile,
   markEditorDirty,
   renderEditorPreview: () => renderEditorPreview(),
-  fetchWeatherForMedia,
-  deleteMediaFile,
-  openCropForIndex,
 });
 
 function openCropForIndex(index) {
@@ -798,7 +793,6 @@ function setupEditor() {
     }
     syncUnitsToCount();
     renderEditorUnits();
-    renderEditorStatuses();
   };
   editor.count.addEventListener("change", onCountChanged);
   editor.countCustom.addEventListener("input", onCountChanged);
@@ -814,12 +808,6 @@ function setupEditor() {
   editor.unitsWrap = unitsRow.querySelector(".editor-units");
   umbBody.appendChild(unitsRow);
 
-  const statusRow = document.createElement("div");
-  statusRow.className = "editor-row";
-  statusRow.innerHTML = `<span>状态</span><div class="editor-statuses"></div>`;
-  editor.statusesWrap = statusRow.querySelector(".editor-statuses");
-  umbBody.appendChild(statusRow);
-
   // 备注 Remarks — internal note, sits in the single-column drawer when 待改 is checked.
   const remarksRow = document.createElement("label");
   remarksRow.className = "editor-row";
@@ -828,40 +816,6 @@ function setupEditor() {
   body.appendChild(remarksRow);
   editor.remarksRow = remarksRow;
   editor.remarks = remarksRow.querySelector(".editor-remarks");
-
-  // 内容 Content — moved into the left preview panel so left=preview+content, right=metadata.
-  const contentRow = document.createElement("div");
-  contentRow.className = "editor-row editor-content-row editor-preview-content-row";
-  contentRow.innerHTML = `
-    <div class="editor-preview-content-head"><span>内容编辑</span></div>
-    <div class="editor-flow"></div>
-    <div class="editor-flow-actions">
-      <button type="button" class="editor-add-para">＋ 加段落</button>
-      <button type="button" class="editor-add-dialogue">＋ 对话</button>
-      <label class="editor-upload"><span>＋ 上传图片/视频</span><input type="file" accept="${UPLOAD_ACCEPT}" multiple hidden /></label>
-    </div>`;
-  editor.contentRow = contentRow;
-  editor.flowList = contentRow.querySelector(".editor-flow");
-  contentRow.querySelector(".editor-add-para").addEventListener("click", () => {
-    editor.flow.push({ kind: "text", textJa: "", textEn: "" });
-    editor.inlineEditIdx = editor.flow.length - 1;
-    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderFlow();
-    renderEditorPreview();
-    markEditorDirty();
-    editor.previewInner?.querySelector(".editor-inline-editor textarea")?.focus();
-  });
-  contentRow.querySelector(".editor-add-dialogue").addEventListener("click", () => {
-    // A new dialogue starts with one line defaulting to 投稿者 (item 9).
-    editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
-    editor.inlineEditIdx = editor.flow.length - 1;
-    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderFlow();
-    renderEditorPreview();
-    markEditorDirty();
-    editor.previewInner?.querySelector(".editor-inline-editor input")?.focus();
-  });
-  contentRow.querySelector(".editor-upload input").addEventListener("change", onUploadImages);
 
   drawer.querySelector(".editor-close").addEventListener("click", () => closeEditor());
   drawer.querySelector(".editor-cancel").addEventListener("click", () => closeEditor());
@@ -990,10 +944,6 @@ function setupEditor() {
         <span>排序</span>
       </button>
     </div>`;
-  if (editor.contentRow) {
-    editor.contentRow.hidden = true;
-    preview.appendChild(editor.contentRow);
-  }
   document.body.appendChild(preview);
   editor.preview = preview;
   editor.previewInner = preview.querySelector(".editor-preview-inner");
@@ -1756,7 +1706,6 @@ function openEditor(id, { skipDirtyCheck = false } = {}) {
   }));
   syncUnitsToCount();
   renderEditorUnits();
-  renderEditorStatuses();
   // Umbrella-details section: own → on+open by default; contributed → off+closed,
   // unless the record already carries umbrella data (then keep it on).
   const hasUmbrellaData = Boolean(raw.umbrellaCount) || (Array.isArray(raw.umbrellaUnits) && raw.umbrellaUnits.length > 0);
@@ -1854,13 +1803,6 @@ function closeEditor({ force = false } = {}) {
   syncEditHistory(); // 用户 T4: history panel disappears with the drawer + preview
 }
 
-function syncEditingBadgeMarker() {
-  if (editor.editingBadgeMarker) {
-    editor.editingBadgeMarker.setMap(null);
-    editor.editingBadgeMarker = null;
-  }
-}
-
 function setOtherMarkersDimmedForDrag(activeId, dimmed) {
   state.markers.forEach((m, mid) => {
     if (mid === activeId) return;
@@ -1870,7 +1812,6 @@ function setOtherMarkersDimmedForDrag(activeId, dimmed) {
 }
 
 function syncMarkerDraggables() {
-  syncEditingBadgeMarker();
   state.markers.forEach((m, mid) => {
     const canDrag = Boolean(state.editMode && state.editingId === mid);
     const draggableChanged = m.getDraggable() !== canDrag;
@@ -2543,17 +2484,12 @@ function showEditorToast(message, isError = false) {
     },
     onMarkerDragStart(id) {
       setOtherMarkersDimmedForDrag(id, true);
-      if (editor.editingBadgeMarker) editor.editingBadgeMarker.setMap(null);
     },
     onMarkerDragEnd(id, coords) {
       setOtherMarkersDimmedForDrag(id, false);
       if (coords) {
         onMarkerDragged(id, coords);
       }
-      syncEditingBadgeMarker();
-    },
-    syncEditingBadgeMarker() {
-      syncEditingBadgeMarker();
     },
     renderMarkerGroupSettingsControl() {
       renderMarkerGroupSettingsControl();

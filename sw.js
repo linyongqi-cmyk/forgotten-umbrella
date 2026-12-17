@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v861";
+const CACHE_NAME = "forgotten-umbrella-v862";
 const ASSETS = [
   ".",
   "index.html",
@@ -37,7 +37,6 @@ const ASSETS = [
   "data/theme.json",
   "manifest.json",
   "assets/icons/icon.svg",
-  "filebox/welcome-pic/2.png",
 ];
 
 self.addEventListener("install", (event) => {

@@ -24,7 +24,7 @@ async function fileExists(p) {
 
 // 一张媒体对应三种前端路径：
 //   thumb    —— 400px 缩略图（列表/地图小图）
-//   src      —— 1280px 网页版（详情页展示 + 放大时先显示的图）
+//   src      —— 2400px 网页版（详情页展示 + 放大时先显示的图）
 //   original —— 原图（放大后后台渐进式下载，下完淡入替换 src）
 // 生成物缺失（还没 build 过图 / 视频）时优雅回退到原图。
 async function resolveMediaPaths(recordDir, file, legacyThumb) {

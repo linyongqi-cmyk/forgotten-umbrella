@@ -181,18 +181,6 @@ export function createMarkerEditorController({
         renderMarkerEditorBody();
       });
     });
-    body.querySelectorAll("[data-marker-type-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        markerEditor.activeType = btn.dataset.markerTypeTab;
-        renderMarkerEditorBody();
-      });
-    });
-    body.querySelectorAll("[data-marker-state-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        markerEditor.activeState = btn.dataset.markerStateTab;
-        renderMarkerEditorBody();
-      });
-    });
     updateMarkerPreview();
   }
 
@@ -362,13 +350,6 @@ export function createMarkerEditorController({
       applyMarkerDraft();
       return;
     }
-    const opacity = event.target.closest?.("[data-marker-opacity]");
-    if (opacity) {
-      draft.regionOpacity[opacity.dataset.markerOpacity] = Number(opacity.value) / 100;
-      opacity.parentElement.querySelector("output").textContent = `${opacity.value}%`;
-      applyMarkerDraft();
-      return;
-    }
     const stateRange = event.target.closest?.("[data-marker-state-range]");
     if (stateRange) {
       const stateKey = stateRange.dataset.markerStateRange;
@@ -443,13 +424,6 @@ export function createMarkerEditorController({
         const value = draft[targetKey][colorGroup][key] || fallback;
         syncMarkerGroupColorInputs(targetKey, colorGroup, key, value);
       }
-      applyMarkerDraft();
-      return;
-    }
-    const toggle = event.target.closest?.("[data-marker-state-toggle]");
-    if (toggle) {
-      const draft = markerDraft();
-      setMarkerObjectPath(draft.states[toggle.dataset.markerStateToggle], toggle.dataset.markerStatePath, toggle.checked);
       applyMarkerDraft();
       return;
     }

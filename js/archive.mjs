@@ -543,12 +543,6 @@ export function createArchiveRenderer({
     return null;
   }
 
-  function firstPlaceGroup(groups) {
-    const first = groups[0];
-    if (!first) return null;
-    return first.children?.length ? firstPlaceGroup(first.children) : first;
-  }
-
   function renderArchiveSecondary(items) {
     if (!els.archiveSecondary) {
       return;
@@ -681,26 +675,6 @@ export function createArchiveRenderer({
         </div>
         <div class="archive-plain-group-body">
           <div class="photo-grid">${group.items.map((item) => renderPhotoCard(item)).join("")}</div>
-        </div>
-      </section>
-    `;
-  }
-
-  function renderArchiveGroup(group) {
-    const collapsed = state.archiveCollapsedGroups.has(group.key);
-    return `
-      <section class="archive-group ${collapsed ? "is-collapsed" : ""}" data-group-key="${group.key}">
-        <div class="archive-group-header">
-          <div>
-            <h3>${group.label}</h3>
-            <p>${group.items.length} item</p>
-          </div>
-          <button class="archive-group-toggle" type="button" data-group-toggle="${group.key}" aria-label="${collapsed ? "expand" : "collapse"}">
-            ${renderChevronIcon(!collapsed)}
-          </button>
-        </div>
-        <div class="archive-group-body">
-          ${group.children ? group.children.map((child) => renderArchiveGroup(child)).join("") : `<div class="photo-grid">${group.items.map((item) => renderPhotoCard(item)).join("")}</div>`}
         </div>
       </section>
     `;

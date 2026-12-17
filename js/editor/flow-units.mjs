@@ -1,5 +1,5 @@
 // 本地编辑器：图文流（照片/正文/对话）与每把伞属性明细表单（仅本机可用）
-import { parseDialogueLines, openDialogueModal } from "./dialogue-modal.mjs";
+import { parseDialogueLines } from "./dialogue-modal.mjs";
 
 export function createFlowUnitsController({
   editor,
@@ -8,12 +8,8 @@ export function createFlowUnitsController({
   UMBRELLA_KIND_OPTIONS,
   UMBRELLA_STATUS_OPTIONS,
   escapeHtml,
-  isVideoFile,
   markEditorDirty,
   renderEditorPreview,
-  fetchWeatherForMedia,
-  deleteMediaFile,
-  openCropForIndex,
 }) {
   function photoItem(media) {
     return {
@@ -91,219 +87,13 @@ export function createFlowUnitsController({
     editor.flow = flow;
   }
 
-  function renderFlowTextBlock(item, row, moveButtons) {
-    if (item.collapsed === undefined) {
-      item.collapsed = true;
-    }
-    const collapsed = item.collapsed ? " is-collapsed" : "";
-    const foldGlyph = item.collapsed ? "▸" : "▾";
-    const readonlyAttr = item.collapsed ? " readonly" : "";
-    const moreLabel = item.collapsed ? "more" : "收起";
-    row.innerHTML = `
-      <div class="editor-block-langs">
-        <textarea class="editor-block-text-ja${collapsed}" placeholder="段落（日本語）"${readonlyAttr}>${escapeHtml(item.textJa || "")}</textarea>
-        <textarea class="editor-block-text-en${collapsed}" placeholder="Paragraph (English)"${readonlyAttr}>${escapeHtml(item.textEn || "")}</textarea>
-        <button type="button" class="editor-text-more-btn" data-fact="fold-text">${moreLabel}</button>
-      </div>
-      <div class="editor-block-buttons editor-block-buttons-vertical">
-        <button type="button" data-fact="fold-text" title="折叠/展开">${foldGlyph}</button>
-        ${moveButtons}
-        <button type="button" data-fact="del-text" title="删除">✕</button>
-      </div>`;
-    row.querySelector(".editor-block-text-ja").addEventListener("input", (event) => {
-      item.textJa = event.target.value;
-    });
-    row.querySelector(".editor-block-text-en").addEventListener("input", (event) => {
-      item.textEn = event.target.value;
-    });
-  }
+  // 旧隐藏图文列表已由左侧实时预览原地编辑接管，保留空函数兼容既有调用点。
+  function renderFlow() {}
 
-  function renderFlowDialogueBlock(item, row, moveButtons, onDone) {
-    if (!Array.isArray(item.lines) || !item.lines.length) {
-      item.lines = [{ speaker: "sender", ja: "", en: "" }];
-    }
-    const preview = item.lines
-      .slice(0, 2)
-      .map((ln) => `${ln.speaker === "editor" ? "編者" : ln.speaker === "sender" ? "投稿者" : "旁白"}: ${(ln.ja || ln.en || "（空白）").slice(0, 28)}`)
-      .join(" / ");
-    row.innerHTML = `
-      <div class="editor-dlg-summary-card">
-        <div class="editor-dlg-summary-head">
-          <span class="editor-block-tag">对话 · ${item.lines.length} 句</span>
-          <button type="button" class="editor-dlg-open-btn">编辑对话</button>
-        </div>
-        <div class="editor-dlg-summary-preview">${escapeHtml(preview)}</div>
-      </div>
-      <div class="editor-block-buttons editor-block-buttons-vertical">
-        ${moveButtons}
-        <button type="button" data-fact="del-text" title="删除整段">✕</button>
-      </div>`;
-    row.querySelector(".editor-dlg-open-btn").addEventListener("click", () => {
-      openDialogueModal(item, onDone);
-    });
-  }
-
-  function renderFlowMediaBlock(item, row, moveButtons) {
-    const isPrimary = item.role === "primary";
-    const showFile = true;
-    const showTitle = !isPrimary;
-    const showTime = !isPrimary;
-    const isImg = !isVideoFile(item.file);
-    const hasWeather = Boolean(item.weather && item.weather.hourly && item.weather.hourly.length);
-    const weatherControls = isVideoFile(item.file)
-      ? ""
-      : `<div class="editor-media-weather">
-          <label class="editor-media-weather-show">
-            <input type="checkbox" class="editor-media-weather-toggle"${item.showWeather ? " checked" : ""} />
-            <span>显示天气</span>
-            ${hasWeather ? `<span class="editor-weather-done">已获取</span>` : ""}
-          </label>
-        </div>`;
-    const c = item.crop;
-    const thumbCropStyle = isImg && c
-      ? `object-position:${c.posX ?? 50}% ${c.posY ?? 50}%;transform:scale(${c.scale ?? 1});transform-origin:${c.posX ?? 50}% ${c.posY ?? 50}%;`
-      : "";
-    const mediaPreview = isVideoFile(item.file)
-      ? `<video src="${escapeHtml(item.src || "")}" muted preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>`
-      : `<img src="${escapeHtml(item.thumb || item.src || "")}" alt="" loading="lazy" style="${thumbCropStyle}" />`;
-    const cropBtn = isImg
-      ? `<button type="button" class="editor-media-crop editor-media-action-btn${c ? " is-active" : ""}" data-fact="crop" title="裁剪（不改原文件）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg><span>裁剪</span></button>`
-      : "";
-    const settingsOpen = Boolean(item._settingsOpen);
-    const settingsBtn = `<button type="button" class="editor-media-settings-btn${settingsOpen ? " is-active" : ""}" data-fact="toggle-settings" title="图片设置" aria-expanded="${settingsOpen}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></button>`;
-
-    if (isPrimary) {
-      row.innerHTML = `
-        <div class="editor-media-thumb">${mediaPreview}</div>
-        <div class="editor-media-controls">
-          <div class="editor-media-top">
-            <span class="editor-media-badge">封面</span>
-            <span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>
-            ${cropBtn ? `<div class="editor-media-toolbar">${settingsBtn}</div>` : ""}
-          </div>
-          ${cropBtn ? `<div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>${cropBtn}</div>` : ""}
-          ${weatherControls}
-        </div>`;
-      return;
-    }
-
-    row.innerHTML = `
-      <div class="editor-media-thumb">${mediaPreview}</div>
-      <div class="editor-media-controls">
-        <div class="editor-media-top">
-          ${showFile ? `<span class="editor-media-file" title="${escapeHtml(item.file || "")}">${escapeHtml(item.file || "")}</span>` : ""}
-          <div class="editor-media-toolbar">
-            ${settingsBtn}
-            ${moveButtons}
-            <button type="button" class="editor-media-del" data-fact="del-photo" title="删除图片">✕</button>
-          </div>
-        </div>
-        <div class="editor-media-settings-bar"${settingsOpen ? "" : " hidden"}>
-          <button type="button" class="editor-media-action-btn" data-fact="primary" title="设为封面">★ 设为封面</button>
-          ${cropBtn}
-        </div>
-        ${showTitle ? `<label class="editor-media-field">标题<input class="editor-flow-title" value="${escapeHtml(item.title || "")}" placeholder="默认则空白" /></label>` : ""}
-        ${showTime ? `<label class="editor-media-field">时间<input class="editor-flow-time" value="${escapeHtml(item.timeOverride || "")}" placeholder="${escapeHtml(item.photoTime || "默认用照片EXIF")}" /></label>` : ""}
-        ${weatherControls}
-      </div>`;
-    row.querySelector(".editor-flow-role")?.addEventListener("change", (event) => {
-      item.role = event.target.value;
-      renderFlow();
-    });
-    row.querySelector(".editor-flow-title")?.addEventListener("input", (event) => {
-      item.title = event.target.value;
-    });
-    row.querySelector(".editor-flow-time")?.addEventListener("input", (event) => {
-      item.timeOverride = event.target.value;
-    });
-  }
-
-  function renderFlow() {
-    const wrap = editor.flowList;
-    if (!wrap) {
-      return;
-    }
-    const flow = editor.flow || [];
-    wrap.replaceChildren();
-    if (!flow.length) {
-      wrap.innerHTML = `<p class="editor-hint">还没有内容。点「＋ 上传图片」或「＋ 加段落」。</p>`;
-      return;
-    }
-    flow.forEach((item, index) => {
-      const row = document.createElement("div");
-      row.className = `editor-block editor-block-${item.kind}`;
-      const moveButtons = `
-        <button type="button" data-fact="up" title="上移" ${index === 0 ? "disabled" : ""}>↑</button>
-        <button type="button" data-fact="down" title="下移" ${index === flow.length - 1 ? "disabled" : ""}>↓</button>`;
-
-      if (item.kind === "text") {
-        renderFlowTextBlock(item, row, moveButtons);
-      } else if (item.kind === "dialogue") {
-        renderFlowDialogueBlock(item, row, moveButtons, afterFlowEdit);
-      } else {
-        renderFlowMediaBlock(item, row, moveButtons);
-      }
-
-      // 「显示天气」勾选框（每张图各自一个）——勾选时若尚未获取天气，自动触发抓取。
-      row.querySelector(".editor-media-weather-toggle")?.addEventListener("change", (event) => {
-        item.showWeather = event.target.checked;
-        markEditorDirty();
-        renderEditorPreview();
-        if (item.showWeather && !(item.weather && item.weather.hourly && item.weather.hourly.length)) {
-          fetchWeatherForMedia(item.id);
-        }
-      });
-
-      row.querySelectorAll("[data-fact]").forEach((btn) => {
-        btn.addEventListener("click", () => onFlowAction(btn.dataset.fact, index));
-      });
-      wrap.appendChild(row);
-    });
-  }
-
-  // Re-render the content list, mark unsaved (item 13) + refresh preview (item 10).
+  // 内容变更后标记未保存并刷新左侧实时预览（供裁剪弹窗等调用）。
   function afterFlowEdit() {
-    renderFlow();
     markEditorDirty();
     renderEditorPreview();
-  }
-
-  function onFlowAction(action, index) {
-    const flow = editor.flow || [];
-    const item = flow[index];
-    if (!item) {
-      return;
-    }
-    if (action === "up" && index > 0) {
-      flow.splice(index - 1, 0, flow.splice(index, 1)[0]);
-      afterFlowEdit();
-    } else if (action === "down" && index < flow.length - 1) {
-      flow.splice(index + 1, 0, flow.splice(index, 1)[0]);
-      afterFlowEdit();
-    } else if (action === "del-text") {
-      flow.splice(index, 1);
-      afterFlowEdit();
-    } else if (action === "fold-text") {
-      item.collapsed = !item.collapsed;
-      renderFlow(); // local-only fold state; no need to mark dirty / re-preview
-    } else if (action === "primary") {
-      flow.forEach((entry) => {
-        if (entry.kind === "photo" && entry.role === "primary") {
-          entry.role = "detail";
-        }
-      });
-      item.role = "primary";
-      afterFlowEdit();
-    } else if (action === "del-photo") {
-      deleteMediaFile(item.file);
-    } else if (action === "toggle-settings") {
-      item._settingsOpen = !item._settingsOpen;
-      renderFlow();
-    } else if (action === "crop") {
-      openCropForIndex(index);
-    } else if (action === "weather") {
-      fetchWeatherForMedia(item.id);
-    }
   }
 
   function getEditorCountValue() {
@@ -466,25 +256,14 @@ export function createFlowUnitsController({
     }));
   }
 
-  // 状态已合并进每把伞的折叠卡片（renderEditorUnits），此处保留空函数兼容既有调用。
-  function renderEditorStatuses() {
-    if (editor.statusesWrap) {
-      const row = editor.statusesWrap.closest(".editor-row");
-      if (row) row.hidden = true;
-      editor.statusesWrap.replaceChildren();
-    }
-  }
-
   return {
     photoItem,
     buildFlow,
     renderFlow,
-    onFlowAction,
     afterFlowEdit,
     getEditorCountValue,
     syncUnitsToCount,
     renderEditorUnits,
     collectUnitsForSave,
-    renderEditorStatuses,
   };
 }

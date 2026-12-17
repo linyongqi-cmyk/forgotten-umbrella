@@ -121,7 +121,7 @@ export function stringifyRecordWithComments(record) {
     lines.push('      // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，');
     lines.push('      // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}');
     lines.push(`      "weather": ${JSON.stringify(item.weather ?? null)},`);
-    lines.push('      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。');
+    lines.push('      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。');
     lines.push(`      "showWeather": ${JSON.stringify(item.showWeather ?? false)}`);
     if (typeof item.showFileName === "boolean") {
       lines[lines.length - 1] += ",";
