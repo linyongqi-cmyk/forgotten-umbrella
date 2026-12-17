@@ -48,19 +48,38 @@ export function isContributedItem(item) {
 }
 
 export function itemHasStory(item) {
-  return Boolean(item?.story && String(item.story).trim());
+  if (item?.story && String(item.story).trim()) {
+    return true;
+  }
+  const blocks = Array.isArray(item?.blocks) ? item.blocks : [];
+  return blocks.some((block) => {
+    if (block?.type !== "text" && block?.type !== "dialogue") {
+      return false;
+    }
+    const text = block.text;
+    if (!text) {
+      return false;
+    }
+    return typeof text === "object"
+      ? Boolean(String(text.ja || "").trim() || String(text.en || "").trim())
+      : Boolean(String(text).trim());
+  });
 }
 
 // A point has a title if either language is filled (title may be {ja,en} or a
-// legacy string). Titled points get a deeper red pin (用户要求).
+// legacy string).
 export function itemHasTitle(item) {
   const title = item?.title;
   if (!title) {
     return false;
   }
-  return typeof title === "object" ? Boolean(title.ja || title.en) : Boolean(String(title).trim());
+  return typeof title === "object"
+    ? Boolean(String(title.ja || "").trim() || String(title.en || "").trim())
+    : Boolean(String(title).trim());
 }
 
+// Fieldwork ("own") points use the deeper red pin ("own-title" / 観察・小文)
+// once they have a title or any narrative paragraph/dialogue (either language).
 export function markerCategory(item) {
   if (isContributedItem(item)) {
     if (item?.blurApprox) {
@@ -68,7 +87,7 @@ export function markerCategory(item) {
     }
     return itemHasStory(item) ? "contrib-story" : "contrib";
   }
-  return itemHasTitle(item) ? "own-title" : "own";
+  return itemHasTitle(item) || itemHasStory(item) ? "own-title" : "own";
 }
 
 function markerElementCanStroke(el) {
