@@ -1026,6 +1026,8 @@ async function placeCurrentInInDesign() {
     const res = await apiPost("/api/book/place-in-indesign", {
       key: rec.key,
       mediaIndex: state.activeMediaIndex,
+      mediaSource: media.isOrigin ? "origin" : "site",
+      mediaFile: media.isOrigin ? media.originFile : media.file,
       fitMode: state.indesignFitMode,
       activateApp: state.indesignActivate,
     });

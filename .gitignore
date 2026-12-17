@@ -37,6 +37,8 @@ data/.edit-history.json
 data/.book-selection.json
 # 本机选片台原片库索引缓存（仅本机使用，不进仓库）
 data/.book-origin-index.json
+# 本机选片台导出图片来源清单（用于校验防错图，仅本机使用，不进仓库）
+data/.book-export-manifest.json
 
 # 本地 AI/IDE 工作目录（不进仓库）
 .codebuddy/

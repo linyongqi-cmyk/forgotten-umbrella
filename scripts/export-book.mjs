@@ -206,7 +206,7 @@ function imgSize(p) {
 // ---------- 图片（共享，增量生成） ----------
 // 结构：images/<ID>/ 一个文件夹 = 一把伞的全部图片（主图 + 补充/细节/插画），不再按角色分类。
 //   · 主图命名 <ID>.<ext>，CSV 数据合并只指向它；
-//   · 其余图按顺序 <ID>_2 / <ID>_3 …，方便手动排版时在同一文件夹里挑选；
+//   · 其余图按顺序 <ID>_1 / <ID>_2 …，方便手动排版时在同一文件夹里挑选；
 //   · webp/heic 一律转 jpg（老版 InDesign 兼容）；
 //   · 动画（.mov/.mp4/…）不能进印刷，单独收到 book-export/videos/，命名 <ID>_vN.<ext>。
 const VIDEO_OUT = path.join(OUT, 'videos');

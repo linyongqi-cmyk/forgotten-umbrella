@@ -14,6 +14,7 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELECTION_FILE = path.join(ROOT, "data", ".book-selection.json");
+const EXPORT_MANIFEST_FILE = path.join(ROOT, "data", ".book-export-manifest.json");
 const THEME_FILE = path.join(ROOT, "data", "theme.json");
 const UMBRELLAS_FILE = path.join(ROOT, "data", "umbrellas.json");
 const HIDDEN_ROOT = path.join(ROOT, "filebox", "hidden");
@@ -474,23 +475,105 @@ function winPath(p) {
   return p.replace(/\//g, "\\");
 }
 
-async function materializeImage(srcAbs, destAbs, ext) {
-  if (fs.existsSync(destAbs)) return false;
+function loadExportManifest() {
+  if (!fs.existsSync(EXPORT_MANIFEST_FILE)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(EXPORT_MANIFEST_FILE, "utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveExportManifestAtomic(manifest) {
+  const dir = path.dirname(EXPORT_MANIFEST_FILE);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = `${EXPORT_MANIFEST_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  fs.renameSync(tmp, EXPORT_MANIFEST_FILE);
+}
+
+async function materializeImage(srcAbs, destAbs, ext, { verifyExisting = false, manifest = null } = {}) {
+  const srcStat = fs.statSync(srcAbs);
+  const srcKey = path.resolve(srcAbs);
+  const destKey = path.resolve(destAbs);
+  const ownManifest = manifest == null;
+  const activeManifest = manifest || loadExportManifest();
+  let manifestDirty = false;
+
+  const destExists = fs.existsSync(destAbs);
+  if (destExists) {
+    const destStat = fs.statSync(destAbs);
+    const prev = activeManifest[destKey];
+    const manifestMatches =
+      prev &&
+      prev.srcAbs === srcKey &&
+      prev.srcSize === srcStat.size &&
+      Math.abs((prev.srcMtimeMs || 0) - srcStat.mtimeMs) < 1000 &&
+      prev.destSize === destStat.size;
+    if (manifestMatches) return false;
+
+    const sourceChanged =
+      (prev && prev.srcAbs !== srcKey) ||
+      srcStat.mtimeMs > destStat.mtimeMs + 1000;
+
+    if (!sourceChanged && !verifyExisting) {
+      activeManifest[destKey] = {
+        srcAbs: srcKey,
+        srcSize: srcStat.size,
+        srcMtimeMs: srcStat.mtimeMs,
+        destSize: destStat.size,
+      };
+      if (ownManifest) saveExportManifestAtomic(activeManifest);
+      return false;
+    }
+  }
+
   const tempAbs = path.join(
     "/private/tmp",
     `fu-book-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}${path.extname(destAbs)}`
   );
+  let wroteFile = false;
   try {
-    await sharp(srcAbs).rotate().toFile(tempAbs);
-  } catch (error) {
-    if (!CONVERT_EXT.has(ext)) throw error;
-    execFileSync("sips", ["-s", "format", "jpeg", srcAbs, "--out", tempAbs], {
-      stdio: "ignore",
-    });
+    try {
+      await sharp(srcAbs).rotate().toFile(tempAbs);
+    } catch (error) {
+      if (!CONVERT_EXT.has(ext)) throw error;
+      execFileSync("sips", ["-s", "format", "jpeg", srcAbs, "--out", tempAbs], {
+        stdio: "ignore",
+      });
+    }
+
+    let sameBytes = false;
+    if (destExists) {
+      const tempStat = fs.statSync(tempAbs);
+      const destStat = fs.statSync(destAbs);
+      if (tempStat.size === destStat.size) {
+        sameBytes = Buffer.compare(fs.readFileSync(tempAbs), fs.readFileSync(destAbs)) === 0;
+      }
+    }
+
+    if (!sameBytes) {
+      fs.copyFileSync(tempAbs, destAbs);
+      wroteFile = true;
+    }
+
+    const finalDestStat = fs.statSync(destAbs);
+    activeManifest[destKey] = {
+      srcAbs: srcKey,
+      srcSize: srcStat.size,
+      srcMtimeMs: srcStat.mtimeMs,
+      destSize: finalDestStat.size,
+    };
+    manifestDirty = true;
+  } finally {
+    fs.rmSync(tempAbs, { force: true });
   }
-  fs.copyFileSync(tempAbs, destAbs);
-  fs.rmSync(tempAbs, { force: true });
-  return true;
+
+  if (ownManifest && manifestDirty) {
+    saveExportManifestAtomic(activeManifest);
+  }
+  return wroteFile;
 }
 
 async function ensureExportAssets(selectedRecords, outRoot) {
@@ -501,6 +584,7 @@ async function ensureExportAssets(selectedRecords, outRoot) {
   fs.mkdirSync(thumbOut, { recursive: true });
   fs.mkdirSync(videoOut, { recursive: true });
 
+  const manifest = loadExportManifest();
   const imgRel = {};
   const thumbRel = {};
   const usedNames = new Set();
@@ -525,7 +609,8 @@ async function ensureExportAssets(selectedRecords, outRoot) {
     const destDir = path.join(imgOut, nm);
     fs.mkdirSync(destDir, { recursive: true });
 
-    let extraK = 2;
+    // 与 scripts/export-book.mjs 保持完全一致：主图 <ID>.<ext>，补充图从 _1 开始（<ID>_1, <ID>_2...）
+    let extraK = 1;
     let vidK = 0;
     for (const m of siteMedia) {
       const mAbs = path.join(ROOT, m.originalRel);
@@ -541,7 +626,7 @@ async function ensureExportAssets(selectedRecords, outRoot) {
       const isPrimary = m === primaryMedia;
       const destName = isPrimary ? `${nm}${outExt}` : `${nm}_${extraK++}${outExt}`;
       const destAbs = path.join(destDir, destName);
-      if (await materializeImage(mAbs, destAbs, ext)) madeImg++;
+      if (await materializeImage(mAbs, destAbs, ext, { manifest })) madeImg++;
       if (isPrimary) imgRel[rec.key] = `images/${nm}/${destName}`;
     }
 
@@ -568,6 +653,7 @@ async function ensureExportAssets(selectedRecords, outRoot) {
     if (fs.existsSync(tAbs)) thumbRel[rec.key] = `thumbs/${tName}`;
   }
 
+  saveExportManifestAtomic(manifest);
   return { imgRel, thumbRel, madeImg, madeThumb };
 }
 
@@ -849,10 +935,21 @@ function detectRunningInDesignApp() {
   });
 }
 
-async function prepareMediaForInDesign(rec, mediaIndex) {
+async function prepareMediaForInDesign(rec, mediaIndex, { mediaSource = "", mediaFile = "" } = {}) {
   const mediaList = Array.isArray(rec.media) ? rec.media : [];
-  const idx = Number.isInteger(mediaIndex) && mediaIndex >= 0 ? mediaIndex : 0;
-  const targetMedia = mediaList[idx] || mediaList[0];
+  let targetMedia = null;
+  if (mediaFile) {
+    targetMedia =
+      mediaList.find((m) => {
+        if (mediaSource === "origin") return m.isOrigin && m.originFile === mediaFile;
+        if (mediaSource === "site") return !m.isOrigin && m.file === mediaFile;
+        return (m.isOrigin ? m.originFile : m.file) === mediaFile;
+      }) || null;
+  }
+  if (!targetMedia) {
+    const idx = Number.isInteger(mediaIndex) && mediaIndex >= 0 ? mediaIndex : 0;
+    targetMedia = mediaList[idx] || mediaList[0];
+  }
   if (!targetMedia) {
     throw new BookApiError(404, "该记录没有可置入的图片。");
   }
@@ -878,7 +975,7 @@ async function prepareMediaForInDesign(rec, mediaIndex) {
     const safeStem = origStem.toLowerCase() === primaryStem ? `${origStem}_origin` : origStem;
     const destName = `${safeStem}${outExt}`;
     const destAbs = path.join(destDir, destName);
-    const converted = await materializeImage(srcAbs, destAbs, srcExt);
+    const converted = await materializeImage(srcAbs, destAbs, srcExt, { verifyExisting: true });
     return { destAbs, fileName: destName, converted };
   }
 
@@ -892,9 +989,9 @@ async function prepareMediaForInDesign(rec, mediaIndex) {
     siteMedia.find((m) => !m.isVideo && m.role === "primary") ||
     siteMedia.find((m) => !m.isVideo);
 
-  // 与 ensureExportAssets 保持完全一致的文件命名规则，优先复用已有印刷图
+  // 与 scripts/export-book.mjs 和 ensureExportAssets 保持完全一致：主图 <ID>.<ext>，补充图从 _1 开始（_1, _2...）
   let destName = "";
-  let extraK = 2;
+  let extraK = 1;
   for (const m of siteMedia) {
     if (m.isVideo) continue;
     const ext = path.extname(m.originalRel).toLowerCase();
@@ -914,7 +1011,7 @@ async function prepareMediaForInDesign(rec, mediaIndex) {
 
   const srcExt = path.extname(srcAbs).toLowerCase();
   const destAbs = path.join(destDir, destName);
-  const converted = await materializeImage(srcAbs, destAbs, srcExt);
+  const converted = await materializeImage(srcAbs, destAbs, srcExt, { verifyExisting: true });
   return { destAbs, fileName: destName, converted };
 }
 
@@ -1070,6 +1167,13 @@ async function placeImageInInDesign(payload) {
   const mediaIndex = Number.isFinite(Number(payload?.mediaIndex))
     ? Math.max(0, Math.floor(Number(payload.mediaIndex)))
     : 0;
+  const mediaSource =
+    payload?.mediaSource === "origin"
+      ? "origin"
+      : payload?.mediaSource === "site"
+        ? "site"
+        : "";
+  const mediaFile = typeof payload?.mediaFile === "string" ? payload.mediaFile.trim() : "";
   const validFitModes = new Set(["fill", "fit", "keep", "frame"]);
   const fitMode = validFitModes.has(payload?.fitMode) ? payload.fitMode : "fill";
   const activateApp = payload?.activateApp !== false;
@@ -1086,7 +1190,10 @@ async function placeImageInInDesign(payload) {
     throw new BookApiError(400, "未检测到正在运行的 Adobe InDesign，请先打开 InDesign 和书籍文档。");
   }
 
-  const { destAbs, fileName, converted } = await prepareMediaForInDesign(rec, mediaIndex);
+  const { destAbs, fileName, converted } = await prepareMediaForInDesign(rec, mediaIndex, {
+    mediaSource,
+    mediaFile,
+  });
 
   const appleScript = buildPlaceAppleScript(appName);
   const rawResult = await new Promise((resolve, reject) => {
