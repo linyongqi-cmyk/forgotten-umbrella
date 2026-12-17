@@ -3,6 +3,9 @@ import { escapeHtml } from "../record-format.mjs";
 // ---- Cascading Japan address levels ----------------------------------------
 
 export function createAreaLevelsController({ editor }) {
+  let areasLoaded = false;
+  let pendingHydrateRaw = null;
+
   function levelLabel(item) {
     return `${item.jp} ${item.en}`;
   }
@@ -32,6 +35,12 @@ export function createAreaLevelsController({ editor }) {
         editor.prefByLabel[levelLabel(pref)] = pref;
       });
       fillDatalist(editor.dl2, editor.areas);
+      areasLoaded = true;
+      if (pendingHydrateRaw && !editor.dirty) {
+        const rawToReplay = pendingHydrateRaw;
+        pendingHydrateRaw = null;
+        hydrateLevels(rawToReplay);
+      }
     } catch (error) {
       console.error("加载日本地址数据失败", error);
       editor.areas = [];
@@ -106,6 +115,7 @@ export function createAreaLevelsController({ editor }) {
 
   // Populate the level controls from a record's stored locationLevels (romaji).
   function hydrateLevels(raw) {
+    pendingHydrateRaw = areasLoaded ? null : raw;
     const levels = Array.isArray(raw.locationLevels) ? raw.locationLevels : [];
     editor.lvl2.value = "";
     editor.lvl3.value = "";

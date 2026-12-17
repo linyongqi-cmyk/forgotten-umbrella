@@ -35,6 +35,7 @@ export function createFlowUnitsController({
         typeof media.showWeather === "boolean" ? media.showWeather : (media.role || "detail") === "primary",
       ...(typeof media.showFileName === "boolean" ? { showFileName: media.showFileName } : {}),
       ...(typeof media.showTime === "boolean" ? { showTime: media.showTime } : {}),
+      ...(typeof media.showBorder === "boolean" ? { showBorder: media.showBorder } : {}),
     };
   }
 

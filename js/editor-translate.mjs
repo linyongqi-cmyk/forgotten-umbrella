@@ -365,7 +365,7 @@ function showTranslatingBanner(count) {
 /**
  * Open the review modal showing Original -> Editable Translation.
  */
-function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, showEditorToast }) {
+function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, showEditorToast, isTargetStillActive }) {
   const existing = document.getElementById("ed-translate-modal-backdrop");
   if (existing) existing.remove();
 
@@ -436,16 +436,27 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
     rowStates.push(rowState);
 
     const applyOne = () => {
+      if (isTargetStillActive && !isTargetStillActive()) {
+        closeModal();
+        showEditorToast("已切换标点，取消应用旧翻译以免写串", true);
+        return false;
+      }
       const val = textarea.value.trim();
+      if (!val) {
+        showEditorToast(`「${item.label}」译文为空，未覆盖原文`, true);
+        return false;
+      }
       item.apply(val);
       rowState.applied = true;
       card.classList.add("is-applied");
       applyBtn.textContent = "已应用 ✓";
+      return true;
     };
 
     applyBtn.addEventListener("click", () => {
-      applyOne();
-      showEditorToast(`已应用「${item.label}」`);
+      if (applyOne()) {
+        showEditorToast(`已应用「${item.label}」`);
+      }
     });
 
     textarea.addEventListener("input", () => {
@@ -480,11 +491,17 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
   backdrop.querySelector(".ed-translate-btn-cancel").addEventListener("click", closeModal);
 
   backdrop.querySelector(".ed-translate-btn-apply-all").addEventListener("click", () => {
+    if (isTargetStillActive && !isTargetStillActive()) {
+      closeModal();
+      showEditorToast("已切换标点，取消应用旧翻译以免写串", true);
+      return;
+    }
     let appliedCount = 0;
     rowStates.forEach((st) => {
       if (st.item.optional) return;
       if (st.applied) return;
       const val = st.textarea.value.trim();
+      if (!val) return;
       st.item.apply(val);
       st.applied = true;
       appliedCount += 1;
@@ -509,7 +526,7 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
  * Trigger translation for the currently open record or marker group.
  */
 export async function triggerEditorTranslate(deps) {
-  const { button, apiPost, showEditorToast } = deps;
+  const { button, apiPost, showEditorToast, state, editor } = deps;
   if (button?.classList.contains("is-translating")) return;
 
   const { items, context } = collectUntranslatedItems(deps);
@@ -517,6 +534,12 @@ export async function triggerEditorTranslate(deps) {
     showEditorToast("当前没有需要翻译的字段 ✓");
     return;
   }
+
+  const startEditingId = state?.editingId || null;
+  const startGroupId = editor?.groupEditorId || null;
+  const isTargetStillActive = () =>
+    (state?.editingId || null) === startEditingId &&
+    (editor?.groupEditorId || null) === startGroupId;
 
   button?.classList.add("is-translating");
   if (button) button.disabled = true;
@@ -527,11 +550,16 @@ export async function triggerEditorTranslate(deps) {
       context,
       items: items.map(({ key, label, targetLang, mode, source }) => ({ key, label, targetLang, mode, source })),
     });
+    if (!isTargetStillActive()) {
+      hideBanner();
+      showEditorToast("已切换标点，已忽略上一条的翻译结果");
+      return;
+    }
     const resultsByKey = new Map();
     const unchangedKeys = new Set();
     for (const r of resp?.results || []) {
       resultsByKey.set(r.key, r.translated || "");
-      if (r.unchanged) unchangedKeys.add(r.key);
+      if (r.unchanged || r.missing) unchangedKeys.add(r.key);
     }
     const effectiveItems = items.filter((it) => !unchangedKeys.has(it.key));
     hideBanner();
@@ -545,6 +573,7 @@ export async function triggerEditorTranslate(deps) {
       model: resp?.model,
       isGroupEditor: Boolean(context.isGroupEditor),
       showEditorToast,
+      isTargetStillActive,
     });
   } catch (err) {
     hideBanner();

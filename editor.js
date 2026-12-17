@@ -893,6 +893,7 @@ function setupEditor() {
       renderMapMarkers(filteredUmbrellas());
     }
     updateCoordReadout(getRawById(state.editingId));
+    markEditorDirty();
   });
 
   // Any input/change inside the drawer marks it dirty (item 13) and live-updates
@@ -1041,7 +1042,7 @@ function setupEditor() {
     if (inp.dataset.bubbleField === "title") {
       block.title = inp.value;
     } else if (inp.dataset.bubbleField === "time") {
-      block.time = inp.value;
+      block.timeOverride = inp.value;
     }
     renderFlow();
     markEditorDirty();
@@ -1105,11 +1106,16 @@ function setupEditor() {
       } else if (action === "crop") {
         openCropForIndex(idx);
       } else if (action === "delete") {
-        if (!window.confirm(`确定从内容中移除「${block.file || "此图片"}」？`)) return;
-        editor.flow.splice(idx, 1);
-        renderFlow();
-        renderEditorPreview();
-        markEditorDirty();
+        const photoCount = (editor.flow || []).filter((item) => item?.kind === "photo").length;
+        if (block.role === "primary") {
+          showEditorToast("无法直接删除封面主图，请先将其他图片设为封面。", true);
+          return;
+        }
+        if (photoCount <= 1) {
+          showEditorToast("无法删除最后一张图片：每条记录至少需保留一张图片。", true);
+          return;
+        }
+        deleteMediaFile(block.file);
       }
       return;
     }
@@ -1614,7 +1620,7 @@ function openMarkerGroupEditor(groupId) {
     renderMarkerGroupSettingsControl();
   };
 
-  if (editor.editingId && editor.dirty) {
+  if (state.editingId && editor.dirty) {
     const save = window.confirm("这条记录有尚未保存的修改。\n点「确定」保存后切换，点「取消」放弃修改并切换。");
     if (!save) {
       editor.dirty = false;
@@ -1622,21 +1628,36 @@ function openMarkerGroupEditor(groupId) {
       open();
       return;
     }
-    const recordId = editor.editingId;
-    saveEditor().then(() => {
-      if (!editor.dirty && editor.editingId === recordId) open();
+    const recordId = state.editingId;
+    saveEditor().then((ok) => {
+      if (ok && !editor.dirty && state.editingId === recordId) {
+        closeEditor({ force: true });
+        open();
+      }
     });
     return;
   }
-  if (editor.editingId) closeEditor({ force: true });
+  if (state.editingId) closeEditor({ force: true });
   open();
 }
 
-function openEditor(id) {
+function openEditor(id, { skipDirtyCheck = false } = {}) {
   const raw = getRawById(id);
   if (!raw) {
     return;
   }
+  if (!skipDirtyCheck && state.editingId && state.editingId !== id && editor.dirty) {
+    const save = window.confirm("当前记录有尚未保存的修改。\n点「确定」保存后切换，点「取消」放弃修改并切换。");
+    if (save) {
+      saveEditor().then((ok) => {
+        if (ok) openEditor(id, { skipDirtyCheck: true });
+      });
+      return;
+    }
+    editor.dirty = false;
+  }
+  editor.inlineEditIdx = null;
+  if (editor.sortPopover) editor.sortPopover.hidden = true;
   state.editingId = id;
   editor.groupEditorId = null;
   editor.root?.classList.remove("is-group-editor");
@@ -1784,8 +1805,12 @@ function markEditorDirty() {
   syncEditorDirtyState();
 }
 
-function onEditorInput() {
+function onEditorInput(event) {
   if (!state.editingId) {
+    return;
+  }
+  // 待改开关（#editor-flag-toggle）已即时保存到后端，不重复标脏。
+  if (event?.target?.id === "editor-flag-toggle") {
     return;
   }
   editor.dirty = true;
@@ -1802,11 +1827,15 @@ function closeEditor({ force = false } = {}) {
   if (!force && state.editingId && editor.dirty) {
     const save = window.confirm("这条记录有尚未保存的修改。\n点「确定」保存并退出，点「取消」放弃修改并退出。");
     if (save) {
-      // Save, then close once it finishes.
-      saveEditor().then(() => closeEditor({ force: true }));
+      // Save, then close only if saving actually succeeded.
+      saveEditor().then((ok) => {
+        if (ok) closeEditor({ force: true });
+      });
       return;
     }
   }
+  editor.inlineEditIdx = null;
+  if (editor.sortPopover) editor.sortPopover.hidden = true;
   state.editingId = null;
   editor.groupEditorId = null;
   editor.dirty = false;
@@ -1819,7 +1848,8 @@ function closeEditor({ force = false } = {}) {
   if (editor.root) editor.root.querySelector(".editor-actions").hidden = false;
   editor.root?.classList.remove("is-open");
   editor.preview?.classList.remove("is-open");
-  document.body.classList.remove("editor-open");
+  editor.previewToggle?.classList.remove("is-active");
+  document.body.classList.remove("editor-open", "editor-preview-open");
   syncMarkerDraggables();
   syncEditHistory(); // 用户 T4: history panel disappears with the drawer + preview
 }
@@ -1882,6 +1912,7 @@ function onMarkerDragged(id, coords) {
   }
   editor.draftCoords = coords;
   updateCoordReadout(getRawById(id));
+  markEditorDirty();
   showEditorToast(`坐标已更新（${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}），记得点保存`);
 }
 
@@ -1931,6 +1962,7 @@ function placeOnMapCenter() {
     item.locationCoordinates = coords;
   }
   updateCoordReadout(getRawById(id));
+  markEditorDirty();
   render();
   centerInEditorGap(coords);
   showEditorToast("已放到可见地图区，请拖动标记到准确位置后点保存");
@@ -1939,7 +1971,7 @@ function placeOnMapCenter() {
 async function saveEditor() {
   const id = state.editingId;
   if (!id) {
-    return;
+    return false;
   }
   const payload = { id, locationCoordinates: editor.draftCoords };
   let createdMarkerGroupId = "";
@@ -1950,7 +1982,7 @@ async function saveEditor() {
       if (!name) {
         showEditorToast("先给新集合起个名字。", true);
         editor.groupName?.focus();
-        return;
+        return false;
       }
       payload.markerGroupId = `group-${window.crypto?.randomUUID?.() || Date.now().toString(36)}`;
       payload.markerGroupName = name;
@@ -1962,7 +1994,7 @@ async function saveEditor() {
     } else {
       showEditorToast("请选择一个集合，或新建集合。", true);
       editor.groupSelect?.focus();
-      return;
+      return false;
     }
   } else {
     payload.markerGroupId = "";
@@ -2036,15 +2068,7 @@ async function saveEditor() {
   saveButton.title = "保存中…";
   try {
     await ensureEditorRecordFolderForSource(id, payload.submissionType);
-    const response = await fetch("/api/save-record", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const result = await response.json();
-    if (!response.ok || !result.ok) {
-      throw new Error(result.error || `保存失败（${response.status}）`);
-    }
+    const result = await apiPost("/api/save-record", payload);
     if (createdMarkerGroupId) {
       updateSiteMarkerGroupSettings(createdMarkerGroupId, {
         ...(editor.groupSettingsDraft || {}),
@@ -2061,9 +2085,11 @@ async function saveEditor() {
     pruneEmptyMarkerGroupSettings();
     render();
     showEditorToast("已保存 ✓");
-    openEditor(id);
+    openEditor(id, { skipDirtyCheck: true });
+    return true;
   } catch (error) {
     showEditorToast(`保存失败：${error.message}`, true);
+    return false;
   } finally {
     saveButton.disabled = false;
     saveButton.classList.remove("is-saving");
@@ -2099,15 +2125,15 @@ async function fetchWeatherForMedia(mediaId) {
     return;
   }
   // 先保存：这样后端读盘拿到最新时间/图片，且不会把用户刚勾的「显示天气」冲掉。
-  await saveEditor();
-  if (state.editingId !== id) {
+  const saved = await saveEditor();
+  if (!saved || state.editingId !== id) {
     return; // 保存失败或编辑器已关，别继续。
   }
   try {
     const result = await apiPost("/api/fetch-weather", { id, mediaId });
     state.umbrellas = await loadUmbrellaData();
     render();
-    openEditor(id);
+    openEditor(id, { skipDirtyCheck: true });
     const n = result?.weather?.hourly?.filter((h) => h.code !== null).length || 0;
     showEditorToast(`已获取天气 ✓（${n} 点）`);
   } catch (error) {
@@ -2170,6 +2196,12 @@ async function onUploadImages(event) {
       return;
     }
   }
+  if (editor.dirty) {
+    const saved = await saveEditor();
+    if (!saved || state.editingId !== id) {
+      return;
+    }
+  }
   showEditorToast("上传中…");
   try {
     let convertedHeic = 0;
@@ -2182,7 +2214,7 @@ async function onUploadImages(event) {
     }
     state.umbrellas = await loadUmbrellaData();
     render();
-    openEditor(id);
+    openEditor(id, { skipDirtyCheck: true });
     showEditorToast(convertedHeic ? `已上传 ✓（${convertedHeic} 张 HEIC 已自动转 jpg）` : "已上传 ✓");
   } catch (error) {
     showEditorToast(`上传失败：${error.message}`, true);
@@ -2194,15 +2226,21 @@ async function deleteMediaFile(file) {
   if (!id || !file) {
     return;
   }
-  if (!window.confirm(`确定删除图片 ${file}？`)) {
+  if (!window.confirm(`确定永久删除「${file}」？原图与缩略图将一并从硬盘删除。`)) {
     return;
+  }
+  if (editor.dirty) {
+    const saved = await saveEditor();
+    if (!saved || state.editingId !== id) {
+      return;
+    }
   }
   try {
     await apiPost("/api/delete-image", { id, file });
     state.umbrellas = await loadUmbrellaData();
     render();
-    openEditor(id);
-    showEditorToast("已删除图片 ✓");
+    openEditor(id, { skipDirtyCheck: true });
+    showEditorToast("已永久删除图片 ✓");
   } catch (error) {
     showEditorToast(`删除失败：${error.message}`, true);
   }
@@ -2264,11 +2302,18 @@ async function onCategoryChange(event) {
       return;
     }
   }
+  if (editor.dirty) {
+    const saved = await saveEditor();
+    if (!saved || state.editingId !== id) {
+      editor.category.value = categoryFolderOf(getRawById(id));
+      return;
+    }
+  }
   try {
     await apiPost("/api/move-record", { id, category });
     state.umbrellas = await loadUmbrellaData();
     render();
-    openEditor(id);
+    openEditor(id, { skipDirtyCheck: true });
     showEditorToast("已移动分类 ✓");
   } catch (error) {
     showEditorToast(`移动失败：${error.message}`, true);

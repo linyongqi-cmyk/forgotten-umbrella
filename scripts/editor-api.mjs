@@ -43,15 +43,27 @@ const recordWriteRoutes = new Set([
   "/api/delete-image", "/api/create-record", "/api/delete-record",
   "/api/restore-record-data", "/api/restore-trashed", "/api/move-record",
   "/api/hide-record", "/api/unhide-record", "/api/fetch-weather",
-  "/api/submissions/import",
+  "/api/submissions/import", "/api/submissions/list",
+]);
+const settingsWriteRoutes = new Set([
+  "/api/save-texts", "/api/save-theme", "/api/save-marker-settings",
+  "/api/save-site-settings", "/api/edit-history/save",
 ]);
 let recordWrites = Promise.resolve();
+let settingsWrites = Promise.resolve();
 
 export async function handleEditorApi(pathname, payload) {
-  if (!recordWriteRoutes.has(pathname)) return dispatchEditorApi(pathname, payload);
-  const result = recordWrites.then(() => dispatchEditorApi(pathname, payload));
-  recordWrites = result.catch(() => {});
-  return result;
+  if (recordWriteRoutes.has(pathname)) {
+    const result = recordWrites.then(() => dispatchEditorApi(pathname, payload));
+    recordWrites = result.catch(() => {});
+    return result;
+  }
+  if (settingsWriteRoutes.has(pathname)) {
+    const result = settingsWrites.then(() => dispatchEditorApi(pathname, payload));
+    settingsWrites = result.catch(() => {});
+    return result;
+  }
+  return dispatchEditorApi(pathname, payload);
 }
 
 function dispatchEditorApi(pathname, payload) {

@@ -74,19 +74,22 @@ export function createEditorPreviewController({
     const block = editor.flow[flowIndex];
     if (!block || block.kind !== "photo") return "";
     const isCover = block.role === "primary";
+    const photoCount = (editor.flow || []).filter((item) => item?.kind === "photo").length;
+    const canDelete = !isCover && photoCount > 1;
     const isVideo = /\.(mp4|mov|webm|m4v)$/i.test(block.file || block.src || "");
     const weatherOn = Boolean(block.showWeather);
     const fileOn = block.showFileName === true;
     const timeOn = block.showTime === true;
     const borderOn = isCover ? true : block.showBorder !== false;
     const titleOn = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
+    const timeVal = block.timeOverride || block.photoTime || "";
     return `<div class="editor-preview-img-bar">
       <div class="editor-preview-img-row">
         ${isCover
           ? `<span class="editor-preview-img-pill is-cover">封面</span>`
           : `<button type="button" class="editor-preview-img-btn" data-preview-action="cover" data-flow-index="${flowIndex}" title="设为封面">设为封面</button>`}
         ${isVideo ? "" : `<button type="button" class="editor-preview-img-btn" data-preview-action="crop" data-flow-index="${flowIndex}" title="裁剪图片"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg></button>`}
-        <button type="button" class="editor-preview-img-btn is-danger" data-preview-action="delete" data-flow-index="${flowIndex}" title="移除"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+        ${canDelete ? `<button type="button" class="editor-preview-img-btn is-danger" data-preview-action="delete" data-flow-index="${flowIndex}" title="永久删除"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>` : ""}
       </div>
       <div class="editor-preview-img-row">
         ${isCover ? "" : `
@@ -96,7 +99,7 @@ export function createEditorPreviewController({
         </span>
         <span class="editor-img-bubble-wrap${timeOn ? " is-enabled" : ""}">
           <button type="button" class="editor-preview-img-btn${timeOn ? " is-on" : ""}" data-preview-action="toggle-time" data-flow-index="${flowIndex}" title="显示/隐藏时间（开启后悬停可修改）"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></button>
-          ${timeOn ? `<div class="editor-img-bubble"><input type="text" data-bubble-field="time" data-flow-index="${flowIndex}" value="${escapeHtml(block.time || "")}" placeholder="如 2026-04-24T18:14:04+09:00" /></div>` : ""}
+          ${timeOn ? `<div class="editor-img-bubble"><input type="text" data-bubble-field="time" data-flow-index="${flowIndex}" value="${escapeHtml(timeVal)}" placeholder="如 2026-04-24T18:14:04+09:00" /></div>` : ""}
         </span>
         <button type="button" class="editor-preview-img-btn${fileOn ? " is-on" : ""}" data-preview-action="toggle-file" data-flow-index="${flowIndex}" title="显示/隐藏文件名"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/></svg></button>`}
         <button type="button" class="editor-preview-img-btn${weatherOn ? " is-on" : ""}" data-preview-action="weather" data-flow-index="${flowIndex}" title="显示/隐藏天气"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>

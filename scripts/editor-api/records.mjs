@@ -23,6 +23,8 @@ import {
   sanitizeCategory,
   decodeImageData,
   pathExists,
+  isPathStrictlyInside,
+  writeFileAtomic,
   getRecordFiles,
   findRecordPathById,
   removeEmptyDirsUpTo,
@@ -166,8 +168,9 @@ export async function saveRecord(payload) {
     }
   }
   if (Object.prototype.hasOwnProperty.call(payload, "approxZoom")) {
-    const z = Number(payload.approxZoom);
-    record.approxZoom = payload.approxZoom !== "" && Number.isFinite(z) ? z : "";
+    const rawZoom = payload.approxZoom;
+    const z = rawZoom === null || rawZoom === undefined || rawZoom === "" ? NaN : Number(rawZoom);
+    record.approxZoom = Number.isFinite(z) ? z : "";
   }
   if (Object.prototype.hasOwnProperty.call(payload, "blurLabel")) {
     record.blurLabel = String(payload.blurLabel ?? "").trim();
@@ -183,7 +186,7 @@ export async function saveRecord(payload) {
   }
 
   const merged = await mergeRecordMediaWithFolder(recordPath, record);
-  await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
+  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
   await rebuildDatabase();
 
   return { ok: true, id, media: merged.media, previous };
@@ -266,10 +269,10 @@ export async function createRecord(payload) {
   const category = sanitizeCategory(payload.category);
   const recordDir = path.join(recordsRoot, category, id);
   const recordPath = path.join(recordDir, "record.json");
-  if (!path.resolve(recordDir).startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(recordDir, recordsRoot)) {
     throw new ApiError(400, "Resolved path escaped the records folder.");
   }
-  if (await pathExists(recordDir)) {
+  if ((await pathExists(recordDir)) || (await findRecordPathById(id))) {
     throw new ApiError(409, `已存在同名记录 "${id}"。请用不同文件名。`);
   }
 
@@ -287,50 +290,54 @@ export async function createRecord(payload) {
   }
 
   await fs.mkdir(recordDir, { recursive: true });
-  const createdImagePath = path.join(recordDir, filename);
-  await fs.writeFile(createdImagePath, imageBuffer);
-  await makeDerivatives(createdImagePath);
+  try {
+    const createdImagePath = path.join(recordDir, filename);
+    await fs.writeFile(createdImagePath, imageBuffer);
+    await makeDerivatives(createdImagePath);
 
-  const exif = parseExif(imageBuffer);
-  const sentCoords = sanitizeCoordinates(payload.coordinates);
-  const fallbackCoords = sentCoords && sentCoords !== undefined ? sentCoords : null;
-  const record = {
-    schemaVersion: 1,
-    sourceIndex: await nextSourceIndex(),
-    locationText: "",
-    locationLevels: [],
-    photoCoordinates: exif.coordinates || null,
-    locationCoordinates: exif.coordinates || fallbackCoords,
-    photoTime: exif.dateTime || "",
-    time: "",
-    title: { ja: "", en: "" },
-    umbrellaType: "",
-    umbrellaColor: "",
-    umbrellaStatus: "",
-    submissionType: payload.submissionType === "contributed" ? "contributed" : "own",
-    submitter: typeof payload.submitter === "string" ? payload.submitter.trim() : "",
-    submissionChannel: typeof payload.submissionChannel === "string" ? payload.submissionChannel.trim() : "",
-    submitterNote: typeof payload.submitterNote === "string" ? payload.submitterNote.trim() : "",
-    locationApprox: Boolean(payload.locationApprox),
-    timeApprox: Boolean(payload.timeApprox),
-    blurApprox: Boolean(payload.blurApprox),
-    approxZoom: "",
-    blurLabel: "",
-    story: "",
-    media: [{ id, file: filename, role: "primary", title: "", photoTime: "", story: "", legacyThumb: "" }],
-  };
-  const merged = await mergeRecordMediaWithFolder(recordPath, record);
-  await tryAutoFetchPrimaryWeather(merged);
-  await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
-  await rebuildDatabase();
-  return {
-    ok: true,
-    id,
-    file: filename,
-    coordinates: record.locationCoordinates,
-    fromExif: Boolean(exif.coordinates),
-    convertedFromHeic,
-  };
+    const exif = parseExif(imageBuffer);
+    const sentCoords = sanitizeCoordinates(payload.coordinates);
+    const fallbackCoords = sentCoords && sentCoords !== undefined ? sentCoords : null;
+    const record = {
+      schemaVersion: 1,
+      sourceIndex: await nextSourceIndex(),
+      locationText: "",
+      locationLevels: [],
+      photoCoordinates: exif.coordinates || null,
+      locationCoordinates: exif.coordinates || fallbackCoords,
+      photoTime: exif.dateTime || "",
+      time: "",
+      title: { ja: "", en: "" },
+      umbrellaType: "",
+      umbrellaColor: "",
+      submissionType: payload.submissionType === "contributed" ? "contributed" : "own",
+      submitter: typeof payload.submitter === "string" ? payload.submitter.trim() : "",
+      submissionChannel: typeof payload.submissionChannel === "string" ? payload.submissionChannel.trim() : "",
+      submitterNote: typeof payload.submitterNote === "string" ? payload.submitterNote.trim() : "",
+      locationApprox: Boolean(payload.locationApprox),
+      timeApprox: Boolean(payload.timeApprox),
+      blurApprox: Boolean(payload.blurApprox),
+      approxZoom: "",
+      blurLabel: "",
+      story: "",
+      media: [{ id, file: filename, role: "primary", title: "", photoTime: "", story: "", legacyThumb: "" }],
+    };
+    const merged = await mergeRecordMediaWithFolder(recordPath, record);
+    await tryAutoFetchPrimaryWeather(merged);
+    await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
+    await rebuildDatabase();
+    return {
+      ok: true,
+      id,
+      file: filename,
+      coordinates: record.locationCoordinates,
+      fromExif: Boolean(exif.coordinates),
+      convertedFromHeic,
+    };
+  } catch (error) {
+    await fs.rm(recordDir, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
 }
 
 // Soft-delete an entire record folder into filebox/.trash so edit-history can undo it.
@@ -341,7 +348,7 @@ export async function deleteRecord(payload) {
     throw new ApiError(404, `No record found for id "${id}".`);
   }
   const recordDir = path.resolve(path.dirname(recordPath));
-  if (recordDir === recordsRoot || !recordDir.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(recordDir, recordsRoot)) {
     throw new ApiError(400, "Refusing to delete outside the records folder.");
   }
   const record = await readRecordFile(recordPath).catch(() => null);
@@ -350,7 +357,7 @@ export async function deleteRecord(payload) {
   const trashKey = `${sanitizeTrashId(id)}__${Date.now()}`;
   const trashDir = path.join(trashRoot, trashKey);
   await fs.rename(recordDir, trashDir);
-  await fs.writeFile(path.join(trashRoot, `${trashKey}.meta.json`), JSON.stringify({ relDir }), "utf8");
+  await writeFileAtomic(path.join(trashRoot, `${trashKey}.meta.json`), JSON.stringify({ relDir }), "utf8");
   await rebuildDatabase();
   return { ok: true, id, trashKey, record };
 }
@@ -367,7 +374,7 @@ export async function restoreRecordData(payload) {
     throw new ApiError(404, `找不到记录「${id}」，可能已被删除。`);
   }
   const merged = await mergeRecordMediaWithFolder(recordPath, record);
-  await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
+  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
   await rebuildDatabase();
   return { ok: true, id };
 }
@@ -393,10 +400,11 @@ export async function restoreTrashed(payload) {
     throw new ApiError(500, "缺少恢复位置信息，无法自动恢复。");
   }
   const targetDir = path.resolve(path.join(recordsRoot, relDir));
-  if (!targetDir.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(targetDir, recordsRoot)) {
     throw new ApiError(400, "恢复路径非法。");
   }
-  if (await pathExists(targetDir)) {
+  const restoredId = path.basename(targetDir);
+  if ((await pathExists(targetDir)) || (await findRecordPathById(restoredId))) {
     throw new ApiError(409, "已存在同名记录，无法恢复。");
   }
   await fs.mkdir(path.dirname(targetDir), { recursive: true });
@@ -414,12 +422,12 @@ export async function hideRecord(payload) {
     throw new ApiError(404, `No record found for id "${id}".`);
   }
   const recordDir = path.resolve(path.dirname(recordPath));
-  if (recordDir === recordsRoot || !recordDir.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(recordDir, recordsRoot)) {
     throw new ApiError(400, "Refusing to hide outside the records folder.");
   }
   const relDir = path.relative(recordsRoot, recordDir);
   const targetDir = path.resolve(path.join(hiddenRoot, relDir));
-  if (!targetDir.startsWith(hiddenRoot)) {
+  if (!isPathStrictlyInside(targetDir, hiddenRoot)) {
     throw new ApiError(400, "Resolved path escaped the hidden folder.");
   }
   if (await pathExists(targetDir)) {
@@ -473,14 +481,15 @@ export async function unhideRecord(payload) {
     throw new ApiError(400, "非法的隐藏记录标识。");
   }
   const sourceDir = path.resolve(path.join(hiddenRoot, relDir));
-  if (!sourceDir.startsWith(hiddenRoot) || !(await pathExists(sourceDir))) {
+  if (!isPathStrictlyInside(sourceDir, hiddenRoot) || !(await pathExists(path.join(sourceDir, "record.json")))) {
     throw new ApiError(404, "隐藏区里找不到它（可能已恢复）。");
   }
   const targetDir = path.resolve(path.join(recordsRoot, relDir));
-  if (!targetDir.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(targetDir, recordsRoot)) {
     throw new ApiError(400, "恢复路径非法。");
   }
-  if (await pathExists(targetDir)) {
+  const unhideId = path.basename(targetDir);
+  if ((await pathExists(targetDir)) || (await findRecordPathById(unhideId))) {
     throw new ApiError(409, "records 里已存在同名记录，无法恢复。");
   }
   await fs.mkdir(path.dirname(targetDir), { recursive: true });
@@ -500,7 +509,7 @@ export async function moveRecord(payload) {
   const category = sanitizeCategory(payload.category);
   const currentDir = path.resolve(path.dirname(recordPath));
   const targetDir = path.resolve(path.join(recordsRoot, category, id));
-  if (!targetDir.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(targetDir, recordsRoot)) {
     throw new ApiError(400, "Resolved path escaped the records folder.");
   }
   if (targetDir === currentDir) {

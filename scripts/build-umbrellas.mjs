@@ -149,6 +149,7 @@ async function buildUmbrellaItem(recordPath, record) {
     sourceIndex: Number.isInteger(record.sourceIndex) ? record.sourceIndex : Number.MAX_SAFE_INTEGER,
     item: {
       id: recordId,
+      sourceIndex: Number.isInteger(record.sourceIndex) ? record.sourceIndex : null,
       image: primaryPaths.src,
       imageOriginal: primaryPaths.original,
       photoTime: record.photoTime || primary.photoTime || "",
@@ -179,7 +180,10 @@ async function buildUmbrellaItem(recordPath, record) {
       // T7: contributed umbrellas with a deliberately fuzzy location — use a
       // special white-blur focus and an optional per-point zoom.
       blurApprox: Boolean(record.blurApprox),
-      approxZoom: Number.isFinite(Number(record.approxZoom)) && record.approxZoom !== "" ? Number(record.approxZoom) : null,
+      approxZoom:
+        record.approxZoom !== null && record.approxZoom !== undefined && record.approxZoom !== "" && Number.isFinite(Number(record.approxZoom))
+          ? Number(record.approxZoom)
+          : null,
       // T7: optional text shown under the pin in the blurred focus view (defaults
       // to the display address when blank).
       blurLabel: record.blurLabel || "",

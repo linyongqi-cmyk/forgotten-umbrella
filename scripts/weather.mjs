@@ -73,11 +73,14 @@ export async function fetchWeatherData(lat, lon, referenceTime, { fetchImpl = fe
     start_date: startDate,
     end_date: endDate,
     hourly: "weather_code,temperature_2m",
-    timezone: "Asia/Tokyo",
+    timezone: "auto",
   });
   const url = `${ARCHIVE_URL}?${params.toString()}`;
 
-  const res = await fetchImpl(url);
+  const fetchOpts = fetchImpl === fetch && typeof AbortSignal?.timeout === "function"
+    ? { signal: AbortSignal.timeout(20_000) }
+    : undefined;
+  const res = fetchOpts ? await fetchImpl(url, fetchOpts) : await fetchImpl(url);
   if (!res.ok) {
     let detail = "";
     try {

@@ -11,6 +11,7 @@ import {
   themePath,
   markerSettingsPath,
   editHistoryPath,
+  writeFileAtomic,
 } from "./shared.mjs";
 
 function sanitizeParas(value) {
@@ -69,7 +70,7 @@ export async function saveTexts(payload) {
   }
   const timeIntro = await resolveTimeIntro(payload?.timeIntro);
   const out = { welcomeIntro, statsIntro, timeIntro, typeAllIntro, typeDescriptions, about };
-  await fs.writeFile(textsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  await writeFileAtomic(textsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true, texts: out };
 }
 
@@ -131,7 +132,7 @@ export async function saveTheme(payload) {
   out.darkBg = hexRe.test(String(rawDark || "").trim())
     ? String(rawDark).trim().toLowerCase()
     : "#141515";
-  await fs.writeFile(themePath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  await writeFileAtomic(themePath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
 }
 
@@ -258,7 +259,7 @@ export async function saveMarkerSettings(payload) {
   for (const stateKey of MARKER_STATE_KEYS_API) {
     out.states[stateKey] = cleanMarkerStateConfig(payload?.states?.[stateKey], stateKey);
   }
-  await fs.writeFile(markerSettingsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  await writeFileAtomic(markerSettingsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
 }
 
@@ -310,7 +311,7 @@ export async function getEditHistory() {
 
 export async function saveEditHistory(payload) {
   const items = Array.isArray(payload?.items) ? payload.items.slice(0, 50) : [];
-  await fs.writeFile(editHistoryPath, `${JSON.stringify(items, null, 2)}\n`, "utf8");
+  await writeFileAtomic(editHistoryPath, `${JSON.stringify(items, null, 2)}\n`, "utf8");
   return { ok: true };
 }
 
@@ -318,7 +319,9 @@ export async function saveSiteSettings(payload) {
   const blur = {};
   const rawBlur = payload && typeof payload.blur === "object" ? payload.blur : {};
   for (const key of SITE_BLUR_KEYS) {
-    const n = Number(rawBlur[key]);
+    const val = rawBlur[key];
+    if (val === "" || val === null || val === undefined) continue;
+    const n = Number(val);
     if (Number.isFinite(n)) {
       blur[key] = n;
     }
@@ -334,6 +337,6 @@ export async function saveSiteSettings(payload) {
   });
   const autoMarkerClusterMaxZoom = sanitizeAutoMarkerClusterMaxZoom(payload?.autoMarkerClusterMaxZoom);
   const out = { blur, mapLayers, autoMarkerClusterMaxZoom, markerGroups };
-  await fs.writeFile(siteSettingsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
+  await writeFileAtomic(siteSettingsPath, `${JSON.stringify(out, null, 2)}\n`, "utf8");
   return { ok: true };
 }

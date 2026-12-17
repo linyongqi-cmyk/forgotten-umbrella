@@ -429,7 +429,8 @@ export function createThemeEditorController({
   }
 
   function readThemeEditor() {
-    const out = {};
+    // 保留未在面板里渲染的已有字段（如 idWeight / sheet*），避免开合即误报未保存或重置字重。
+    const out = { ...sanitizeTheme(ctx.THEME) };
     themeEditor.overlay.querySelectorAll("[data-theme-field]").forEach((input) => {
       out[input.dataset.themeField] = clampThemeValue(input.dataset.themeField, input.value);
     });

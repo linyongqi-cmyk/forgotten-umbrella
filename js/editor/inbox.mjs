@@ -48,7 +48,51 @@ export function createInboxController({
   apiPost,
   showEditorToast,
 }) {
-  const inboxState = { modal: null, listEl: null, detailEl: null, submissions: [], currentKey: null, collapsed: new Set(), thumbCache: new Map() };
+  const inboxState = {
+    modal: null,
+    listEl: null,
+    detailEl: null,
+    submissions: [],
+    currentKey: null,
+    collapsed: new Set(),
+    thumbCache: new Map(),
+    thumbPending: new Set(),
+    thumbQueue: [],
+    thumbActive: 0,
+  };
+
+  function pumpInboxThumbQueue() {
+    const MAX_CONCURRENCY = 4;
+    while (inboxState.thumbActive < MAX_CONCURRENCY && inboxState.thumbQueue.length > 0) {
+      const fileId = inboxState.thumbQueue.shift();
+      if (!fileId || inboxState.thumbCache.has(fileId)) {
+        inboxState.thumbPending.delete(fileId);
+        continue;
+      }
+      inboxState.thumbActive += 1;
+      apiPost("/api/submissions/photo", { fileId })
+        .then((res) => {
+          if (res?.dataUrl) {
+            inboxState.thumbCache.set(fileId, res.dataUrl);
+            const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+              ? CSS.escape(fileId)
+              : String(fileId).replace(/["\\]/g, "\\$&");
+            const liveSlot = inboxState.listEl?.querySelector(`[data-inbox-thumb="${escaped}"]`);
+            if (liveSlot) {
+              liveSlot.innerHTML = `<img src="${escapeHtml(res.dataUrl)}" alt="" />`;
+            }
+          }
+        })
+        .catch(() => {
+          // 忽略单张缩略图加载失败，详情页会单独提示
+        })
+        .finally(() => {
+          inboxState.thumbPending.delete(fileId);
+          inboxState.thumbActive -= 1;
+          pumpInboxThumbQueue();
+        });
+    }
+  }
 
   function buildInboxModal() {
     const modal = document.createElement("div");
@@ -189,19 +233,13 @@ export function createInboxController({
     listEl.querySelectorAll(".editor-inbox-item").forEach((btn) => {
       btn.addEventListener("click", () => openInboxDetail(btn.dataset.key));
     });
-    listEl.querySelectorAll("[data-inbox-thumb]").forEach(async (slot) => {
+    listEl.querySelectorAll("[data-inbox-thumb]").forEach((slot) => {
       const fileId = slot.dataset.inboxThumb;
-      if (!fileId || inboxState.thumbCache.has(fileId)) return;
-      try {
-        const res = await apiPost("/api/submissions/photo", { fileId });
-        if (res?.dataUrl) {
-          inboxState.thumbCache.set(fileId, res.dataUrl);
-          slot.innerHTML = `<img src="${escapeHtml(res.dataUrl)}" alt="" />`;
-        }
-      } catch {
-        // 忽略单张缩略图加载失败，详情页会单独提示
-      }
+      if (!fileId || inboxState.thumbCache.has(fileId) || inboxState.thumbPending.has(fileId)) return;
+      inboxState.thumbPending.add(fileId);
+      inboxState.thumbQueue.push(fileId);
     });
+    pumpInboxThumbQueue();
   }
 
   // 收件箱右侧「只看信息、不编辑」（用户 1.3）。所有修改进编辑器做。

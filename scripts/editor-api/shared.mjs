@@ -1,6 +1,7 @@
 // 本地编辑后台共享路径、错误类、校验与数据库重建辅助函数
 import fs from "node:fs/promises";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -126,6 +127,24 @@ export function decodeImageData(dataBase64) {
   return buffer;
 }
 
+export function isPathStrictlyInside(targetPath, rootPath) {
+  const resolvedTarget = path.resolve(targetPath);
+  const resolvedRoot = path.resolve(rootPath);
+  return resolvedTarget.startsWith(resolvedRoot + path.sep);
+}
+
+export async function writeFileAtomic(filePath, content, encoding = "utf8") {
+  const dir = path.dirname(filePath);
+  const tmpPath = path.join(dir, `.${path.basename(filePath)}.${randomUUID()}.tmp`);
+  try {
+    await fs.writeFile(tmpPath, content, encoding);
+    await fs.rename(tmpPath, filePath);
+  } catch (error) {
+    await fs.rm(tmpPath, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
 export async function pathExists(target) {
   try {
     await fs.access(target);
@@ -158,7 +177,7 @@ export async function findRecordPathById(id) {
     return null;
   }
   const resolved = path.resolve(match);
-  if (!resolved.startsWith(recordsRoot)) {
+  if (!isPathStrictlyInside(resolved, recordsRoot)) {
     throw new ApiError(400, "Resolved path escaped the records folder.");
   }
   return resolved;
@@ -168,7 +187,7 @@ export async function findRecordPathById(id) {
 export async function removeEmptyDirsUpTo(startDir, stopRoot) {
   let dir = path.resolve(startDir);
   const stop = path.resolve(stopRoot);
-  while (dir.startsWith(stop) && dir !== stop) {
+  while (isPathStrictlyInside(dir, stop)) {
     try {
       const entries = await fs.readdir(dir);
       if (entries.length > 0) {
@@ -189,7 +208,7 @@ export async function rebuildDatabase() {
 export async function rewriteAndRebuild(recordPath) {
   const record = await readRecordFile(recordPath);
   const merged = await mergeRecordMediaWithFolder(recordPath, record);
-  await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
+  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
   await rebuildDatabase();
   return merged;
 }

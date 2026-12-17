@@ -161,6 +161,7 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(60_000),
     body: JSON.stringify({
       systemInstruction: {
         parts: [{ text: systemInstruction }],
@@ -209,7 +210,13 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
   } catch {
     // Fallback if model wrapped JSON in markdown fences
     const stripped = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-    parsed = JSON.parse(stripped);
+    try {
+      parsed = JSON.parse(stripped);
+    } catch {
+      const err = new Error("Gemini API 返回的翻译结果不是合法 JSON");
+      err.status = 502;
+      throw err;
+    }
   }
 
   const list = Array.isArray(parsed?.translations) ? parsed.translations : [];
@@ -225,7 +232,11 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
 
   const results = items.map((it) => {
     const entry = byKey.get(it.key);
-    const rawTranslated = entry?.translated ?? "";
+    if (!entry) {
+      // 模型漏返该项时必须跳过，切勿返回空串覆盖原文
+      return { key: it.key, translated: "", unchanged: true, missing: true };
+    }
+    const rawTranslated = entry.translated ?? "";
     const rawSource = String(it.source || "").trim();
 
     if (isJapaneseTarget(it)) {
@@ -234,16 +245,16 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
         translated = translated.replace(/^(?:投稿者|編者|编者)\s*[：:]\s*/, "");
       }
       const cleanSource = postProcessJapanese(rawSource, it.mode);
-      const unchanged = Boolean(entry?.unchanged) || (!rawSource.includes("@@") && translated === cleanSource);
+      const unchanged = Boolean(entry.unchanged) || !translated || (!rawSource.includes("@@") && translated === cleanSource);
       return { key: it.key, translated, unchanged };
     }
 
     let translated = postProcessEnglish(rawTranslated, it.mode);
     // Editor dialogue lines already store speaker separately; avoid duplicating "Sender:" / "Editor:"
-    if (it.mode === "dialogue" && !/^(?:投稿者|編者|编者)[：:]/.test(rawSource)) {
+    if (it.mode === "dialogue" && !/^(?:投稿者|編者|编者|Sender|Editor)\s*[：:]/i.test(rawSource)) {
       translated = translated.replace(/^(?:Sender|Editor)\s*:\s*/i, "");
     }
-    return { key: it.key, translated, unchanged: false };
+    return { key: it.key, translated, unchanged: !translated };
   });
 
   return { ok: true, model, results };

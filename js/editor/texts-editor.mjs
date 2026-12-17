@@ -247,14 +247,14 @@ export function createTextsEditorController({
 
   function fillTextsEditor() {
     const overlay = textsEditor.overlay;
-    overlay.querySelector('[data-texts-field="welcome-ja"]').value = parasToText(ctx.TEXTS.welcomeIntro?.ja);
-    overlay.querySelector('[data-texts-field="welcome-en"]').value = parasToText(ctx.TEXTS.welcomeIntro?.en);
-    overlay.querySelector('[data-texts-field="stats-ja"]').value = ctx.TEXTS.statsIntro.ja || "";
-    overlay.querySelector('[data-texts-field="stats-en"]').value = ctx.TEXTS.statsIntro.en || "";
-    overlay.querySelector('[data-texts-field="typeall-ja"]').value = parasToText(ctx.TEXTS.typeAllIntro?.ja);
-    overlay.querySelector('[data-texts-field="typeall-en"]').value = parasToText(ctx.TEXTS.typeAllIntro?.en);
+    overlay.querySelector('[data-texts-field="welcome-ja"]').value = parasToText(ctx.TEXTS?.welcomeIntro?.ja);
+    overlay.querySelector('[data-texts-field="welcome-en"]').value = parasToText(ctx.TEXTS?.welcomeIntro?.en);
+    overlay.querySelector('[data-texts-field="stats-ja"]').value = ctx.TEXTS?.statsIntro?.ja || "";
+    overlay.querySelector('[data-texts-field="stats-en"]').value = ctx.TEXTS?.statsIntro?.en || "";
+    overlay.querySelector('[data-texts-field="typeall-ja"]').value = parasToText(ctx.TEXTS?.typeAllIntro?.ja);
+    overlay.querySelector('[data-texts-field="typeall-en"]').value = parasToText(ctx.TEXTS?.typeAllIntro?.en);
     overlay.querySelectorAll("[data-texts-about]").forEach((section) => {
-      const sec = (ctx.TEXTS.about || {})[section.dataset.textsAbout] || {};
+      const sec = (ctx.TEXTS?.about || {})[section.dataset.textsAbout] || {};
       section.querySelector('[data-texts-field="about-title-ja"]').value = sec.titleJa || "";
       section.querySelector('[data-texts-field="about-title-en"]').value = sec.titleEn || "";
       section.querySelector('[data-texts-field="about-body-ja"]').value = parasToText(sec.bodyJa);
@@ -262,7 +262,7 @@ export function createTextsEditorController({
     });
     overlay.querySelectorAll("[data-texts-type]").forEach((section) => {
       const key = section.dataset.textsType;
-      const desc = ctx.TEXTS.typeDescriptions[key] || {};
+      const desc = (ctx.TEXTS?.typeDescriptions || {})[key] || {};
       section.querySelector('[data-texts-field="type-ja"]').value = parasToText(desc.ja);
       section.querySelector('[data-texts-field="type-en"]').value = parasToText(desc.en);
     });
@@ -284,7 +284,8 @@ export function createTextsEditorController({
         en: textToParas(overlay.querySelector('[data-texts-field="typeall-en"]').value),
       },
       about: {},
-      typeDescriptions: {},
+      // 保留不在默认分类清单里的自定义分类简介，避免保存时被意外清空。
+      typeDescriptions: { ...(ctx.TEXTS?.typeDescriptions || {}) },
     };
     overlay.querySelectorAll("[data-texts-about]").forEach((section) => {
       payload.about[section.dataset.textsAbout] = {

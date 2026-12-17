@@ -116,10 +116,35 @@ function isLocalRequest(request) {
   );
 }
 
+function isAllowedLocalApiOrigin(request) {
+  const secFetchSite = String(request.headers["sec-fetch-site"] || "").toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return false;
+  }
+  const origin = request.headers.origin;
+  if (!origin) {
+    return true;
+  }
+  try {
+    const parsed = new URL(origin);
+    const isLocalHost = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost" || parsed.hostname === "[::1]";
+    const expectedPort = String(port);
+    const actualPort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+    return parsed.protocol === "http:" && isLocalHost && actualPort === expectedPort;
+  } catch {
+    return false;
+  }
+}
+
 async function handleEditorRequest(request, response, url) {
   if (!isLocalRequest(request)) {
     response.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify({ error: "Editing is only available on the local machine." }));
+    return;
+  }
+  if (!isAllowedLocalApiOrigin(request)) {
+    response.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+    response.end(JSON.stringify({ error: "Forbidden cross-origin API request." }));
     return;
   }
   if (request.method !== "POST") {
@@ -128,15 +153,25 @@ async function handleEditorRequest(request, response, url) {
     return;
   }
 
-  let body = "";
+  const chunks = [];
+  let totalBytes = 0;
+  let abortedTooLarge = false;
   request.on("data", (chunk) => {
-    body += chunk;
-    if (body.length > 40_000_000) {
+    if (abortedTooLarge) return;
+    totalBytes += chunk.length;
+    if (totalBytes > 40_000_000) {
+      abortedTooLarge = true;
+      response.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "Request body too large (max 40 MB)." }));
       request.destroy();
+      return;
     }
+    chunks.push(chunk);
   });
   request.on("end", async () => {
+    if (abortedTooLarge || response.writableEnded) return;
     try {
+      const body = chunks.length ? Buffer.concat(chunks).toString("utf8") : "";
       const payload = body ? JSON.parse(body) : {};
       let result;
       if (url.pathname.startsWith("/api/book/")) {
@@ -157,7 +192,14 @@ async function handleEditorRequest(request, response, url) {
 }
 
 const server = http.createServer((request, response) => {
-  const url = new URL(request.url, `http://${request.headers.host}`);
+  let url;
+  try {
+    url = new URL(request.url || "/", `http://${request.headers.host || `127.0.0.1:${port}`}`);
+  } catch {
+    response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Bad Request");
+    return;
+  }
 
   if (isDevReload && url.pathname === "/__dev_reload") {
     response.writeHead(200, {
@@ -236,8 +278,9 @@ const server = http.createServer((request, response) => {
         return;
       }
 
-      response.setHeader("Content-Type", types[path.extname(filePath)] || "application/octet-stream");
-      if ([".html", ".css", ".js", ".mjs", ".json"].includes(path.extname(filePath)) || path.basename(filePath) === "sw.js") {
+      const ext = path.extname(filePath).toLowerCase();
+      response.setHeader("Content-Type", types[ext] || "application/octet-stream");
+      if ([".html", ".css", ".js", ".mjs", ".json"].includes(ext) || path.basename(filePath) === "sw.js") {
         response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         response.setHeader("Pragma", "no-cache");
         response.setHeader("Expires", "0");

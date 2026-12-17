@@ -20,7 +20,9 @@ import {
   ApiError,
   rootDir,
   recordsRoot,
+  hiddenRoot,
   pathExists,
+  getRecordFiles,
   rebuildDatabase,
 } from "./shared.mjs";
 
@@ -34,19 +36,22 @@ function importedIdForKey(state, rowKey) {
   return "";
 }
 
-// 对账：已标记「已导入」但对应 record 文件夹已被用户删除的，撤销标记让它能重新导入。
+// 对账：已标记「已导入」但对应 record 文件夹已彻底删除（不在任何分类也不在隐藏区）的，撤销标记让它能重新导入。
 async function reconcileImportedState(state) {
   const keys = Array.isArray(state.importedKeys) ? state.importedKeys : [];
+  const existingIds = new Set();
+  for (const dir of [recordsRoot, hiddenRoot]) {
+    if (!(await pathExists(dir))) continue;
+    const files = await getRecordFiles(dir);
+    for (const file of files) {
+      existingIds.add(path.basename(path.dirname(file)));
+    }
+  }
   const kept = [];
   let changed = false;
   for (const key of keys) {
     const id = importedIdForKey(state, key);
-    if (!id) {
-      kept.push(key);
-      continue;
-    }
-    const recordPath = path.join(recordsRoot, PENDING_CATEGORY, id, "record.json");
-    if (await pathExists(recordPath)) {
+    if (!id || existingIds.has(id)) {
       kept.push(key);
     } else {
       changed = true;

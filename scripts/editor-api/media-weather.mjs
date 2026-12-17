@@ -5,6 +5,7 @@ import {
   mergeRecordMediaWithFolder,
   readRecordFile,
   stringifyRecordWithComments,
+  isImageFile,
 } from "../record-utils.mjs";
 import { parseExif } from "../exif.mjs";
 import { fetchWeatherData } from "../weather.mjs";
@@ -17,8 +18,8 @@ import {
   sanitizeFilename,
   assertMediaFilename,
   decodeImageData,
+  writeFileAtomic,
   rebuildDatabase,
-  rewriteAndRebuild,
 } from "./shared.mjs";
 
 // Crop = { aspect, scale, posX, posY } or null (原图). Numbers are clamped.
@@ -119,28 +120,38 @@ export async function uploadImage(payload) {
   await fs.writeFile(savedImagePath, buffer);
   await makeDerivatives(savedImagePath); // 自动生成缩略图 + 网页版
 
-  // Seed the new image's photoTime from its EXIF so supplement/detail photos
-  // show their capture time too (#4). Don't overwrite an existing value.
   const exif = parseExif(buffer);
-  if (exif.dateTime) {
-    const record = await readRecordFile(recordPath);
-    const media = Array.isArray(record.media) ? record.media : [];
-    const existing = media.find((m) => m.file === filename);
-    if (existing) {
-      if (!existing.photoTime) {
-        existing.photoTime = exif.dateTime;
-      }
-    } else {
-      media.push({ id: path.parse(filename).name, file: filename, role: "extra", title: "", photoTime: exif.dateTime, story: "", legacyThumb: "", showWeather: false });
+  const record = await readRecordFile(recordPath);
+  const media = Array.isArray(record.media) ? record.media : [];
+  const existing = media.find((m) => m.file === filename);
+  if (existing) {
+    if (exif.dateTime && !existing.photoTime) {
+      existing.photoTime = exif.dateTime;
     }
-    record.media = media;
-    const merged = await mergeRecordMediaWithFolder(recordPath, record);
-    await fs.writeFile(recordPath, stringifyRecordWithComments(merged), "utf8");
-    await rebuildDatabase();
-    return { ok: true, id, file: filename, convertedFromHeic, media: merged.media };
+  } else {
+    media.push({
+      id: path.parse(filename).name,
+      file: filename,
+      role: "extra",
+      title: "",
+      photoTime: exif.dateTime || "",
+      story: "",
+      legacyThumb: "",
+      showWeather: false,
+    });
   }
-
-  const merged = await rewriteAndRebuild(recordPath);
+  record.media = media;
+  // 若该记录已有正文/排版块（blocks 非空），把新上传的图片同步追加进 blocks，
+  // 避免编辑器预览能看见但公开详情页漏展示。
+  if (Array.isArray(record.blocks) && record.blocks.length > 0) {
+    const alreadyInBlocks = record.blocks.some((b) => b?.type === "photo" && b.file === filename);
+    if (!alreadyInBlocks) {
+      record.blocks.push({ type: "photo", file: filename });
+    }
+  }
+  const merged = await mergeRecordMediaWithFolder(recordPath, record);
+  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
+  await rebuildDatabase();
   return { ok: true, id, file: filename, convertedFromHeic, media: merged.media };
 }
 
@@ -153,19 +164,26 @@ export async function deleteImage(payload) {
   }
   const recordDir = path.dirname(recordPath);
   const filename = sanitizeFilename(payload.file);
+  if (filename === "record.json" || isDerivativeFile(filename)) {
+    throw new ApiError(400, `不允许删除系统文件「${filename}」。`);
+  }
   const remaining = (await fs.readdir(recordDir)).filter(
     (name) => name !== "record.json" && name !== filename,
   );
   // 只数真正的原图，别把 .thumb.webp / .web.webp 生成物算进去。
-  const stillHasImage = remaining.some(
-    (name) => /\.(jpe?g|png|webp|gif|avif)$/i.test(name) && !isDerivativeFile(name),
-  );
+  const stillHasImage = remaining.some((name) => isImageFile(name));
   if (!stillHasImage) {
     throw new ApiError(400, "无法删除最后一张图片：每条记录至少需要保留一张图片。");
   }
   await fs.rm(path.join(recordDir, filename), { force: true });
   await removeDerivatives(path.join(recordDir, filename)); // 连带删掉缩略图 + 网页版
-  const merged = await rewriteAndRebuild(recordPath);
+  const record = await readRecordFile(recordPath);
+  if (Array.isArray(record.blocks)) {
+    record.blocks = record.blocks.filter((b) => !(b?.type === "photo" && b.file === filename));
+  }
+  const merged = await mergeRecordMediaWithFolder(recordPath, record);
+  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
+  await rebuildDatabase();
   return { ok: true, id, media: merged.media };
 }
 
