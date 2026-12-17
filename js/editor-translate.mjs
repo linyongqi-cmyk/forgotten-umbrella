@@ -4,9 +4,29 @@
 // - Presents an editable "Original -> Translation" review modal with per-item & apply-all actions
 
 const NON_ENGLISH_RE = /[\u3000-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]|@@/;
+const KANA_RE = /[\u3040-\u30FF]/;
+const HANZI_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+// Simplified Chinese-only characters (excluded all modern Japanese Joyo/common kanji).
+// Used to detect Chinese even when mixed with Japanese katakana brand names (e.g. "在ローソン门口").
+const STRICT_SIMPLIFIED_ZH_RE = /[这们么怎呢吗观编过时东车图员应认极长门问场边样记录伞买卖见觉话语让给现发对开关题归块链还虽经该级结继续纸纪约纷纵综绿维绝统丝贝贵费资质账购贴赛轮软转较进远运连选适递邮鸡鸭鸟龙齿齐龟庆队际陆险难页顺须顾颜风飞饭饮饿馆验鲜华单卫厂厅历压县变听启响嘛团园围圆坏坚执扩护报拟挂损换摄敌显术杀杂权构枪标栏树档检欢毕汉污济测涂润涨渐满滚灵炼热爱环电畅疮盏盐监盖盘矿码砖础确弯丢捡俩仅值种谁请谢闭实从头气乐无岁师帮张惊惯愿找挡挣挤撑摆摊桥沟浓离积稳窝简篮紧红纲纳纹纺线练组细终绑绕绘缓缘缝缩网罗罢联脏脸腾胶蓝裤规视览计讨议讲许论设访证评识诉词译试诗详误说诸读课调谈谨负贡财责贤败货贩贪贫贯贷贸贺贼赏赔赖赚赞赠赢赶赵跃轨轩轻载辅辆辈辉辑输达迁迈违迟逊逻遗邻郑钟钢钥钩钱钻铁铃铅铜铝铭销锁锅锋错锡锦键镜闪闲间闷闹闻阁阅阶陈隐项顽顿预领颇颈频颗额颠飘饰饱饼马驾驶骑骗骚骤鱼鸣鸦鹅鹤龄]/;
 
 export function hasNonEnglish(text) {
   return typeof text === "string" && NON_ENGLISH_RE.test(text);
+}
+
+/**
+ * Determine whether a `ja` field likely needs Japanese translation (Chinese, English,
+ * pure-kanji candidate for Gemini verification, or explicit @@ marker).
+ */
+export function needsJapaneseTranslation(text) {
+  if (typeof text !== "string") return false;
+  const s = text.trim();
+  if (!s) return false;
+  if (s.includes("@@")) return true;
+  if (STRICT_SIMPLIFIED_ZH_RE.test(s)) return true;
+  if (HANZI_RE.test(s) && !KANA_RE.test(s)) return true;
+  if (!KANA_RE.test(s) && !HANZI_RE.test(s) && /[A-Za-z]{2,}/.test(s) && /\s/.test(s)) return true;
+  return false;
 }
 
 export const EDITOR_ICON_TRANSLATE =
@@ -28,37 +48,74 @@ function collectUntranslatedItems(deps) {
   const items = [];
   const context = {};
 
+  const pushBilingualItems = ({ keyPrefix, labelBase, ja, en, jaMode, enMode, applyJa, applyEn }) => {
+    if (ja) {
+      if (needsJapaneseTranslation(ja)) {
+        items.push({
+          key: `${keyPrefix}.ja`,
+          label: `${labelBase}（日本語）`,
+          targetLang: "ja",
+          mode: jaMode,
+          source: ja,
+          apply: applyJa,
+        });
+      }
+      if (!en || hasNonEnglish(en)) {
+        items.push({
+          key: `${keyPrefix}.en`,
+          label: `${labelBase}（English）`,
+          targetLang: "en",
+          mode: enMode,
+          source: ja,
+          apply: applyEn,
+        });
+      }
+    } else if (en) {
+      items.push({
+        key: `${keyPrefix}.ja`,
+        label: `${labelBase}（日本語）`,
+        targetLang: "ja",
+        mode: jaMode,
+        source: en,
+        apply: applyJa,
+      });
+      if (hasNonEnglish(en)) {
+        items.push({
+          key: `${keyPrefix}.en`,
+          label: `${labelBase}（English）`,
+          targetLang: "en",
+          mode: enMode,
+          source: en,
+          apply: applyEn,
+        });
+      }
+    }
+  };
+
   // 1) Manual marker group editor mode
   if (editor.groupEditorId) {
     const jaInput = editor.groupSettingsPanel?.querySelector('[data-group-name="ja"]');
     const enInput = editor.groupSettingsPanel?.querySelector('[data-group-name="en"]');
     const ja = (jaInput?.value || "").trim();
     const en = (enInput?.value || "").trim();
-    if (ja && (!en || hasNonEnglish(en))) {
-      items.push({
-        key: "groupName",
-        label: "集合名称（English）",
-        mode: "group-name",
-        source: ja,
-        apply(val) {
-          if (!enInput) return;
-          enInput.value = val;
-          enInput.dispatchEvent(new Event("input", { bubbles: true }));
-        },
-      });
-    } else if (!ja && en && hasNonEnglish(en)) {
-      items.push({
-        key: "groupNameEn",
-        label: "集合名称（English）",
-        mode: "group-name",
-        source: en,
-        apply(val) {
-          if (!enInput) return;
-          enInput.value = val;
-          enInput.dispatchEvent(new Event("input", { bubbles: true }));
-        },
-      });
-    }
+    pushBilingualItems({
+      keyPrefix: "groupName",
+      labelBase: "集合名称",
+      ja,
+      en,
+      jaMode: "group-name-ja",
+      enMode: "group-name",
+      applyJa(val) {
+        if (!jaInput) return;
+        jaInput.value = val;
+        jaInput.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      applyEn(val) {
+        if (!enInput) return;
+        enInput.value = val;
+        enInput.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+    });
     return { items, context: { isGroupEditor: true } };
   }
 
@@ -69,22 +126,26 @@ function collectUntranslatedItems(deps) {
   if (levels) context.locationLevels = levels;
   if (editor.titleJa?.value?.trim()) context.titleJa = editor.titleJa.value.trim();
 
-  // Title (bilingual)
+  // Title (bilingual: Japanese & English)
   if (editor.titleToggle?.checked) {
     const ja = (editor.titleJa?.value || "").trim();
     const en = (editor.titleEn?.value || "").trim();
-    if (ja && (!en || hasNonEnglish(en))) {
-      items.push({
-        key: "title.en",
-        label: "标题（English）",
-        mode: "ja-to-en",
-        source: ja,
-        apply(val) {
-          if (editor.titleEn) editor.titleEn.value = val;
-          markDirty();
-        },
-      });
-    }
+    pushBilingualItems({
+      keyPrefix: "title",
+      labelBase: "标题",
+      ja,
+      en,
+      jaMode: "title-ja",
+      enMode: "ja-to-en",
+      applyJa(val) {
+        if (editor.titleJa) editor.titleJa.value = val;
+        markDirty();
+      },
+      applyEn(val) {
+        if (editor.titleEn) editor.titleEn.value = val;
+        markDirty();
+      },
+    });
   }
 
   // Display ID (single-language English)
@@ -94,6 +155,7 @@ function collectUntranslatedItems(deps) {
       items.push({
         key: "displayId",
         label: "对外显示名",
+        targetLang: "en",
         mode: "to-en",
         source: val,
         apply(next) {
@@ -111,6 +173,7 @@ function collectUntranslatedItems(deps) {
     items.push({
       key: "locationText",
       label: "显示地址（Romaji）",
+      targetLang: "en",
       mode: "location",
       source: locVal,
       apply(next) {
@@ -126,6 +189,7 @@ function collectUntranslatedItems(deps) {
     items.push({
       key: "blurLabel",
       label: "模糊位置标签",
+      targetLang: "en",
       mode: "to-en",
       source: blurVal,
       apply(next) {
@@ -144,40 +208,50 @@ function collectUntranslatedItems(deps) {
       textIdx += 1;
       const ja = (item.textJa || "").trim();
       const en = (item.textEn || "").trim();
-      if (ja && (!en || hasNonEnglish(en))) {
-        const labelIdx = textIdx;
-        items.push({
-          key: `flow.${flowIndex}.text`,
-          label: `正文段落 #${labelIdx}（English）`,
-          mode: "ja-to-en",
-          source: ja,
-          apply(next) {
-            item.textEn = next;
-            renderFlow();
-            markDirty();
-          },
-        });
-      }
+      const labelIdx = textIdx;
+      pushBilingualItems({
+        keyPrefix: `flow.${flowIndex}.text`,
+        labelBase: `正文段落 #${labelIdx}`,
+        ja,
+        en,
+        jaMode: "to-ja",
+        enMode: "ja-to-en",
+        applyJa(next) {
+          item.textJa = next;
+          renderFlow();
+          markDirty();
+        },
+        applyEn(next) {
+          item.textEn = next;
+          renderFlow();
+          markDirty();
+        },
+      });
     } else if (item.kind === "dialogue") {
       dlgIdx += 1;
       const blockIdx = dlgIdx;
       (item.lines || []).forEach((ln, lineIdx) => {
         const ja = (ln.ja || "").trim();
         const en = (ln.en || "").trim();
-        if (ja && (!en || hasNonEnglish(en))) {
-          const speakerTag = ln.speaker === "editor" ? "Editor" : ln.speaker === "sender" ? "Sender" : "台词";
-          items.push({
-            key: `flow.${flowIndex}.line.${lineIdx}`,
-            label: `对话 #${blockIdx} · ${speakerTag} #${lineIdx + 1}`,
-            mode: "dialogue",
-            source: ja,
-            apply(next) {
-              ln.en = next;
-              renderFlow();
-              markDirty();
-            },
-          });
-        }
+        const speakerTag = ln.speaker === "editor" ? "Editor" : ln.speaker === "sender" ? "Sender" : "台词";
+        pushBilingualItems({
+          keyPrefix: `flow.${flowIndex}.line.${lineIdx}`,
+          labelBase: `对话 #${blockIdx} · ${speakerTag} #${lineIdx + 1}`,
+          ja,
+          en,
+          jaMode: "dialogue-ja",
+          enMode: "dialogue",
+          applyJa(next) {
+            ln.ja = next;
+            renderFlow();
+            markDirty();
+          },
+          applyEn(next) {
+            ln.en = next;
+            renderFlow();
+            markDirty();
+          },
+        });
       });
     } else if (item.kind === "photo") {
       photoIdx += 1;
@@ -187,6 +261,7 @@ function collectUntranslatedItems(deps) {
         items.push({
           key: `flow.${flowIndex}.photoTitle`,
           label: `图片标题 #${pIdx}`,
+          targetLang: "en",
           mode: "to-en",
           source: title,
           apply(next) {
@@ -211,6 +286,7 @@ function collectUntranslatedItems(deps) {
         items.push({
           key: `unit.${idx}.colorDetail`,
           label: `第 ${idx + 1} 把伞 · 颜色补充`,
+          targetLang: "en",
           mode: "to-en",
           source: cd,
           apply(next) {
@@ -225,6 +301,7 @@ function collectUntranslatedItems(deps) {
         items.push({
           key: `unit.${idx}.statusOther`,
           label: `第 ${idx + 1} 把伞 · 状态补充`,
+          targetLang: "en",
           mode: "to-en",
           source: so,
           apply(next) {
@@ -243,6 +320,7 @@ function collectUntranslatedItems(deps) {
     items.push({
       key: "submitter",
       label: "投稿者署名",
+      targetLang: "en",
       mode: "to-en",
       source: subVal,
       optional: true,
@@ -299,13 +377,19 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
   backdrop.setAttribute("aria-label", "翻译结果确认");
 
   const defaultApplyCount = items.filter((it) => !it.optional).length;
+  const jaCount = items.filter((it) => it.targetLang === "ja").length;
+  const enCount = items.length - jaCount;
+  const langBreakdown = [
+    jaCount ? `日本語 ${jaCount}` : "",
+    enCount ? `English ${enCount}` : "",
+  ].filter(Boolean).join(" · ");
 
   backdrop.innerHTML = `
     <div class="ed-translate-modal">
       <header class="ed-translate-modal-head">
         <div>
           <h3 class="ed-translate-modal-title">翻译结果确认</h3>
-          <p class="ed-translate-modal-sub">共 ${items.length} 项（${escapeHtml(model || "Gemini")}）· 译文可直接修改，确认后再应用</p>
+          <p class="ed-translate-modal-sub">共 ${items.length} 项（${langBreakdown ? `${langBreakdown} · ` : ""}${escapeHtml(model || "Gemini")}）· 译文可直接修改，确认后再应用</p>
         </div>
         <button type="button" class="ed-translate-close" aria-label="关闭" title="关闭">
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -324,20 +408,23 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
 
   items.forEach((item) => {
     const translated = resultsByKey.get(item.key) || "";
+    const isJa = item.targetLang === "ja";
     const card = document.createElement("div");
     card.className = "ed-translate-card" + (item.optional ? " is-optional" : "");
 
-    const rows = Math.min(5, Math.max(1, translated.split("\n").length, Math.ceil(translated.length / 46)));
+    const charsPerLine = isJa ? 24 : 46;
+    const rows = Math.min(6, Math.max(1, translated.split("\n").length, Math.ceil(translated.length / charsPerLine)));
     card.innerHTML = `
       <div class="ed-translate-card-head">
         <span class="ed-translate-badge">${escapeHtml(item.label)}</span>
+        <span class="ed-translate-lang ${isJa ? "is-ja" : "is-en"}">${isJa ? "→ 日本語" : "→ English"}</span>
         ${item.note ? `<span class="ed-translate-note">${escapeHtml(item.note)}</span>` : ""}
         <button type="button" class="ed-translate-item-apply">应用</button>
       </div>
       <div class="ed-translate-pair">
         <div class="ed-translate-source">${escapeHtml(item.source)}</div>
         <div class="ed-translate-arrow" aria-hidden="true">→</div>
-        <textarea class="ed-translate-target" rows="${rows}" spellcheck="true"></textarea>
+        <textarea class="ed-translate-target" rows="${rows}" lang="${isJa ? "ja" : "en"}" spellcheck="${isJa ? "false" : "true"}"></textarea>
       </div>
     `;
 
@@ -438,15 +525,22 @@ export async function triggerEditorTranslate(deps) {
   try {
     const resp = await apiPost("/api/translate", {
       context,
-      items: items.map(({ key, label, mode, source }) => ({ key, label, mode, source })),
+      items: items.map(({ key, label, targetLang, mode, source }) => ({ key, label, targetLang, mode, source })),
     });
     const resultsByKey = new Map();
+    const unchangedKeys = new Set();
     for (const r of resp?.results || []) {
       resultsByKey.set(r.key, r.translated || "");
+      if (r.unchanged) unchangedKeys.add(r.key);
     }
+    const effectiveItems = items.filter((it) => !unchangedKeys.has(it.key));
     hideBanner();
+    if (effectiveItems.length === 0) {
+      showEditorToast("当前所有内容已是规范的日/英文，无需翻译 ✓");
+      return;
+    }
     openTranslateReviewModal({
-      items,
+      items: effectiveItems,
       resultsByKey,
       model: resp?.model,
       isGroupEditor: Boolean(context.isGroupEditor),

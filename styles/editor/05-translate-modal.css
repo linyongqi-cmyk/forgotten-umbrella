@@ -211,6 +211,27 @@
   color: var(--ink, #141414);
 }
 
+.ed-translate-lang {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.ed-translate-lang.is-ja {
+  background: rgba(20, 20, 20, 0.08);
+  color: #202020;
+}
+
+.ed-translate-lang.is-en {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+
 .ed-translate-note {
   font-size: 11px;
   color: var(--muted, #777);

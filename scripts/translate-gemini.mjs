@@ -63,6 +63,31 @@ export function postProcessEnglish(text, mode) {
 }
 
 /**
+ * Deterministic post-processing for Japanese translations.
+ */
+export function postProcessJapanese(text, mode) {
+  if (typeof text !== "string") return "";
+  let out = text
+    .replace(HIDDEN_CHARS_RE, "")
+    .replace(/@@/g, "");
+
+  if (mode === "dialogue-ja" || mode === "to-ja") {
+    out = out
+      .split(/\r?\n/)
+      .map((line) => line.replace(/[ \t]+$/g, ""))
+      .join("\n")
+      .trim();
+  } else {
+    out = out.replace(/\s+/g, " ").trim();
+  }
+  return out;
+}
+
+function isJapaneseTarget(item) {
+  return item?.targetLang === "ja" || /(?:^|-)ja$/.test(String(item?.mode || ""));
+}
+
+/**
  * Build system instruction combining docs/翻译流程.md rules + docs/翻译对照表.md.
  */
 async function buildSystemInstruction(rootDir) {
@@ -74,17 +99,27 @@ async function buildSystemInstruction(rootDir) {
   }
 
   return [
-    "You are the dedicated translator for the art map project 'Forgotten Umbrella' (被遗忘的伞 / 忘れられた傘).",
-    "Translate each requested item into natural, concise, publication-ready English following ALL project rules strictly.",
+    "You are the dedicated bilingual translator for the art map project 'Forgotten Umbrella' (被遗忘的伞 / 忘れられた傘).",
+    "Each requested item specifies targetLang ('ja' or 'en') and mode. Translate each item strictly into its requested target language, following ALL project rules below.",
     "",
-    "CORE RULES:",
+    "CORE RULES (GENERAL):",
     "1. Always follow the project glossary below for fixed terms, station/line/street/shop/landmark names, and Romaji.",
-    "2. NO macrons / diacritics in Romaji: use Kujo (not Kujō), Shijo (not Shijō), Osu (not Ōsu), -dori (not -dōri).",
-    "3. Address (mode='location'): format as '[Specific spot], [Ward/City], [Prefecture]' following locationLevels if provided. Omit the intermediate 'City' level when a Ward is present (e.g. '..., Chuo Ward, Chiba', '..., Minami Ward, Kyoto'). For cities without wards (Hirosaki, Morioka, Hachinohe, etc.), use '[Specific spot], [City], [Prefecture]'. Tokyo's 23 special wards ALWAYS use 'City' (e.g. 'Shibuya City, Tokyo', NEVER 'Ward, Tokyo').",
-    "4. Dialogue (mode='dialogue'): if the source includes speaker prefixes (投稿者： / 編者：/编者：), translate them strictly as 'Sender:' / 'Editor:' and preserve line breaks (\\n). If the source is a single dialogue line WITHOUT a speaker prefix, translate ONLY the spoken line and DO NOT add 'Sender:' or 'Editor:'.",
-    "5. Strip any '@@' manual markers or stray full-width spaces. Do not invent missing information.",
-    "6. For single-language fields (mode='to-en' or 'location' or 'group-name'), return pure English / Romaji only (no Japanese or Chinese characters).",
-    "7. Return ONLY valid JSON matching: {\"translations\": [{\"key\": \"...\", \"translated\": \"...\"}]}. Keep the exact same 'key' for every input item.",
+    "2. Strip any '@@' manual markers or stray zero-width/hidden characters. Do not invent missing information.",
+    "3. Return ONLY valid JSON matching: {\"translations\": [{\"key\": \"...\", \"translated\": \"...\", \"unchanged\": false}]}. Keep the exact same 'key' for every input item.",
+    "",
+    "JAPANESE TARGET RULES (targetLang='ja', modes: 'to-ja', 'title-ja', 'dialogue-ja', 'group-name-ja'):",
+    "4. First determine whether the source is ALREADY natural, valid Japanese (including standard pure-Kanji Japanese titles/notes/places such as 閉店清掃, 初回記録, 判断不能, 傘立て, 京都駅) and has no '@@' marker. If it is ALREADY natural Japanese, return the source text unchanged and set \"unchanged\": true.",
+    "5. If the source is Chinese (Simplified or Traditional, even if mixed with Japanese place/shop names) or English, translate it into natural, idiomatic, publication-ready Japanese and set \"unchanged\": false.",
+    "6. Tone for Japanese narrative paragraphs (mode='to-ja'): calm, understated observational essay style in だ・である調 (matching existing Forgotten Umbrella field notes, e.g. 〜ていた。〜だろう。〜だ。). Preserve intentional line breaks (\\n).",
+    "7. Tone for Japanese titles / group names (mode='title-ja', 'group-name-ja'): concise, natural Japanese without trailing punctuation.",
+    "8. Tone for Japanese dialogue (mode='dialogue-ja'): natural Japanese matching the speaker. If the source includes speaker prefixes (投稿者： / 編者： / 编者： / Sender: / Editor:), normalize them to '投稿者：' / '編者：' and preserve line breaks (\\n). If the source is a single dialogue line WITHOUT a speaker prefix, translate ONLY the spoken line and DO NOT add '投稿者：' or '編者：'.",
+    "",
+    "ENGLISH TARGET RULES (targetLang='en', modes: 'ja-to-en', 'to-en', 'location', 'dialogue', 'group-name'):",
+    "9. Translate from Japanese or Chinese into natural, concise, publication-ready English and set \"unchanged\": false.",
+    "10. NO macrons / diacritics in Romaji: use Kujo (not Kujō), Shijo (not Shijō), Osu (not Ōsu), -dori (not -dōri).",
+    "11. Address (mode='location'): format as '[Specific spot], [Ward/City], [Prefecture]' following locationLevels if provided. Omit the intermediate 'City' level when a Ward is present (e.g. '..., Chuo Ward, Chiba', '..., Minami Ward, Kyoto'). For cities without wards (Hirosaki, Morioka, Hachinohe, etc.), use '[Specific spot], [City], [Prefecture]'. Tokyo's 23 special wards ALWAYS use 'City' (e.g. 'Shibuya City, Tokyo', NEVER 'Ward, Tokyo').",
+    "12. Dialogue (mode='dialogue'): if the source includes speaker prefixes (投稿者： / 編者：/编者：), translate them strictly as 'Sender:' / 'Editor:' and preserve line breaks (\\n). If the source is a single dialogue line WITHOUT a speaker prefix, translate ONLY the spoken line and DO NOT add 'Sender:' or 'Editor:'.",
+    "13. For single-language English fields (mode='to-en' or 'location' or 'group-name'), return pure English / Romaji only (no Japanese or Chinese characters).",
     "",
     glossary ? `PROJECT GLOSSARY (docs/翻译对照表.md):\n${glossary}` : "",
   ].join("\n");
@@ -115,6 +150,7 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
     items: items.map((it) => ({
       key: it.key,
       label: it.label || it.key,
+      targetLang: isJapaneseTarget(it) ? "ja" : "en",
       mode: it.mode || "to-en",
       source: String(it.source ?? ""),
     })),
@@ -180,17 +216,34 @@ export async function translateWithGemini({ rootDir, items, context = {} }) {
   const byKey = new Map();
   for (const entry of list) {
     if (entry && typeof entry.key === "string") {
-      byKey.set(entry.key, typeof entry.translated === "string" ? entry.translated : "");
+      byKey.set(entry.key, {
+        translated: typeof entry.translated === "string" ? entry.translated : "",
+        unchanged: Boolean(entry.unchanged),
+      });
     }
   }
 
   const results = items.map((it) => {
-    let translated = postProcessEnglish(byKey.get(it.key) ?? "", it.mode);
+    const entry = byKey.get(it.key);
+    const rawTranslated = entry?.translated ?? "";
+    const rawSource = String(it.source || "").trim();
+
+    if (isJapaneseTarget(it)) {
+      let translated = postProcessJapanese(rawTranslated, it.mode);
+      if (it.mode === "dialogue-ja" && !/^(?:投稿者|編者|编者|Sender|Editor)\s*[：:]/i.test(rawSource)) {
+        translated = translated.replace(/^(?:投稿者|編者|编者)\s*[：:]\s*/, "");
+      }
+      const cleanSource = postProcessJapanese(rawSource, it.mode);
+      const unchanged = Boolean(entry?.unchanged) || (!rawSource.includes("@@") && translated === cleanSource);
+      return { key: it.key, translated, unchanged };
+    }
+
+    let translated = postProcessEnglish(rawTranslated, it.mode);
     // Editor dialogue lines already store speaker separately; avoid duplicating "Sender:" / "Editor:"
-    if (it.mode === "dialogue" && !/^(?:投稿者|編者|编者)[：:]/.test(String(it.source || "").trim())) {
+    if (it.mode === "dialogue" && !/^(?:投稿者|編者|编者)[：:]/.test(rawSource)) {
       translated = translated.replace(/^(?:Sender|Editor)\s*:\s*/i, "");
     }
-    return { key: it.key, translated };
+    return { key: it.key, translated, unchanged: false };
   });
 
   return { ok: true, model, results };
