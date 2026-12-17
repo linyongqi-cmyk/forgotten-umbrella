@@ -105,8 +105,8 @@ async function runConsentFlow(clientId, clientSecret) {
 
   // 尽力自动打开浏览器（Mac 上是 open）；失败也没关系，用户手动开。
   try {
-    const { exec } = await import("node:child_process");
-    exec(`open "${authUrl}"`);
+    const { execFile } = await import("node:child_process");
+    execFile("open", [authUrl]);
   } catch {
     /* 自动打开失败就靠手动 */
   }
@@ -168,13 +168,13 @@ export async function getAuthorizedClient() {
   if (await pathExists(TOKEN_PATH)) {
     const redirectUri = "http://127.0.0.1:4179";
     const oAuth2Client = new google.auth.OAuth2(creds.clientId, creds.clientSecret, redirectUri);
-    const tokens = JSON.parse(await fs.readFile(TOKEN_PATH, "utf8"));
-    oAuth2Client.setCredentials(tokens);
+    let latestTokens = JSON.parse(await fs.readFile(TOKEN_PATH, "utf8"));
+    oAuth2Client.setCredentials(latestTokens);
     // token 过期时 googleapis 会用 refresh_token 自动续；顺手把新 token 存回。
     oAuth2Client.on("tokens", async (t) => {
       try {
-        const merged = { ...tokens, ...t };
-        await fs.writeFile(TOKEN_PATH, JSON.stringify(merged, null, 2), "utf8");
+        latestTokens = { ...latestTokens, ...t };
+        await fs.writeFile(TOKEN_PATH, JSON.stringify(latestTokens, null, 2), "utf8");
       } catch {
         /* 存不回也不影响本次运行 */
       }

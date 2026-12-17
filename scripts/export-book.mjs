@@ -3,7 +3,7 @@
 //
 // 文件夹结构（book-export/）：
 //   images/<ID>/               每把伞一个文件夹，里面是它的全部图片（主图 + 补充/细节/插画，
-//                              不按角色分类）。主图叫 <ID>.jpg，其余 <ID>_2 / <ID>_3…。
+//                              不按角色分类）。主图叫 <ID>.jpg，其余 <ID>_1 / <ID>_2…。
 //                              印刷用；webp/heic 自动转 jpg。CSV 数据合并只指向主图。
 //   videos/                    补充里的动画（.mov/.mp4…），不能进印刷，单独放这里备查
 //   thumbs/                    共享索引小图（600px jpg，兼容老版 InDesign）
@@ -28,6 +28,19 @@
 // 用法：node scripts/export-book.mjs            正常导出一个新版本
 //       node scripts/export-book.mjs --rebuild-images   强制重生所有主图/缩略图
 import fs from 'node:fs';
+import {
+  pickLang as pick,
+  idOf,
+  typeOf,
+  safeFolderName as safeName,
+  buildBookObject as buildObject,
+  buildBookState as buildState,
+  extractBookNarrative,
+  rawTimeOf as rawTime,
+  parseBookDate,
+  isUnknownSortValue,
+  compareBookTimestamps,
+} from './book-format.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -103,84 +116,12 @@ for (const h of loadHiddenRecords()) records.push(h);
 records.sort((a, b) => (b._hidden ? 1 : 0) - (a._hidden ? 1 : 0) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0));
 
 // ---------- 小工具 ----------
-const NUM = { 1: '', 2: 'two', 3: 'three', 4: 'four', 5: 'five' };
-const pick = (v, lang) => {
-  if (v == null) return '';
-  if (typeof v === 'string') return v;
-  if (typeof v === 'object') return v[lang] ?? '';
-  return String(v);
-};
 const isContrib = (r) => r.submissionType === 'contributed';
-const idOf = (r) => (r.displayId || '').trim() || r.id || '';
-const typeOf = (r) => (r.categoryGroup ? `${r.category}(${r.categoryGroup})` : r.category || '');
-// Windows、macOS 和 iCloud 都不接受文件夹名以句号/空格结尾；显示 ID 本身不改，只处理导出文件夹名。
-const safeName = (r) => idOf(r).replace(/[\/\\]/g, '_').replace(/[. ]+$/g, '_') || 'unnamed';
-
-function buildObject(rec) {
-  const units = Array.isArray(rec.umbrellaUnits) ? rec.umbrellaUnits : [];
-  // 没有逐把伞的信息时：数量明确标了 unknown → 显示 "unknown"（区别于漏填）；完全没填 → 留空。
-  if (!units.length) return rec.umbrellaCount === 'unknown' ? 'unknown' : '';
-  const groups = new Map();
-  for (const u of units) {
-    const color = (u.colorDetail || (u.color === 'transparent' ? 'transparent' : u.color) || '').trim();
-    const kind = (u.kind || '').trim();
-    const key = color + '|' + kind;
-    groups.set(key, (groups.get(key) || 0) + 1);
-  }
-  const parts = [];
-  for (const [key, n] of groups) {
-    const [color, kind] = key.split('|');
-    const words = [NUM[n] ?? String(n), color, kind].filter(Boolean);
-    if (words.length) parts.push(words.join(' '));
-  }
-  return parts.join('; ');
-}
-function buildState(rec) {
-  const set = new Set();
-  for (const u of rec.umbrellaUnits || []) {
-    (u.status || []).forEach((s) => s && set.add(s));
-    if (u.statusOther) set.add(u.statusOther);
-  }
-  return [...set].join(', ');
-}
-function storyOf(rec, lang) {
-  const parts = [];
-  for (const b of rec.blocks || []) {
-    if (b && b.type === 'text') {
-      const t = pick(b.text, lang);
-      if (t) parts.push(t);
-    }
-  }
-  if (parts.length) return parts.join('\n');
-  return lang === 'ja' ? (typeof rec.story === 'string' ? rec.story : pick(rec.story, 'ja')) : '';
-}
-function dialogueOf(rec, lang) {
-  const parts = [];
-  for (const b of rec.blocks || []) {
-    if (b && b.type === 'dialogue') {
-      const t = pick(b.text, lang);
-      if (t) parts.push(t);
-    }
-  }
-  if (parts.length) return parts.join('\n');
-  return pick(rec.story, lang);
-}
-const rawTime = (rec) => rec.time || rec.photoTime || rec.submissionTime || '';
+const storyOf = (rec, lang) => extractBookNarrative(rec, lang, { includeDialogue: false, includeText: true, joiner: '\n' });
+const dialogueOf = (rec, lang) => extractBookNarrative(rec, lang, { includeDialogue: true, includeText: true, joiner: '\n' });
 function fmtDate(raw) {
-  if (!raw) return { full: '', ym: '', ts: Number.POSITIVE_INFINITY };
-  // 日期与时间之间可能是 T、空格，或手动覆盖时存的「逗号+空格」（如 "2026.05.02, 19:56"）。
-  const m = String(raw).match(/(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[T ,]\s*(\d{1,2}):(\d{2}))?/);
-  if (!m) return { full: String(raw), ym: '', ts: Number.POSITIVE_INFINITY };
-  const [, y, mo, d, h, mi] = m;
-  const Y = y, M = mo.padStart(2, '0'), D = d ? d.padStart(2, '0') : '';
-  let full;
-  if (D && h != null) full = `${Y}.${M}.${D}, ${h}:${mi}`;
-  else if (D) full = `${Y}.${M}.${D}`;
-  else full = `${Y}.${M}`;
-  const H = h != null ? h.padStart(2, '0') : '00';
-  const parsedTs = new Date(`${Y}-${M}-${D || '01'}T${H}:${mi ?? '00'}:00`).getTime();
-  const ts = Number.isFinite(parsedTs) ? parsedTs : Number.POSITIVE_INFINITY;
-  return { full, ym: `${Y}.${M}`, ts };
+  const p = parseBookDate(raw);
+  return { full: p.full, ym: p.ym, ts: p.ts ?? Number.POSITIVE_INFINITY };
 }
 function csv(rows) {
   return rows
@@ -371,22 +312,26 @@ const folderLink = (id, label) => {
   return `=HYPERLINK("${folderWin}","${label}")`;
 };
 const snapshot = {}; // id -> {source, id, fields}
-const exportTimeKey = (rec) => fmtDate(rawTime(rec)).ts || Number.POSITIVE_INFINITY;
 const mainRowsRecords = records.toSorted((a, b) =>
-  exportTimeKey(a) - exportTimeKey(b)
+  compareBookTimestamps(parseBookDate(rawTime(a)).ts, parseBookDate(rawTime(b)).ts, 1)
   || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER)
   || idOf(a).localeCompare(idOf(b), undefined, { numeric: true })
 );
+const currentRowsByRecordId = new Map();
 for (const rec of mainRowsRecords) {
-  const id = rec.id, img = winPath(UP + (imgRel[id] || ''));
+  const id = rec.id, img = imgRel[id] ? winPath(UP + imgRel[id]) : '';
   const link = folderLink(id, idOf(rec));
   if (isContrib(rec)) {
     const f = conFields(rec);
-    (rec._hidden ? hiddenConRows : conRows).push([img, link, idOf(rec), f.Date, f.Location, f.PhotoBy, f.Note_JP, f.Note_EN]);
+    const row = [img, link, idOf(rec), f.Date, f.Location, f.PhotoBy, f.Note_JP, f.Note_EN];
+    (rec._hidden ? hiddenConRows : conRows).push(row);
+    currentRowsByRecordId.set(id, row);
     snapshot[id] = { source: 'contributed', id: idOf(rec), fields: { ...f } };
   } else {
     const f = ownFields(rec);
-    (rec._hidden ? hiddenOwnRows : ownRows).push([img, link, idOf(rec), f.Title, f.Type, f.Date, f.Object, f.State, f.Location, f.Story_JP, f.Story_EN]);
+    const row = [img, link, idOf(rec), f.Title, f.Type, f.Date, f.Object, f.State, f.Location, f.Story_JP, f.Story_EN];
+    (rec._hidden ? hiddenOwnRows : ownRows).push(row);
+    currentRowsByRecordId.set(id, row);
     snapshot[id] = { source: 'own', id: idOf(rec), fields: { ...f } };
   }
 }
@@ -396,22 +341,20 @@ const IDX_HEAD = ['Group', 'Source', 'ID', 'Title_JP', 'Title_EN', 'Location', '
 const idxRow = (rec, group) => [
   group, isContrib(rec) ? 'contributed' : 'own', idOf(rec),
   pick(rec.title, 'ja'), pick(rec.title, 'en'), rec.locationText || '', fmtDate(rawTime(rec)).full,
-  winPath(UP + (thumbRel[rec.id] || '')),
+  thumbRel[rec.id] ? winPath(UP + thumbRel[rec.id]) : '',
   `{{PAGE:${idOf(rec)}}}`,
 ];
 // 索引=书籍目录，隐藏的伞不进目录（它们只在单独的 hidden CSV 里）。
 const visibleRecords = records.filter((r) => !r._hidden);
-const timeSortKey = (r) => fmtDate(rawTime(r)).full ? fmtDate(rawTime(r)).ts : Number.POSITIVE_INFINITY;
-const byTime = visibleRecords.toSorted((a, b) => timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const cmpTimeVisible = (a, b) => compareBookTimestamps(parseBookDate(rawTime(a)).ts, parseBookDate(rawTime(b)).ts, 1);
+const byTime = visibleRecords.toSorted((a, b) => cmpTimeVisible(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const timeRows = [IDX_HEAD, ...byTime.map((r) => idxRow(r, fmtDate(rawTime(r)).ym || '(no date)'))];
 const pref = (r) => (r.locationLevels && r.locationLevels[0]) || '(unknown)';
-const lvl = (r, i) => (r.locationLevels && r.locationLevels[i]) || '';
-const isUnknownSortValue = (v) => !String(v || '').trim() || ['unknown', '(unknown)'].includes(String(v).trim().toLowerCase());
 const locationSortKey = (r) => isUnknownSortValue(pref(r)) ? '\uffff' : pref(r);
-const byLoc = visibleRecords.toSorted((a, b) => locationSortKey(a).localeCompare(locationSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const byLoc = visibleRecords.toSorted((a, b) => locationSortKey(a).localeCompare(locationSortKey(b)) || cmpTimeVisible(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const locRows = [IDX_HEAD, ...byLoc.map((r) => idxRow(r, pref(r)))];
 const typeSortKey = (r) => isUnknownSortValue(typeOf(r)) ? '\uffff' : typeOf(r);
-const byType = visibleRecords.toSorted((a, b) => typeSortKey(a).localeCompare(typeSortKey(b)) || timeSortKey(a) - timeSortKey(b) || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
+const byType = visibleRecords.toSorted((a, b) => typeSortKey(a).localeCompare(typeSortKey(b)) || cmpTimeVisible(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || idOf(a).localeCompare(idOf(b), undefined, { numeric: true }));
 const typeRows = [IDX_HEAD, ...byType.map((r) => idxRow(r, typeOf(r)))];
 
 // ---------- 差异对比（找上一版快照） ----------
@@ -533,7 +476,6 @@ const changeEvents = [
   ...changes.changed.map((entry) => ({ type: 'changed', id: entry.id })),
   ...changes.removed.map((id) => ({ type: 'removed', id })),
 ];
-const currentRowsById = new Map([...ownRows.slice(1), ...conRows.slice(1)].map((row) => [row[2], row]));
 const oldValues = (record, source) => {
   const f = record.fields || {};
   if (source === 'own') return ['', '', record.id || '', f.Title || '', f.Type || '', f.Date || '', f.Object || '', f.State || '', f.Location || '', f.Story_JP || '', f.Story_EN || ''];
@@ -544,7 +486,7 @@ const writeSplitChanges = (name, source, headers) => {
   for (const event of changeEvents) {
     const record = snapshot[event.id] || (prevSnap && prevSnap[event.id]);
     if (!record || record.source !== source) continue;
-    const currentRow = snapshot[event.id] ? currentRowsById.get(snapshot[event.id].id) : null;
+    const currentRow = snapshot[event.id] ? currentRowsByRecordId.get(event.id) : null;
     rows.push([event.type, ...(currentRow || oldValues(record, source))]);
   }
   writeUtf16(path.join(VDIR, name), csv(rows));
@@ -560,7 +502,7 @@ fs.writeFileSync(path.join(OUT, 'README.txt'),
 
 【文件夹结构】
   images/<ID>/   每把伞一个文件夹，里面是这把伞的全部图片（主图 + 补充/细节/插画，
-                 全放一起，不分类）。主图叫 <ID>.jpg，其余叫 <ID>_2.jpg / <ID>_3.jpg…
+                 全放一起，不分类）。主图叫 <ID>.jpg，其余叫 <ID>_1.jpg / <ID>_2.jpg…
                  手动排版时到对应 ID 的文件夹里挑图即可。webp/heic 已转 jpg。
   videos/        补充里的动画（.mov/.mp4…），不能进印刷，单独放这里备查
   thumbs/        索引用小图（600px jpg，一把伞一张，用主图生成）

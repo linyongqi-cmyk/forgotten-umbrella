@@ -6,6 +6,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import os from "node:os";
+import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import sharp from "sharp";
@@ -112,17 +113,29 @@ export async function generateDerivatives(srcAbsPath, { force = false } = {}) {
       quality: THUMB_QUALITY,
     },
   ];
+  let inputSource = srcAbsPath;
+  if (isHeicFile(file)) {
+    const rawBuf = await fs.readFile(srcAbsPath);
+    inputSource = await convertHeicBufferToJpg(rawBuf);
+  }
   for (const job of jobs) {
     if (!force && (await fileExists(job.out))) {
       continue;
     }
-    await sharp(srcAbsPath)
-      // .rotate() 把 EXIF 方向烘进像素（webp 不留方向标签）。原图靠浏览器读 EXIF
-      // 自动转向，两者显示方向一致，裁剪百分比也能对上。
-      .rotate()
-      .resize(job.resize)
-      .webp({ quality: job.quality })
-      .toFile(job.out);
+    const tmpOut = `${job.out}.${randomUUID()}.tmp`;
+    try {
+      await sharp(inputSource)
+        // .rotate() 把 EXIF 方向烘进像素（webp 不留方向标签）。原图靠浏览器读 EXIF
+        // 自动转向，两者显示方向一致，裁剪百分比也能对上。
+        .rotate()
+        .resize(job.resize)
+        .webp({ quality: job.quality })
+        .toFile(tmpOut);
+      await fs.rename(tmpOut, job.out);
+    } catch (error) {
+      await fs.rm(tmpOut, { force: true }).catch(() => {});
+      throw error;
+    }
   }
   return names;
 }

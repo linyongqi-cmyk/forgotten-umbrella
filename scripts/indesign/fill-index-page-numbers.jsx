@@ -56,11 +56,12 @@
   }
 
   function replaceWithMarker(textObject, replacement, markerStart, condition) {
-    var story = storyOf(textObject);
+    // 表格单元格内 insertionPoints[0].index 相对当前 Cell 而非整篇 Story，优先取 textObject.parent。
+    var container = textObject.parent && textObject.parent.characters ? textObject.parent : storyOf(textObject);
     var start = textObject.insertionPoints[0].index;
     textObject.contents = replacement;
-    if (!story) return false;
-    var markerRange = story.characters.itemByRange(start + markerStart, start + replacement.length - 1);
+    if (!container || !container.characters) return false;
+    var markerRange = container.characters.itemByRange(start + markerStart, start + replacement.length - 1);
     applyMarkerCondition(markerRange, condition);
     return true;
   }
@@ -71,68 +72,71 @@
   }
 
   var markerCondition = markerConditionOf(doc);
-  // Hidden conditional text can be skipped by findGrep. Show it briefly while
-  // collecting IDs, then hide it again before the script finishes.
-  markerCondition.visible = true;
-
-  clearFind();
-  app.findGrepPreferences.appliedParagraphStyle = idStyle;
-  app.findGrepPreferences.findWhat = '.+';
-  var idTexts = doc.findGrep();
+  var idTexts = [];
   var pageById = {};
   var duplicates = [];
-
-  for (var i = 0; i < idTexts.length; i++) {
-    // 图片页上的 FU_RecordID 必须只包含 ID，不要把标题放在同一个文字框里。
-    var id = trimText(idTexts[i].contents);
-    var pageName = pageNameOf(idTexts[i]);
-    if (!id || !pageName) continue;
-    if (pageById[id] && pageById[id] !== pageName) {
-      duplicates.push(id + '：第 ' + pageById[id] + ' 页 / 第 ' + pageName + ' 页');
-    }
-    pageById[id] = pageName;
-  }
-
-  clearFind();
-  app.findGrepPreferences.findWhat = '\\{\\{PAGE:[^\\}]+\\}\\}';
-  var references = doc.findGrep();
   var missing = [];
   var updated = 0;
 
-  // 第一次运行：把占位符替换成页码，并在后面保存隐藏 ID 标记。
-  for (var j = references.length - 1; j >= 0; j--) {
-    var token = references[j].contents;
-    var refId = token.replace(/^\{\{PAGE:/, '').replace(/\}\}$/, '');
-    if (pageById[refId]) {
-      var marker = PAGE_MARKER_PREFIX + refId + ']]';
-      var visiblePage = pageById[refId];
-      replaceWithMarker(references[j], visiblePage + marker, visiblePage.length, markerCondition);
-      updated++;
-    } else {
-      replaceWithMarker(references[j], '??' + PAGE_MARKER_PREFIX + refId + ']]', 2, markerCondition);
-      missing.push(refId);
+  // Hidden conditional text can be skipped by findGrep. Show it briefly while
+  // collecting/updating IDs, and ALWAYS restore hidden state in finally.
+  markerCondition.visible = true;
+  try {
+    clearFind();
+    app.findGrepPreferences.appliedParagraphStyle = idStyle;
+    app.findGrepPreferences.findWhat = '.+';
+    idTexts = doc.findGrep();
+
+    for (var i = 0; i < idTexts.length; i++) {
+      // 图片页上的 FU_RecordID 必须只包含 ID，不要把标题放在同一个文字框里。
+      var id = trimText(idTexts[i].contents);
+      var pageName = pageNameOf(idTexts[i]);
+      if (!id || !pageName) continue;
+      if (pageById[id] && pageById[id] !== pageName) {
+        duplicates.push(id + '：第 ' + pageById[id] + ' 页 / 第 ' + pageName + ' 页');
+      }
+      pageById[id] = pageName;
     }
-  }
 
-  // 后续运行：根据隐藏标记重新查找目录中的原始 ID，并更新前面的页码。
-  clearFind();
-  app.findGrepPreferences.findWhat = '[^\\s\\r\\n]+\\[\\[FU_PAGE:[^\\]]+\\]\\]';
-  var markedReferences = doc.findGrep();
-  for (var k = markedReferences.length - 1; k >= 0; k--) {
-    var marked = markedReferences[k].contents;
-    var markerStart = marked.indexOf(PAGE_MARKER_PREFIX);
-    if (markerStart < 0) continue;
-    var markedId = marked.substring(markerStart + PAGE_MARKER_PREFIX.length, marked.length - 2);
-    var currentPage = pageById[markedId];
-    var replacement = (currentPage || '??') + marked.substring(markerStart);
-    var existingMarkerStart = replacement.length - (marked.length - markerStart);
-    replaceWithMarker(markedReferences[k], replacement, existingMarkerStart, markerCondition);
-    updated++;
-    if (!currentPage) missing.push(markedId);
-  }
+    // 先处理已有隐藏标记（后续运行），再处理新占位符，避免首次运行被重复处理两遍。
+    // 只匹配紧贴标记前的页码本身（数字/罗马数字/??），不吞掉 p. 或 第 等前缀。
+    clearFind();
+    app.findGrepPreferences.findWhat = '(?:\\?\\?|\\d+|[ivxlcdmIVXLCDM]+)\\[\\[FU_PAGE:[^\\]]+\\]\\]';
+    var markedReferences = doc.findGrep();
+    for (var k = markedReferences.length - 1; k >= 0; k--) {
+      var marked = markedReferences[k].contents;
+      var markerStart = marked.indexOf(PAGE_MARKER_PREFIX);
+      if (markerStart < 0) continue;
+      var markedId = marked.substring(markerStart + PAGE_MARKER_PREFIX.length, marked.length - 2);
+      var currentPage = pageById[markedId];
+      var replacement = (currentPage || '??') + marked.substring(markerStart);
+      var existingMarkerStart = replacement.length - (marked.length - markerStart);
+      replaceWithMarker(markedReferences[k], replacement, existingMarkerStart, markerCondition);
+      updated++;
+      if (!currentPage) missing.push(markedId);
+    }
 
-  clearFind();
-  markerCondition.visible = false;
+    // 第一次运行：把新占位符 {{PAGE:ID}} 替换成页码，并在后面保存隐藏 ID 标记。
+    clearFind();
+    app.findGrepPreferences.findWhat = '\\{\\{PAGE:[^\\}]+\\}\\}';
+    var references = doc.findGrep();
+    for (var j = references.length - 1; j >= 0; j--) {
+      var token = references[j].contents;
+      var refId = token.replace(/^\{\{PAGE:/, '').replace(/\}\}$/, '');
+      if (pageById[refId]) {
+        var marker = PAGE_MARKER_PREFIX + refId + ']]';
+        var visiblePage = pageById[refId];
+        replaceWithMarker(references[j], visiblePage + marker, visiblePage.length, markerCondition);
+        updated++;
+      } else {
+        replaceWithMarker(references[j], '??' + PAGE_MARKER_PREFIX + refId + ']]', 2, markerCondition);
+        missing.push(refId);
+      }
+    }
+  } finally {
+    clearFind();
+    markerCondition.visible = false;
+  }
 
   var message = '页码已更新。\n\n';
   message += '找到图片页 ID：' + idTexts.length + ' 个\n';

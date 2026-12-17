@@ -62,14 +62,14 @@ export function buildBlocks({ observation, surroundings, additionalNotes, weathe
   const blocks = [];
   const push = (text) => {
     const t = String(text || "").trim();
-    if (t) blocks.push({ type: "text", text: t });
+    if (t) blocks.push({ type: "text", text: { ja: t, en: "" } });
   };
   push(observation);
   push(surroundings);
   push(additionalNotes);
   const w = String(weather || "").trim();
   if (w && !/覚えていない|don'?t remember/i.test(w)) {
-    blocks.push({ type: "text", text: `（投稿者记忆的天气 / Weather as recalled: ${w}）` });
+    blocks.push({ type: "text", text: { ja: `（投稿者記憶の天気：${w}）`, en: `(Weather as recalled: ${w})` } });
   }
   return blocks;
 }
@@ -353,7 +353,7 @@ export async function importSubmission(clients, submission, overrides = {}, ctx 
       .split(/\n{2,}/)
       .map((t) => t.trim())
       .filter(Boolean)
-      .map((text) => ({ type: "text", text }));
+      .map((text) => ({ type: "text", text: { ja: text, en: "" } }));
   } else {
     blocks = buildBlocks(submission);
   }

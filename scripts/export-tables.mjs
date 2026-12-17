@@ -9,6 +9,7 @@
 // 不载入图片，补充照片只列文件名。
 import fs from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { readRecordFile } from "./record-utils.mjs";
 import { formatLocationLevels, buildObjectGroups } from "../js/record-format.mjs";
 import { formatLooseDate } from "../js/contributed-archive.mjs";
@@ -36,7 +37,14 @@ function displayObject(rec) {
 }
 
 // 自己拍的伞的 ISO 时间 → "2026/07/02 13:08"（ja-JP 格式，和详情页一致）。抓不到就原样。
-const jaFmt = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+const jaFmt = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 function formatDateTime(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return typeof value === "string" ? value.trim() : "";
@@ -54,7 +62,7 @@ function displayPlace(rec) {
 }
 
 // ───────────────── 表格字段辅助 ─────────────────
-const b = (v) => (v && typeof v === "object" ? v : { ja: "", en: "" });
+const b = (v) => (v && typeof v === "object" ? v : typeof v === "string" ? { ja: v, en: "" } : { ja: "", en: "" });
 const s = (v) => (v == null ? "" : String(v));
 
 // 补充照片：主图以外的媒体文件名。
@@ -171,7 +179,7 @@ export async function exportTables() {
   return { fieldwork: fieldwork.length, contributed: contributed.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   exportTables()
     .then((r) => console.log("导出表格：", JSON.stringify(r)))
     .catch((e) => { console.error(e); process.exit(1); });

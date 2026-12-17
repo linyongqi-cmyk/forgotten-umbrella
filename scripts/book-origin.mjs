@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import sharp from "sharp";
@@ -112,7 +113,10 @@ function saveCachedIndex(data) {
 
 function buildRecordSignature(records) {
   return records
-    .map((r) => `${r.key}:${r.media.length}`)
+    .map((r) => {
+      const files = (r.media || []).filter((m) => !m.isOrigin).map((m) => m.file || "").sort().join(",");
+      return `${r.key}:${r.labelId || ""}:${r.timestamp ?? ""}:${files}`;
+    })
     .sort()
     .join("|");
 }
@@ -238,23 +242,27 @@ export function buildOriginIndex(allOwnRecords, { forceRefresh = false } = {}) {
     if (it.exifTs != null) chosen.anchors.push({ num: it.num, ts: it.exifTs });
   }
 
-  // Pass 3：按 EXIF 拍摄时间（<= 3 分钟）+ 编号邻近（差 <= 15）归并多角度连拍原片
+  // Pass 3：按 EXIF 拍摄时间（<= 3 分钟）+ 编号邻近（差 <= 15，兼容 9999→0001 绕回）归并多角度连拍原片
+  const cyclicImgDistance = (a, b) => {
+    const raw = Math.abs(a - b);
+    return Math.min(raw, Math.abs(10000 - raw));
+  };
   for (const it of items) {
     if (it.assigned || it.exifTs == null) continue;
     const cands = [];
     for (const entry of recEntries) {
-      let minDt = Infinity;
-      let minDn = Infinity;
+      let bestDt = Infinity;
+      let bestDn = Infinity;
       for (const anchor of entry.anchors) {
         const dt = Math.abs(it.exifTs - anchor.ts);
-        const dn = it.num !== null ? Math.abs(it.num - anchor.num) : 0;
-        if (dt < minDt) {
-          minDt = dt;
-          minDn = dn;
+        const dn = it.num !== null ? cyclicImgDistance(it.num, anchor.num) : 0;
+        if (dt <= 180 * 1000 && dn <= 15 && (dt < bestDt || (dt === bestDt && dn < bestDn))) {
+          bestDt = dt;
+          bestDn = dn;
         }
       }
-      if (minDt <= 180 * 1000 && minDn <= 15) {
-        cands.push({ entry, minDt, minDn });
+      if (Number.isFinite(bestDt)) {
+        cands.push({ entry, minDt: bestDt, minDn: bestDn });
       }
     }
     if (!cands.length) continue;
@@ -413,7 +421,8 @@ export async function resolveOriginMediaBuffer(fileName, size = "web") {
   const stat = fs.statSync(srcAbs);
   const mode = size === "thumb" ? "thumb" : "web";
   fs.mkdirSync(MEDIA_CACHE_DIR, { recursive: true });
-  const cacheKey = `${clean.replace(/[^a-zA-Z0-9._-]/g, "_")}_${Math.round(stat.mtimeMs)}_${mode}.webp`;
+  const nameHash = crypto.createHash("sha1").update(clean).digest("hex").slice(0, 12);
+  const cacheKey = `${clean.replace(/[^a-zA-Z0-9._-]/g, "_")}_${nameHash}_${Math.round(stat.mtimeMs)}_${mode}.webp`;
   const cachePath = path.join(MEDIA_CACHE_DIR, cacheKey);
 
   if (fs.existsSync(cachePath)) {
@@ -430,16 +439,18 @@ export async function resolveOriginMediaBuffer(fileName, size = "web") {
         .webp({ quality: 86 });
     }
     const buffer = await pipeline.toBuffer();
+    const tmpCache = `${cachePath}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
     try {
-      fs.writeFileSync(cachePath, buffer);
+      fs.writeFileSync(tmpCache, buffer);
+      fs.renameSync(tmpCache, cachePath);
     } catch {
-      // 写缓存失败仍直接返回图片
+      fs.rmSync(tmpCache, { force: true });
     }
     return { buffer, contentType: "image/webp" };
   } catch {
     // 兜底直接返回原图（例如特殊编码 PNG/HEIC）
     if (CONVERT_EXT.has(ext)) {
-      const tmpJpg = path.join(MEDIA_CACHE_DIR, `tmp-${process.pid}-${Date.now()}.jpg`);
+      const tmpJpg = path.join(MEDIA_CACHE_DIR, `tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.jpg`);
       try {
         execFileSync("sips", ["-s", "format", "jpeg", srcAbs, "--out", tmpJpg], { stdio: "ignore" });
         const buf = fs.readFileSync(tmpJpg);

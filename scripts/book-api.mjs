@@ -11,6 +11,21 @@ import {
   buildOriginMediaItems,
   getOriginDir,
 } from "./book-origin.mjs";
+import {
+  pickLang,
+  idOf,
+  typeOf,
+  safeFolderName,
+  buildUniqueFolderMap,
+  buildBookObject,
+  buildBookState,
+  extractBookNarrative,
+  rawTimeOf,
+  parseBookDate,
+  compareTextNumeric,
+  compareBookTimestamps,
+  compareBookOptionalText,
+} from "./book-format.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SELECTION_FILE = path.join(ROOT, "data", ".book-selection.json");
@@ -24,7 +39,6 @@ const ICLOUD_OUT =
 
 const VIDEO_EXT = new Set([".mov", ".mp4", ".m4v", ".avi", ".webm", ".mkv"]);
 const CONVERT_EXT = new Set([".webp", ".heic", ".heif"]);
-const NUM_WORD = { 1: "", 2: "two", 3: "three", 4: "four", 5: "five" };
 
 class BookApiError extends Error {
   constructor(statusCode, message) {
@@ -51,97 +65,6 @@ function toPosix(p) {
 function toWebUrl(relPath) {
   if (!relPath) return "";
   return "/" + toPosix(relPath).split("/").map(encodeURIComponent).join("/");
-}
-
-function pickLang(value, lang) {
-  if (value == null) return "";
-  if (typeof value === "string") return value;
-  if (typeof value === "object") return String(value[lang] ?? "");
-  return String(value);
-}
-
-function idOf(rec) {
-  return String(rec.displayId || "").trim() || String(rec.id || "").trim();
-}
-
-function typeOf(rec) {
-  if (rec.categoryGroup) return `${rec.category}(${rec.categoryGroup})`;
-  return rec.category || "";
-}
-
-function safeFolderName(rec) {
-  return idOf(rec).replace(/[/\\]/g, "_").replace(/[. ]+$/g, "_") || "unnamed";
-}
-
-function rawTimeOf(rec) {
-  return rec.time || rec.photoTime || rec.submissionTime || "";
-}
-
-function parseDate(raw) {
-  if (!raw) return { full: "", ym: "", ts: null };
-  const m = String(raw).match(
-    /(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[T ,]\s*(\d{1,2}):(\d{2}))?/
-  );
-  if (!m) return { full: String(raw), ym: "", ts: null };
-  const [, y, mo, d, h, mi] = m;
-  const M = mo.padStart(2, "0");
-  const D = d ? d.padStart(2, "0") : "";
-  let full;
-  if (D && h != null) full = `${y}.${M}.${D}, ${h}:${mi}`;
-  else if (D) full = `${y}.${M}.${D}`;
-  else full = `${y}.${M}`;
-  const H = h != null ? h.padStart(2, "0") : "00";
-  const parsed = new Date(`${y}-${M}-${D || "01"}T${H}:${mi ?? "00"}:00`).getTime();
-  return {
-    full,
-    ym: `${y}.${M}`,
-    ts: Number.isFinite(parsed) ? parsed : null,
-  };
-}
-
-function buildObject(rec) {
-  const units = Array.isArray(rec.umbrellaUnits) ? rec.umbrellaUnits : [];
-  if (!units.length) return rec.umbrellaCount === "unknown" ? "unknown" : "";
-  const groups = new Map();
-  for (const u of units) {
-    const color = String(
-      u.colorDetail || (u.color === "transparent" ? "transparent" : u.color) || ""
-    ).trim();
-    const kind = String(u.kind || "").trim();
-    const key = `${color}|${kind}`;
-    groups.set(key, (groups.get(key) || 0) + 1);
-  }
-  const parts = [];
-  for (const [key, n] of groups) {
-    const [color, kind] = key.split("|");
-    const words = [NUM_WORD[n] ?? String(n), color, kind].filter(Boolean);
-    if (words.length) parts.push(words.join(" "));
-  }
-  return parts.join("; ");
-}
-
-function buildState(rec) {
-  const set = new Set();
-  for (const u of rec.umbrellaUnits || []) {
-    (u.status || []).forEach((s) => s && set.add(s));
-    if (u.statusOther) set.add(u.statusOther);
-  }
-  return [...set].join(", ");
-}
-
-function extractTextBlocks(rec, blockType, lang, fallbackJaOnly = false) {
-  const parts = [];
-  for (const b of rec.blocks || []) {
-    if (b && b.type === blockType) {
-      const t = pickLang(b.text, lang).trim();
-      if (t) parts.push(t);
-    }
-  }
-  if (parts.length) return parts.join("\n\n");
-  if (fallbackJaOnly) {
-    return lang === "ja" ? pickLang(rec.story, "ja").trim() : "";
-  }
-  return pickLang(rec.story, lang).trim();
 }
 
 function readRecordWithComments(filePath) {
@@ -212,7 +135,7 @@ function resolveMediaItem(m, dirRel, fallbackPrimaryRel) {
 
 function normalizeRecord(raw, node, dirRel = "") {
   const isContributed = raw.submissionType === "contributed";
-  const parsedDate = parseDate(rawTimeOf(raw));
+  const parsedDate = parseBookDate(rawTimeOf(raw));
   const rawMedia = Array.isArray(raw.media) ? raw.media : [];
   const primaryRaw = rawMedia.find((m) => m?.role === "primary") || rawMedia[0];
   const orderedRaw = primaryRaw
@@ -239,11 +162,11 @@ function normalizeRecord(raw, node, dirRel = "") {
 
   const levels = Array.isArray(raw.locationLevels) ? raw.locationLevels.filter(Boolean) : [];
   const storyJa = isContributed
-    ? extractTextBlocks(raw, "dialogue", "ja", false)
-    : extractTextBlocks(raw, "text", "ja", true);
+    ? extractBookNarrative(raw, "ja", { includeDialogue: true, includeText: true })
+    : extractBookNarrative(raw, "ja", { includeDialogue: false, includeText: true });
   const storyEn = isContributed
-    ? extractTextBlocks(raw, "dialogue", "en", false)
-    : extractTextBlocks(raw, "text", "en", true);
+    ? extractBookNarrative(raw, "en", { includeDialogue: true, includeText: true })
+    : extractBookNarrative(raw, "en", { includeDialogue: false, includeText: true });
 
   return {
     key: `${node}:${raw.id}`,
@@ -265,8 +188,8 @@ function normalizeRecord(raw, node, dirRel = "") {
     locationText: String(raw.locationText || "").trim(),
     locationLevels: levels,
     prefecture: levels[0] || "",
-    objectText: buildObject(raw),
-    stateText: buildState(raw),
+    objectText: buildBookObject(raw),
+    stateText: buildBookState(raw),
     submitter: String(raw.submitter || "").trim(),
     markerGroupName: String(raw.markerGroupName || "").trim(),
     storyJa,
@@ -391,16 +314,6 @@ function loadTheme() {
   }
 }
 
-// ---------- 排序与 CSV 工具 ----------
-function isUnknownValue(v) {
-  const s = String(v || "").trim().toLowerCase();
-  return !s || s === "unknown" || s === "(unknown)";
-}
-
-function compareText(a, b) {
-  return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true });
-}
-
 function sortRecords(list, sortBy, sortDir, starsByKey) {
   const dir = sortDir === "desc" ? -1 : 1;
   return list.toSorted((a, b) => {
@@ -411,24 +324,17 @@ function sortRecords(list, sortBy, sortDir, starsByKey) {
       // 星级排序默认高星在前（asc: 3→1，desc: 1→3）
       cmp = (sb - sa) * dir;
     } else if (sortBy === "location") {
-      const la = isUnknownValue(a.prefecture) ? "\uffff" : a.prefecture;
-      const lb = isUnknownValue(b.prefecture) ? "\uffff" : b.prefecture;
-      cmp = compareText(la, lb) * dir;
+      cmp = compareBookOptionalText(a.prefecture, b.prefecture, dir);
     } else if (sortBy === "type") {
-      const ta = isUnknownValue(a.typeLabel) ? "\uffff" : a.typeLabel;
-      const tb = isUnknownValue(b.typeLabel) ? "\uffff" : b.typeLabel;
-      cmp = compareText(ta, tb) * dir;
+      cmp = compareBookOptionalText(a.typeLabel, b.typeLabel, dir);
     } else {
-      const tA = a.timestamp ?? Number.POSITIVE_INFINITY;
-      const tB = b.timestamp ?? Number.POSITIVE_INFINITY;
-      cmp = (tA - tB) * dir;
+      cmp = compareBookTimestamps(a.timestamp, b.timestamp, dir);
     }
     if (cmp !== 0) return cmp;
-    const tA = a.timestamp ?? Number.POSITIVE_INFINITY;
-    const tB = b.timestamp ?? Number.POSITIVE_INFINITY;
-    if (tA !== tB) return tA - tB;
+    const tCmp = compareBookTimestamps(a.timestamp, b.timestamp, 1);
+    if (tCmp !== 0) return tCmp;
     if (a.sourceIndex !== b.sourceIndex) return a.sourceIndex - b.sourceIndex;
-    return compareText(a.labelId, b.labelId);
+    return compareTextNumeric(a.labelId, b.labelId);
   });
 }
 
@@ -514,17 +420,12 @@ async function materializeImage(srcAbs, destAbs, ext, { verifyExisting = false, 
     if (manifestMatches) return false;
 
     const sourceChanged =
-      (prev && prev.srcAbs !== srcKey) ||
+      !prev ||
+      prev.srcAbs !== srcKey ||
+      prev.srcSize !== srcStat.size ||
       srcStat.mtimeMs > destStat.mtimeMs + 1000;
 
     if (!sourceChanged && !verifyExisting) {
-      activeManifest[destKey] = {
-        srcAbs: srcKey,
-        srcSize: srcStat.size,
-        srcMtimeMs: srcStat.mtimeMs,
-        destSize: destStat.size,
-      };
-      if (ownManifest) saveExportManifestAtomic(activeManifest);
       return false;
     }
   }
@@ -576,7 +477,7 @@ async function materializeImage(srcAbs, destAbs, ext, { verifyExisting = false, 
   return wroteFile;
 }
 
-async function ensureExportAssets(selectedRecords, outRoot) {
+async function ensureExportAssets(selectedRecords, outRoot, folderMap = null) {
   const imgOut = path.join(outRoot, "images");
   const thumbOut = path.join(outRoot, "thumbs");
   const videoOut = path.join(outRoot, "videos");
@@ -592,12 +493,11 @@ async function ensureExportAssets(selectedRecords, outRoot) {
   let madeThumb = 0;
 
   for (const rec of selectedRecords) {
-    const baseNm = safeFolderName(rec);
-    let nm = baseNm;
-    if (usedNames.has(nm)) {
+    let nm = folderMap?.byKey.get(rec.key) || safeFolderName(rec);
+    if (!folderMap && usedNames.has(nm)) {
       let k = 2;
-      while (usedNames.has(`${baseNm}__${k}`)) k++;
-      nm = `${baseNm}__${k}`;
+      while (usedNames.has(`${nm}__${k}`)) k++;
+      nm = `${nm}__${k}`;
     }
     usedNames.add(nm);
 
@@ -612,6 +512,7 @@ async function ensureExportAssets(selectedRecords, outRoot) {
     // 与 scripts/export-book.mjs 保持完全一致：主图 <ID>.<ext>，补充图从 _1 开始（<ID>_1, <ID>_2...）
     let extraK = 1;
     let vidK = 0;
+    let primaryRegenerated = false;
     for (const m of siteMedia) {
       const mAbs = path.join(ROOT, m.originalRel);
       if (!fs.existsSync(mAbs)) continue;
@@ -626,26 +527,45 @@ async function ensureExportAssets(selectedRecords, outRoot) {
       const isPrimary = m === primaryMedia;
       const destName = isPrimary ? `${nm}${outExt}` : `${nm}_${extraK++}${outExt}`;
       const destAbs = path.join(destDir, destName);
-      if (await materializeImage(mAbs, destAbs, ext, { manifest })) madeImg++;
+      const regenerated = await materializeImage(mAbs, destAbs, ext, { manifest });
+      if (regenerated) {
+        madeImg++;
+        if (isPrimary) primaryRegenerated = true;
+      }
       if (isPrimary) imgRel[rec.key] = `images/${nm}/${destName}`;
     }
 
     const primaryAbs = path.join(ROOT, primaryMedia.originalRel);
     const tName = `${nm}.jpg`;
     const tAbs = path.join(thumbOut, tName);
-    if (!fs.existsSync(tAbs) && fs.existsSync(primaryAbs)) {
+    const primaryStat = fs.existsSync(primaryAbs) ? fs.statSync(primaryAbs) : null;
+    const thumbStale =
+      primaryRegenerated ||
+      !fs.existsSync(tAbs) ||
+      (primaryStat && primaryStat.mtimeMs > fs.statSync(tAbs).mtimeMs + 1000);
+    if (thumbStale && primaryStat) {
       const tTemp = path.join(
         "/private/tmp",
         `fu-thumb-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`
       );
       try {
-        await sharp(primaryAbs)
-          .rotate()
-          .resize({ width: 600, height: 600, fit: "inside", withoutEnlargement: true })
-          .jpeg()
-          .toFile(tTemp);
+        try {
+          await sharp(primaryAbs)
+            .rotate()
+            .resize({ width: 600, height: 600, fit: "inside", withoutEnlargement: true })
+            .jpeg()
+            .toFile(tTemp);
+        } catch (err) {
+          const pExt = path.extname(primaryAbs).toLowerCase();
+          if (!CONVERT_EXT.has(pExt)) throw err;
+          execFileSync("sips", ["-Z", "600", "-s", "format", "jpeg", primaryAbs, "--out", tTemp], {
+            stdio: "ignore",
+          });
+        }
         fs.copyFileSync(tTemp, tAbs);
         madeThumb++;
+      } catch (err) {
+        console.warn("生成选片缩略图失败:", rec.id, err.message);
       } finally {
         fs.rmSync(tTemp, { force: true });
       }
@@ -717,9 +637,11 @@ async function runSelectedExport(payload) {
     );
   }
 
+  const allFlat = [...allNodes.own, ...allNodes.contributed, ...allNodes.hidden];
+  const folderMap = buildUniqueFolderMap(allFlat);
   const outRoot = getExportRoot();
   const selectedRoot = path.join(outRoot, "selected");
-  const { imgRel, thumbRel, madeImg, madeThumb } = await ensureExportAssets(allPicked, outRoot);
+  const { imgRel, thumbRel, madeImg, madeThumb } = await ensureExportAssets(allPicked, outRoot, folderMap);
   const { folderName, fullPath: outDir } = nextSelectedVersionDir(selectedRoot);
 
   const UP = "../../";
@@ -935,7 +857,7 @@ function detectRunningInDesignApp() {
   });
 }
 
-async function prepareMediaForInDesign(rec, mediaIndex, { mediaSource = "", mediaFile = "" } = {}) {
+async function prepareMediaForInDesign(rec, mediaIndex, { mediaSource = "", mediaFile = "", folderNameOverride = "" } = {}) {
   const mediaList = Array.isArray(rec.media) ? rec.media : [];
   let targetMedia = null;
   if (mediaFile) {
@@ -958,7 +880,7 @@ async function prepareMediaForInDesign(rec, mediaIndex, { mediaSource = "", medi
   }
 
   const imgRoot = path.join(getExportRoot(), "images");
-  const folderName = safeFolderName(rec);
+  const folderName = folderNameOverride || safeFolderName(rec);
   const destDir = path.join(imgRoot, folderName);
   fs.mkdirSync(destDir, { recursive: true });
 
@@ -1190,9 +1112,12 @@ async function placeImageInInDesign(payload) {
     throw new BookApiError(400, "未检测到正在运行的 Adobe InDesign，请先打开 InDesign 和书籍文档。");
   }
 
+  const allRecordsFlat = [...nodes.own, ...nodes.contributed, ...nodes.hidden];
+  const folderMap = buildUniqueFolderMap(allRecordsFlat);
   const { destAbs, fileName, converted } = await prepareMediaForInDesign(rec, mediaIndex, {
     mediaSource,
     mediaFile,
+    folderNameOverride: folderMap.byKey.get(rec.key) || safeFolderName(rec),
   });
 
   const appleScript = buildPlaceAppleScript(appName);

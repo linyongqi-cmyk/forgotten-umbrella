@@ -268,33 +268,51 @@ function matchesFilters(rec, excludeFacet = null) {
   return true;
 }
 
-function sortList(list) {
-  const dir = state.sortDir === "desc" ? -1 : 1;
-  return list.toSorted((a, b) => {
-    let c = 0;
-    if (state.sortBy === "stars") {
-      c = (getStars(a.key) - getStars(b.key)) * dir;
-    } else if (state.sortBy === "location") {
-      const la = isUnknownVal(a.prefecture) ? "\uffff" : a.prefecture;
-      const lb = isUnknownVal(b.prefecture) ? "\uffff" : b.prefecture;
-      c = cmpText(la, lb) * dir;
-    } else if (state.sortBy === "type") {
-      const ta = isUnknownVal(a.typeLabel) ? "\uffff" : a.typeLabel;
-      const tb = isUnknownVal(b.typeLabel) ? "\uffff" : b.typeLabel;
-      c = cmpText(ta, tb) * dir;
-    } else {
-      const ta = a.timestamp ?? Number.POSITIVE_INFINITY;
-      const tb = b.timestamp ?? Number.POSITIVE_INFINITY;
-      c = (ta - tb) * dir;
-    }
-    if (c !== 0) return c;
-    const ta = a.timestamp ?? Number.POSITIVE_INFINITY;
-    const tb = b.timestamp ?? Number.POSITIVE_INFINITY;
-    if (ta !== tb) return ta - tb;
-    if (a.sourceIndex !== b.sourceIndex) return a.sourceIndex - b.sourceIndex;
-    return cmpText(a.labelId, b.labelId);
-  });
-}
+  const flushPendingNote = () => {
+    if (!state.noteTimer || !state.pendingNote) return;
+    clearTimeout(state.noteTimer);
+    state.noteTimer = null;
+    const { rec: pendingRec, val } = state.pendingNote;
+    state.pendingNote = null;
+    persistRecordState(pendingRec, getStars(pendingRec.key), getLiked(pendingRec.key), val);
+  };
+
+  function sortList(list) {
+    const dir = state.sortDir === "desc" ? -1 : 1;
+    const cmpTs = (aTs, bTs, d) => {
+      const av = Number.isFinite(aTs);
+      const bv = Number.isFinite(bTs);
+      if (!av && !bv) return 0;
+      if (!av) return 1;
+      if (!bv) return -1;
+      return (aTs - bTs) * d;
+    };
+    const cmpOptText = (aVal, bVal, d) => {
+      const au = isUnknownVal(aVal);
+      const bu = isUnknownVal(bVal);
+      if (au && bu) return 0;
+      if (au) return 1;
+      if (bu) return -1;
+      return cmpText(aVal, bVal) * d;
+    };
+    return list.toSorted((a, b) => {
+      let c = 0;
+      if (state.sortBy === "stars") {
+        c = (getStars(a.key) - getStars(b.key)) * dir;
+      } else if (state.sortBy === "location") {
+        c = cmpOptText(a.prefecture, b.prefecture, dir);
+      } else if (state.sortBy === "type") {
+        c = cmpOptText(a.typeLabel, b.typeLabel, dir);
+      } else {
+        c = cmpTs(a.timestamp, b.timestamp, dir);
+      }
+      if (c !== 0) return c;
+      const tCmp = cmpTs(a.timestamp, b.timestamp, 1);
+      if (tCmp !== 0) return tCmp;
+      if (a.sourceIndex !== b.sourceIndex) return a.sourceIndex - b.sourceIndex;
+      return cmpText(a.labelId, b.labelId);
+    });
+  }
 
 function pruneFiltersForCurrentNode() {
   const records = getNodeRecords();
@@ -869,6 +887,9 @@ function renderStageMedia(rec) {
       img.onload = () => {
         img.style.opacity = "1";
       };
+      img.onerror = () => {
+        img.style.opacity = "1";
+      };
       img.src = active.srcUrl;
     }
     img.alt = rec.labelId;
@@ -1240,6 +1261,7 @@ function goToIndex(idx) {
   if (!state.filtered.length) return;
   const clamped = Math.max(0, Math.min(idx, state.filtered.length - 1));
   if (clamped === state.currentIndex) return;
+  flushPendingNote();
   state.currentIndex = clamped;
   renderCurrent();
 }
@@ -1247,6 +1269,7 @@ function goToIndex(idx) {
 function step(delta) {
   const total = state.filtered.length;
   if (total <= 1) return;
+  flushPendingNote();
   state.currentIndex = (state.currentIndex + delta + total) % total;
   renderCurrent();
 }
@@ -1267,8 +1290,10 @@ async function persistRecordState(rec, stars, liked, note) {
   } else {
     state.items[rec.key] = { stars, liked: isLiked, note };
   }
-  renderStarsUI(stars);
-  renderLikeUI(isLiked);
+  if (currentRecord()?.key === rec.key) {
+    renderStarsUI(stars);
+    renderLikeUI(isLiked);
+  }
   updateTopbarCounts();
   updateStripItemBadges(rec.key);
   refreshOpenPopover();
@@ -1276,7 +1301,7 @@ async function persistRecordState(rec, stars, liked, note) {
   try {
     await apiPost("/api/book/save-selection", { key: rec.key, stars, liked: isLiked, note });
   } catch (err) {
-    showToast(`保存失败：${err.message}`);
+    showToast(`保存失败：${err.message}`, { isError: true });
   }
 }
 
@@ -1521,11 +1546,24 @@ function bindEvents() {
   els.noteInput.addEventListener("input", () => {
     const rec = currentRecord();
     if (!rec) return;
+    if (state.pendingNote && state.pendingNote.rec.key !== rec.key) {
+      flushPendingNote();
+    }
     clearTimeout(state.noteTimer);
     const val = els.noteInput.value;
+    state.pendingNote = { rec, val };
     state.noteTimer = setTimeout(() => {
-      persistRecordState(rec, getStars(rec.key), getLiked(rec.key), val);
+      state.noteTimer = null;
+      const pending = state.pendingNote;
+      state.pendingNote = null;
+      if (pending) {
+        persistRecordState(pending.rec, getStars(pending.rec.key), getLiked(pending.rec.key), pending.val);
+      }
     }, 360);
+  });
+
+  els.noteInput.addEventListener("blur", () => {
+    flushPendingNote();
   });
 
   els.noteInput.addEventListener("keydown", (e) => {
@@ -1555,7 +1593,7 @@ function bindEvents() {
     try {
       await apiPost("/api/book/open-folder", { dir: state.lastExportDir });
     } catch (err) {
-      showToast(err.message);
+      showToast(err.message, { isError: true });
     }
   });
 

@@ -157,10 +157,16 @@ export function parseExif(buffer) {
 
     let dateTime = "";
     const exifPointer = ifd0.get(0x8769);
+    let original = "";
     if (exifPointer) {
       const exifOffset = reader.u32(exifPointer.valuePos);
       const exif = readIfd(buffer, tiffStart, exifOffset, reader);
-      const original = readAscii(buffer, exif.get(0x9003)) || readAscii(buffer, exif.get(0x0132));
+      original = readAscii(buffer, exif.get(0x9003)) || readAscii(buffer, exif.get(0x9004));
+    }
+    if (!original) {
+      original = readAscii(buffer, ifd0.get(0x0132));
+    }
+    if (original) {
       dateTime = exifDateToIso(original);
     }
 

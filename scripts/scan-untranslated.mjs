@@ -133,9 +133,19 @@ function scanRecord(file, hits) {
     if (hasAt(v)) add(field, v, "@@");
   };
   const bilingual = (field, obj) => {
+    if (typeof obj === "string") {
+      const clean = obj.trim();
+      if (!clean) return;
+      add(field, clean, "en空");
+      if (hasAt(clean)) add(field + ".ja", clean, "@@");
+      if (hasHidden(clean)) add(field + ".ja", clean, "隐藏");
+      if (suspectChinese(clean)) add(field + ".ja", clean, "疑似");
+      return;
+    }
     if (!obj || typeof obj !== "object") return;
     en(field + ".en", obj.en);
     if ((obj.ja || "").trim() && !(obj.en || "").trim()) add(field, obj.ja, "en空");
+    if ((obj.en || "").trim() && !(obj.ja || "").trim()) add(field, obj.en, "ja空");
     if (hasAt(obj.ja)) add(field + ".ja", obj.ja, "@@");
     if (hasHidden(obj.ja)) add(field + ".ja", obj.ja, "隐藏");
     if (suspectChinese(obj.ja)) add(field + ".ja", obj.ja, "疑似");
@@ -179,15 +189,15 @@ async function main() {
   const hits = [];
   const records = files.map((file) => _cache.get(file));
   for (const f of files) scanRecord(f, hits);
+  const rawSettings = JSON.parse(fs.readFileSync("data/site-settings.json", "utf8"));
   if (all || settingsChanged) {
     const groupFiles = all ? files : (() => { const o = []; ROOTS.forEach((r) => walk(r, o)); return o.sort(); })();
     const allRecords = all ? records : await Promise.all(groupFiles.map((file) => readRecordFile(file)));
-    const rawSettings = JSON.parse(fs.readFileSync("data/site-settings.json", "utf8"));
     collectionNameTranslationHits(allRecords, rawSettings?.markerGroups).forEach((hit) => {
       hits.push({ file: "data/site-settings.json", id: hit.id, field: hit.field, value: hit.value, tag: hit.tag });
     });
   } else {
-    collectionNameTranslationHits(records, {}).forEach((hit) => {
+    collectionNameTranslationHits(records, rawSettings?.markerGroups).forEach((hit) => {
       hits.push({ file: "data/site-settings.json", id: hit.id, field: hit.field, value: hit.value, tag: hit.tag });
     });
   }

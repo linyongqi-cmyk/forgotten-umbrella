@@ -53,6 +53,7 @@ async function main() {
     }
     const meta = await importSubmission(clients, sub, {}, { usedThisRun, sourceIndex: sourceIndex++ });
     markImported(state, sub, meta);
+    await saveState(state);
     created += 1;
     const heicNotes = [];
     if (meta.convertedHeicCount) {

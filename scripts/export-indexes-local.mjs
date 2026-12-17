@@ -3,6 +3,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  idOf,
+  typeOf,
+  safeFolderName,
+  buildBookObject as buildObject,
+  buildBookState as buildState,
+  rawTimeOf as rawTime,
+  parseBookDate as date,
+  isUnknownSortValue as unknown,
+  compareBookTimestamps,
+  compareTextNumeric as cmp,
+} from './book-format.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '导出表格');
@@ -14,55 +26,18 @@ const extraImages = parent8622 ? [
   { ...parent8622, id: 'IMG_8621', displayId: 'IMG_8621', time: '2026-04-24T18:25:04+09:00', photoTime: '', title: { ja: '', en: '' }, _extra: true },
 ] : [];
 const modifiedRecords = sourceRecords.filter((r) => r.id !== 'IMG_8622').concat(extraImages);
-const idOf = (r) => (r.displayId || '').trim() || r.id || '';
-const typeOf = (r) => r.categoryGroup ? `${r.category}(${r.categoryGroup})` : r.category || '';
-const NUM = { 1: '', 2: 'two', 3: 'three', 4: 'four', 5: 'five' };
-function buildObject(rec) {
-  const units = Array.isArray(rec.umbrellaUnits) ? rec.umbrellaUnits : [];
-  if (!units.length) return rec.umbrellaCount === 'unknown' ? 'unknown' : '';
-  const groups = new Map();
-  for (const unit of units) {
-    const color = (unit.colorDetail || (unit.color === 'transparent' ? 'transparent' : unit.color) || '').trim();
-    const kind = (unit.kind || '').trim();
-    const key = `${color}|${kind}`;
-    groups.set(key, (groups.get(key) || 0) + 1);
-  }
-  return [...groups].map(([key, count]) => {
-    const [color, kind] = key.split('|');
-    return [NUM[count] ?? String(count), color, kind].filter(Boolean).join(' ');
-  }).filter(Boolean).join('; ');
-}
-function buildState(rec) {
-  const states = new Set();
-  for (const unit of rec.umbrellaUnits || []) {
-    (unit.status || []).forEach((status) => status && states.add(status));
-    if (unit.statusOther) states.add(unit.statusOther);
-  }
-  return [...states].join(', ');
-}
-const rawTime = (r) => r.time || r.photoTime || r.submissionTime || '';
-function date(raw) {
-  const m = String(raw || '').match(/(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?(?:[T ,]\s*(\d{1,2}):(\d{2}))?/);
-  if (!m) return { full: '', ts: Number.POSITIVE_INFINITY, ym: '' };
-  const [, y, mo, d, h, mi] = m;
-  const M = mo.padStart(2, '0'), D = d ? d.padStart(2, '0') : '01';
-  const full = d ? `${y}.${M}.${D}${h ? `, ${h}:${mi}` : ''}` : `${y}.${M}`;
-  const H = h ? h.padStart(2, '0') : '00';
-  return { full, ts: new Date(`${y}-${M}-${D}T${H}:${mi || '00'}:00`).getTime(), ym: `${y}.${M}` };
-}
 const loc = (r, i) => (r.locationLevels && r.locationLevels[i]) || '';
 const pref = (r) => loc(r, 0) || '(unknown)';
-const cmp = (a, b) => a.localeCompare(b, undefined, { numeric: true });
-const unknown = (v) => !String(v || '').trim() || ['unknown', '(unknown)'].includes(String(v).trim().toLowerCase());
 const locationKey = (r) => unknown(pref(r)) ? '\uffff' : pref(r);
 const typeKey = (r) => unknown(typeOf(r)) ? '\uffff' : typeOf(r);
-const sortTime = (list) => list.toSorted((a, b) => date(rawTime(a)).ts - date(rawTime(b)).ts || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || cmp(idOf(a), idOf(b)));
-const sortLocation = (list) => list.toSorted((a, b) => locationKey(a).localeCompare(locationKey(b)) || date(rawTime(a)).ts - date(rawTime(b)).ts || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || cmp(idOf(a), idOf(b)));
-const sortType = (list) => list.toSorted((a, b) => typeKey(a).localeCompare(typeKey(b)) || date(rawTime(a)).ts - date(rawTime(b)).ts || (a.sourceIndex ?? 0) - (b.sourceIndex ?? 0) || cmp(idOf(a), idOf(b)));
+const cmpTime = (a, b) => compareBookTimestamps(date(rawTime(a)).ts, date(rawTime(b)).ts, 1);
+const sortTime = (list) => list.toSorted((a, b) => cmpTime(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || cmp(idOf(a), idOf(b)));
+const sortLocation = (list) => list.toSorted((a, b) => locationKey(a).localeCompare(locationKey(b)) || cmpTime(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || cmp(idOf(a), idOf(b)));
+const sortType = (list) => list.toSorted((a, b) => typeKey(a).localeCompare(typeKey(b)) || cmpTime(a, b) || (a.sourceIndex ?? Number.MAX_SAFE_INTEGER) - (b.sourceIndex ?? Number.MAX_SAFE_INTEGER) || cmp(idOf(a), idOf(b)));
 const esc = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const write = (name, rows) => fs.writeFileSync(path.join(OUT, name), Buffer.from('\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n'), 'utf16le'));
 const head = ['Group', 'Source', 'ID', 'Title_JP', 'Title_EN', 'Location', 'Date', '@Thumb', 'PageRef'];
-const thumbOf = (r) => r._extra ? '' : `..\\..\\thumbs\\${idOf(r).replace(/[\\/. ]+$/g, '_')}.jpg`;
+const thumbOf = (r) => r._extra || (!r.image && !r.imageOriginal) ? '' : `..\\..\\thumbs\\${safeFolderName(r)}.jpg`;
 const row = (r, group) => [group, r.submissionType === 'contributed' ? 'contributed' : 'own', idOf(r), r.title?.ja || '', r.title?.en || '', r.locationText || '', date(rawTime(r)).full, thumbOf(r), `{{PAGE:${idOf(r)}}}`];
 const writeSet = (list, suffix = '') => {
   const byTime = sortTime(list);
@@ -70,7 +45,7 @@ const writeSet = (list, suffix = '') => {
   const byType = sortType(list);
   write(`index-by-time${suffix}.csv`, [head, ...byTime.map((r) => row(r, date(rawTime(r)).ym || '(no date)'))]);
   write(`index-by-location${suffix}.csv`, [head, ...byLocation.map((r) => row(r, unknown(pref(r)) ? '(unknown)' : pref(r)))]);
-  write(`index-by-type${suffix}.csv`, [head, ...byType.map((r) => row(r, unknown(typeOf(r)) ? '(unknown)' : typeOf(r)))]);
+  write(`index-by-type${suffix}.csv`, [head, ...byType.map((r) => row(r, typeOf(r) || 'unknown'))]);
   return { byTime, byLocation, byType };
 };
 const original = writeSet(sourceRecords);
