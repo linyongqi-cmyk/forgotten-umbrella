@@ -1112,8 +1112,7 @@ async function placeImageInInDesign(payload) {
     throw new BookApiError(400, "未检测到正在运行的 Adobe InDesign，请先打开 InDesign 和书籍文档。");
   }
 
-  const allRecordsFlat = [...nodes.own, ...nodes.contributed, ...nodes.hidden];
-  const folderMap = buildUniqueFolderMap(allRecordsFlat);
+  const folderMap = buildUniqueFolderMap(allRecs);
   const { destAbs, fileName, converted } = await prepareMediaForInDesign(rec, mediaIndex, {
     mediaSource,
     mediaFile,
