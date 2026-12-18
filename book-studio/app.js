@@ -38,6 +38,7 @@ const state = {
   sortBy: "time",
   sortDir: "asc",
   filters: {
+    query: "",
     times: new Set(),
     locations: new Set(),
     types: new Set(),
@@ -70,6 +71,8 @@ const $$ = (sel) => [...document.querySelectorAll(sel)];
 const els = {
   nodeTabs: $$(".bs-nodes .bs-seg-btn"),
   hiddenNodeBtn: $("#bs-node-hidden-btn"),
+  searchInput: $("#bs-search-input"),
+  searchClearBtn: $("#bs-search-clear"),
   filterTimeBtn: $("#bs-filter-time-btn"),
   filterTimeLabel: $("#bs-filter-time-label"),
   filterLocBtn: $("#bs-filter-loc-btn"),
@@ -233,12 +236,49 @@ function shortTypeLabel(typeKey) {
 
 function hasActiveFilters() {
   return (
+    Boolean(state.filters.query.trim()) ||
     state.filters.times.size > 0 ||
     state.filters.locations.size > 0 ||
     state.filters.types.size > 0 ||
     state.filters.star !== "all" ||
     state.filters.likedOnly
   );
+}
+
+function matchesSearchQuery(rec, rawQuery) {
+  const terms = String(rawQuery || "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!terms.length) return true;
+  const mediaText = Array.isArray(rec.media)
+    ? rec.media.map((m) => `${m.file || ""} ${m.title || ""}`).join(" ")
+    : "";
+  const haystack = [
+    rec.id,
+    rec.displayId,
+    rec.labelId,
+    rec.titleJa,
+    rec.titleEn,
+    rec.locationText,
+    ...(Array.isArray(rec.locationLevels) ? rec.locationLevels : []),
+    rec.objectText,
+    rec.stateText,
+    rec.typeLabel,
+    rec.dateDisplay,
+    rec.dateYm,
+    rec.markerGroupName,
+    rec.submitter,
+    rec.storyJa,
+    rec.storyEn,
+    mediaText,
+    getNote(rec.key),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return terms.every((t) => haystack.includes(t));
 }
 
 function matchesStarValue(rec, starVal) {
@@ -250,6 +290,9 @@ function matchesStarValue(rec, starVal) {
 }
 
 function matchesFilters(rec, excludeFacet = null) {
+  if (excludeFacet !== "query" && state.filters.query.trim()) {
+    if (!matchesSearchQuery(rec, state.filters.query)) return false;
+  }
   if (excludeFacet !== "time" && state.filters.times.size > 0) {
     if (!state.filters.times.has(timeKeyOf(rec))) return false;
   }
@@ -811,6 +854,9 @@ function positionPopoverFallback(btn, pop) {
 }
 
 function clearAllFilters() {
+  state.filters.query = "";
+  if (els.searchInput) els.searchInput.value = "";
+  if (els.searchClearBtn) els.searchClearBtn.hidden = true;
   state.filters.times.clear();
   state.filters.locations.clear();
   state.filters.types.clear();
@@ -1478,6 +1524,36 @@ function bindEvents() {
     renderLocationPopover();
   });
 
+  if (els.searchInput) {
+    els.searchInput.addEventListener("input", () => {
+      state.filters.query = els.searchInput.value;
+      if (els.searchClearBtn) els.searchClearBtn.hidden = !els.searchInput.value;
+      applyFilterChange();
+    });
+    els.searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (els.searchInput.value) {
+          els.searchInput.value = "";
+          state.filters.query = "";
+          if (els.searchClearBtn) els.searchClearBtn.hidden = true;
+          applyFilterChange();
+        }
+        els.searchInput.blur();
+      }
+    });
+  }
+
+  if (els.searchClearBtn) {
+    els.searchClearBtn.addEventListener("click", () => {
+      if (els.searchInput) els.searchInput.value = "";
+      state.filters.query = "";
+      els.searchClearBtn.hidden = true;
+      applyFilterChange();
+      els.searchInput?.focus();
+    });
+  }
+
   els.filterLikeBtn.addEventListener("click", () => {
     state.filters.likedOnly = !state.filters.likedOnly;
     applyFilterChange();
@@ -1648,14 +1724,30 @@ function bindEvents() {
     });
   }
 
-  // 全局键盘操作：←/→(A/D) 循环切换标点，↑/↓(W/S) 循环切换当前标点图片，Space/C/1/2/3/L/P
+  // 全局键盘操作：Cmd/Ctrl+K 或 / 聚焦搜索，←/→(A/D) 循环切换标点，↑/↓(W/S) 循环切换当前标点图片，Space/C/1/2/3/L/P
   document.addEventListener("keydown", (e) => {
     if (els.exportDialog.open || hasOpenPopover()) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === "k" || e.key === "K")) {
+      if (els.searchInput) {
+        e.preventDefault();
+        els.searchInput.focus();
+        els.searchInput.select();
+      }
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
 
     const key = e.key;
+    if (key === "/") {
+      if (els.searchInput) {
+        e.preventDefault();
+        els.searchInput.focus();
+        els.searchInput.select();
+      }
+      return;
+    }
     if (key === "ArrowLeft" || key === "a" || key === "A") {
       e.preventDefault();
       step(-1);

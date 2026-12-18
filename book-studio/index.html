@@ -57,6 +57,35 @@
 
       <div class="bs-topbar-center">
         <div class="bs-filter-group" role="group" aria-label="多维筛选">
+          <div class="bs-search-box">
+            <svg class="bs-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="search"
+              id="bs-search-input"
+              class="bs-search-input"
+              placeholder="搜索编号、标题、地点、备注…"
+              aria-label="搜索记录"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button
+              type="button"
+              id="bs-search-clear"
+              class="bs-search-clear"
+              title="清空搜索"
+              aria-label="清空搜索"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+
           <button
             type="button"
             class="bs-filter-btn"
