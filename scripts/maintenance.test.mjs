@@ -159,7 +159,14 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
   const { publicFiles } = (await import("./public-files.cjs")).default;
   const source = path.join(dir, "source");
   const dest = path.join(dir, "_site");
-  for (const file of [...publicFiles, "assets/icons/icon.svg", "filebox/welcome-pic/2.png"]) {
+  for (const file of [
+    ...publicFiles,
+    "assets/icons/icon-192.png",
+    "assets/icons/icon-512.png",
+    "assets/icons/icon-maskable-512.png",
+    "assets/icons/apple-touch-icon.png",
+    "filebox/welcome-pic/2.png",
+  ]) {
     const target = path.join(source, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.copyFileSync(path.join(root, file), target);
@@ -176,7 +183,7 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
   }]));
 
   // Keep the verification fixture independent of the production media collection.
-  for (const name of ["favicon.png", "favicon-dark.png", "favicon.svg"]) {
+  for (const name of ["favicon.png", "favicon-dark.png"]) {
     fs.copyFileSync(path.join(root, "assets/icons", name), path.join(source, "assets/icons", name));
   }
   await stagePublicSite(source, dest);

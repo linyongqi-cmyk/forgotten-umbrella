@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v862";
+const CACHE_NAME = "forgotten-umbrella-v863";
 const ASSETS = [
   ".",
   "index.html",
@@ -36,7 +36,10 @@ const ASSETS = [
   "data/marker-settings.json",
   "data/theme.json",
   "manifest.json",
-  "assets/icons/icon.svg",
+  "assets/icons/icon-192.png",
+  "assets/icons/icon-512.png",
+  "assets/icons/icon-maskable-512.png",
+  "assets/icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
