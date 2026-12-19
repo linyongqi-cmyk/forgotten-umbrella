@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  font-weight: 300;
+  font-weight: 400;
   /* Editor/preview panel widths: fixed px on wide screens, shrink to a screen
      percentage on narrow ones so the map always stays visible (item 3). */
   --editor-w: clamp(440px, 56vw, 860px);
@@ -44,16 +44,11 @@
   --fb-veil-a: 0.3;
   --fb-label-distance-a: 245px;
   --fb-label-rotate-a: 0deg;
-  /* 根字体栈：拉丁字体在前、日文字体兜底。浏览器逐字形回退——英文字母永远命中
-     -apple-system 这类拉丁字体（不管 <html lang> 是 ja 还是 en 都同一套，字号一致），
-     只有日文假名/汉字才落到后面的 Hiragino/Yu Gothic/Noto。
-     旧写法以 sans-serif 收尾，sans-serif 用哪套字体由 <html lang> 决定，导致
-     lang=ja 时英文被日文字体的拉丁字形接管、显得更大更宽——切换语言全站字号忽变。
-     这里把拉丁字体显式提前，从根上关掉这个 lang 依赖（用户 item1）。 */
+  /* 根字体栈：全平台统一自托管 IBM Plex Sans JP（日英同源、切片按需加载，
+     避免 Windows 系统字发细发糊与安卓手写体覆盖，且切换 Ja/En 字号与宽度零跳动）。 */
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Yu Gothic UI",
-    "Noto Sans JP", "Noto Sans CJK JP", "Microsoft YaHei", sans-serif;
+    "IBM Plex Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Hiragino Sans", "Noto Sans JP", "Microsoft YaHei", sans-serif;
 }
 
 * {
@@ -189,7 +184,7 @@ body.is-welcome-preview .welcome-panel {
 .welcome-heading {
   margin: 0;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1.65;
   color: #f4f1ea;
@@ -210,7 +205,7 @@ body.is-welcome-preview .welcome-panel {
 .welcome-para {
   margin: 0;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.68;
   letter-spacing: 0.01em;
   color: #f4f1ea;
@@ -241,7 +236,7 @@ body.is-welcome-preview .welcome-panel {
   background: transparent;
   color: #f4f1ea;
   font-size: 11px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.4;
   letter-spacing: 0.03em;
   opacity: 0.64;
@@ -304,7 +299,7 @@ body.is-welcome-preview .welcome-panel {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   color: #182322;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0.08em;
   transition:
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -429,7 +424,7 @@ body.is-entered .welcome-panel {
   background: transparent;
   color: #000000;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -462,7 +457,7 @@ body.is-entered .welcome-panel {
   padding-right: 0;
   color: #000000;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   text-shadow: none;
   filter: none;
 }
@@ -552,16 +547,6 @@ body.is-entered .welcome-panel {
   height: 15px;
   stroke-width: var(--icon-stroke, 1.7);
   flex: none;
-}
-
-/* 导航标签是固定英文，但切换语言会把 <html lang> 改成 ja/en。锁一套纯拉丁字体栈，
-   否则 lang=ja 时这些英文会被日文字体的拉丁字形接管，看起来比 lang=en 时更大更宽
-   （手机汉堡菜单里尤其明显——用户 item3）。 */
-
-.view-tabs .tab,
-.view-tabs .language-toggle,
-.view-tabs .color-mode-toggle {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 .tab::after,
@@ -1011,7 +996,7 @@ body.view-map .view-tabs {
 .map-toolbar span {
   font-size: 13px;
   /* 用户 item11：计数用最轻字重。 */
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   color: #fff;
@@ -1060,7 +1045,7 @@ body.view-map .view-tabs {
   box-shadow: var(--shadow);
   color: var(--ink);
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
@@ -1103,7 +1088,7 @@ body.view-map .view-tabs {
   box-shadow: var(--capsule-glass-shadow);
   color: #1d1d1c;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;

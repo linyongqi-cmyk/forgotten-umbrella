@@ -47,10 +47,9 @@
   color-scheme: light dark;
   accent-color: var(--bs-accent);
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP",
-    "Microsoft YaHei", sans-serif;
-  font-weight: 300;
+    "IBM Plex Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Hiragino Sans", "Noto Sans JP", "Microsoft YaHei", sans-serif;
+  font-weight: 400;
 }
 
 @media (prefers-color-scheme: dark) {

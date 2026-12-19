@@ -258,7 +258,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 
 .overview-filter-option {
   font: inherit;
-  font-weight: 300;
+  font-weight: 400;
   text-align: left;
   white-space: nowrap;
   border: none;
@@ -480,7 +480,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   transform: translate(-50%, -50%);
   color: #fff;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
@@ -825,7 +825,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   border: 1px solid transparent;
   border-radius: 999px;
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.3;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
 }
@@ -920,7 +920,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   margin: 0 0 14px;
   font-size: 20px;
   line-height: 1.3;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: -0.01em;
   text-wrap: balance;
   color: var(--ink);
@@ -972,7 +972,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 
 .about-stats dt {
   font-size: 20px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1024,7 +1024,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   color: var(--ink);
   text-decoration: none;
   font-size: 14px;
-  font-weight: 300;
+  font-weight: 400;
   transition: opacity 160ms ease;
 }
 
@@ -2230,7 +2230,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 .focus-info-label {
   font-size: var(--detail-overlay-size);
   line-height: var(--detail-overlay-line);
-  font-weight: var(--detail-overlay-weight, 300);
+  font-weight: var(--detail-overlay-weight, 400);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -2243,7 +2243,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   margin: 0;
   font-size: var(--detail-overlay-size);
   line-height: var(--detail-overlay-line);
-  font-weight: var(--detail-overlay-weight, 300);
+  font-weight: var(--detail-overlay-weight, 400);
   color: var(--ink);
 }
 
@@ -2280,16 +2280,16 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
      4) id = 主图左上角的 ID(标题) */
   --detail-overlay-size: 13px;
   --detail-overlay-line: 1.45;
-  --detail-overlay-weight: 300;
+  --detail-overlay-weight: 400;
   --detail-dialogue-size: 14px;
   --detail-dialogue-line: 1.45;
-  --detail-dialogue-weight: 300;
+  --detail-dialogue-weight: 400;
   --detail-para-size: 14px;
   --detail-para-line: 1.45;
-  --detail-para-weight: 300;
+  --detail-para-weight: 400;
   --detail-id-size: 20px;
   --detail-id-line: 1.2;
-  --detail-id-weight: 500;
+  --detail-id-weight: 400;
 }
 
 /* 详情页文字全部强制白色（用户要求）——不管系统深浅色，ID/标题/地点/时间/
@@ -2368,7 +2368,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 .focus-image-panel figcaption .item-story {
   font-size: var(--detail-para-size);
   line-height: var(--detail-para-line);
-  font-weight: var(--detail-para-weight, 300);
+  font-weight: var(--detail-para-weight, 400);
 }
 
 /* 用户 #7: paragraph block gets a white left rule, same as the dialogue block. */
@@ -2387,7 +2387,7 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   border-left: 2px solid currentColor;
   font-size: var(--detail-dialogue-size);
   line-height: var(--detail-dialogue-line);
-  font-weight: var(--detail-dialogue-weight, 300);
+  font-weight: var(--detail-dialogue-weight, 400);
   font-style: italic;
   opacity: 0.92;
 }

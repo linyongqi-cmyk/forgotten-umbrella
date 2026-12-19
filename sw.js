@@ -1,7 +1,8 @@
-const CACHE_NAME = "forgotten-umbrella-v865";
+const CACHE_NAME = "forgotten-umbrella-v866";
 const ASSETS = [
   ".",
   "index.html",
+  "styles/00-fonts.css",
   "styles/01-base-welcome-map.css",
   "styles/02-detail-lightbox.css",
   "styles/03-archive-about.css",
@@ -94,6 +95,28 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match(event.request, { ignoreSearch: true })),
+    );
+    return;
+  }
+
+  const isSameOriginFont =
+    requestUrl.origin === self.location.origin &&
+    requestUrl.pathname.endsWith(".woff2");
+
+  if (isSameOriginFont) {
+    // 自托管字体按需切片缓存：不放进首屏 ASSETS 预缓存，首次用到自动写入离线缓存，后续直读。
+    event.respondWith(
+      caches.match(event.request).then(
+        (cached) =>
+          cached ||
+          fetch(event.request).then((response) => {
+            if (response.ok) {
+              const cloned = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
+            }
+            return response;
+          }),
+      ),
     );
     return;
   }

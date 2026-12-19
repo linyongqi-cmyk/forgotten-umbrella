@@ -897,7 +897,7 @@ body > #view-tabs.is-nav-popover-open .tab.is-active {
   background: transparent;
   color: inherit;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -1288,7 +1288,7 @@ body.view-map.is-focus-sheet-raised .topbar {
 .nav-toggle-label {
   display: inline-block;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   line-height: 1;
   margin-right: 6px;
   max-width: 80px;

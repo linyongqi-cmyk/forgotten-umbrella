@@ -5,6 +5,7 @@ const publicFiles = new Set([
   "config.js",
   "sw.js",
   "manifest.json",
+  "styles/00-fonts.css",
   "styles/01-base-welcome-map.css",
   "styles/02-detail-lightbox.css",
   "styles/03-archive-about.css",
@@ -42,6 +43,7 @@ function isPublicFile(name) {
   if (name.split("/").some((part) => !part || part.startsWith("."))) return false;
   return publicFiles.has(name)
     || /^(?:assets\/icons|filebox\/welcome-pic)\/[^/]+\.(?:svg|png|jpe?g|webp|gif|avif)$/i.test(name)
+    || /^assets\/fonts\/.+\.(?:woff2|txt)$/i.test(name)
     || /^filebox\/records\/.+\.(?:thumb\.webp|web\.webp|mp4|mov|webm|m4v)$/i.test(name);
 }
 

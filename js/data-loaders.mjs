@@ -105,10 +105,10 @@ export async function loadSiteSettings() {
 // 已拆成 overlay/dialogue/para 三套；ID 单独一套。旧字段若还留在 theme.json 里会被忽略。
 export const THEME_DEFAULTS = {
   iconStroke: 1.8,
-  overlaySize: 13, overlayLine: 1.45, overlayWeight: 300, overlayGap: 5,
-  dialogueSize: 14, dialogueLine: 1.45, dialogueWeight: 300, dialogueGap: 5,
-  paraSize: 14, paraLine: 1.45, paraWeight: 300, paraGap: 8,
-  idSize: 20, idLine: 1.2, idWeight: 500,
+  overlaySize: 13, overlayLine: 1.45, overlayWeight: 400, overlayGap: 5,
+  dialogueSize: 14, dialogueLine: 1.45, dialogueWeight: 400, dialogueGap: 5,
+  paraSize: 14, paraLine: 1.45, paraWeight: 400, paraGap: 8,
+  idSize: 20, idLine: 1.2, idWeight: 400,
   // 任务6：手机端详情抽屉手势的可调参数（存进 data/theme.json，手机打开线上就吃这套值）。
   // sheetFollow=跟手系数(拖动位移倍率,1=1:1)；sheetSnapRatio=换档吸附阈值(占 peek↔full 行程比)；
   // sheetExitRatio=下滑退出距离(占屏高比,另有 150px 下限)；sheetSnapMs=吸附/回弹动画时长；
@@ -298,7 +298,7 @@ export async function loadMarkerSettings() {
 
 const SIZE_RANGE = { min: 10, max: 24, step: 1 };
 const LINE_RANGE = { min: 1, max: 2.2, step: 0.05 };
-const WEIGHT_RANGE = { min: 300, max: 500, step: 200 };
+const WEIGHT_RANGE = { min: 300, max: 500, step: 100 };
 export const THEME_RANGES = {
   iconStroke: { min: 1, max: 3, step: 0.1 },
   overlaySize: SIZE_RANGE, overlayLine: LINE_RANGE, overlayWeight: WEIGHT_RANGE,
@@ -327,7 +327,10 @@ export function clampThemeValue(key, value) {
   if (!r || !Number.isFinite(n)) {
     return THEME_DEFAULTS[key];
   }
-  if (r === WEIGHT_RANGE) return n < 500 ? 300 : 500;
+  if (r === WEIGHT_RANGE) {
+    const snapped = Math.round(n / 100) * 100;
+    return Math.min(Math.max(snapped, r.min), r.max);
+  }
   return Math.min(Math.max(n, r.min), r.max);
 }
 

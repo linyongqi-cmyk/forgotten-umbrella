@@ -81,19 +81,19 @@ const THEME_CLAMP = {
   iconStroke: { min: 1, max: 3, def: 1.8 },
   overlaySize: { ...SIZE_C, def: 13 },
   overlayLine: { ...LINE_C, def: 1.45 },
-  overlayWeight: { ...WEIGHT_C, def: 300 },
+  overlayWeight: { ...WEIGHT_C, def: 400 },
   overlayGap: { min: 0, max: 30, def: 5 },
   dialogueSize: { ...SIZE_C, def: 14 },
   dialogueLine: { ...LINE_C, def: 1.45 },
-  dialogueWeight: { ...WEIGHT_C, def: 300 },
+  dialogueWeight: { ...WEIGHT_C, def: 400 },
   dialogueGap: { min: 0, max: 30, def: 5 },
   paraSize: { ...SIZE_C, def: 14 },
   paraLine: { ...LINE_C, def: 1.45 },
-  paraWeight: { ...WEIGHT_C, def: 300 },
+  paraWeight: { ...WEIGHT_C, def: 400 },
   paraGap: { min: 0, max: 30, def: 8 },
   idSize: { min: 12, max: 32, def: 20 },
   idLine: { ...LINE_C, def: 1.2 },
-  idWeight: { ...WEIGHT_C, def: 500 },
+  idWeight: { ...WEIGHT_C, def: 400 },
   // 手机端详情抽屉手势参数（范围与 THEME_RANGES 对齐）。
   sheetFollow: { min: 0.5, max: 1.5, def: 1.0 },
   sheetSnapRatio: { min: 0.1, max: 0.5, def: 0.28 },
@@ -118,7 +118,8 @@ export async function saveTheme(payload) {
     if (!Number.isFinite(n)) {
       out[key] = r.def;
     } else if (r.fontWeight) {
-      out[key] = n < 500 ? 300 : 500;
+      const snapped = Math.round(n / 100) * 100;
+      out[key] = Math.min(Math.max(snapped, r.min), r.max);
     } else {
       out[key] = Math.min(Math.max(n, r.min), r.max);
     }

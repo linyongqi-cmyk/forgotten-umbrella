@@ -984,7 +984,7 @@ body:not(.is-image-expanded) .focus-thumbs:not([hidden]) {
 .focus-approx-label-ring {
   fill: #fff;
   font-size: 13px;
-  font-weight: 300;
+  font-weight: 400;
   letter-spacing: 0.02em;
   text-anchor: middle;
   dominant-baseline: middle;
@@ -1041,7 +1041,7 @@ body:not(.is-image-expanded) .focus-thumbs:not([hidden]) {
     display: block;
     color: #fff;
     font-size: 13px;
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.35;
     letter-spacing: 0;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);

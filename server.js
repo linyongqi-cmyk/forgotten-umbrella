@@ -42,6 +42,7 @@ if (isDevReload) {
     [
       path.join(root, "styles"),
       new Set([
+        "00-fonts.css",
         "01-base-welcome-map.css",
         "02-detail-lightbox.css",
         "03-archive-about.css",
@@ -100,6 +101,8 @@ const types = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".avif": "image/avif",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
   ".mp4": "video/mp4",
   ".mov": "video/quicktime",
   ".webm": "video/webm",
@@ -284,6 +287,8 @@ const server = http.createServer((request, response) => {
         response.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         response.setHeader("Pragma", "no-cache");
         response.setHeader("Expires", "0");
+      } else if (ext === ".woff2") {
+        response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       }
       if (isDevReload && filePath === path.join(root, "index.html")) {
         const inject = `<script>(function(){try{var es=new EventSource("/__dev_reload");es.onmessage=function(e){if(e.data==="reload")location.reload();};}catch(_){/* 忽略本地热更新连接异常 */}})();</script></body>`;

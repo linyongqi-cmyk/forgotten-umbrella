@@ -32,7 +32,7 @@ export async function stagePublicSite(source, destination) {
     if (error.code !== "ENOENT") throw error;
   }
   for (const file of publicFiles) await copy(file);
-  for (const dir of ["assets/icons", "filebox/welcome-pic", "filebox/records"]) {
+  for (const dir of ["assets/icons", "assets/fonts", "filebox/welcome-pic", "filebox/records"]) {
     await copyMedia(dir);
   }
 

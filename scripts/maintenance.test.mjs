@@ -165,6 +165,8 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
     "assets/icons/icon-512.png",
     "assets/icons/icon-maskable-512.png",
     "assets/icons/apple-touch-icon.png",
+    "assets/fonts/ibm-plex-sans-jp/OFL.txt",
+    "assets/fonts/ibm-plex-sans-jp/ibm-plex-sans-jp-400-123.woff2",
     "filebox/welcome-pic/2.png",
   ]) {
     const target = path.join(source, file);
@@ -188,7 +190,10 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
   }
   await stagePublicSite(source, dest);
   assert.ok(fs.existsSync(path.join(dest, "js/marker-groups.mjs")));
+  assert.ok(fs.existsSync(path.join(dest, "styles/00-fonts.css")));
   assert.ok(fs.existsSync(path.join(dest, "styles/01-base-welcome-map.css")));
+  assert.ok(fs.existsSync(path.join(dest, "assets/fonts/ibm-plex-sans-jp/ibm-plex-sans-jp-400-123.woff2")));
+  assert.ok(fs.existsSync(path.join(dest, "assets/fonts/ibm-plex-sans-jp/OFL.txt")));
   for (const file of ["editor.js", "filebox/records/test/first/record.json", media + ".jpg"]) {
     assert.ok(!fs.existsSync(path.join(dest, file)));
   }
@@ -254,4 +259,30 @@ test("HEIC create-record and upload-image convert to JPG while preserving GPS an
   assert.ok(fs.existsSync(path.join(createdDir, "HEIC_EXTRA.thumb.webp")));
   const extraEntry = uploaded.media.find((m) => m.file === "HEIC_EXTRA.jpg");
   assert.equal(extraEntry?.photoTime, "2026-06-28T17:16:41+09:00");
+});
+
+test("theme weight clamping supports 300, 400, and 500 on both frontend and backend", async (t) => {
+  const { clampThemeValue, THEME_RANGES } = await import("../js/data-loaders.mjs");
+  assert.deepEqual(THEME_RANGES.paraWeight, { min: 300, max: 500, step: 100 });
+  assert.equal(clampThemeValue("paraWeight", 300), 300);
+  assert.equal(clampThemeValue("paraWeight", 400), 400);
+  assert.equal(clampThemeValue("paraWeight", 500), 500);
+  assert.equal(clampThemeValue("paraWeight", 360), 400);
+  assert.equal(clampThemeValue("paraWeight", 200), 300);
+  assert.equal(clampThemeValue("paraWeight", 700), 500);
+
+  const { dir, handleEditorApi } = await batchFixture(t);
+  fs.mkdirSync(path.join(dir, "data"), { recursive: true });
+  const saved = await handleEditorApi("/api/save-theme", {
+    overlayWeight: 300,
+    dialogueWeight: 400,
+    paraWeight: 500,
+    idWeight: 400,
+  });
+  assert.equal(saved.ok, true);
+  const persisted = JSON.parse(fs.readFileSync(path.join(dir, "data/theme.json"), "utf8"));
+  assert.equal(persisted.overlayWeight, 300);
+  assert.equal(persisted.dialogueWeight, 400);
+  assert.equal(persisted.paraWeight, 500);
+  assert.equal(persisted.idWeight, 400);
 });
