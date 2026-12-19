@@ -668,7 +668,8 @@ body:not(.view-map) #map-filter-panel {
   color: rgba(244, 241, 234, 0.88);
 }
 
-:root[data-theme="dark"] .topbar .tab.is-active {
+:root[data-theme="dark"] .topbar .tab.is-active,
+:root[data-theme="dark"] .topbar .archive-topbar-btn.is-active {
   color: #ffffff;
   border-color: rgba(244, 241, 234, 0.85);
 }

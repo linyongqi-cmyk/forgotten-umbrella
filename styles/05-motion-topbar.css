@@ -1045,6 +1045,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
 
 .topbar-left .archive-topbar-btn.is-active {
   opacity: 1;
+  font-weight: 500;
 }
 
 .topbar .language-toggle {
