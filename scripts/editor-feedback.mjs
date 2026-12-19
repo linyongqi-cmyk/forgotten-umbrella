@@ -30,6 +30,7 @@ export function editorEscapeAction(state = {}) {
   if (state.blurAdjustOpen) return "close-blur-adjust";
   if (state.welcomeBlurOpen) return "close-welcome-blur";
   if (state.mapLayersOpen) return "close-map-layers";
+  if (state.switcherPopoverOpen) return "close-switcher-popover";
   if (state.groupPickerOpen) return "close-group-picker";
   if (state.workbenchOpen) return "close-workbench";
   if (state.recordEditorOpen) return "close-record-editor";

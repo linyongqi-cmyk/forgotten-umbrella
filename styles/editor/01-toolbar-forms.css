@@ -91,15 +91,93 @@ body.edit-mode .editor-toolbar > .editor-add svg {
 }
 }
 
-/* #15: while editing from Archive, only reserve right-side space for the fixed
-   editor drawer; left-side panels are collapsible overlays and should not squeeze Archive. */
+/* #15: 编辑模式在档案页展开左侧或右侧抽屉时，按面板实际占位动态预留安全边距并自适应网格列数，避免遮挡缩略图与说明文字。 */
 
 body.edit-mode .archive-view {
   padding-bottom: 100px;
 }
 
-body.editor-open .archive-view {
-  padding-right: 420px;
+@media (prefers-reduced-motion: no-preference) {
+  body.edit-mode .archive-view {
+    transition: padding-inline 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+body.editor-open .archive-view,
+body.is-theme-editor-open .archive-view {
+  padding-right: calc(var(--editor-panel-inset-x, clamp(12px, 4vw, 42px)) + var(--editor-panel-width, 360px) + 20px);
+}
+
+body.edit-mode:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view {
+  padding-left: calc(var(--editor-panel-inset-x, clamp(12px, 4vw, 42px)) + var(--editor-panel-width, 360px) + 20px);
+}
+
+body.editor-open .archive-view .photo-grid,
+body.is-theme-editor-open .archive-view .photo-grid,
+body.edit-mode:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view .photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+body.editor-open .archive-view .archive-place-grid .photo-grid,
+body.edit-mode:has(.editor-preview.is-open, .editor-history.is-open) .archive-view .archive-place-grid .photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+body.editor-open:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view .archive-place-desktop {
+  grid-template-columns: minmax(128px, 156px) minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 1360px) {
+  body.editor-open:has(
+      .editor-preview.is-open,
+      .editor-history.is-open,
+      .workbench-drawer-overlay:not([hidden]),
+      .marker-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]),
+      .editor-inbox-modal:not([hidden]),
+      .editor-hidden-modal:not([hidden])
+    ) .archive-view .archive-place-desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.editor-open:has(
+      .editor-preview.is-open,
+      .editor-history.is-open,
+      .workbench-drawer-overlay:not([hidden]),
+      .marker-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]),
+      .editor-inbox-modal:not([hidden]),
+      .editor-hidden-modal:not([hidden])
+    ) .archive-view .archive-place-tree {
+    position: static;
+    margin-top: 0;
+    max-height: 200px;
+  }
 }
 
 /* ---------------------------------------------------------------------------

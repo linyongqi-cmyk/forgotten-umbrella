@@ -17,6 +17,7 @@ test("closing a dirty editor draft uses the same save-or-discard choice everywhe
 test("Escape closes the top editor surface before leaving edit mode", () => {
   assert.equal(editorEscapeAction({ inboxOpen: true, editMode: true }), "close-inbox");
   assert.equal(editorEscapeAction({ markerEditorOpen: true, editMode: true }), "close-marker-editor");
+  assert.equal(editorEscapeAction({ switcherPopoverOpen: true, recordEditorOpen: true, editMode: true }), "close-switcher-popover");
   assert.equal(editorEscapeAction({ groupPickerOpen: true, editMode: true }), "close-group-picker");
   assert.equal(editorEscapeAction({ workbenchOpen: true, editMode: true }), "close-workbench");
   assert.equal(editorEscapeAction({ editMode: true }), "leave-edit-mode");

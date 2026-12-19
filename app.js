@@ -306,11 +306,12 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=864",
-    "styles/editor/02-panels-preview.css?v=864",
-    "styles/editor/03-layout-skeleton.css?v=864",
-    "styles/editor/04-cards-dock.css?v=864",
-    "styles/editor/05-translate-modal.css?v=864",
+    "styles/editor/01-toolbar-forms.css?v=865",
+    "styles/editor/02-panels-preview.css?v=865",
+    "styles/editor/03-layout-skeleton.css?v=865",
+    "styles/editor/04-cards-dock.css?v=865",
+    "styles/editor/05-translate-modal.css?v=865",
+    "styles/editor/06-record-switcher.css?v=865",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -371,7 +372,9 @@ function createEditorContext() {
     syncWelcomeBlurAdjust,
     filteredUmbrellas,
     render,
+    renderArchive: () => renderArchive(),
     renderMapMarkers,
+    syncTopbarCollapse: () => syncTopbarCollapse(),
     startMarkerGroupFocus,
     stopMarkerGroupFocus,
     defaultSiteMarkerGroupSettings,
@@ -453,7 +456,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=864");
+    const { initLocalEditor } = await import("./editor.js?v=865");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1045,6 +1048,21 @@ const PUBLIC_ESCAPE_HANDLERS = {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s" && IS_LOCAL && state.editingId) {
       event.preventDefault();
       localEditor?.handleSaveShortcut();
+      return;
+    }
+    if (
+      event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+      IS_LOCAL &&
+      state.editMode &&
+      state.editingId &&
+      !event.target?.closest?.("input, textarea, select, [contenteditable]")
+    ) {
+      event.preventDefault();
+      localEditor?.navigateByStep(event.key === "ArrowLeft" ? -1 : 1, { viaKeyboard: true });
       return;
     }
     if (event.key !== "Escape") {
@@ -3072,7 +3090,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=864", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=865", { updateViaCache: "none" });
   }
 }
 
@@ -3329,6 +3347,13 @@ const {
   closeMarkerFilterMenu,
 });
 
+function getArchiveUmbrellas() {
+  if (state.editMode && state.editingId && localEditor?.filterArchiveItems) {
+    return localEditor.filterArchiveItems(state.umbrellas);
+  }
+  return state.umbrellas;
+}
+
 const { renderStats, positionOverviewMenu } = createStatsRenderer({
   state,
   els,
@@ -3339,6 +3364,7 @@ const { renderStats, positionOverviewMenu } = createStatsRenderer({
   formatDateTime,
   getTimeValue,
   displayUmbrellaId,
+  getArchiveUmbrellas,
 });
 
 const {
@@ -3409,11 +3435,13 @@ const { renderArchive } = createArchiveRenderer({
   parseLooseDateParts,
   looseDateKey,
   renderContributedArchive: () => renderContributedArchive(),
+  getArchiveUmbrellas,
 });
 
 const { renderContributedArchive } = createContributedArchiveRenderer({
   state,
   els,
+  getArchiveUmbrellas,
 });
 
 init();

@@ -29,6 +29,7 @@ import {
 import { createCreateDialogController } from "./js/editor/create-dialog.mjs";
 import { createEditorPreviewController } from "./js/editor/preview.mjs";
 import { createFlowUnitsController } from "./js/editor/flow-units.mjs";
+import { createRecordSwitcherController } from "./js/editor/record-switcher.mjs";
 
 // 本机专用管理后台模块（仅当 IS_LOCAL 为 true 时由 app.js 动态 import 加载）。
 // 注意：TEXTS、MARKER_SETTINGS、THEME、SITE_SETTINGS 这 4 个顶层 let 变量严禁在此解构，
@@ -71,7 +72,9 @@ export function initLocalEditor(ctx) {
     syncWelcomeBlurAdjust,
     filteredUmbrellas,
     render,
+    renderArchive,
     renderMapMarkers,
+    syncTopbarCollapse,
     startMarkerGroupFocus,
     stopMarkerGroupFocus,
     defaultSiteMarkerGroupSettings,
@@ -264,6 +267,30 @@ const hiddenPanelCtl = createHiddenPanelController({
   showEditorToast,
 });
 
+function refreshArchiveForEditFilter() {
+  if (document.body.classList.contains("view-archive")) {
+    state.archiveDirty = false;
+    renderArchive?.();
+  } else {
+    state.archiveDirty = true;
+  }
+}
+
+const recordSwitcherCtl = createRecordSwitcherController({
+  state,
+  isVideoFile,
+  displayUmbrellaId,
+  localize,
+  openEditor,
+  showEditorToast,
+  attachBubbleShape,
+  onFiltersChanged: () => {
+    refreshArchiveForEditFilter();
+    recordSwitcherCtl.syncActiveArchiveCard();
+    syncTopbarCollapse?.();
+  },
+});
+
 const {
   buildCreateDialog,
   openCreateDialog,
@@ -403,6 +430,7 @@ function setupEditor() {
   textsEditorCtl.setup();
   themeEditorCtl.setup();
   markerEditorCtl.setup();
+  recordSwitcherCtl.setup();
 
   const drawer = document.createElement("aside");
   drawer.className = "editor-drawer";
@@ -1331,9 +1359,11 @@ function toggleEditMode() {
   syncWelcomeBlurAdjust(); // 欢迎页模糊 adjuster (edit mode only)
   syncEditHistory(); // 用户「修改记录」面板也只在编辑模式显示
   if (!state.editMode) {
+    recordSwitcherCtl.clearFilters({ silent: true });
     closeEditor();
   }
   render();
+  syncTopbarCollapse?.();
   // Entering edit mode while a point is open jumps straight into editing it.
   if (state.editMode) {
     const openId = state.selectedId || state.focusMarkerId;
@@ -1567,6 +1597,8 @@ function openMarkerGroupEditor(groupId) {
     editor.root.classList.add("is-group-editor", "is-open");
     editor.preview?.classList.remove("is-open");
     document.body.classList.add("editor-open");
+    recordSwitcherCtl.syncBar();
+    syncTopbarCollapse?.();
     renderMarkerGroupSettingsControl();
   };
 
@@ -1591,16 +1623,17 @@ function openMarkerGroupEditor(groupId) {
   open();
 }
 
-function openEditor(id, { skipDirtyCheck = false } = {}) {
+function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchiveCard = false } = {}) {
   const raw = getRawById(id);
   if (!raw) {
     return;
   }
+  const wasRecordOpen = Boolean(state.editingId);
   if (!skipDirtyCheck && state.editingId && state.editingId !== id && editor.dirty) {
     const save = window.confirm("当前记录有尚未保存的修改。\n点「确定」保存后切换，点「取消」放弃修改并切换。");
     if (save) {
       saveEditor().then((ok) => {
-        if (ok) openEditor(id, { skipDirtyCheck: true });
+        if (ok) openEditor(id, { skipDirtyCheck: true, centerMap, scrollArchiveCard });
       });
       return;
     }
@@ -1735,6 +1768,20 @@ function openEditor(id, { skipDirtyCheck = false } = {}) {
   // Freshly opened = no unsaved edits yet (item 13).
   editor.dirty = false;
   syncEditorDirtyState();
+  recordSwitcherCtl.syncBar();
+  syncTopbarCollapse?.();
+  if (!wasRecordOpen && recordSwitcherCtl.hasActiveFilters()) {
+    refreshArchiveForEditFilter();
+  }
+  if (centerMap && document.body.classList.contains("view-map")) {
+    const coords = state.pendingCoords[id] || raw.locationCoordinates || raw.coordinates;
+    if (hasCoordinates({ coordinates: coords })) {
+      centerInEditorGap(coords);
+    }
+  }
+  if (scrollArchiveCard && document.body.classList.contains("view-archive")) {
+    recordSwitcherCtl.syncActiveArchiveCard({ scroll: true });
+  }
 }
 
 function syncEditorDirtyState() {
@@ -1783,6 +1830,8 @@ function closeEditor({ force = false } = {}) {
       return;
     }
   }
+  const wasRecordOpen = Boolean(state.editingId);
+  const hadActiveFilters = recordSwitcherCtl.hasActiveFilters();
   editor.inlineEditIdx = null;
   if (editor.sortPopover) editor.sortPopover.hidden = true;
   state.editingId = null;
@@ -1799,6 +1848,11 @@ function closeEditor({ force = false } = {}) {
   editor.preview?.classList.remove("is-open");
   editor.previewToggle?.classList.remove("is-active");
   document.body.classList.remove("editor-open", "editor-preview-open");
+  recordSwitcherCtl.syncBar();
+  syncTopbarCollapse?.();
+  if (wasRecordOpen && hadActiveFilters) {
+    refreshArchiveForEditFilter();
+  }
   syncMarkerDraggables();
   syncEditHistory(); // 用户 T4: history panel disappears with the drawer + preview
 }
@@ -2295,6 +2349,12 @@ async function onFlagToggle() {
       item.editFlag = color;
     }
     renderMapMarkers(filteredUmbrellas());
+    recordSwitcherCtl.onRecordFlagChanged(id, Boolean(color));
+    if (document.body.classList.contains("view-archive")) {
+      renderArchive?.();
+    } else {
+      state.archiveDirty = true;
+    }
     showEditorToast(color ? "已标记待改 ✓" : "已清除标记");
   } catch (error) {
     showEditorToast(`标记失败：${error.message}`, true);
@@ -2446,6 +2506,7 @@ function showEditorToast(message, isError = false) {
       state.mapLayersOpen = false;
       syncMapLayers();
     },
+    "close-switcher-popover": () => recordSwitcherCtl.closePopovers(),
     "close-group-picker": () => {
       editor.groupPickerCollapsed = true;
       syncEditorMarkerGroupControl();
@@ -2462,8 +2523,14 @@ function showEditorToast(message, isError = false) {
     isReady() {
       return Boolean(editor.root);
     },
-    openEditor(id) {
-      openEditor(id);
+    openEditor(id, opts) {
+      openEditor(id, opts);
+    },
+    filterArchiveItems(items) {
+      return recordSwitcherCtl.filterArchiveItems(items);
+    },
+    navigateByStep(delta, opts) {
+      return recordSwitcherCtl.navigateByStep(delta, opts);
     },
     openMarkerGroupEditor(groupId) {
       openMarkerGroupEditor(groupId);
@@ -2514,6 +2581,7 @@ function showEditorToast(message, isError = false) {
         blurAdjustOpen: state.blurAdjustOpen,
         welcomeBlurOpen: state.welcomeBlurOpen,
         mapLayersOpen: state.mapLayersOpen,
+        switcherPopoverOpen: recordSwitcherCtl.isPopoverOpen(),
         groupPickerOpen: Boolean(editor.groupPicker && !editor.groupPicker.hidden),
         workbenchOpen: state.workbenchOpen,
         recordEditorOpen: Boolean(state.editingId || editor.groupEditorId),

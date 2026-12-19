@@ -80,7 +80,7 @@ export function contributedSubmitterLabels(items) {
   return labels;
 }
 
-export function createContributedArchiveRenderer({ state, els }) {
+export function createContributedArchiveRenderer({ state, els, getArchiveUmbrellas = () => state.umbrellas }) {
   // Contributed stats overview: contributor / submitted / taken / place. English
   // labels regardless of site language (item 3/9). Default order = contributor
   // alphabetical; submitted/taken/place toggle direction; contributor resets.
@@ -147,7 +147,7 @@ export function createContributedArchiveRenderer({ state, els }) {
       return;
     }
     els.contributedContent.classList.remove("is-mobile-place");
-    const items = state.umbrellas.filter((item) => item.submissionType === "contributed");
+    const items = getArchiveUmbrellas().filter((item) => item.submissionType === "contributed");
     els.contributedContent.innerHTML = renderContributedOverview(items);
   }
 

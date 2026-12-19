@@ -1,0 +1,373 @@
+/* 本地编辑模式：顶部胶囊栏左侧「标点筛选与快速切换条」与毛玻璃下拉气泡（仅打开单个标点时展开） */
+
+body.editor-record-open.view-map #topbar-left > #toggle-list,
+body.editor-record-open.view-map #topbar-left > #map-type-toggle,
+body.editor-record-open.view-map #topbar-left > #map-filter,
+body.editor-record-open.view-map #topbar-left > #random-marker,
+body.editor-record-open.view-map #topbar-left > #nearest-marker,
+.editor-record-switcher[hidden],
+body:not(.editor-record-open) .editor-record-switcher,
+body.view-about .editor-record-switcher,
+.editor-switch-filter-badges[hidden],
+.editor-switch-popover[hidden],
+.editor-switch-pop-clear[hidden],
+.editor-switch-search-clear[hidden],
+.editor-switch-chips[hidden] {
+  display: none;
+}
+
+.editor-record-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* 档案页：编辑切换条留在最左侧，用细竖线与右移后的 Stats / Time / Place / Type 分隔 */
+body.editor-record-open.view-archive .editor-record-switcher {
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+}
+
+.editor-record-switcher .topbar-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-block-size: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editor-record-switcher .topbar-pill-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.editor-switch-btn-ico,
+.editor-switch-caret,
+.editor-switch-active-ico,
+.editor-switch-opt-ico,
+.editor-switch-opt-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.editor-switch-btn-ico svg,
+.editor-switch-search-ico svg,
+.editor-switch-search-clear svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.editor-switch-caret svg,
+.editor-switch-active-ico svg,
+.editor-switch-mini-ico svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+.editor-switch-caret svg { opacity: 0.65; }
+
+.editor-switch-filter-btn.is-active {
+  background: rgba(0, 0, 0, 0.07);
+  font-weight: 500;
+}
+
+:root[data-theme="dark"] .editor-switch-filter-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.editor-switch-filter-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.editor-switch-active-ico.is-flag,
+.editor-switch-mini-ico.is-flag {
+  color: #b5651d;
+}
+
+.editor-switch-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.editor-record-switcher .editor-switch-step {
+  min-inline-size: 28px;
+  padding: 0 6px;
+}
+
+.editor-record-switcher .editor-switch-step svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
+.editor-record-switcher .editor-switch-step:disabled {
+  opacity: 0.3;
+  cursor: default;
+  pointer-events: none;
+}
+
+.editor-record-switcher .editor-switch-progress {
+  padding: 0 8px;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor-switch-count {
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+
+/* 毛玻璃下拉气泡（筛选 & 标点快捷列表，共用 popover-bubble.js 尖角轮廓） */
+.editor-switch-popover {
+  position: fixed;
+  z-index: 1365;
+  color-scheme: light;
+  color: #1d1d1c;
+  --capsule-glass-bg: rgba(251, 251, 250, 0.88);
+  --capsule-glass-border: rgba(255, 255, 255, 0.68);
+  --capsule-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  border-radius: 16px;
+  box-shadow: var(--capsule-glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+}
+
+.editor-switch-popover.fu-bubble-shaped {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--bubble-clip);
+  padding: calc(10px + var(--bubble-arrow-height, 0px)) 10px 10px;
+}
+
+.editor-switch-filter-popover { width: 232px; }
+.editor-switch-list-popover { width: min(340px, calc(100vw - 24px)); }
+
+.editor-switch-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+
+.editor-switch-pop-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #5e5e5a;
+}
+
+.editor-switch-pop-clear,
+.editor-switch-chip-reset {
+  border: 0;
+  background: transparent;
+  color: #6e6e69;
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.editor-switch-filter-options {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.editor-switch-filter-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-block-size: 32px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.45);
+  color: #202020;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-switch-filter-opt[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: rgba(29, 29, 28, 0.22);
+  font-weight: 500;
+}
+
+.editor-switch-filter-opt.is-flag[aria-pressed="true"] {
+  border-color: rgba(181, 101, 29, 0.42);
+  color: #964f12;
+}
+
+.editor-switch-opt-ico svg { width: 15px; height: 15px; display: block; }
+.editor-switch-opt-label { flex: 1 1 auto; min-inline-size: 0; }
+.editor-switch-opt-count { font-size: 11.5px; font-variant-numeric: tabular-nums; color: #777772; }
+.editor-switch-opt-check { width: 14px; height: 14px; }
+.editor-switch-opt-check svg { width: 13px; height: 13px; display: block; }
+
+.editor-switch-pop-foot {
+  padding: 4px 4px 1px;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  font-size: 11px;
+  color: #6e6e69;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 下拉列表与快捷搜索 */
+.editor-switch-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: #4a4a47;
+}
+
+.editor-switch-search-wrap:focus-within {
+  border-color: #1d1d1c;
+  background: #ffffff;
+}
+
+.editor-switch-search-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: #1d1d1c;
+  font-size: 13px;
+  outline: none;
+}
+
+.editor-switch-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.editor-switch-search-clear {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  color: #4a4a47;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+}
+
+.editor-switch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.editor-switch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #202020;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.editor-switch-chip.is-flag { border-color: rgba(181, 101, 29, 0.35); color: #964f12; }
+.editor-switch-chip svg { width: 11px; height: 11px; display: block; }
+
+.editor-switch-list {
+  max-block-size: min(380px, 52vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.editor-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #1d1d1c;
+  text-align: left;
+  cursor: pointer;
+}
+
+.editor-switch-row.is-current { background: #ffffff; border-color: rgba(29, 29, 28, 0.24); }
+.editor-switch-row.is-unflagged { opacity: 0.62; }
+
+.editor-switch-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex: none;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.editor-switch-row-text { flex: 1 1 auto; min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+.editor-switch-row-main { display: flex; align-items: center; gap: 5px; min-inline-size: 0; }
+.editor-switch-row-id { font-size: 12.5px; font-weight: 500; flex: none; }
+.editor-switch-row-title { font-size: 12px; color: #555551; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-switch-row-note { font-size: 10px; padding: 1px 5px; border-radius: 999px; background: rgba(0, 0, 0, 0.06); color: #666661; flex: none; }
+.editor-switch-row-sub { font-size: 11px; color: #777772; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.editor-switch-row-badges { display: inline-flex; align-items: center; gap: 4px; flex: none; color: #6b6b66; }
+.editor-switch-empty { padding: 20px 12px; text-align: center; font-size: 12.5px; color: #777772; }
+
+/* 档案页当前正在编辑卡片的清晰选中反馈 + 空筛提示 */
+body.editor-record-open .photo-card.is-editing .card-photo { outline: 2px solid #1d1d1c; outline-offset: 2px; }
+:root[data-theme="dark"] body.editor-record-open .photo-card.is-editing .card-photo { outline-color: #f3f3ef; }
+.archive-edit-filter-empty { padding: 40px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
+
+@media (hover: hover) {
+  .editor-switch-pop-clear:hover,
+  .editor-switch-chip-reset:hover { background: rgba(0, 0, 0, 0.06); color: #1d1d1c; }
+  .editor-switch-filter-opt:hover { background: rgba(255, 255, 255, 0.85); }
+  .editor-switch-row:hover { background: rgba(255, 255, 255, 0.72); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .editor-switch-popover { backdrop-filter: none; -webkit-backdrop-filter: none; background: #fbfbfa; }
+}

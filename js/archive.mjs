@@ -23,6 +23,7 @@ export function createArchiveRenderer({
   parseLooseDateParts,
   looseDateKey,
   renderContributedArchive,
+  getArchiveUmbrellas = () => state.umbrellas,
 }) {
   function renderArchive() {
     if (!els.archiveContent) {
@@ -48,8 +49,9 @@ export function createArchiveRenderer({
 
     els.archiveContent.classList.remove("is-mobile-place");
 
+    const archiveSource = getArchiveUmbrellas();
     // Type / Stats(FW) 只看 fieldwork（作者自己拍的）。
-    const fieldwork = state.umbrellas.filter((item) => item.submissionType !== "contributed");
+    const fieldwork = archiveSource.filter((item) => item.submissionType !== "contributed");
     renderArchiveSecondary(fieldwork);
 
     const toolbarEl = document.getElementById("archive-own-toolbar");
@@ -67,11 +69,13 @@ export function createArchiveRenderer({
 
     if (mode === "type") {
       const sorted = sortArchiveItems(filterArchiveItems(fieldwork));
-      els.archiveContent.innerHTML = `
+      els.archiveContent.innerHTML = sorted.length
+        ? `
         <div class="photo-grid${typeDescChanged ? " is-type-entering" : ""}">
           ${sorted.map((item) => renderPhotoCard(item)).join("")}
         </div>
-      `;
+      `
+        : `<div class="archive-edit-filter-empty">当前筛选条件下没有匹配标点</div>`;
       syncTypeDescUnifiedWidth();
       if (typeDescChanged && toolbarEl && prevToolbarHeight > 0) {
         animateTypeToolbarHeight(toolbarEl, prevToolbarHeight);
@@ -82,17 +86,24 @@ export function createArchiveRenderer({
     }
 
     // Time / Place 合并 fieldwork + contributed。
-    const merged = state.umbrellas.slice();
+    const merged = archiveSource.slice();
 
     if (mode === "time") {
       const groups = groupMergedByMonth(merged, state.archiveOrder);
-      els.archiveContent.innerHTML = groups.map((group) => renderArchivePlainGroup(group, "merged-time")).join("");
+      els.archiveContent.innerHTML = groups.length
+        ? groups.map((group) => renderArchivePlainGroup(group, "merged-time")).join("")
+        : `<div class="archive-edit-filter-empty">当前筛选条件下没有匹配标点</div>`;
       bindArchivePlainGroupToggles(els.archiveContent, renderArchive);
       return;
     }
 
     // place（合并进完整层级）
     const groups = groupByPlace(merged);
+    if (!groups.length) {
+      els.archiveContent.classList.remove("is-mobile-place");
+      els.archiveContent.innerHTML = `<div class="archive-edit-filter-empty">当前筛选条件下没有匹配标点</div>`;
+      return;
+    }
     const mobilePlace = isMobileSheet();
     els.archiveContent.classList.toggle("is-mobile-place", mobilePlace);
     if (!mobilePlace) {
@@ -812,8 +823,9 @@ export function createArchiveRenderer({
         ? `<span class="card-contributed" role="img" aria-label="${contributedTip}" title="${contributedTip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="m16 19 2 2 4-4"/></svg></span>`
         : "";
 
+    const isEditingCard = Boolean(state.editMode && state.editingId && state.editingId === item.id);
     return `
-      <article class="photo-card ${pendingJump ? "is-mobile-card-pending" : ""}" data-id="${escapeHtml(item.id)}">
+      <article class="photo-card ${pendingJump ? "is-mobile-card-pending" : ""}${isEditingCard ? " is-editing" : ""}" data-id="${escapeHtml(item.id)}">
         <div class="card-photo">
           <img src="${item.thumb}" alt="${escapeHtml(displayUmbrellaId(item))}" loading="lazy" decoding="async" />
           <span class="card-tap-hint">${tapHint}</span>

@@ -77,6 +77,7 @@ export function createTopbarAboutController({
   let topbarCompactLevel = 0;
   let topbarLastHasNearest = false;
   let topbarLastLang = "";
+  let topbarLastEditorRecordOpen = false;
   let navPopoverCloseTimer = 0;
   let viewLeaveTimer = 0;
   let aboutModalOpen = false;
@@ -335,9 +336,16 @@ export function createTopbarAboutController({
 
     if ((inMap && !inFocus) || inArchive) {
       const isEn = state.lang === "en";
+      const editorRecordOpen = document.body.classList.contains("editor-record-open");
       const nearestBtn = document.querySelector("#nearest-marker");
-      const hasNearest = inMap && Boolean(nearestBtn && !nearestBtn.hidden);
-      const baseLeft = inArchive ? (isEn ? 262 : 246) : (isEn ? 328 : 310);
+      const hasNearest = inMap && !editorRecordOpen && Boolean(nearestBtn && !nearestBtn.hidden);
+      const baseLeft = inArchive
+        ? (isEn ? 262 : 246) + (editorRecordOpen ? 235 : 0)
+        : editorRecordOpen
+          ? 240
+          : isEn
+            ? 328
+            : 310;
       const extraNearest = hasNearest ? (isEn ? 102 : 98) : 0;
       const t1 = baseLeft + extraNearest + 465;
       const t2 = baseLeft + extraNearest + 100;
@@ -347,9 +355,13 @@ export function createTopbarAboutController({
       const t6 = t5 - 36;
       const thresholds = inArchive ? [t1, t2, t3, t4, t5, t6] : [t1, t2, t3, t4, t5];
       const maxLevel = thresholds.length;
-      const thresholdChanged = hasNearest !== topbarLastHasNearest || state.lang !== topbarLastLang;
+      const thresholdChanged =
+        hasNearest !== topbarLastHasNearest ||
+        state.lang !== topbarLastLang ||
+        editorRecordOpen !== topbarLastEditorRecordOpen;
       topbarLastHasNearest = hasNearest;
       topbarLastLang = state.lang;
+      topbarLastEditorRecordOpen = editorRecordOpen;
       const hyst = thresholdChanged ? 0 : 10;
 
       let level = Math.min(topbarCompactLevel, maxLevel);

@@ -85,10 +85,11 @@ export function createStatsRenderer({
   formatDateTime,
   getTimeValue,
   displayUmbrellaId,
+  getArchiveUmbrellas = () => state.umbrellas,
 }) {
   // Items belonging to a stats scope: own (作者自己拍的) vs contributed (投稿).
   function statsScopeItems(scope) {
-    return state.umbrellas.filter((item) =>
+    return getArchiveUmbrellas().filter((item) =>
       scope === "contributed" ? item.submissionType === "contributed" : item.submissionType !== "contributed",
     );
   }
