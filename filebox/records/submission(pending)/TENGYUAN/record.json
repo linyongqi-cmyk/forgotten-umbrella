@@ -4,7 +4,7 @@
   // 旧 umbrellas.json 中的顺序。当前用于稳定输出顺序，平时不需要手改。
   "sourceIndex": 157,
   // 手动填写的展示地址。
-  "locationText": "Near counters B and C, Terminal 1 international departures, Kansai International Airport, Izumisano City, Osaka",
+  "locationText": "near counters B and C, Terminal 1 international departures, Kansai International Airport, Izumisano City, Osaka",
   // 地址层级。按从大到小填写，例如 ["Tokyo", "Shibuya"]。
   "locationLevels": [
     "Osaka",
@@ -37,6 +37,10 @@
   "editFlag": "",
   // 关联标点：填另一个标点的 ID（如 "IMG_6383"），详情页主图右下角会显示可跳转链接。空=无。
   "linkedId": "",
+  // 地图集合编号。相同编号的多条独立记录会合成一个带数量的标点。空=不属于集合。
+  "markerGroupId": "",
+  // 地图集合名称。
+  "markerGroupName": "",
   // 来源："contributed"=外部投稿的伞（不是作者自己拍的）；"own" 或空=作者自己拍的。
   "submissionType": "contributed",
   // 投稿者署名（仅投稿伞用，详情页致谢显示）。没有就保持空字符串。
@@ -73,7 +77,7 @@
       "id": "TENGYUAN",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "TENGYUAN.jpg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -88,7 +92,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

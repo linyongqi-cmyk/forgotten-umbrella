@@ -4,7 +4,7 @@
   // 旧 umbrellas.json 中的顺序。当前用于稳定输出顺序，平时不需要手改。
   "sourceIndex": 187,
   // 手动填写的展示地址。
-  "locationText": "Parking lot by the railway crossing near Uzumasa Station, Ukyo Ward, Kyoto",
+  "locationText": "parking lot by the railway crossing near Uzumasa Station, Ukyo Ward, Kyoto",
   // 地址层级。按从大到小填写，例如 ["Tokyo", "Shibuya"]。
   "locationLevels": [
     "Kyoto",
@@ -97,7 +97,7 @@
       "id": "IMG_1469",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1469.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -112,7 +112,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-08-10T15:46:41.666Z","lat":35.01696666666667,"lon":135.7025,"referenceTime":"2026-08-09T21:59:32+09:00","hourly":[{"time":"2026-08-08T21:00","code":3,"temp":31.5},{"time":"2026-08-08T22:00","code":2,"temp":30.3},{"time":"2026-08-08T23:00","code":3,"temp":29.7},{"time":"2026-08-09T00:00","code":3,"temp":29.1},{"time":"2026-08-09T01:00","code":1,"temp":28.5},{"time":"2026-08-09T02:00","code":3,"temp":28.1},{"time":"2026-08-09T03:00","code":3,"temp":28.6},{"time":"2026-08-09T04:00","code":3,"temp":27.8},{"time":"2026-08-09T05:00","code":2,"temp":27.6},{"time":"2026-08-09T06:00","code":3,"temp":27.8},{"time":"2026-08-09T07:00","code":3,"temp":28.5},{"time":"2026-08-09T08:00","code":3,"temp":29.8},{"time":"2026-08-09T09:00","code":3,"temp":30.7},{"time":"2026-08-09T10:00","code":3,"temp":32.1},{"time":"2026-08-09T11:00","code":3,"temp":32.9},{"time":"2026-08-09T12:00","code":3,"temp":34.8},{"time":"2026-08-09T13:00","code":3,"temp":36},{"time":"2026-08-09T14:00","code":3,"temp":35.9},{"time":"2026-08-09T15:00","code":55,"temp":33.8},{"time":"2026-08-09T16:00","code":51,"temp":32.6},{"time":"2026-08-09T17:00","code":51,"temp":33.5},{"time":"2026-08-09T18:00","code":53,"temp":32.5},{"time":"2026-08-09T19:00","code":53,"temp":30.8},{"time":"2026-08-09T20:00","code":51,"temp":30.3},{"time":"2026-08-09T21:00","code":3,"temp":28.4}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -120,7 +120,7 @@
       "id": "IMG_1473",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1473.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -135,7 +135,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

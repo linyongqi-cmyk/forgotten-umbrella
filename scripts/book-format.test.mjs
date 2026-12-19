@@ -21,8 +21,24 @@ test("buildBookObject inherits blank units and suppresses unknown color on real 
   for (const id of ["IMG_8317", "IMG_8476", "IMG_8508"]) {
     const rec = byId.get(id);
     assert.ok(rec, `${id} should exist`);
-    assert.equal(buildBookObject(rec), "two transparent long umbrella", `${id} should count two umbrellas`);
+    assert.equal(buildBookObject(rec), "two transparent long umbrellas", `${id} should count two umbrellas`);
   }
+  assert.equal(
+    buildBookObject({
+      umbrellaCount: "1",
+      umbrellaUnits: [{ color: "colored", colorDetail: "blue", kind: "folding" }],
+    }),
+    "blue folding umbrella",
+    "folding kind must expand to folding umbrella",
+  );
+  assert.equal(
+    buildBookObject({
+      umbrellaCount: "2",
+      umbrellaUnits: [{ color: "colored", colorDetail: "black", kind: "folding" }],
+    }),
+    "two black folding umbrellas",
+    "multiple folding umbrellas must pluralize",
+  );
   const img8056 = byId.get("IMG_8056");
   assert.ok(img8056);
   assert.equal(

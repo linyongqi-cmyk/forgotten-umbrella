@@ -558,10 +558,10 @@ export function createGeoNavigationController({
       }
       const nextHint =
         num === 1
-          ? { ja: "衛星2（文字）へ", en: "To satellite 2 (labels)" }
+          ? { ja: "ラベル付き衛星地図へ", en: "Switch to labeled satellite" }
           : num === 2
-            ? { ja: "普通地図へ", en: "To normal map" }
-            : { ja: "衛星1へ", en: "To satellite 1" };
+            ? { ja: "標準地図へ", en: "Switch to standard map" }
+            : { ja: "衛星地図へ", en: "Switch to satellite view" };
       els.mapTypeToggle.setAttribute("aria-label", nextHint[lang] || nextHint.ja);
       els.mapTypeToggle.setAttribute("title", nextHint[lang] || nextHint.ja);
       if (els.mapTypeIco) {

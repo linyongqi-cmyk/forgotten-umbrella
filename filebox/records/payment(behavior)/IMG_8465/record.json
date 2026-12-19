@@ -78,7 +78,7 @@
   // T7 模糊聚焦时标点下方显示的文字（留空=用显示地址 locationText）。
   "blurLabel": "",
   // 这个标点整体的文字说明（由正文段落合并而来，用于卡片简介）。
-  "story": "「支払い型」は、積算機、券売機など、「支払い行為」に関わる場所で発見される傘である。これらの場面では、カードの取り出しや物探し、スキャンといった操作によって、手と注意が一時的に占有される。その過程で、傘は明確に「置かれる」というよりも、一連の動作の流れの中で自然に脇へと置かれ、台の端や機械の横、足元などに一時的に留まる。そして支払いが終わると、注意は次の行動へと移り、傘はそのまま忘れられることになる。このタイプは行動の中断と切り替えに由来する点に特徴がある。短時間でありながら高い集中を伴う支払い行為は、傘を手から離れさせ、無意識のうちにその場に留める。そこに残された傘は、都市生活における微細な注意の断絶を記録している。",
+  "story": "「支払い型」は、精算機、券売機など、「支払い行為」に関わる場所で発見される傘である。これらの場面では、カードの取り出しや物探し、スキャンといった操作によって、手と注意が一時的に占有される。その過程で、傘は明確に「置かれる」というよりも、一連の動作の流れの中で自然に脇へと置かれ、台の端や機械の横、足元などに一時的に留まる。そして支払いが終わると、注意は次の行動へと移り、傘はそのまま忘れられることになる。このタイプは行動の中断と切り替えに由来する点に特徴がある。短時間でありながら高い集中を伴う支払い行為は、傘を手から離れさせ、無意識のうちにその場に留める。そこに残された傘は、都市生活における微細な注意の断絶を記録している。",
   // 详情页的图文编排顺序。每项是 {"type":"text","text":...} 或 {"type":"photo","file":...}。
   "blocks": [
     {
@@ -88,8 +88,8 @@
     {
       "type": "text",
       "text": {
-        "ja": "「支払い型」は、積算機、券売機など、「支払い行為」に関わる場所で発見される傘である。これらの場面では、カードの取り出しや物探し、スキャンといった操作によって、手と注意が一時的に占有される。その過程で、傘は明確に「置かれる」というよりも、一連の動作の流れの中で自然に脇へと置かれ、台の端や機械の横、足元などに一時的に留まる。そして支払いが終わると、注意は次の行動へと移り、傘はそのまま忘れられることになる。このタイプは行動の中断と切り替えに由来する点に特徴がある。短時間でありながら高い集中を伴う支払い行為は、傘を手から離れさせ、無意識のうちにその場に留める。そこに残された傘は、都市生活における微細な注意の断絶を記録している。",
-        "en": "The 'payment' type refers to umbrellas found at settlement machines, ticket machines, or any location involving the act of payment. In these scenarios, operations such as retrieving cards, searching for items, or scanning barcodes occupy both one's hands and attention. Rather than being deliberately placed, the umbrella is naturally set aside within the flow of movement-propped against the edge of a counter, beside a machine, or at one's feet. Once the payment is complete, attention shifts to the next objective, and the umbrella is left behind. This type is characterized by the interruption and switching of behavioral sequences. The act of payment, which demands high concentration within a short duration, detaches the umbrella from both hand and consciousness. These abandoned objects serve as records of the minute ruptures in attention that occur within urban life."
+        "ja": "「支払い型」は、精算機、券売機など、「支払い行為」に関わる場所で発見される傘である。これらの場面では、カードの取り出しや物探し、スキャンといった操作によって、手と注意が一時的に占有される。その過程で、傘は明確に「置かれる」というよりも、一連の動作の流れの中で自然に脇へと置かれ、台の端や機械の横、足元などに一時的に留まる。そして支払いが終わると、注意は次の行動へと移り、傘はそのまま忘れられることになる。このタイプは行動の中断と切り替えに由来する点に特徴がある。短時間でありながら高い集中を伴う支払い行為は、傘を手から離れさせ、無意識のうちにその場に留める。そこに残された傘は、都市生活における微細な注意の断絶を記録している。",
+        "en": "The “Payment” type refers to umbrellas found at settlement machines, ticket machines, or any location involving the act of payment. In these scenarios, operations such as retrieving cards, searching for items, or scanning barcodes occupy both one's hands and attention. Rather than being deliberately placed, the umbrella is naturally set aside within the flow of movement—propped against the edge of a counter, beside a machine, or at one's feet. Once the payment is complete, attention shifts to the next objective, and the umbrella is left behind. This type is characterized by the interruption and switching of behavioral sequences. The act of payment, which demands high concentration within a short duration, detaches the umbrella from both hand and consciousness. These abandoned objects serve as records of the minute ruptures in attention that occur within urban life."
       }
     }
   ],
@@ -103,7 +103,7 @@
       "id": "IMG_8465",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8465.jpg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -118,7 +118,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:36:48.525Z","lat":35.01652660579599,"lon":135.77245162705714,"referenceTime":"2026-04-10T16:33:32+09:00","hourly":[{"time":"2026-04-09T16:00","code":3,"temp":16.1},{"time":"2026-04-09T17:00","code":3,"temp":15.7},{"time":"2026-04-09T18:00","code":3,"temp":14.9},{"time":"2026-04-09T19:00","code":3,"temp":14.4},{"time":"2026-04-09T20:00","code":51,"temp":14},{"time":"2026-04-09T21:00","code":51,"temp":13.1},{"time":"2026-04-09T22:00","code":61,"temp":13.1},{"time":"2026-04-09T23:00","code":53,"temp":13},{"time":"2026-04-10T00:00","code":51,"temp":12.9},{"time":"2026-04-10T01:00","code":51,"temp":12.8},{"time":"2026-04-10T02:00","code":51,"temp":12.7},{"time":"2026-04-10T03:00","code":51,"temp":12.7},{"time":"2026-04-10T04:00","code":53,"temp":12.6},{"time":"2026-04-10T05:00","code":53,"temp":12.5},{"time":"2026-04-10T06:00","code":63,"temp":12.8},{"time":"2026-04-10T07:00","code":53,"temp":13.3},{"time":"2026-04-10T08:00","code":61,"temp":14.7},{"time":"2026-04-10T09:00","code":61,"temp":15.4},{"time":"2026-04-10T10:00","code":63,"temp":15.3},{"time":"2026-04-10T11:00","code":63,"temp":15.6},{"time":"2026-04-10T12:00","code":63,"temp":16.1},{"time":"2026-04-10T13:00","code":53,"temp":18},{"time":"2026-04-10T14:00","code":63,"temp":17.2},{"time":"2026-04-10T15:00","code":63,"temp":18.1},{"time":"2026-04-10T16:00","code":3,"temp":19.2}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -126,7 +126,7 @@
       "id": "________",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "________.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -141,7 +141,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
       "showFileName": false,
       "showBorder": false

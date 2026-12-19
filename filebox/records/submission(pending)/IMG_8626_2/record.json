@@ -25,7 +25,7 @@
   // 如果你想手动覆盖显示时间，可以填写；没有就保持空字符串。
   "time": "2026.8.8 16:36",
   // 手动标题。没有就保持空字符串。
-  "title": {"ja":"自分の傘を忘れてしまった","en":"I forgot my own umbrella"},
+  "title": {"ja":"自分の傘を忘れてしまった","en":"I Forgot My Own Umbrella"},
   // 对外显示名：填了就替换所有页面上显示的 ID（不改文件夹/文件名，只改显示）。空=显示原文件名。
   "displayId": "yueliang(8)",
   // 伞的类型，例如 transparent、folding。没有就保持空字符串。
@@ -92,7 +92,7 @@
       "id": "IMG_8626_2",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8626_2.jpg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -107,7 +107,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     },
     {
@@ -115,7 +115,7 @@
       "id": "IMG_8625",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8625.mov",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -130,7 +130,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

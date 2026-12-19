@@ -4,7 +4,7 @@
   // 旧 umbrellas.json 中的顺序。当前用于稳定输出顺序，平时不需要手改。
   "sourceIndex": 39,
   // 手动填写的展示地址。
-  "locationText": "Bicycle parking in front of Toshima City Ikebukuro Library, Toshima City, Tokyo",
+  "locationText": "bicycle parking area in front of Toshima City Ikebukuro Library, Toshima City, Tokyo",
   // 地址层级。按从大到小填写，例如 ["Tokyo", "Shibuya"]。
   "locationLevels": [
     "Tokyo",
@@ -88,7 +88,7 @@
       "type": "text",
       "text": {
         "ja": "その傘はフェンスの外側に掛けられていた。駐車場の外はすぐに自転車歩行者道になっている。なぜ外側に掛けられたのだろうか。駐車中に手を空けるためであれば、内側に掛ける方が自然に思える。\nこの駐車場は、入口の扉を鍵で開けて出入りする必要がある。そのため、解錠の際に一時的に掛けた可能性も考えられる。しかし、その場所は入口から約3メートル離れている。\nそう考えると、どの可能性も高くはない。",
-        "en": "The umbrella was hooked on the outside of the fence.Just beyond the parking lot is a shared bicycle and pedestrian path.Why was it placed on the outside?If it was to free one’s hands while parking, placing it inside would seem more natural.\nAccess to the parking lot requires unlocking the entrance gate with a key.It is therefore possible that the umbrella was hung there temporarily while unlocking it.However, the location is about three meters away from the entrance.\nConsidering this, that explanation also seems unlikely."
+        "en": "The umbrella was hooked on the outside of the fence. Just beyond the bicycle parking area is a shared bicycle and pedestrian path. Why was it placed on the outside? If it was to free one’s hands while parking, placing it inside would seem more natural.\nAccess to the bicycle parking area requires unlocking the entrance gate with a key. It is therefore possible that the umbrella was hung there temporarily while unlocking it. However, the location is about three meters away from the entrance.\nConsidering this, that explanation also seems unlikely."
       }
     }
   ],
@@ -102,7 +102,7 @@
       "id": "IMG_5956",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_5956.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -117,7 +117,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:36:30.488Z","lat":35.73576559210121,"lon":139.70633811556465,"referenceTime":"2025-03-11T09:22:22+09:00","hourly":[{"time":"2025-03-10T09:00","code":0,"temp":6.3},{"time":"2025-03-10T10:00","code":0,"temp":9.4},{"time":"2025-03-10T11:00","code":0,"temp":10.6},{"time":"2025-03-10T12:00","code":0,"temp":11.6},{"time":"2025-03-10T13:00","code":0,"temp":12.5},{"time":"2025-03-10T14:00","code":0,"temp":13.1},{"time":"2025-03-10T15:00","code":0,"temp":13.1},{"time":"2025-03-10T16:00","code":2,"temp":12.5},{"time":"2025-03-10T17:00","code":1,"temp":11.5},{"time":"2025-03-10T18:00","code":2,"temp":10.1},{"time":"2025-03-10T19:00","code":3,"temp":9.1},{"time":"2025-03-10T20:00","code":3,"temp":8.3},{"time":"2025-03-10T21:00","code":3,"temp":7.7},{"time":"2025-03-10T22:00","code":3,"temp":7.2},{"time":"2025-03-10T23:00","code":3,"temp":7.1},{"time":"2025-03-11T00:00","code":3,"temp":7.4},{"time":"2025-03-11T01:00","code":3,"temp":7.7},{"time":"2025-03-11T02:00","code":3,"temp":7.9},{"time":"2025-03-11T03:00","code":3,"temp":7.5},{"time":"2025-03-11T04:00","code":3,"temp":6.7},{"time":"2025-03-11T05:00","code":3,"temp":5.4},{"time":"2025-03-11T06:00","code":3,"temp":4.5},{"time":"2025-03-11T07:00","code":3,"temp":4.5},{"time":"2025-03-11T08:00","code":3,"temp":6},{"time":"2025-03-11T09:00","code":51,"temp":6.9}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -125,7 +125,7 @@
       "id": "_______",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "_______.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -140,7 +140,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
       "showBorder": false
     }

@@ -75,7 +75,7 @@
       "type": "text",
       "text": {
         "ja": "この傘は、稲荷神社へと続く山道の途中にある一軒の店の、窓の柵に掛けられていた。おそらくこの界隈は観光客がとても多く、店で水や食べ物を買ったあと、そのまま店先で一休みする人が多いのだろう。そうしているうちに、傘が窓の柵に掛けられることもたびたびあったにちがいない。\nこうしたことがあまりに頻繁に起きるので、店の人はとうとう貼り紙を出し、観光客に傘を掛けないよう注意を促したのだ。",
-        "en": "This umbrella was hung on the window railing of a shop partway up the mountain trail leading to the Inari Shrine. I imagine that, because this area draws so many tourists, many people buy water or food at the shops and then rest right at the entrance—and in doing so, umbrellas often end up hung on the window railings.\nIt was precisely because this happened so often that the shopkeeper finally put up a notice, asking visitors not to hang their umbrellas here."
+        "en": "This umbrella was hung on the window railing of a shop partway up the mountain trail leading to Fushimi Inari Taisha. I imagine that, because this area draws so many tourists, many people buy water or food at the shops and then rest right at the entrance—and in doing so, umbrellas often end up hung on the window railings.\nIt was precisely because this happened so often that the shopkeeper finally put up a notice, asking visitors not to hang their umbrellas here."
       }
     }
   ],
@@ -89,7 +89,7 @@
       "id": "IMG_1417",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_1417.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -104,7 +104,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T20:02:08.443Z","lat":34.96964166666667,"lon":135.78054722222222,"referenceTime":"2026-06-04T14:50:08+09:00","hourly":[{"time":"2026-06-03T14:00","code":1,"temp":24.9},{"time":"2026-06-03T15:00","code":1,"temp":25.4},{"time":"2026-06-03T16:00","code":3,"temp":24.5},{"time":"2026-06-03T17:00","code":3,"temp":22.9},{"time":"2026-06-03T18:00","code":3,"temp":21.8},{"time":"2026-06-03T19:00","code":3,"temp":20.8},{"time":"2026-06-03T20:00","code":3,"temp":20.2},{"time":"2026-06-03T21:00","code":3,"temp":21.2},{"time":"2026-06-03T22:00","code":3,"temp":20.2},{"time":"2026-06-03T23:00","code":3,"temp":19.7},{"time":"2026-06-04T00:00","code":3,"temp":19.5},{"time":"2026-06-04T01:00","code":2,"temp":19.1},{"time":"2026-06-04T02:00","code":3,"temp":18.9},{"time":"2026-06-04T03:00","code":3,"temp":18.8},{"time":"2026-06-04T04:00","code":3,"temp":18.4},{"time":"2026-06-04T05:00","code":3,"temp":18.4},{"time":"2026-06-04T06:00","code":3,"temp":18.9},{"time":"2026-06-04T07:00","code":3,"temp":19.8},{"time":"2026-06-04T08:00","code":3,"temp":21.8},{"time":"2026-06-04T09:00","code":3,"temp":23},{"time":"2026-06-04T10:00","code":3,"temp":23.8},{"time":"2026-06-04T11:00","code":3,"temp":25.3},{"time":"2026-06-04T12:00","code":3,"temp":24.7},{"time":"2026-06-04T13:00","code":3,"temp":25.9},{"time":"2026-06-04T14:00","code":3,"temp":26.3}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

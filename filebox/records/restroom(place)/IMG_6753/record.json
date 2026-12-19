@@ -75,7 +75,7 @@
   // T7 模糊聚焦时标点下方显示的文字（留空=用显示地址 locationText）。
   "blurLabel": "",
   // 这个标点整体的文字说明（由正文段落合并而来，用于卡片简介）。
-  "story": "一般的に、小便器や洗面台のそばに置かれる傘(6651)に比べて、個室の中にある傘(6753)はそう簡単には忘れられないはずだ。というより、むしろ忘れること自体が難しい。というのも、手を洗ったり小便をしたりする場合と違って、トイレの個室では傘だけでなく、カバンや上看などの持ち物も一緒にフックに掛けることが多いからだ。用を足したあとには、持ち物と傘は一緒に持って出るのが普通だろう。それなのに、どういう状況で傘だけがここに取り残されたのだろうか。",
+  "story": "一般的に、小便器や洗面台のそばに置かれる傘(6651)に比べて、個室の中にある傘(6753)はそう簡単には忘れられないはずだ。というより、むしろ忘れること自体が難しい。というのも、手を洗ったり小便をしたりする場合と違って、トイレの個室では傘だけでなく、カバンや上着などの持ち物も一緒にフックに掛けることが多いからだ。用を足したあとには、持ち物と傘は一緒に持って出るのが普通だろう。それなのに、どういう状況で傘だけがここに取り残されたのだろうか。",
   // 详情页的图文编排顺序。每项是 {"type":"text","text":...} 或 {"type":"photo","file":...}。
   "blocks": [
     {
@@ -85,8 +85,8 @@
     {
       "type": "text",
       "text": {
-        "ja": "一般的に、小便器や洗面台のそばに置かれる傘(6651)に比べて、個室の中にある傘(6753)はそう簡単には忘れられないはずだ。というより、むしろ忘れること自体が難しい。というのも、手を洗ったり小便をしたりする場合と違って、トイレの個室では傘だけでなく、カバンや上看などの持ち物も一緒にフックに掛けることが多いからだ。用を足したあとには、持ち物と傘は一緒に持って出るのが普通だろう。それなのに、どういう状況で傘だけがここに取り残されたのだろうか。",
-        "en": "Generally speaking, compared to umbrellas left near urinals or washbasins (6651), those found inside private stalls (6753) should not be so easily forgotten. In fact, forgetting them is inherently difficult. This is because, unlike the brief actions of washing one's hands of using a urinal, a private stall usually requires one to hang multiple belongings such as bags or coats on a hook alongside the umbrella. Once finished, the natural sequence is to retrieve all items together before exiting: Given this logic, under what specific circumstances could an umbrella alone end up abandoned here?"
+        "ja": "一般的に、小便器や洗面台のそばに置かれる傘(6651)に比べて、個室の中にある傘(6753)はそう簡単には忘れられないはずだ。というより、むしろ忘れること自体が難しい。というのも、手を洗ったり小便をしたりする場合と違って、トイレの個室では傘だけでなく、カバンや上着などの持ち物も一緒にフックに掛けることが多いからだ。用を足したあとには、持ち物と傘は一緒に持って出るのが普通だろう。それなのに、どういう状況で傘だけがここに取り残されたのだろうか。",
+        "en": "Generally speaking, compared to umbrellas left near urinals or washbasins (6651), those found inside private stalls (6753) should not be so easily forgotten. In fact, forgetting them is inherently difficult. This is because, unlike the brief actions of washing one’s hands or using a urinal, a private stall usually requires one to hang multiple belongings such as bags or coats on a hook alongside the umbrella. Once finished, the natural sequence is to retrieve all items together before exiting. Given this logic, under what specific circumstances could an umbrella alone end up abandoned here?"
       }
     }
   ],
@@ -100,7 +100,7 @@
       "id": "IMG_6753",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_6753.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -115,7 +115,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:37:04.596Z","lat":35.63169444,"lon":140.11321944,"referenceTime":"2025-10-09T14:53:10+09:00","hourly":[{"time":"2025-10-08T14:00","code":3,"temp":27.8},{"time":"2025-10-08T15:00","code":3,"temp":27.4},{"time":"2025-10-08T16:00","code":3,"temp":26.1},{"time":"2025-10-08T17:00","code":3,"temp":24.7},{"time":"2025-10-08T18:00","code":3,"temp":23.6},{"time":"2025-10-08T19:00","code":3,"temp":22.8},{"time":"2025-10-08T20:00","code":3,"temp":22.3},{"time":"2025-10-08T21:00","code":3,"temp":22.3},{"time":"2025-10-08T22:00","code":3,"temp":22.4},{"time":"2025-10-08T23:00","code":3,"temp":22.3},{"time":"2025-10-09T00:00","code":3,"temp":22.4},{"time":"2025-10-09T01:00","code":3,"temp":22.4},{"time":"2025-10-09T02:00","code":3,"temp":22.6},{"time":"2025-10-09T03:00","code":3,"temp":23},{"time":"2025-10-09T04:00","code":3,"temp":22.6},{"time":"2025-10-09T05:00","code":3,"temp":22.2},{"time":"2025-10-09T06:00","code":3,"temp":22},{"time":"2025-10-09T07:00","code":3,"temp":21.7},{"time":"2025-10-09T08:00","code":3,"temp":21.7},{"time":"2025-10-09T09:00","code":3,"temp":21.7},{"time":"2025-10-09T10:00","code":3,"temp":21.7},{"time":"2025-10-09T11:00","code":3,"temp":21.4},{"time":"2025-10-09T12:00","code":3,"temp":22},{"time":"2025-10-09T13:00","code":3,"temp":21.8},{"time":"2025-10-09T14:00","code":3,"temp":20.9}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -123,7 +123,7 @@
       "id": "_______",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "_______.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -138,7 +138,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
       "showFileName": false,
       "showBorder": false

@@ -68,7 +68,7 @@ export function applyUnitInheritance(count, units) {
   return result;
 }
 
-// One umbrella's wording, e.g. "blue long umbrella".
+// One umbrella's wording, e.g. "blue long umbrella" or "black folding umbrella".
 export function describeUnit(unit) {
   let colorWord = "";
   if (COLOR_NEEDS_DETAIL.has(unit.color)) {
@@ -76,10 +76,11 @@ export function describeUnit(unit) {
   } else if (unit.color === "transparent" || unit.color === "translucent") {
     colorWord = unit.color;
   }
-  return [colorWord, unit.kind || ""].filter(Boolean).join(" ").trim();
+  const kindWord = unit.kind === "folding" ? "folding umbrella" : unit.kind || "";
+  return [colorWord, kindWord].filter(Boolean).join(" ").trim();
 }
 
-// The final "object" text combining count + units, e.g. "two blue long umbrella".
+// The final "object" text combining count + units, e.g. "two blue long umbrellas".
 export function buildObjectText(count, units) {
   if (count === "unknown") {
     return "";
@@ -112,7 +113,8 @@ export function buildObjectGroups(count, units) {
   });
   return groups.map((group) => {
     const num = group.count >= 2 ? COUNT_WORDS[group.count] || String(group.count) : "";
-    return [num, group.word].filter(Boolean).join(" ");
+    const word = group.count >= 2 ? group.word.replace(/\bumbrella$/i, "umbrellas") : group.word;
+    return [num, word].filter(Boolean).join(" ");
   });
 }
 

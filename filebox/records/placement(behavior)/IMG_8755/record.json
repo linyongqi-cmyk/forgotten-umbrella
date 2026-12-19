@@ -4,7 +4,7 @@
   // 旧 umbrellas.json 中的顺序。当前用于稳定输出顺序，平时不需要手改。
   "sourceIndex": 115,
   // 手动填写的展示地址。
-  "locationText": "Kamata Sheet Metal, Kawanishi-cho, Higashi-Kujo, Minami Ward, Kyoto",
+  "locationText": "Kamata Sheet Metal, Kawanishicho, Higashikujo, Minami Ward, Kyoto",
   // 地址层级。按从大到小填写，例如 ["Tokyo", "Shibuya"]。
   "locationLevels": [
     "Kyoto",
@@ -100,7 +100,7 @@
       "id": "IMG_8755",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8755.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -115,7 +115,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T13:58:20.567Z","lat":34.97936721863709,"lon":135.7669606316964,"referenceTime":"2026-05-10T15:36:54+09:00","hourly":[{"time":"2026-05-09T15:00","code":1,"temp":20.5},{"time":"2026-05-09T16:00","code":3,"temp":19.9},{"time":"2026-05-09T17:00","code":2,"temp":18.8},{"time":"2026-05-09T18:00","code":2,"temp":17.4},{"time":"2026-05-09T19:00","code":3,"temp":15.4},{"time":"2026-05-09T20:00","code":0,"temp":14},{"time":"2026-05-09T21:00","code":0,"temp":13.3},{"time":"2026-05-09T22:00","code":0,"temp":12.8},{"time":"2026-05-09T23:00","code":0,"temp":11.8},{"time":"2026-05-10T00:00","code":0,"temp":10.9},{"time":"2026-05-10T01:00","code":0,"temp":10},{"time":"2026-05-10T02:00","code":0,"temp":9.1},{"time":"2026-05-10T03:00","code":0,"temp":8.7},{"time":"2026-05-10T04:00","code":0,"temp":8.1},{"time":"2026-05-10T05:00","code":0,"temp":7.5},{"time":"2026-05-10T06:00","code":0,"temp":8.2},{"time":"2026-05-10T07:00","code":0,"temp":11.7},{"time":"2026-05-10T08:00","code":0,"temp":14.5},{"time":"2026-05-10T09:00","code":0,"temp":16.4},{"time":"2026-05-10T10:00","code":0,"temp":18.2},{"time":"2026-05-10T11:00","code":0,"temp":19.4},{"time":"2026-05-10T12:00","code":0,"temp":20.5},{"time":"2026-05-10T13:00","code":0,"temp":21.4},{"time":"2026-05-10T14:00","code":0,"temp":22},{"time":"2026-05-10T15:00","code":0,"temp":22.4}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -123,7 +123,7 @@
       "id": "IMG_8758",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8758.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -138,7 +138,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     },
     {
@@ -146,7 +146,7 @@
       "id": "IMG_8757",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8757.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -161,7 +161,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

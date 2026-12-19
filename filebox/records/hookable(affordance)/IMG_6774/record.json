@@ -78,7 +78,7 @@
   // T7 模糊聚焦时标点下方显示的文字（留空=用显示地址 locationText）。
   "blurLabel": "",
   // 这个标点整体的文字说明（由正文段落合并而来，用于卡片简介）。
-  "story": "この傘は、私が毎日通る道の途中に現れた。きっと誰かが、何かの理由で、うっかりここに置き忘れたのだろう。でも、この傘はきっと幸運だった。私がそれを見たのは午後三時頃。スーパーで買い物をして。五時過ぎに同じ道を通ったときには、もうその傘はなかった。きっとその二時間のあいだに、持ち主が「思い出して取りに戻ったのだと思う。",
+  "story": "この傘は、私が毎日通る道の途中に現れた。きっと誰かが、何かの理由で、うっかりここに置き忘れたのだろう。でも、この傘はきっと幸運だった。私がそれを見たのは午後三時頃。スーパーで買い物をして、五時過ぎに同じ道を通ったときには、もうその傘はなかった。きっとその二時間のあいだに、持ち主が思い出して取りに戻ったのだと思う。",
   // 详情页的图文编排顺序。每项是 {"type":"text","text":...} 或 {"type":"photo","file":...}。
   "blocks": [
     {
@@ -88,7 +88,7 @@
     {
       "type": "text",
       "text": {
-        "ja": "この傘は、私が毎日通る道の途中に現れた。きっと誰かが、何かの理由で、うっかりここに置き忘れたのだろう。でも、この傘はきっと幸運だった。私がそれを見たのは午後三時頃。スーパーで買い物をして。五時過ぎに同じ道を通ったときには、もうその傘はなかった。きっとその二時間のあいだに、持ち主が「思い出して取りに戻ったのだと思う。",
+        "ja": "この傘は、私が毎日通る道の途中に現れた。きっと誰かが、何かの理由で、うっかりここに置き忘れたのだろう。でも、この傘はきっと幸運だった。私がそれを見たのは午後三時頃。スーパーで買い物をして、五時過ぎに同じ道を通ったときには、もうその傘はなかった。きっとその二時間のあいだに、持ち主が思い出して取りに戻ったのだと思う。",
         "en": "This umbrella was left along a path I walk every day, likely forgotten by someone passing through. It was there when I passed by around 3:00 PM, but by the time I returned from the supermarket after 5:00 PM, it was gone. It appears the owner remembered the umbrella and retrieved it within that two-hour window."
       }
     }
@@ -103,7 +103,7 @@
       "id": "IMG_6774",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_6774.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -118,7 +118,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:36:38.558Z","lat":35.63323462999996,"lon":140.12096168471518,"referenceTime":"2025-10-09T15:30:58+09:00","hourly":[{"time":"2025-10-08T15:00","code":3,"temp":27.4},{"time":"2025-10-08T16:00","code":3,"temp":26.1},{"time":"2025-10-08T17:00","code":3,"temp":24.7},{"time":"2025-10-08T18:00","code":3,"temp":23.6},{"time":"2025-10-08T19:00","code":3,"temp":22.8},{"time":"2025-10-08T20:00","code":3,"temp":22.3},{"time":"2025-10-08T21:00","code":3,"temp":22.3},{"time":"2025-10-08T22:00","code":3,"temp":22.4},{"time":"2025-10-08T23:00","code":3,"temp":22.3},{"time":"2025-10-09T00:00","code":3,"temp":22.4},{"time":"2025-10-09T01:00","code":3,"temp":22.4},{"time":"2025-10-09T02:00","code":3,"temp":22.6},{"time":"2025-10-09T03:00","code":3,"temp":23},{"time":"2025-10-09T04:00","code":3,"temp":22.6},{"time":"2025-10-09T05:00","code":3,"temp":22.2},{"time":"2025-10-09T06:00","code":3,"temp":22},{"time":"2025-10-09T07:00","code":3,"temp":21.7},{"time":"2025-10-09T08:00","code":3,"temp":21.7},{"time":"2025-10-09T09:00","code":3,"temp":21.7},{"time":"2025-10-09T10:00","code":3,"temp":21.7},{"time":"2025-10-09T11:00","code":3,"temp":21.4},{"time":"2025-10-09T12:00","code":3,"temp":22},{"time":"2025-10-09T13:00","code":3,"temp":21.8},{"time":"2025-10-09T14:00","code":3,"temp":20.9},{"time":"2025-10-09T15:00","code":3,"temp":21.3}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -126,7 +126,7 @@
       "id": "_______",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "_______.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -141,7 +141,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
       "showFileName": false,
       "showBorder": false
