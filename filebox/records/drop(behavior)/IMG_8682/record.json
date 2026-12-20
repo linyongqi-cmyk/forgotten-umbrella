@@ -53,7 +53,7 @@
   // 地图集合名称。
   "markerGroupName": "",
   // 来源："contributed"=外部投稿的伞（不是作者自己拍的）；"own" 或空=作者自己拍的。
-  "submissionType": "",
+  "submissionType": "own",
   // 投稿者署名（仅投稿伞用，详情页致谢显示）。没有就保持空字符串。
   "submitter": "",
   // 投稿渠道/日期（自由文本，如 "微信 2025-06"，仅内部管理用，不公开展示）。
@@ -93,7 +93,7 @@
       "id": "IMG_8682",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8682.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -108,7 +108,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:36:28.290Z","lat":34.96739444,"lon":135.75953611,"referenceTime":"2026-04-30T13:48:01+09:00","hourly":[{"time":"2026-04-29T13:00","code":3,"temp":17},{"time":"2026-04-29T14:00","code":3,"temp":16.4},{"time":"2026-04-29T15:00","code":3,"temp":16.5},{"time":"2026-04-29T16:00","code":3,"temp":16.3},{"time":"2026-04-29T17:00","code":3,"temp":15.5},{"time":"2026-04-29T18:00","code":3,"temp":14.6},{"time":"2026-04-29T19:00","code":3,"temp":13.8},{"time":"2026-04-29T20:00","code":3,"temp":13.3},{"time":"2026-04-29T21:00","code":3,"temp":13.3},{"time":"2026-04-29T22:00","code":3,"temp":13.3},{"time":"2026-04-29T23:00","code":3,"temp":13},{"time":"2026-04-30T00:00","code":3,"temp":12.8},{"time":"2026-04-30T01:00","code":3,"temp":12.6},{"time":"2026-04-30T02:00","code":3,"temp":12.4},{"time":"2026-04-30T03:00","code":3,"temp":12.3},{"time":"2026-04-30T04:00","code":3,"temp":12.4},{"time":"2026-04-30T05:00","code":51,"temp":11.8},{"time":"2026-04-30T06:00","code":53,"temp":11.9},{"time":"2026-04-30T07:00","code":53,"temp":12},{"time":"2026-04-30T08:00","code":55,"temp":12.2},{"time":"2026-04-30T09:00","code":55,"temp":12.4},{"time":"2026-04-30T10:00","code":53,"temp":13},{"time":"2026-04-30T11:00","code":53,"temp":13.6},{"time":"2026-04-30T12:00","code":51,"temp":13.8},{"time":"2026-04-30T13:00","code":53,"temp":14.3}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -116,7 +116,7 @@
       "id": "IMG_8684",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8684.png",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -131,9 +131,9 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
-      "showBorder": false
+      "showBorder": true
     }
   ]
 }

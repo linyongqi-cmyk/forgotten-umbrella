@@ -90,7 +90,7 @@
     },
     {
       "type": "photo",
-      "file": "_______.png"
+      "file": "8724-1___.png"
     },
     {
       "type": "photo",
@@ -107,7 +107,7 @@
       "id": "IMG_8724",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8724.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "primary",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -122,15 +122,15 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-09-17T14:15:19.400Z","lat":35.00798385092484,"lon":135.7691386731738,"referenceTime":"2026-05-04T03:58:20+09:00","hourly":[{"time":"2026-05-03T03:00","code":3,"temp":15},{"time":"2026-05-03T04:00","code":3,"temp":15.3},{"time":"2026-05-03T05:00","code":3,"temp":15.2},{"time":"2026-05-03T06:00","code":3,"temp":15},{"time":"2026-05-03T07:00","code":3,"temp":15.1},{"time":"2026-05-03T08:00","code":51,"temp":16.2},{"time":"2026-05-03T09:00","code":3,"temp":18.8},{"time":"2026-05-03T10:00","code":3,"temp":19.6},{"time":"2026-05-03T11:00","code":3,"temp":20.3},{"time":"2026-05-03T12:00","code":3,"temp":20.4},{"time":"2026-05-03T13:00","code":3,"temp":20.9},{"time":"2026-05-03T14:00","code":3,"temp":21.6},{"time":"2026-05-03T15:00","code":3,"temp":21.2},{"time":"2026-05-03T16:00","code":3,"temp":20.9},{"time":"2026-05-03T17:00","code":51,"temp":20.2},{"time":"2026-05-03T18:00","code":55,"temp":19},{"time":"2026-05-03T19:00","code":63,"temp":17.8},{"time":"2026-05-03T20:00","code":63,"temp":17.4},{"time":"2026-05-03T21:00","code":61,"temp":17.9},{"time":"2026-05-03T22:00","code":63,"temp":17.7},{"time":"2026-05-03T23:00","code":65,"temp":17.3},{"time":"2026-05-04T00:00","code":65,"temp":16.7},{"time":"2026-05-04T01:00","code":65,"temp":16.8},{"time":"2026-05-04T02:00","code":53,"temp":17.7},{"time":"2026-05-04T03:00","code":61,"temp":18}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
       // 媒体 ID。主图通常和文件夹名一致。
-      "id": "_______",
+      "id": "8724-1___",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
-      "file": "_______.png",
-      // 角色。建议使用 primary、detail、illustration。
+      "file": "8724-1___.png",
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -145,9 +145,8 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false,
-      "showFileName": false,
       "showBorder": false
     },
     {
@@ -155,7 +154,7 @@
       "id": "IMG_8725",
       // 文件名。文件本体放在当前 record.json 所在文件夹里。
       "file": "IMG_8725.jpeg",
-      // 角色。建议使用 primary、detail、illustration。
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
       "role": "extra",
       // 这张媒体自己的标题。没有就保持空字符串。
       "title": "",
@@ -170,7 +169,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": null,
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": false
     }
   ]

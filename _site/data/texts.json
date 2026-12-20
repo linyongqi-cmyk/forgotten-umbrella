@@ -1,0 +1,144 @@
+{
+  "welcomeIntro": {
+    "ja": [
+      "雨が上がったあと、持ち主の手を離れた傘は静かに都市の一部へと変わります。駅の手すりに掛けられ、建物の角に立てかけられ、精算機の横に置き去りにされる——その佇まいの一つひとつに、日常の意識が途切れた瞬間の痕跡が残されています。\n本プロジェクトでは、日々の移動の中で偶然出会った傘を演出や介入なしにその場で撮影し、日本各地の地図上に記録しています。地図を開き、傘が現れる場所や置かれ方を通して、都市風景に潜む微細なドラマを辿ってみてください。"
+    ],
+    "en": [
+      "After the rain stops, umbrellas quietly detach from their owners and become part of the city. Hooked onto a station railing, resting in a concrete corner, or left behind at a ticket machine—each posture records a brief rupture in everyday attention.\nPhotographed spontaneously during daily movement without staging or intervention, this project maps forgotten umbrellas across Japan as field specimens. Enter the map to trace where they appear, how they rest, and the subtle dramas hidden within the urban landscape."
+    ]
+  },
+  "statsIntro": {
+    "ja": "本ページでは、これまでに収集した「忘れられた傘」の記録を統計と一覧にまとめている。\nフィールドワークによる観察記録（Fieldwork）と、寄せられた投稿記録（Contributed）に分けて収録しており、傘の種類・状態・場所ごとの傾向を横断的に読み解くことができる。",
+    "en": "This page summarizes the collected records of \"Forgotten Umbrellas\" as cross-tabulated statistics and an overview index. \nDivided into the author's own Fieldwork and Contributed submissions, it allows readers to observe recurring patterns across umbrella kinds, conditions, and locations."
+  },
+  "timeIntro": {
+    "ja": "本プロジェクトは2025年3月3日に始まり、現在も継続中である。現在の収録範囲は、最古が {earliest}（投稿を含む）、最新が {latest} までの全 {count} 件。撮影時期ごとに時系列で閲覧できる。",
+    "en": "Started on March 3, 2025 and still ongoing. The archive currently spans {count} records from {earliest} (including submissions) to {latest}, arranged chronologically by capture date."
+  },
+  "typeAllIntro": {
+    "ja": [
+      "本ページでは、フィールドワークによって記録した「忘れられた傘」を、それがどのような状況や環境の中で残されていたかという周囲との関係性にもとづいて分類している。傘そのものの形状や色ではなく、持ち主の手を離れる瞬間に生じた行為や空間の構造に着目することで、都市の中で繰り返される「遺忘」のパターンを浮かび上がらせる試みである。",
+      "分類は大きく、人の動きや判断に由来する「behavior（行動）」、手すりや角など空間の形状が誘発する「affordance（アフォーダンス）」、そして特定の機能空間に結びつく「place（場所）」の三つの視点から構成されている。各タイプを選ぶと、それぞれの定義と該当する記録を閲覧できる。"
+    ],
+    "en": [
+      "This section classifies \"Forgotten Umbrellas\" documented through fieldwork according to the situations and environments in which they were left behind. Rather than focusing on the shape or color of the umbrella itself, it examines the actions and spatial structures at the moment an umbrella leaves its owner's hand, tracing recurring patterns of forgetfulness across the city.",
+      "The taxonomy is organized around three perspectives: \"behavior,\" rooted in human movement and decisions; \"affordance,\" induced by physical features such as handrails or corners; and \"place,\" tied to specific functional spaces. Select any type to read its definition and browse the corresponding records."
+    ]
+  },
+  "typeDescriptions": {
+    "hookable(affordance)": {
+      "ja": [
+        "「引掛け型」は、空間のインターフェースがいかに「遺忘」を誘発するかを考察するタイプである。",
+        "駅や階段の手すり、フェンス、あるいは商店の陳列棚といった、水平なバーやエッジを持つ施設は、物理的な「アフォーダンス」を提供している。移動の合間にスマートフォンを操作したり、交通カードを探したりするために、持ち主は無意識にこれらの支点を利用して傘を「引掛ける」。傘の柄のカーブと手すりの直線的な構造が物理的に適合しすぎるがゆえに、その「ついで」の行為は、傘を「持ち物」から「環境の一部」へと変容させてしまう。次の動作シーケンスが起動した際、その引掛けられた状態があまりに自然で安定しているため、かえって持ち物としての存在感が薄れ、意識の切り替えと共に置き去りにされるのである。"
+      ],
+      "en": [
+        "The “Hookable” type explores how spatial interfaces actively induce “forgetfulness.”",
+        "Facilities with horizontal bars, edges, or protrusions—such as station handrails, fences, stair railings, or display racks—provide a physical “affordance.” During transitions in movement, often to free hands for a phone, a transit card, or adjusting clothing, the owner subconsciously utilizes these ready-made fulcrums to hang their umbrella. The physical alignment between the curve of the handle and the linear structure of the rail is so seamless that this “convenient gesture” transforms the umbrella from a “personal belonging” into “part of the environment.” When the next sequence of action begins—such as entering a gate, boarding, or stepping into a shop—the very stability and naturalness of this hooked state cause the object to lose its presence as a handheld item, leading to its detachment during the shift in consciousness. It is a silent record woven by urban interfaces and momentary behaviors, reflecting the subtle intervention of spatial functions on human memory."
+      ]
+    },
+    "drop(behavior)": {
+      "ja": [
+        "「落下型」は、持ち主が全く無意識のうちに、物理的な要因によって身体や鞄、あるいは不安定な支点から傘が脱落したことで生じる遺留タイプである。",
+        "「放置型」とは異なり、このタイプの傘は極めて混乱した、無秩序な姿を晒しているのが特徴だ。歩道の中央や車道の端、階段の下など、建築的な支えから完全に切り離された場所に横たわっていることが多い。この遺留は、例えば腕から滑り落ちたり、鞄の隙間から抜け落ちたりといった「失敗した動作」に起因する。落下という事象が、持ち主の注意を呼び戻すほどのフィードバックを伴わなかったため、持ち主は長時間その紛失に気づかない。これらは、都市のリズムの中で物理的慣性によって生じた「沈黙の断片」であり、身体感覚と持ち物の接続が瞬間的に失効した痕跡である。"
+      ],
+      "en": [
+        "The “Drop” type refers to umbrellas left behind when they unintentionally detach from the owner’s body, bag, or an unstable support point due to purely physical factors, without the owner being aware of the event.",
+        "Unlike the “Placement” type, umbrellas in this category usually exhibit a chaotic and disordered posture: they are often found lying flat in the middle of sidewalks, at the edges of roads, or at the bottom of stairs, completely detached from any architectural support. This form of abandonment typically stems from a “failed action”—such as a handle slipping from an arm or an umbrella sliding out of a backpack. Because the act of falling does not provide enough sensory feedback to recapture the owner’s attention, the loss often goes unnoticed for a significant period. These are the “silent fragments” generated by physical inertia within the urban rhythm, recording a momentary expiration of the connection between bodily awareness and personal belongings."
+      ]
+    },
+    "disposal(behavior)": {
+      "ja": [
+        "「廃棄型」は、持ち主が主観的な意志に基づき、モノとの関係を終結させることを選択したタイプである。一時的な「放置型」や偶発的な「落下型」とは異なり、この行為は傘が「道具」から「廃棄物」へと完全にアイデンティティが切り替わったことを示している。",
+        "多くの場合、傘が機能を喪失した際（骨組みの折れ、布の破れなど）、あるいは持ち主がこれ以上の携行価値がないと判断した際に発生する。物理的な状態において、「廃棄型」にはしばしば「処理された」痕跡が見受けられる。公共のゴミ箱の隙間に押し込まれていたり、雑然とした場所に投げ捨てられていたりするのが特徴だ。そこには「放置型」のように再取得を想定した安定した秩序はなく、むしろ関係の断絶がその佇まいに現れている。これは人とモノとの機能的な契約が失効した終着点であり、都市における瞬間的な決断の記録である。"
+      ],
+      "en": [
+        "The “Disposal” type refers to umbrellas left behind based on a conscious decision by the owner to terminate their relationship with the object. Unlike the temporary “Placement” type or the accidental “Drop” type, this behavior marks a complete shift in the umbrella’s identity from a “tool” to “waste.”",
+        "In most cases, this occurs when the umbrella has lost its functionality (e.g., broken ribs or torn fabric) or when the owner decides it no longer holds enough value to be carried. Physically, the “Disposal” type often shows clear traces of being “processed”: they might be shoved into the gaps of public trash bins or discarded in corners where miscellaneous debris accumulates. This posture lacks the stable order characteristic of the “Placement” type—which is intended for later retrieval—and instead conveys a sense of finality. It records the severance of the functional contract between the person and the object, serving as the final point of a momentary decision within the urban environment."
+      ]
+    },
+    "placement(behavior)": {
+      "ja": [
+        "「放置型」は、都市空間において「非偶発的な佇まい」を見せる傘のタイプとして定義される。",
+        "重力に抗えず地面に倒れ伏す「落下型」とは対照的に、このタイプは空間に対する明確な意志を感じさせる。建築の境界に沿って直立したり、特定の支点に懸架されたり、あるいはベンチや植え込みの上といった地面より高い位置に留まったりと、その姿勢は安定している。",
+        "これは、傘が意図せず脱落したのではなく、持ち主が一時的に周囲の環境に預けたことを示している。多くの場合、持ち主は目前の用件を処理するために能動的に傘の状態を変更したのである。次の動作へと意識が切り替わる際、この一時的な保管状態が記憶から切り離されることで遺忘が生じる。能動的な配置から失念へと至る、行動の転換がここに記録されている。"
+      ],
+      "en": [
+        "The “Placement” type is defined by umbrellas that exhibit a non-accidental posture within urban spaces.",
+        "In contrast to the “Drop” type, which yields to gravity and lies flat on the ground, this type demonstrates a clear spatial intent. Its posture remains stable—whether standing upright against architectural boundaries, hooked onto a support, or resting on elevated surfaces such as benches or hedges.",
+        "This indicates that the umbrella was not lost through an unintentional slip, but was instead temporarily entrusted to the environment. Typically, the owner proactively altered the umbrella’s state to attend to an immediate task. When their consciousness shifts to the next sequence of actions, this temporary state of storage is severed from their memory, resulting in its abandonment. Recorded here is the behavioral transition from intentional placement to complete oversight."
+      ]
+    },
+    "payment(behavior)": {
+      "ja": [
+        "「支払い型」は、精算機、券売機など、「支払い行為」に関わる場所で発見される傘である。",
+        "これらの場面では、カードの取り出しや物探し、スキャンといった操作によって、手と注意が一時的に占有される。その過程で、傘は明確に「置かれる」というよりも、一連の動作の流れの中で自然に脇へと置かれ、台の端や機械の横、足元などに一時的に留まる。そして支払いが終わると、注意は次の行動へと移り、傘はそのまま忘れられることになる。",
+        "このタイプは行動の中断と切り替えに由来する点に特徴がある。短時間でありながら高い集中を伴う支払い行為は、傘を手から離れさせ、無意識のうちにその場に留める。そこに残された傘は、都市生活における微細な注意の断絶を記録している。"
+      ],
+      "en": [
+        "The “Payment” type refers to umbrellas found at settlement machines, ticket machines, or any location involving the act of payment.",
+        "In these scenarios, operations such as retrieving cards, searching for items, or scanning barcodes occupy both one’s hands and attention. Rather than being deliberately “placed,” the umbrella is naturally set aside within the flow of movement—propped against the edge of a counter, beside a machine, or at one’s feet. Once the payment is complete, attention shifts to the next objective, and the umbrella is left behind.",
+        "This type is characterized by the interruption and switching of behavioral sequences. The act of payment, which demands high concentration within a short duration, detaches the umbrella from both hand and consciousness. These abandoned objects serve as records of the minute ruptures in attention that occur within urban life."
+      ]
+    },
+    "restroom(place)": {
+      "ja": [
+        "「トイレ型」は、トイレという極めて特殊な場所で発見される傘である。",
+        "特に男子トイレの小便器の傍らに置き忘れられることが多い。用を足す間、置き場所に困る長柄の傘は、一時的に手から離される。その後の洗面、退室という一連の無意識な流れの中で、傘の記憶だけが置き去りにされてしまうのである。そのため、ここに残された傘は破損もなく、ほぼ完全な状態で発見されることが多い。それは、機能的な空間が生んだ純粋な「忘却」の形であり、人間の意識の隙間を垣間見るような光景だ。"
+      ],
+      "en": [
+        "The “Restroom” type refers to umbrellas found in the highly specific environment of the restroom.",
+        "They are most frequently found abandoned beside urinals in men’s facilities. During the act of relieving oneself, long-handled umbrellas—which are awkward to manage in such cramped quarters—are temporarily set aside. In the subsequent, subconscious sequence of washing hands and exiting, the memory of the umbrella is the only thing left behind. As a result, these umbrellas are typically found in nearly pristine condition, free of damage. This represents a pure form of “forgetting” generated by a functional space—a scene that offers a glimpse into the subtle fissures of human consciousness."
+      ]
+    },
+    "corner(affordance)": {
+      "ja": [
+        "「角部型」は、建物の外壁の角、塀と塀の接合部、路地の折れ曲がりといった、空間の「角」に位置する場所で発見される傘である。",
+        "これらの場所は、視線や動線がぶつかり、わずかな滞留や躊躇が生じやすい「空間の節点」とも言える。そのため、傘は意図的に置かれたというよりも、身体の動きの流れの中で自然に手から離れ、そのまま角へと収束するように残される。多くの場合、壁に沿うように立てかけられたり、角に差し込まれるように寄りかかっており、完全に無秩序に投げ捨てられているわけではない点が特徴的である。ここでは、手すりのように単に引っ掛けるのではなく、わずかに角度や位置を調整しながら置かれるため、ごく微弱ながらも配置への意識が介在しているとも考えられる。角という場所は、中心でも通過点でもなく、空間の余白でありながら、同時に力が集まる場所でもある。そこに残された傘は、都市の中で見過ごされがちな微細な行動の痕跡を可視化し、無意識と意識のあいだにある曖昧な選択を示している。"
+      ],
+      "en": [
+        "The “Corner” type refers to umbrellas found at the “corners” of space, such as the exterior corners of buildings, junctions between walls, or the bends in alleys.",
+        "These locations can be described as “spatial nodes,” where lines of sight and movement converge, often causing brief moments of stagnation or hesitation. Consequently, rather than being deliberately placed, the umbrella naturally leaves the hand within the flow of physical movement, remaining as if it has converged into the corner. A characteristic feature is that they are typically propped along walls or leaned into corners as if inserted, rather than being discarded in total disorder. Unlike simply hooking an umbrella onto a handrail, these are set down with subtle adjustments to angle and position, suggesting that a faint sense of conscious arrangement is present. A corner is neither a center nor a mere transit point; it is a spatial margin where forces simultaneously gather. The umbrellas left in these spots visualize minute traces of behavior often overlooked in the city, illustrating the ambiguous choices made between the unconscious and the conscious."
+      ]
+    },
+    "transit(place)": {
+      "ja": [
+        "「公共交通型」は、電車やバスといった公共交通機関の車内で発見される傘である。",
+        "特に長傘の場合、折りたたみ傘のように容易に収納することができず、乗車中の身体の状態によって扱いが制約される。立っている場合には、傘の先端を床につけ、手元で支えることができるが、着席すると状況は大きく変わる。濡れた傘を手に持ち続けるには、持ち手を腰より高い位置で保持する必要があり、肩や腕に余分な負担がかかる。そのため、多くの場合、傘は手すりや座席の縁などに一時的に掛けられることになる。この「身体的な不快を回避するための一時的な解放」が、そのまま長時間維持されることで、傘は使用者の意識から切り離されていく。移動中という継続的な時間の中で、スマートフォンの操作や休息といった状態が重なると、再び傘を手に取る契機が失われ、そのまま忘却へと移行する。"
+      ],
+      "en": [
+        "The “Public Transit” type refers to umbrellas discovered inside public transportation vehicles, such as trains and buses.",
+        "Unlike foldable models, long-handled umbrellas cannot be easily stored, and their handling is heavily constrained by the passenger’s physical posture during the journey. While standing, a passenger can rest the tip of the umbrella on the floor and support it by hand; however, the situation changes significantly upon taking a seat. To keep a grip on a wet umbrella while seated, the handle must be held above waist level, imposing a continuous physical burden on the shoulders and arms. Consequently, the umbrella is often temporarily hung on handrails or the edges of seats. This “temporary release,” intended to alleviate physical discomfort, is often maintained for an extended period, gradually severing the object from the user’s consciousness. During the continuous duration of the transit, if distractions such as smartphone use or resting overlap with this state, the prompt to retrieve the umbrella is lost, leading directly to its abandonment."
+      ]
+    },
+    "unknown": {
+      "ja": [
+        "「未知型」は、周辺情報の不足や状態の曖昧さにより、既存のカテゴリーに分類することが困難なタイプを指す。複数の分類の境界に位置するものや、遺失の経緯が全く推測できないものがこれに該当する。観察の論理では捉えきれない例外として、システムにおける「余白」を象徴する存在である。"
+      ],
+      "en": [
+        "The “Unknown” type refers to abandoned umbrellas that are difficult to classify within existing categories due to a lack of contextual information or an ambiguous physical state. These may sit at the intersection of multiple types or involve origins that leave no traceable evidence. They represent the “gray areas” within the research system—exceptions that cannot be fully captured by logic."
+      ]
+    }
+  },
+  "about": {
+    "section1": {
+      "titleJa": "観察のきっかけ",
+      "titleEn": "Observation Trigger",
+      "bodyJa": [
+        "四季があり、雨の多い日本では、傘は日常に深く入り込んだ道具である。特に透明のビニール傘は安価で、どこでも手に入るため、街の至る所で忘れられている。\n私は母国にいた頃、傘、特に長傘を持ち歩く習慣がほとんどなかった。だからこそ、日本の街に自然に溶け込む「忘れられた傘」の存在に強く惹かれた。\n本プロジェクトでは、移動の中で見つけた傘を記録し、その状態や置かれ方を観察している。忘れられた傘は単なる忘れ物ではなく、人の行動や都市の記憶が残された痕跡でもある。この観察を通じて、現代における人とモノの関係性や、都市風景に潜む微細なドラマを再提示することを試みる。"
+      ],
+      "bodyEn": [
+        "In Japan, where the four seasons are distinct and rain is frequent, umbrellas are deeply embedded in everyday life. Transparent plastic umbrellas in particular are inexpensive and easily available, and as a result, are often forgotten throughout the city.\nWhen I lived in my home country, I rarely carried an umbrella, especially a long umbrella. Perhaps because of this, I became strongly drawn to the presence of “forgotten umbrellas” quietly blending into the streets of Japan.\nThis project records umbrellas encountered during everyday movement, observing their conditions and the ways they were left behind. Forgotten umbrellas are not simply lost items, but traces containing human behavior and fragments of urban memory. Through this observation, the project attempts to reframe the relationship between people and objects in contemporary life, as well as the subtle dramas hidden within the urban landscape."
+      ]
+    },
+    "section2": {
+      "titleJa": "記録の作法",
+      "titleEn": "Methods of Recording",
+      "bodyJa": [
+        "本プロジェクトは、日常の移動の中で行われた観察の記録である。すべての画像は現場においてスマートフォンで即時に撮影され、介入や再構成は行っていない。画像の識別番号は、端末によって自動生成されたファイル名をそのまま用いている。時刻は撮影時点の記録に基づき、位置情報は端末のGPSデータを参照して整理した。\n記録はあらかじめ経路や対象を設定せず、移動の過程においてのみ行われる。採用の可否は、その場における「忘れられた状態」の判断に基づく。\n本サイトに収録されている内容は、特定の期間における観察行為の断片である。収集した記録に対して一定の分類や整理は行っているが、網羅的な統計を目的としたものではない。"
+      ],
+      "bodyEn": [
+        "This project is a record of observations made during everyday movement. All images were photographed immediately on site using a smartphone, without intervention or reconstruction. Image identification numbers are based directly on the file names automatically generated by the device. Timestamps are recorded according to the moment of capture, and location data was organized using the device’s GPS information.\nObservations were conducted without predetermined routes or targets, and occurred only in the course of movement. The decision to include a record was based on whether the umbrella appeared to be in a “forgotten” state at that moment.\nThe contents collected on this site consist of fragments of observational activity during a specific period of time. Although the records have been categorized and organized to a certain extent, this project is not intended as a comprehensive statistical survey."
+      ]
+    }
+  }
+}
