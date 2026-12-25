@@ -307,12 +307,12 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=870",
-    "styles/editor/02-panels-preview.css?v=870",
-    "styles/editor/03-layout-skeleton.css?v=870",
-    "styles/editor/04-cards-dock.css?v=870",
-    "styles/editor/05-translate-modal.css?v=870",
-    "styles/editor/06-record-switcher.css?v=870",
+    "styles/editor/01-toolbar-forms.css?v=871",
+    "styles/editor/02-panels-preview.css?v=871",
+    "styles/editor/03-layout-skeleton.css?v=871",
+    "styles/editor/04-cards-dock.css?v=871",
+    "styles/editor/05-translate-modal.css?v=871",
+    "styles/editor/06-record-switcher.css?v=871",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -458,7 +458,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=870");
+    const { initLocalEditor } = await import("./editor.js?v=871");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -1157,6 +1157,7 @@ function positionMarkerFilter() {
     const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
     panel.style.left = `${left}px`;
     panel.style.top = `${Math.round(topbarRect.bottom + 4)}px`;
+    panel.style.bottom = "auto";
     panel.style.setProperty("--caret-left", `${centerX - left}px`);
     panel.style.removeProperty("--caret-top");
     attachBubbleShape(panel, { side: "top" });
@@ -1169,17 +1170,22 @@ function positionMarkerFilter() {
   if (rect.width < 4 || rect.height < 4) return;
 
   if (isMobileViewport()) {
+    // 手机端与左侧竖条、右下角计数共享同一条 fixed bottom 基准，避免 iOS Safari
+    // 悬浮底栏下 window.innerHeight 与 fixed 底边不一致导致底部错位。
     attachBubbleShape(panel, { side: "left" });
+    const legendStyle = els.mapLegendHint ? getComputedStyle(els.mapLegendHint) : null;
+    const legendBottom = legendStyle?.bottom && legendStyle.bottom !== "auto" ? legendStyle.bottom : "28px";
+    const legendLeft = parseFloat(legendStyle?.left || "");
+    const visualWidth = anchorEl.offsetHeight || rect.width;
+    const visualHeight = anchorEl.offsetWidth || rect.height;
+    const visualRight = Number.isFinite(legendLeft) ? legendLeft + visualWidth : rect.right;
     const panelWidth = panel.offsetWidth || panel.getBoundingClientRect().width;
     const panelHeight = panel.offsetHeight || panel.getBoundingClientRect().height;
-    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, rect.right + 6)));
-    const minTop = Math.round(topbarRect.bottom + 8);
-    const maxTop = Math.max(minTop, Math.round(window.innerHeight - panelHeight - 12));
-    const top = Math.round(Math.max(minTop, Math.min(maxTop, rect.bottom - panelHeight)));
-    const anchorCenterY = rect.top + rect.height / 2;
+    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, visualRight + 6)));
     panel.style.left = `${left}px`;
-    panel.style.top = `${top}px`;
-    panel.style.setProperty("--caret-top", `${anchorCenterY - top}px`);
+    panel.style.top = "auto";
+    panel.style.bottom = legendBottom;
+    panel.style.setProperty("--caret-top", `${panelHeight - visualHeight / 2}px`);
     panel.style.removeProperty("--caret-left");
     attachBubbleShape(panel, { side: "left" });
     return;
@@ -1194,6 +1200,7 @@ function positionMarkerFilter() {
   const top = Math.round(Math.max(minTop, rect.top - panelHeight - 6));
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
+  panel.style.bottom = "auto";
   panel.style.setProperty("--caret-left", `${centerX - left}px`);
   panel.style.removeProperty("--caret-top");
   attachBubbleShape(panel, { side: "bottom" });
@@ -3141,7 +3148,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=870", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=871", { updateViaCache: "none" });
   }
 }
 
