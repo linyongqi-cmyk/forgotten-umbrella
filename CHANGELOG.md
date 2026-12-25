@@ -1,3 +1,7 @@
+## 2026-12-25（Antigravity）桌面端底部筛选栏与右下角定位箭头水平中心对齐（v872）
+
+- 移除 `styles/06-map-legend-hint.css` 中本机预览把桌面端底部筛选栏抬高到 `92px` 的规则，使本机与线上一致固定在 `bottom: 70px`，与右下角定位小箭头（`#locate-me`）严格水平中心对齐；同时在 `styles/editor/04-cards-dock.css` 中将桌面地图浏览态的本地编辑圆钮挪至左下角（`left: 28px; bottom: 46px`，中心同为 `70px`）避让居中筛选栏，进入编辑模式时照旧回到底中展开；版本号升至 `v872`。
+
 ## 2026-12-25（Antigravity）根因修复手机端筛选面板与左侧竖条底部错位（v871）
 
 - 修改 `app.js` 中手机端 `positionMarkerFilter()` 的垂直锚定策略：不再用 `window.innerHeight` 与 `top` 反推底边（iOS Safari 悬浮工具栏下易与 `fixed bottom` 产生偏差），改为直接与 `.map-legend-hint` 共享同一条 `position: fixed; bottom` 基准，并按未受点击缩放影响的布局尺寸计算左侧尖角垂直中心与水平间距；版本号升至 `v871`。

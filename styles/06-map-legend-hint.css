@@ -173,13 +173,6 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   }
 }
 
-/* 本机预览桌面端：自动避让底部居中的本地「编辑模式」圆钮，线上公开站保持 70px 对齐右下角定位图标 */
-@media (min-width: 821px) {
-  body.is-local .map-legend-hint {
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 /* 手机端（≤820px）：顺时针旋转 90° 贴左侧边缘（从上往下读），底部严格对齐右下角 186 item（.map-toolbar）底边 */
 @media (max-width: 820px) {
   .map-legend-hint {
