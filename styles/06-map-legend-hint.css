@@ -76,8 +76,6 @@ body.is-welcome-preview .map-legend-hint {
   appearance: none;
   -webkit-appearance: none;
   transition:
-    background-color 180ms var(--legend-ease-out),
-    border-color 180ms var(--legend-ease-out),
     box-shadow 180ms var(--legend-ease-out),
     transform 120ms var(--legend-ease-out);
 }
@@ -97,18 +95,12 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
 
 @media (hover: hover) {
   .map-legend-hint-pill:hover {
-    background: rgba(255, 255, 255, 0.86);
-    border-color: rgba(24, 35, 34, 0.14);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   }
 }
 
 .map-legend-hint-pill:active {
   transform: scale(0.98);
-}
-
-.map-legend-hint-pill.is-active {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(24, 35, 34, 0.18);
 }
 
 .map-legend-hint-content {
@@ -200,14 +192,8 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
 
 @media (hover: hover) {
   :root[data-theme="dark"] .map-legend-hint-pill:hover {
-    background: rgba(36, 40, 40, 0.88);
-    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
   }
-}
-
-:root[data-theme="dark"] .map-legend-hint-pill.is-active {
-  background: rgba(40, 44, 44, 0.92);
-  border-color: rgba(255, 255, 255, 0.26);
 }
 
 /* 本机预览桌面端：自动避让底部居中的本地「编辑模式」圆钮，线上公开站保持 70px 对齐右下角定位图标 */
