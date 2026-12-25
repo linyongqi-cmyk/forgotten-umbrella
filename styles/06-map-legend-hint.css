@@ -60,9 +60,8 @@ body.is-welcome-preview .map-legend-hint {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   margin: 0;
-  padding: 6px 12px 6px 14px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--capsule-glass-bg);
   backdrop-filter: var(--capsule-glass-filter);
@@ -151,28 +150,6 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   opacity: 0.42;
 }
 
-.map-legend-hint-chevron {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  opacity: 0.62;
-  transform: rotate(0deg);
-  transition:
-    transform 200ms var(--legend-ease-out),
-    opacity 180ms var(--legend-ease-out);
-}
-
-@media (hover: hover) {
-  .map-legend-hint-pill:hover .map-legend-hint-chevron {
-    opacity: 0.92;
-  }
-}
-
-.map-legend-hint-pill.is-active .map-legend-hint-chevron {
-  opacity: 0.92;
-  transform: rotate(180deg);
-}
-
 /* 深色模式：复用全站深色毛玻璃色值 */
 :root[data-theme="dark"] .map-legend-hint {
   color-scheme: dark;
@@ -222,8 +199,7 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   }
 
   .map-legend-hint-pill {
-    gap: 8px;
-    padding: 5px 10px 5px 11px;
+    padding: 5px 11px;
     transform-origin: 0 100%;
     transform: rotate(90deg) translateX(-100%);
   }
@@ -259,11 +235,6 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   .map-legend-hint-label {
     font-size: 11px;
   }
-
-  .map-legend-hint-chevron {
-    width: 12px;
-    height: 12px;
-  }
 }
 
 /* 窄屏手机（≤560px）：同步 .map-toolbar（right: 14px; bottom: 28px）的边距与底边 */
@@ -292,8 +263,7 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
     transition: opacity 180ms ease-out;
   }
 
-  .map-legend-hint-pill,
-  .map-legend-hint-chevron {
+  .map-legend-hint-pill {
     transition-duration: 100ms;
   }
 }
