@@ -1,3 +1,21 @@
+## 2026-12-25（Antigravity）根因修复手机端筛选面板与左侧竖条底部错位（v871）
+
+- 修改 `app.js` 中手机端 `positionMarkerFilter()` 的垂直锚定策略：不再用 `window.innerHeight` 与 `top` 反推底边（iOS Safari 悬浮工具栏下易与 `fixed bottom` 产生偏差），改为直接与 `.map-legend-hint` 共享同一条 `position: fixed; bottom` 基准，并按未受点击缩放影响的布局尺寸计算左侧尖角垂直中心与水平间距；版本号升至 `v871`。
+
+## 2026-12-25（Antigravity）移除底部彩点筛选栏右侧向上箭头（v870）
+
+- 移除 `index.html` 与 `styles/06-map-legend-hint.css` 中底部/左侧彩点筛选胶囊里的 `.map-legend-hint-chevron` 向上箭头及相关过渡样式，恢复左右对称内边距的纯彩点与文字极简外观；版本号升至 `v870`。
+
+## 2026-12-25（Antigravity）统一底部彩点筛选栏与筛选面板的浅/深色毛玻璃色值（v869）
+
+- 移除 `styles/06-map-legend-hint.css` 中 `.map-legend-hint-pill` 在悬停和展开态（`.is-active`）硬编码覆盖的高不透明度白底/深灰底与边框，改为与顶栏及 `#map-filter-panel` 100% 共享 `--capsule-glass-bg` / `--capsule-glass-border` / `--capsule-glass-filter`（仅保留阴影轻抬与箭头旋转反馈），彻底消除浅色与深色模式下的底色色差；版本号升至 `v869`。
+
+## 2026-12-25（Antigravity）底部彩点图例升级为常驻筛选按钮，编辑态保留顶栏筛选（v868）
+
+- 将原本首次浏览后飞入顶栏消失的彩点色系轻提示改造为常驻可点击的标点筛选按钮（`index.html`、`js/map-legend-hint.mjs`、`styles/06-map-legend-hint.css`、`app.js`）：右侧新增 Lucide 向上箭头（线宽绑 `--icon-stroke`，展开时翻转 180°），关闭某类标点时对应彩点与文字实时变淡反馈；移除原有 600 行飞行引导动画代码。
+- 非编辑态隐藏顶栏左侧原「絞り込み / Filter」按钮并同步放宽顶栏折叠阈值（`styles/05-motion-topbar.css`、`js/topbar-about.mjs`）；进入本地编辑模式时自动隐藏底部彩点图例并恢复顶栏原筛选按钮（`editor.js`）。
+- 扩展共用气泡组件 `js/popover-bubble.js` 与 `styles/04-theme-polish.css` / `styles/05-motion-topbar.css` 支持三方向动态尖角：桌面非编辑态从底部图例胶囊向上弹出（尖角朝下），手机端（≤820px）保持左边缘顺时针 90° 竖排并从右侧弹出（尖角朝左、扩大触控热区），编辑态维持顶栏向下弹出（尖角朝上）；前端版本号升至 `v868`。
+
 ## 2026-12-20（Antigravity）修复档案页顶栏左侧选中按钮漏加粗与深色高亮（v867）
 
 - 补齐 `styles/05-motion-topbar.css` 中 `.topbar-left .archive-topbar-btn.is-active` 遗漏的 `font-weight: 500`，并在 `styles/04-theme-polish.css` 深色模式同步高亮为 `#ffffff`，使左侧 `Stats / Time / Place / Type` 选中态与右侧 `Umbrella map / Archive / About` 完全一致；版本号升至 `v867`。

@@ -51,6 +51,6 @@ npm run submissions:pull     # Pull new Google Form submissions into submission(
 ## Documentation & publishing
 
 - Authoritative AI & architecture guide: [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` points there).
-- Latest progress & frontend version: [`交接.md`](交接.md); recent changelog: [`修改记录.md`](修改记录.md).
+- Latest progress & frontend version: [`HANDOVER.md`](HANDOVER.md); recent changelog: [`CHANGELOG.md`](CHANGELOG.md).
 - Detailed playbooks (updating, translation, submissions, UI icon spec): [`docs/`](docs/).
 - Publishing uses GitHub Pages via `.github/workflows/deploy.yml` and `scripts/stage-public-site.mjs` (staging only files listed in `scripts/public-files.cjs`). Local commits stay offline until pushed.
