@@ -1,3 +1,8 @@
+## 2026-12-25（Antigravity）本地编辑按钮移至右上角比例尺下方，进出编辑模式增加屏幕中央轻提示（v873）
+
+- 将本地「编辑模式」切换钮从底部工具栏迁出，与右上角缩放比例尺（`#scale-readout`）组合为贴边迷你角标组 `.local-corner-tools`（`editor.js`、`styles/editor/01-toolbar-forms.css`、`styles/editor/03-layout-skeleton.css`、`styles/03-archive-about.css`）：编辑按钮紧贴比例尺正下方、迷你 20px 高、11px Lucide 铅笔图标（线宽绑 `--icon-stroke`），激活态高亮暖红；非编辑态彻底隐藏底部 `.editor-toolbar`，顺带清理此前本机避让底部圆钮的多余样式（`styles/editor/04-cards-dock.css`）。
+- 新增进出编辑模式的屏幕正中央毛玻璃轻提示 `.editor-mode-toast`（`进入编辑模式` / `退出编辑模式`），停留 1.5 秒后自动柔和淡出，全程穿透不阻断操作，支持浅/深色自适应与减少动态效果降级；版本号升至 `v873`。
+
 ## 2026-12-25（Antigravity）桌面端底部筛选栏与右下角定位箭头水平中心对齐（v872）
 
 - 移除 `styles/06-map-legend-hint.css` 中本机预览把桌面端底部筛选栏抬高到 `92px` 的规则，使本机与线上一致固定在 `bottom: 70px`，与右下角定位小箭头（`#locate-me`）严格水平中心对齐；同时在 `styles/editor/04-cards-dock.css` 中将桌面地图浏览态的本地编辑圆钮挪至左下角（`left: 28px; bottom: 46px`，中心同为 `70px`）避让居中筛选栏，进入编辑模式时照旧回到底中展开；版本号升至 `v872`。

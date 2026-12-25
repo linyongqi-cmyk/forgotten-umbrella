@@ -18,7 +18,9 @@
 .editor-drawer[hidden],
 body:not(.editor-open) .editor-drawer,
 body:not(.editor-open) .editor-history-toggle,
-body:not(.is-entered) .editor-toolbar {
+body:not(.is-entered) .editor-toolbar,
+body:not(.is-entered) .local-corner-edit-btn,
+body:not(.edit-mode) .editor-toolbar {
   display: none;
 }
 

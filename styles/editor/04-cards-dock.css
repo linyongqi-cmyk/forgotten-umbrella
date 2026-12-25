@@ -1389,20 +1389,6 @@ body.edit-mode .topbar .view-tabs {
   overflow: visible;
 }
 
-/* 本机桌面端地图浏览态：将单独的编辑圆钮移至左下角（中心 70px，与底中筛选栏及右下定位箭头水平对齐），避免遮挡居中筛选栏 */
-@media (min-width: 821px) {
-  body.is-local.view-map:not(.edit-mode):not(.is-focus-mode) .editor-toolbar {
-    left: 28px;
-    bottom: 46px;
-    transform: none;
-  }
-}
-
-/* 本机非编辑态打开筛选气泡时，层级高于底部编辑圆钮，避免手机端局部遮挡「集合」行 */
-body.is-local:not(.edit-mode) #map-filter-panel {
-  z-index: 1355;
-}
-
 /* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 共用向下尖角轮廓 */
 
 .editor-workbench {
@@ -1590,6 +1576,7 @@ body.view-map .editor-workbench-action .map-layer-btn {
 
 body.editor-ui-hidden .editor-toolbar,
 body.is-local.editor-ui-hidden .editor-toolbar,
+body.editor-ui-hidden .local-corner-edit-btn,
 body.editor-ui-hidden .editor-workbench {
   display: none;
 }

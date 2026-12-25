@@ -358,24 +358,27 @@ function openCropForIndex(index) {
 }
 
 function setupEditor() {
-  // The three local-only buttons (edit / 文案 / 新增) live in one fixed toolbar
-  // stacked at the bottom-right, just above the globe button (item 11). Icons
-  // only — no text. 文案 + 新增 only appear once edit mode is on (CSS).
+  // 底部工具栏仅在进入编辑模式后显示；编辑模式切换钮移至右上角紧贴比例尺下方。
   const toolbar = document.createElement("div");
   toolbar.className = "editor-toolbar";
   document.body.classList.add("is-local");
   document.body.appendChild(toolbar);
   editor.toolbar = toolbar;
 
+  const cornerTools = document.createElement("div");
+  cornerTools.className = "local-corner-tools";
+  document.body.appendChild(cornerTools);
+  editor.cornerTools = cornerTools;
+
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.id = "editor-toggle";
-  toggle.className = "editor-toggle";
+  toggle.className = "local-corner-edit-btn";
   toggle.innerHTML = EDITOR_ICON_EDIT;
   toggle.title = "编辑模式";
   toggle.setAttribute("aria-label", "编辑模式");
+  toggle.setAttribute("aria-pressed", "false");
   toggle.addEventListener("click", toggleEditMode);
-  toolbar.appendChild(toggle);
   editor.toggle = toggle;
 
   const previewToggle = document.createElement("button");
@@ -1133,8 +1136,7 @@ function setupEditor() {
   syncEditHistory();
 
 
-  // Local-only zoom readout, top-right edge (item 6) — never on the live site
-  // since setupEditor only runs when IS_LOCAL.
+  // 右上角比例尺与超迷你编辑模式按钮上下贴合（仅本机 IS_LOCAL 存在）
   const scale = document.createElement("div");
   scale.className = "map-scale-readout";
   scale.id = "scale-readout";
@@ -1151,7 +1153,8 @@ function setupEditor() {
     }
     document.body.classList.add("editor-ui-hidden");
   });
-  document.body.appendChild(scale);
+  editor.cornerTools.appendChild(scale);
+  editor.cornerTools.appendChild(editor.toggle);
   editor.scaleReadout = scale;
   editor.updateScale = () => {
     if (state.map && editor.scaleReadout) {
@@ -1355,6 +1358,9 @@ function toggleEditMode() {
   syncMapLegendHint?.();
   editor.toggle.classList.toggle("is-active", state.editMode);
   editor.toggle.title = state.editMode ? "退出编辑" : "编辑模式";
+  editor.toggle.setAttribute("aria-label", state.editMode ? "退出编辑" : "编辑模式");
+  editor.toggle.setAttribute("aria-pressed", String(state.editMode));
+  showEditorModeToast(state.editMode ? "进入编辑模式" : "退出编辑模式");
   if (!state.editMode) state.workbenchOpen = false;
   syncEditorWorkbench();
   // The T8 map-style tuning panel only exists in edit mode.
@@ -2468,6 +2474,21 @@ async function hideCurrentRecord() {
   }
 }
 
+
+function showEditorModeToast(message) {
+  let toast = document.querySelector(".editor-mode-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "editor-mode-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  clearTimeout(showEditorModeToast.timer);
+  showEditorModeToast.timer = setTimeout(() => toast.classList.remove("is-visible"), 1500);
+}
 
 function showEditorToast(message, isError = false) {
   let toast = document.querySelector(".editor-toast");
