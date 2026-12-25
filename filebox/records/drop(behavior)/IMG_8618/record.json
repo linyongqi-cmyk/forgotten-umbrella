@@ -31,7 +31,7 @@
   // 伞的颜色（旧字段，保留兼容，当前展示改用 umbrellaUnits）。
   "umbrellaColor": "",
   // 伞的数量。可填 "1"~"5" 或 "unknown"，空白表示未填。
-  "umbrellaCount": "7",
+  "umbrellaCount": "9",
   // 每把伞的属性列表。{ color, colorDetail, kind, status:[], statusOther }，随数量增减。
   "umbrellaUnits": [
     {
@@ -98,6 +98,24 @@
         "fastened"
       ],
       "statusOther": ""
+    },
+    {
+      "color": "transparent",
+      "colorDetail": "",
+      "kind": "long umbrella",
+      "status": [
+        "fastened"
+      ],
+      "statusOther": ""
+    },
+    {
+      "color": "transparent",
+      "colorDetail": "",
+      "kind": "long umbrella",
+      "status": [
+        "fastened"
+      ],
+      "statusOther": ""
     }
   ],
   // 编辑用的标记颜色（yellow/black/white，空=无标记）。仅编辑模式地图上显示。
@@ -156,6 +174,10 @@
     {
       "type": "photo",
       "file": "IMG_2531.jpeg"
+    },
+    {
+      "type": "photo",
+      "file": "IMG_3074.jpeg"
     }
   ],
   // 天气（自动抓取，勿手改）：编辑器点「抓取天气」时用坐标+拍摄时间从 Open-Meteo 查回来的
@@ -183,7 +205,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T14:36:24.854Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-04-24T18:14:04+09:00","hourly":[{"time":"2026-04-23T18:00","code":63,"temp":12.4},{"time":"2026-04-23T19:00","code":63,"temp":12.5},{"time":"2026-04-23T20:00","code":63,"temp":12.4},{"time":"2026-04-23T21:00","code":61,"temp":12.9},{"time":"2026-04-23T22:00","code":51,"temp":12.9},{"time":"2026-04-23T23:00","code":3,"temp":12.9},{"time":"2026-04-24T00:00","code":3,"temp":12.7},{"time":"2026-04-24T01:00","code":3,"temp":12.6},{"time":"2026-04-24T02:00","code":3,"temp":12.4},{"time":"2026-04-24T03:00","code":3,"temp":12.7},{"time":"2026-04-24T04:00","code":3,"temp":12.6},{"time":"2026-04-24T05:00","code":3,"temp":12.3},{"time":"2026-04-24T06:00","code":3,"temp":12.3},{"time":"2026-04-24T07:00","code":3,"temp":12.5},{"time":"2026-04-24T08:00","code":3,"temp":13},{"time":"2026-04-24T09:00","code":3,"temp":14.1},{"time":"2026-04-24T10:00","code":3,"temp":14.7},{"time":"2026-04-24T11:00","code":3,"temp":16},{"time":"2026-04-24T12:00","code":3,"temp":16.3},{"time":"2026-04-24T13:00","code":3,"temp":16.4},{"time":"2026-04-24T14:00","code":3,"temp":16.1},{"time":"2026-04-24T15:00","code":3,"temp":16.6},{"time":"2026-04-24T16:00","code":3,"temp":16.3},{"time":"2026-04-24T17:00","code":3,"temp":16},{"time":"2026-04-24T18:00","code":3,"temp":14.4}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true
     },
     {
@@ -206,7 +228,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-07-02T19:15:08.946Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-06-25T18:47:25+09:00","hourly":[{"time":"2026-06-25T18:00","code":55,"temp":22.2}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
       "showFileName": false,
       "showTime": true
@@ -231,7 +253,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:08.630Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-09-23T19:11:28+09:00","hourly":[{"time":"2026-09-23T19:00","code":51,"temp":23.3}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
       "showFileName": false,
       "showTime": true
@@ -256,7 +278,7 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:11.858Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-10-07T16:08:11+09:00","hourly":[{"time":"2026-10-07T16:00","code":0,"temp":20.6}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
       "showFileName": false,
       "showTime": true
@@ -281,9 +303,33 @@
       // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
       // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
       "weather": {"source":"open-meteo","fetchedAt":"2026-11-25T06:16:13.904Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-11-09T18:12:36+09:00","hourly":[{"time":"2026-11-09T18:00","code":51,"temp":12.2}]},
-      // 是否在网站上显示这张图的天气。主图默认 true，补充/细节默认 false（勾选「显示天气」才 true）。
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
       "showWeather": true,
       "showFileName": false,
+      "showTime": true
+    },
+    {
+      // 媒体 ID。主图通常和文件夹名一致。
+      "id": "IMG_3074",
+      // 文件名。文件本体放在当前 record.json 所在文件夹里。
+      "file": "IMG_3074.jpeg",
+      // 角色。primary 为封面主图，extra 为额外媒体（图片/视频）。
+      "role": "extra",
+      // 这张媒体自己的标题。没有就保持空字符串。
+      "title": "",
+      // 这张媒体自己的拍摄时间。没有就保持空字符串。
+      "photoTime": "2026-12-22T17:35:06+09:00",
+      // 这张媒体自己的说明文字。
+      "story": "",
+      // 旧缩略图路径。当前保留给过渡期网站使用，先不要手改。
+      "legacyThumb": "",
+      // 非破坏性裁剪（不改本地文件，只影响网站显示）。null=原图，否则 {aspect,scale,posX,posY}。
+      "crop": null,
+      // 这张图自己的天气（编辑器点「获取天气」抓，勿手改）。主图=拍摄前24小时逐时(画横轴)，
+      // 补充/细节图=只拍摄当时1点(显示单个图例)。null=没抓。{source,fetchedAt,lat,lon,referenceTime,hourly:[{time,code,temp}]}
+      "weather": {"source":"open-meteo","fetchedAt":"2026-12-25T05:13:25.301Z","lat":34.98840278,"lon":135.75891111,"referenceTime":"2026-12-22T17:35:06+09:00","hourly":[{"time":"2026-12-22T17:00","code":2,"temp":9.7}]},
+      // 是否在网站上显示这张图的天气。默认 false（勾选「显示天气」才 true）。
+      "showWeather": true,
       "showTime": true
     }
   ]
