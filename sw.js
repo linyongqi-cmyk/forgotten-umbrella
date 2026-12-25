@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v867";
+const CACHE_NAME = "forgotten-umbrella-v868";
 const ASSETS = [
   ".",
   "index.html",

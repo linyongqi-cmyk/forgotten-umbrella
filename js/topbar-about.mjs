@@ -78,6 +78,7 @@ export function createTopbarAboutController({
   let topbarLastHasNearest = false;
   let topbarLastLang = "";
   let topbarLastEditorRecordOpen = false;
+  let topbarLastEditMode = false;
   let navPopoverCloseTimer = 0;
   let viewLeaveTimer = 0;
   let aboutModalOpen = false;
@@ -337,15 +338,17 @@ export function createTopbarAboutController({
     if ((inMap && !inFocus) || inArchive) {
       const isEn = state.lang === "en";
       const editorRecordOpen = document.body.classList.contains("editor-record-open");
+      const editMode = document.body.classList.contains("edit-mode");
+      const hasTopbarFilter = inMap && editMode;
       const nearestBtn = document.querySelector("#nearest-marker");
       const hasNearest = inMap && !editorRecordOpen && Boolean(nearestBtn && !nearestBtn.hidden);
       const baseLeft = inArchive
         ? (isEn ? 262 : 246) + (editorRecordOpen ? 235 : 0)
         : editorRecordOpen
           ? 240
-          : isEn
-            ? 328
-            : 310;
+          : hasTopbarFilter
+            ? (isEn ? 328 : 310)
+            : (isEn ? 256 : 226);
       const extraNearest = hasNearest ? (isEn ? 102 : 98) : 0;
       const t1 = baseLeft + extraNearest + 465;
       const t2 = baseLeft + extraNearest + 100;
@@ -353,15 +356,21 @@ export function createTopbarAboutController({
       const t4 = t3 - 42;
       const t5 = t4 - 36;
       const t6 = t5 - 36;
-      const thresholds = inArchive ? [t1, t2, t3, t4, t5, t6] : [t1, t2, t3, t4, t5];
+      const thresholds = inArchive
+        ? [t1, t2, t3, t4, t5, t6]
+        : hasTopbarFilter
+          ? [t1, t2, t3, t4, t5]
+          : [t1, t2, t3, t4];
       const maxLevel = thresholds.length;
       const thresholdChanged =
         hasNearest !== topbarLastHasNearest ||
         state.lang !== topbarLastLang ||
-        editorRecordOpen !== topbarLastEditorRecordOpen;
+        editorRecordOpen !== topbarLastEditorRecordOpen ||
+        editMode !== topbarLastEditMode;
       topbarLastHasNearest = hasNearest;
       topbarLastLang = state.lang;
       topbarLastEditorRecordOpen = editorRecordOpen;
+      topbarLastEditMode = editMode;
       const hyst = thresholdChanged ? 0 : 10;
 
       let level = Math.min(topbarCompactLevel, maxLevel);
@@ -374,7 +383,7 @@ export function createTopbarAboutController({
       els.topbar.classList.toggle("is-compact-menu", level >= 2);
       els.topbar.classList.toggle("is-compact-search", level >= 3);
       els.topbar.classList.toggle("is-compact-layer", level >= 4);
-      els.topbar.classList.toggle("is-compact-filter", level >= 5);
+      els.topbar.classList.toggle("is-compact-filter", (inArchive || hasTopbarFilter) && level >= 5);
       els.topbar.classList.toggle("is-compact-type", inArchive && level >= 6);
       els.topbar.classList.remove("is-back-compact");
       const langMode = shouldCollapse
@@ -530,7 +539,6 @@ export function createTopbarAboutController({
         openAboutModal();
       }
     });
-    if (els.mapFilterPanel) attachBubbleShape(els.mapFilterPanel);
     requestAnimationFrame(syncTopbarCollapse);
     if (els.topbar && typeof ResizeObserver !== "undefined") {
       new ResizeObserver(() => syncTopbarCollapse()).observe(els.topbar);
@@ -545,7 +553,12 @@ export function createTopbarAboutController({
       if (els.topbar?.classList.contains("is-nav-open") && !els.topbar.contains(event.target) && !navEl?.contains(event.target)) {
         closeNavMenu();
       }
-      if (state.markerFilterOpen && !els.mapFilter?.contains(event.target)) {
+      if (
+        state.markerFilterOpen &&
+        !els.mapFilter?.contains(event.target) &&
+        !els.mapLegendFilterToggle?.contains(event.target) &&
+        !els.mapFilterPanel?.contains(event.target)
+      ) {
         closeMarkerFilterMenu();
       }
     });

@@ -275,6 +275,7 @@ const els = {
   mapFilterToggle: document.querySelector("#map-filter-toggle"),
   mapFilterPanel: document.querySelector("#map-filter-panel"),
   mapLegendHint: document.querySelector("#map-legend-hint"),
+  mapLegendFilterToggle: document.querySelector("#map-legend-filter-toggle"),
   mapLayers: document.querySelector("#map-layers"),
   mapLayersToggle: document.querySelector("#map-layers-toggle"),
   mapLayersPanel: document.querySelector("#map-layers-panel"),
@@ -306,12 +307,12 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=867",
-    "styles/editor/02-panels-preview.css?v=867",
-    "styles/editor/03-layout-skeleton.css?v=867",
-    "styles/editor/04-cards-dock.css?v=867",
-    "styles/editor/05-translate-modal.css?v=867",
-    "styles/editor/06-record-switcher.css?v=867",
+    "styles/editor/01-toolbar-forms.css?v=868",
+    "styles/editor/02-panels-preview.css?v=868",
+    "styles/editor/03-layout-skeleton.css?v=868",
+    "styles/editor/04-cards-dock.css?v=868",
+    "styles/editor/05-translate-modal.css?v=868",
+    "styles/editor/06-record-switcher.css?v=868",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -363,6 +364,8 @@ function createEditorContext() {
     applyTheme,
     loadUmbrellaData,
     syncMarkerFilter,
+    closeMarkerFilterMenu: () => closeMarkerFilterMenu(),
+    syncMapLegendHint: () => mapLegendHint?.onContextChange(),
     syncMapLayers,
     persistSiteSettings,
     resetBlurSettings,
@@ -433,9 +436,9 @@ async function init() {
   renderWelcomeCopy();
   mapLegendHint = createMapLegendHintController({
     root: els.mapLegendHint,
-    filterToggle: els.mapFilterToggle,
     getLang: () => state.lang,
     getMarkerSettings: () => activeMarkerSettings(),
+    getMarkerFilter: () => state.markerFilter,
     isMapViewActive: () => document.body.classList.contains("view-map"),
     isFocusMode: () => Boolean(els.mapView?.classList.contains("is-focus-mode")),
     isEntered: () => document.body.classList.contains("is-entered"),
@@ -445,7 +448,6 @@ async function init() {
       document.body.classList.contains("editor-open"),
     ),
     isAboutModalOpen: () => isAboutModalOpen(),
-    isMobileViewport,
     escapeHtml,
   });
   mapLegendHint.render();
@@ -456,7 +458,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=867");
+    const { initLocalEditor } = await import("./editor.js?v=868");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -490,18 +492,17 @@ function bindEvents() {
 
   bindNavigationEvents();
 
-  // Map marker filter (item 6/15/16): one button expands a panel of 4 colour
-  // toggles that show/hide each marker category on the map.
-  els.mapFilterToggle?.addEventListener("click", (event) => {
+  // Map marker filter: non-edit mode uses the persistent bottom/left legend capsule;
+  // edit mode reveals the original topbar filter button. Both toggle the same panel.
+  const handleMarkerFilterToggle = (event) => {
     event.stopPropagation();
     closeNavMenu();
     closeMapSearchPopover();
     state.markerFilterOpen = !state.markerFilterOpen;
-    if (state.markerFilterOpen) {
-      mapLegendHint?.onFilterOpen();
-    }
     syncMarkerFilter();
-  });
+  };
+  els.mapFilterToggle?.addEventListener("click", handleMarkerFilterToggle);
+  els.mapLegendFilterToggle?.addEventListener("click", handleMarkerFilterToggle);
   els.mapFilterPanel?.addEventListener("click", (event) => {
     event.stopPropagation();
     const row = event.target.closest?.("[data-marker-cat]");
@@ -511,6 +512,7 @@ function bindEvents() {
     const cat = row.dataset.markerCat;
     state.markerFilter[cat] = !state.markerFilter[cat];
     row.classList.toggle("is-on", state.markerFilter[cat] !== false);
+    mapLegendHint?.render();
     applyExpandedMarkerGroupAction({ type: "filter-change" });
     const visibleItems = filteredUmbrellas();
     renderMapMarkers(visibleItems);
@@ -1107,9 +1109,14 @@ const PUBLIC_ESCAPE_HANDLERS = {
 // Render the marker-filter panel (colour rows, each a show/hide toggle) and
 // open/close it (item 6/15/16).
 function syncMarkerFilter() {
+  const isEdit = Boolean(state.editMode);
   if (els.mapFilterToggle) {
-    els.mapFilterToggle.setAttribute("aria-expanded", String(state.markerFilterOpen));
-    els.mapFilterToggle.classList.toggle("is-active", state.markerFilterOpen);
+    els.mapFilterToggle.setAttribute("aria-expanded", String(isEdit && state.markerFilterOpen));
+    els.mapFilterToggle.classList.toggle("is-active", isEdit && state.markerFilterOpen);
+  }
+  if (els.mapLegendFilterToggle) {
+    els.mapLegendFilterToggle.setAttribute("aria-expanded", String(!isEdit && state.markerFilterOpen));
+    els.mapLegendFilterToggle.classList.toggle("is-active", !isEdit && state.markerFilterOpen);
   }
   if (!els.mapFilterPanel) {
     return;
@@ -1137,16 +1144,59 @@ function syncMarkerFilter() {
 }
 
 function positionMarkerFilter() {
-  const rect = els.mapFilterToggle.getBoundingClientRect();
+  const panel = els.mapFilterPanel;
+  if (!panel) return;
   const topbarRect = els.topbar.getBoundingClientRect();
-  // 用未受 @starting-style scale(0.95) 影响的布局宽度，避免打开后再点击时面板发生偏移。
-  const panelWidth = els.mapFilterPanel.offsetWidth || els.mapFilterPanel.getBoundingClientRect().width;
+
+  if (state.editMode && els.mapFilterToggle) {
+    attachBubbleShape(panel, { side: "top" });
+    const rect = els.mapFilterToggle.getBoundingClientRect();
+    // 用未受 @starting-style scale(0.95) 影响的布局宽度，避免打开后再点击时面板发生偏移。
+    const panelWidth = panel.offsetWidth || panel.getBoundingClientRect().width;
+    const centerX = rect.left + rect.width / 2;
+    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
+    panel.style.left = `${left}px`;
+    panel.style.top = `${Math.round(topbarRect.bottom + 4)}px`;
+    panel.style.setProperty("--caret-left", `${centerX - left}px`);
+    panel.style.removeProperty("--caret-top");
+    attachBubbleShape(panel, { side: "top" });
+    return;
+  }
+
+  const anchorEl = els.mapLegendFilterToggle;
+  if (!anchorEl) return;
+  const rect = anchorEl.getBoundingClientRect();
+  if (rect.width < 4 || rect.height < 4) return;
+
+  if (isMobileViewport()) {
+    attachBubbleShape(panel, { side: "left" });
+    const panelWidth = panel.offsetWidth || panel.getBoundingClientRect().width;
+    const panelHeight = panel.offsetHeight || panel.getBoundingClientRect().height;
+    const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, rect.right + 6)));
+    const minTop = Math.round(topbarRect.bottom + 8);
+    const maxTop = Math.max(minTop, Math.round(window.innerHeight - panelHeight - 12));
+    const top = Math.round(Math.max(minTop, Math.min(maxTop, rect.bottom - panelHeight)));
+    const anchorCenterY = rect.top + rect.height / 2;
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.setProperty("--caret-top", `${anchorCenterY - top}px`);
+    panel.style.removeProperty("--caret-left");
+    attachBubbleShape(panel, { side: "left" });
+    return;
+  }
+
+  attachBubbleShape(panel, { side: "bottom" });
+  const panelWidth = panel.offsetWidth || panel.getBoundingClientRect().width;
+  const panelHeight = panel.offsetHeight || panel.getBoundingClientRect().height;
   const centerX = rect.left + rect.width / 2;
   const left = Math.round(Math.max(12, Math.min(window.innerWidth - panelWidth - 12, centerX - panelWidth / 2)));
-  els.mapFilterPanel.style.left = `${left}px`;
-  els.mapFilterPanel.style.top = `${Math.round(topbarRect.bottom + 4)}px`;
-  els.mapFilterPanel.style.setProperty("--caret-left", `${centerX - left}px`);
-  attachBubbleShape(els.mapFilterPanel);
+  const minTop = Math.round(topbarRect.bottom + 8);
+  const top = Math.round(Math.max(minTop, rect.top - panelHeight - 6));
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+  panel.style.setProperty("--caret-left", `${centerX - left}px`);
+  panel.style.removeProperty("--caret-top");
+  attachBubbleShape(panel, { side: "bottom" });
 }
 
 // Render the map-layers panel (T8): a per-category 自動/表示/淡化/隠す cycle + zoom
@@ -2487,6 +2537,7 @@ function syncTopbarDetailTitle() {
 }
 
 function openFocusMode({ preserveFocusMask = false } = {}) {
+  closeMarkerFilterMenu();
   setFocusBlurSuppressed(false);
   els.mapView.classList.add("is-focus-mode");
   document.body.classList.add("is-focus-mode");
@@ -3090,7 +3141,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=867", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=868", { updateViaCache: "none" });
   }
 }
 

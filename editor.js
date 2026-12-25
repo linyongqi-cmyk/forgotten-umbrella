@@ -63,6 +63,8 @@ export function initLocalEditor(ctx) {
     applyTheme,
     loadUmbrellaData,
     syncMarkerFilter,
+    closeMarkerFilterMenu,
+    syncMapLegendHint,
     syncMapLayers,
     persistSiteSettings,
     resetBlurSettings,
@@ -1346,9 +1348,11 @@ function readFileAsDataUrl(file) {
 
 function toggleEditMode() {
   state.editMode = !state.editMode;
+  closeMarkerFilterMenu?.();
   state.markerGroupExpanded.clear();
   stopMarkerGroupFocus();
   document.body.classList.toggle("edit-mode", state.editMode);
+  syncMapLegendHint?.();
   editor.toggle.classList.toggle("is-active", state.editMode);
   editor.toggle.title = state.editMode ? "退出编辑" : "编辑模式";
   if (!state.editMode) state.workbenchOpen = false;

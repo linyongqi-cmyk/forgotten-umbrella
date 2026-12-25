@@ -1499,6 +1499,14 @@ body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
   padding: calc(8px + var(--bubble-arrow-height)) 8px 8px;
 }
 
+#map-filter-panel.fu-bubble-shaped[data-bubble-side="bottom"] {
+  padding: 8px 8px calc(8px + var(--bubble-arrow-height));
+}
+
+#map-filter-panel.fu-bubble-shaped[data-bubble-side="left"] {
+  padding: 8px 8px 8px calc(8px + var(--bubble-arrow-height));
+}
+
 .map-filter-options {
   display: contents;
 }

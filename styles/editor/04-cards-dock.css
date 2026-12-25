@@ -1389,6 +1389,11 @@ body.edit-mode .topbar .view-tabs {
   overflow: visible;
 }
 
+/* 本机非编辑态打开筛选气泡时，层级高于底部编辑圆钮，避免手机端局部遮挡「集合」行 */
+body.is-local:not(.edit-mode) #map-filter-panel {
+  z-index: 1355;
+}
+
 /* 工作台：挂在 body 平级，100% 复用顶部栏与底部 Dock 同款真毛玻璃 + 共用向下尖角轮廓 */
 
 .editor-workbench {

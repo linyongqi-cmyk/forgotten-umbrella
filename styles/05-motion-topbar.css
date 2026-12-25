@@ -26,12 +26,28 @@ body > #view-tabs.is-nav-popover-open {
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+#map-filter-panel[data-bubble-side="bottom"]:not([hidden]) {
+  transform-origin: var(--caret-left, 50%) bottom;
+}
+
+#map-filter-panel[data-bubble-side="left"]:not([hidden]) {
+  transform-origin: left var(--caret-top, 50%);
+}
+
 @starting-style {
   #map-search-popover:not([hidden]),
   #map-filter-panel:not([hidden]),
   body > #view-tabs.is-nav-popover-open {
     opacity: 0;
     transform: translateY(-4px) scale(0.95);
+  }
+  #map-filter-panel[data-bubble-side="bottom"]:not([hidden]) {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+  #map-filter-panel[data-bubble-side="left"]:not([hidden]) {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.95);
   }
 }
 
@@ -573,6 +589,11 @@ body:not(.view-map) #topbar-left > #map-type-toggle,
 body:not(.view-map) #topbar-left > #map-filter,
 body:not(.view-map) #topbar-left > #random-marker,
 body:not(.view-map) #topbar-left > #nearest-marker {
+  display: none;
+}
+
+/* 非编辑态下筛选入口移至底部/左侧彩点图例胶囊，顶栏原筛选钮仅在编辑模式恢复显示 */
+body:not(.edit-mode) #topbar-left > #map-filter {
   display: none;
 }
 
