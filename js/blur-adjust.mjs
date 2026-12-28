@@ -92,7 +92,13 @@ export function createBlurAdjustController({
   }
 
   function resetBlurSettings() {
-    state.blurSettings = defaultBlurSettings();
+    if (!state.blurSettings) {
+      state.blurSettings = defaultBlurSettings();
+    }
+    // 仅恢复「聚焦模糊度」自身的 normal/approx 参数到代码默认值，不冲掉「氛围设定」未保存改动。
+    BLUR_PARAMS.filter((p) => p.group === "normal" || p.group === "approx").forEach((p) => {
+      state.blurSettings[p.key] = p.def;
+    });
     applyBlurSettings();
     renderBlurAdjust();
   }
@@ -198,7 +204,7 @@ export function createBlurAdjustController({
     if (!state.blurSettings) {
       state.blurSettings = defaultBlurSettings();
     }
-    const show = IS_LOCAL;
+    const show = Boolean(IS_LOCAL && state.editMode);
     const wrap = document.querySelector("#blur-adjust");
     if (wrap) {
       wrap.hidden = !show;
@@ -241,10 +247,13 @@ export function createBlurAdjustController({
     if (!state.blurSettings) {
       state.blurSettings = defaultBlurSettings();
     }
-    const show = IS_LOCAL;
+    const show = Boolean(IS_LOCAL && state.editMode);
     const wrap = document.querySelector("#welcome-blur-adjust");
     if (wrap) {
       wrap.hidden = !show;
+    }
+    if (!show) {
+      state.welcomeBlurOpen = false;
     }
     if (!show || !state.welcomeBlurOpen) {
       state.welcomePreviewActive = false;

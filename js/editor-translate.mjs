@@ -467,17 +467,18 @@ function openTranslateReviewModal({ items, resultsByKey, model, isGroupEditor, s
 
   const closeModal = () => {
     backdrop.classList.remove("is-open");
-    document.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("keydown", onKeyDown, true);
     setTimeout(() => backdrop.remove(), 180);
   };
 
   const onKeyDown = (e) => {
     if (e.key === "Escape") {
-      e.stopPropagation();
+      e.preventDefault();
+      e.stopImmediatePropagation();
       closeModal();
     }
   };
-  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("keydown", onKeyDown, true);
 
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeModal();

@@ -149,7 +149,18 @@ export function openCropModal(item, { isVideoFile, afterFlowEdit }) {
   };
   stage.addEventListener("pointerup", endDrag);
   stage.addEventListener("pointercancel", endDrag);
-  const close = () => overlay.remove();
+  const close = () => {
+    document.removeEventListener("keydown", onCropKeyDown, true);
+    overlay.remove();
+  };
+  const onCropKeyDown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    }
+  };
+  document.addEventListener("keydown", onCropKeyDown, true);
   overlay.querySelector(".crop-cancel").addEventListener("click", close);
   overlay.addEventListener("click", (e) => {
     if (e.target === overlay) {

@@ -1,3 +1,9 @@
+## 2026-12-29（Antigravity）修复本地编辑器 8 项隐蔽交互与同步小 Bug（v880）
+
+- 弹窗与退出修复：翻译确认弹窗与图片裁剪弹窗改为捕获阶段拦截 `Esc` 并纳入 `editorEscapeAction` 最高优先级，不再误关背后标点编辑器（`scripts/editor-feedback.mjs`、`js/editor-translate.mjs`、`js/editor/crop-modal.mjs`、`editor.js`）；给 `.ed-translate-backdrop` 补 `color-scheme: light` 解决深色模式下白底白字（`styles/editor/05-translate-modal.css`）；「聚焦模糊度 / 氛围设定」绑定 `state.editMode` 且退出编辑模式时统一关闭全部工作台面板与新增弹窗，不再残留遮罩（`js/blur-adjust.mjs`、`editor.js`）。
+- 表单、地图与历史修复：顶栏切点条与「修改记录」居中逻辑补齐 `photoCoordinates`（`editor.js`、`js/editor/edit-history.mjs`）；改进地址层级 `lvl2/lvl3/lvl4` 聚焦暂空逻辑，支持手动删空市/区并防止光标停留时按 `⌘S` 静默清零地址（`editor.js`）；放弃未保存修改时清除 `pendingCoords` 并还原内存坐标让标点弹回原位（`editor.js`）；从「已隐藏」恢复后再编辑保存时将历史记录升级为 `modify` 并记入编辑前基线（`js/editor/edit-history.mjs`）。
+- 预览与面板串台修复：左侧实时预览补齐封面裁剪渲染、排序同步更新 `inlineEditIdx`、切换标点重置 `.editor-preview-inner` 滚动顶部、同步 `displayId` 与 `submissionTime`（`js/editor/preview.mjs`、`editor.js`）；「聚焦模糊度」恢复默认仅重置 `normal/approx` 到代码默认值，不冲掉「氛围设定」（`js/blur-adjust.mjs`）；排除右侧停靠视觉设定对档案页左侧的误挤压，编辑集合时隐藏底部预览/修改记录按钮（`styles/editor/01-toolbar-forms.css`、`editor.js`）；前端版本号升至 `v880`。
+
 ## 2026-12-29（Antigravity）修复公开前台 8 项隐蔽交互小 Bug（v879）
 
 - 手机端修复：退出模糊标点或全屏抽屉时清掉选中态与全屏类名且仅在聚焦态锁图（`js/focus-mode.mjs`），解决回到自由地图拖不动的问题；用 CSS `touch-action: manipulation` 替代 `touchend preventDefault`，解决 360ms 内快点按钮第二下被吞的问题（`styles/01-base-welcome-map.css`、`js/focus-mode.mjs`）；退出抽屉时取消 260ms 退场与回弹定时器防竞态（`js/focus-sheet.mjs`）；手机端档案 `Place` 列表补齐与桌面端一致的地区排序（`js/archive.mjs`）。

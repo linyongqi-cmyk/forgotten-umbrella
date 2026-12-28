@@ -21,6 +21,8 @@ export function draftCloseAction(hasChanges, saveConfirmed) {
 export function editorEscapeAction(state = {}) {
   if (state.imageExpanded) return "close-image";
   if (state.navMenuOpen) return "close-nav-menu";
+  if (state.translateModalOpen) return "close-translate-modal";
+  if (state.cropModalOpen) return "close-crop-modal";
   if (state.inboxOpen) return "close-inbox";
   if (state.hiddenOpen) return "close-hidden";
   if (state.createOpen) return "close-create";

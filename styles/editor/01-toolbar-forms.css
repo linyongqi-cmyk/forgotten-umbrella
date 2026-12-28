@@ -113,7 +113,7 @@ body.edit-mode:has(
     .editor-history.is-open,
     .workbench-drawer-overlay:not([hidden]),
     .marker-editor-overlay:not([hidden]),
-    .texts-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
     .editor-inbox-modal:not([hidden]),
     .editor-hidden-modal:not([hidden])
   ) .archive-view {
@@ -127,7 +127,7 @@ body.edit-mode:has(
     .editor-history.is-open,
     .workbench-drawer-overlay:not([hidden]),
     .marker-editor-overlay:not([hidden]),
-    .texts-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
     .editor-inbox-modal:not([hidden]),
     .editor-hidden-modal:not([hidden])
   ) .archive-view .photo-grid {
@@ -144,7 +144,7 @@ body.editor-open:has(
     .editor-history.is-open,
     .workbench-drawer-overlay:not([hidden]),
     .marker-editor-overlay:not([hidden]),
-    .texts-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
     .editor-inbox-modal:not([hidden]),
     .editor-hidden-modal:not([hidden])
   ) .archive-view .archive-place-desktop {
@@ -158,7 +158,7 @@ body.editor-open:has(
       .editor-history.is-open,
       .workbench-drawer-overlay:not([hidden]),
       .marker-editor-overlay:not([hidden]),
-      .texts-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]):not(.is-right-docked),
       .editor-inbox-modal:not([hidden]),
       .editor-hidden-modal:not([hidden])
     ) .archive-view .archive-place-desktop {
@@ -170,7 +170,7 @@ body.editor-open:has(
       .editor-history.is-open,
       .workbench-drawer-overlay:not([hidden]),
       .marker-editor-overlay:not([hidden]),
-      .texts-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]):not(.is-right-docked),
       .editor-inbox-modal:not([hidden]),
       .editor-hidden-modal:not([hidden])
     ) .archive-view .archive-place-tree {
@@ -196,7 +196,9 @@ body.editor-toolbar > .editor-add svg {
 }
 
 body:not(.editor-open) .editor-preview-toggle,
-body:not(.edit-mode) .editor-history-toggle {
+body:not(.edit-mode) .editor-history-toggle,
+body.is-group-editor-open .editor-preview-toggle,
+body.is-group-editor-open .editor-history-toggle {
   display: none;
 }
 

@@ -119,10 +119,15 @@ export function createEditHistoryController({
     if (action === "modify") {
       if (existing) {
         // Keep the ORIGINAL pre-modification baseline (so 撤回 reverts every change),
-        // and keep a "create" action as create (undo = delete). Just bump the time.
+        // and keep a "create" action as create (undo = delete). If the prior record
+        // was "unhide", upgrade it to "modify" with the pre-edit baseline so 撤回
+        // reverts the edit instead of re-hiding the marker.
         existing.ts = ts;
         existing.label = label;
-        if (existing.action === "modify" && !existing.baseline && extra.previous) {
+        if (existing.action === "unhide") {
+          existing.action = "modify";
+          existing.baseline = extra.previous || null;
+        } else if (existing.action === "modify" && !existing.baseline && extra.previous) {
           existing.baseline = extra.previous;
         }
         moveHistoryEntryToTop(id);
@@ -240,9 +245,10 @@ export function createEditHistoryController({
     closeFocusMode();
     openEditor(id);
     const raw = getRawById(id);
-    if (raw && hasCoordinates(raw) && state.googleReady) {
+    const coords = state.pendingCoords?.[id] || raw?.locationCoordinates || raw?.photoCoordinates || raw?.coordinates;
+    if (coords && hasCoordinates({ coordinates: coords }) && state.googleReady) {
       switchToMapView();
-      centerInEditorGap(raw.coordinates);
+      centerInEditorGap(coords);
     }
   }
 

@@ -731,15 +731,27 @@ function setupEditor() {
   // A datalist input filters its options by the current text, so a previous
   // selection would hide every other option. Clear on focus to show the full
   // list again, and restore the prior pick if nothing new is chosen.
+  // 若用户真的输入或按退格/删除主动清空，则标记 dataset.edited="1"，不再强行填回旧值。
   [editor.lvl2, editor.lvl3, editor.lvl4].forEach((input) => {
     input.addEventListener("focus", () => {
       input.dataset.prev = input.value;
+      input.dataset.edited = "";
       input.value = "";
     });
+    input.addEventListener("input", () => {
+      input.dataset.edited = "1";
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Backspace" || event.key === "Delete") {
+        input.dataset.edited = "1";
+      }
+    });
     input.addEventListener("blur", () => {
-      if (!input.value) {
+      if (!input.value && !input.dataset.edited) {
         input.value = input.dataset.prev || "";
       }
+      delete input.dataset.prev;
+      delete input.dataset.edited;
     });
   });
   loadAreas();
@@ -1349,7 +1361,11 @@ function toggleEditMode() {
   editor.toggle.setAttribute("aria-label", state.editMode ? "退出编辑" : "编辑模式");
   editor.toggle.setAttribute("aria-pressed", String(state.editMode));
   showEditorModeToast(state.editMode ? "进入编辑模式" : "退出编辑模式");
-  if (!state.editMode) state.workbenchOpen = false;
+  if (!state.editMode) {
+    state.workbenchOpen = false;
+    closeOtherWorkbenchTools();
+    closeCreateDialog();
+  }
   syncEditorWorkbench();
   // The T8 map-style tuning panel only exists in edit mode.
   syncMapLayers();
@@ -1386,6 +1402,21 @@ function confirmSaveEditorDraftOnClose(label, hasChanges) {
 
 function getRawById(id) {
   return state.rawById?.get(id) || null;
+}
+
+// 放弃未保存编辑时，清理该标点的草稿坐标并还原内存中被「放到地图上」修改过的坐标，让标点弹回原位。
+function discardPendingCoords(id) {
+  if (!id || !state.pendingCoords?.[id]) {
+    return;
+  }
+  delete state.pendingCoords[id];
+  const raw = getRawById(id);
+  const item = state.umbrellas.find((entry) => entry.id === id);
+  if (item && raw) {
+    item.locationCoordinates = raw.locationCoordinates || null;
+    item.coordinates = raw.locationCoordinates || raw.photoCoordinates || null;
+  }
+  render();
 }
 
 // Fill the "linked point" dropdown with every other record (id + title),
@@ -1594,7 +1625,13 @@ function openMarkerGroupEditor(groupId) {
     editor.root.querySelector(".editor-actions").hidden = true;
     editor.root.classList.add("is-group-editor", "is-open");
     editor.preview?.classList.remove("is-open");
-    document.body.classList.add("editor-open");
+    editor.previewToggle?.classList.remove("is-active");
+    if (state.historyOpen) {
+      state.historyOpen = false;
+      syncEditHistory();
+    }
+    document.body.classList.remove("editor-preview-open");
+    document.body.classList.add("editor-open", "is-group-editor-open");
     recordSwitcherCtl.syncBar();
     syncTopbarCollapse?.();
     renderMarkerGroupSettingsControl();
@@ -1603,6 +1640,7 @@ function openMarkerGroupEditor(groupId) {
   if (state.editingId && editor.dirty) {
     const save = window.confirm("这条记录有尚未保存的修改。\n点「确定」保存后切换，点「取消」放弃修改并切换。");
     if (!save) {
+      discardPendingCoords(state.editingId);
       editor.dirty = false;
       closeEditor({ force: true });
       open();
@@ -1635,6 +1673,7 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
       });
       return;
     }
+    discardPendingCoords(state.editingId);
     editor.dirty = false;
   }
   editor.inlineEditIdx = null;
@@ -1642,6 +1681,7 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
   state.editingId = id;
   editor.groupEditorId = null;
   editor.root?.classList.remove("is-group-editor");
+  document.body.classList.remove("is-group-editor-open");
   const deleteBtn = editor.root?.querySelector(".editor-delete-record");
   if (deleteBtn) {
     deleteBtn.title = "删除此标点";
@@ -1747,6 +1787,7 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
   updateCoordReadout(raw);
   renderEditorPreview();
   if (editor.preview) editor.preview.scrollTop = 0;
+  if (editor.previewInner) editor.previewInner.scrollTop = 0;
   if (editor.body) editor.body.scrollTop = 0;
   let rememberPreviewOpen = false;
   try { rememberPreviewOpen = localStorage.getItem("fu-editor-preview-open") === "1"; } catch { /* 隐私模式等场景下忽略本地存储读取失败 */ }
@@ -1771,7 +1812,7 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
     refreshArchiveForEditFilter();
   }
   if (centerMap && document.body.classList.contains("view-map")) {
-    const coords = state.pendingCoords[id] || raw.locationCoordinates || raw.coordinates;
+    const coords = state.pendingCoords[id] || raw.locationCoordinates || raw.photoCoordinates || raw.coordinates;
     if (hasCoordinates({ coordinates: coords })) {
       centerInEditorGap(coords);
     }
@@ -1826,6 +1867,7 @@ function closeEditor({ force = false } = {}) {
       });
       return;
     }
+    discardPendingCoords(state.editingId);
   }
   const wasRecordOpen = Boolean(state.editingId);
   const hadActiveFilters = recordSwitcherCtl.hasActiveFilters();
@@ -1844,7 +1886,7 @@ function closeEditor({ force = false } = {}) {
   editor.root?.classList.remove("is-open");
   editor.preview?.classList.remove("is-open");
   editor.previewToggle?.classList.remove("is-active");
-  document.body.classList.remove("editor-open", "editor-preview-open");
+  document.body.classList.remove("editor-open", "editor-preview-open", "is-group-editor-open");
   recordSwitcherCtl.syncBar();
   syncTopbarCollapse?.();
   if (wasRecordOpen && hadActiveFilters) {
@@ -2499,6 +2541,8 @@ function showEditorToast(message, isError = false) {
   hydrateEditHistoryFromServer();
 
   const EDITOR_ESCAPE_HANDLERS = {
+    "close-translate-modal": () => document.querySelector(".ed-translate-backdrop .ed-translate-close")?.click(),
+    "close-crop-modal": () => document.querySelector(".crop-modal .crop-cancel")?.click(),
     "close-inbox": () => inboxCtl.close(),
     "close-hidden": () => hiddenPanelCtl.close(),
     "close-create": () => closeCreateDialog(),
@@ -2574,6 +2618,18 @@ function showEditorToast(message, isError = false) {
       renderMarkerGroupSettingsControl();
     },
     handleSaveShortcut() {
+      // 若光标正停留在为展示 datalist 临时清空的 lvl2/lvl3/lvl4 输入框内且未修改，
+      // 先恢复旧值再保存，防止 ⌘S 将原有地址层级静默清空写盘。
+      const active = document.activeElement;
+      if (
+        active &&
+        (active === editor.lvl2 || active === editor.lvl3 || active === editor.lvl4) &&
+        !active.value &&
+        !active.dataset.edited &&
+        active.dataset.prev
+      ) {
+        active.value = active.dataset.prev;
+      }
       if (editor.dirty) {
         saveEditor();
       } else {
@@ -2584,6 +2640,8 @@ function showEditorToast(message, isError = false) {
       const action = editorEscapeAction({
         imageExpanded,
         navMenuOpen,
+        translateModalOpen: Boolean(document.querySelector(".ed-translate-backdrop")),
+        cropModalOpen: Boolean(document.querySelector(".crop-modal")),
         inboxOpen: inboxCtl.isOpen(),
         hiddenOpen: hiddenPanelCtl.isOpen(),
         createOpen: Boolean(editor.createDialog && !editor.createDialog.hidden),

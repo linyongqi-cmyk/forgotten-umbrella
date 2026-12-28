@@ -1,5 +1,6 @@
 // 本地编辑器：左侧详情页实时预览与行内编辑、排序浮层（仅本机可用）
 import { flowTextLike } from "./dialogue-modal.mjs";
+import { cropStyles } from "../focus-content.mjs";
 
 export function createEditorPreviewController({
   state,
@@ -53,13 +54,17 @@ export function createEditorPreviewController({
       formatLocationLevels(collectLevelsForSave()) ||
       saved.location ||
       "";
+    const displayId = editor.displayIdToggle?.checked ? (editor.displayIdInput?.value.trim() || "") : "";
+    const submissionTime = editor.submissionTime?.value.trim() || "";
     return {
       ...saved,
       id,
+      displayId,
       title,
       location,
       time: editor.fields.time.value.trim() || saved.time || "",
       submissionType,
+      submissionTime,
       submitter: editor.submitter.value.trim(),
       submitterNote: "",
       locationApprox: editor.locApprox.checked,
@@ -148,6 +153,12 @@ export function createEditorPreviewController({
         if (target < 0 || target >= editor.flow.length) return;
         const [moved] = editor.flow.splice(idx, 1);
         editor.flow.splice(target, 0, moved);
+        // 同步更新正在打开的行内编辑块索引，避免移动顺序后编辑框跳到别的段落或消失。
+        if (editor.inlineEditIdx === idx) {
+          editor.inlineEditIdx = target;
+        } else if (editor.inlineEditIdx === target) {
+          editor.inlineEditIdx = idx;
+        }
         renderEditorPreview();
         renderSortPopover();
         markEditorDirty();
@@ -253,10 +264,15 @@ export function createEditorPreviewController({
     const coverFlowIdx = cover
       ? editor.flow.findIndex((b) => b.kind === "photo" && (b.file === cover.file || b.src === cover.src))
       : -1;
+    const coverCs = cover ? cropStyles(cover.crop) : null;
+    const coverImgTag = cover
+      ? `<img src="${escapeHtml(cover.src || item.image || "")}" alt=""${coverCs ? ` style="${coverCs.img}"` : ""} />`
+      : "";
+    const coverMediaHtml = coverCs ? `<div class="media-crop" style="${coverCs.wrap}">${coverImgTag}</div>` : coverImgTag;
     editor.previewInner.innerHTML = `
       <header class="focus-header">${renderFocusHeader(item)}</header>
       ${cover
-        ? `<div class="editor-preview-cover editor-preview-media-wrap"><img src="${escapeHtml(cover.src || item.image || "")}" alt="" /><div class="editor-preview-cover-overlay">${renderFocusInfo(item)}</div>${coverFlowIdx >= 0 ? previewMediaToolbarHtml(coverFlowIdx) : ""}</div>`
+        ? `<div class="editor-preview-cover editor-preview-media-wrap">${coverMediaHtml}<div class="editor-preview-cover-overlay">${renderFocusInfo(item)}</div>${coverFlowIdx >= 0 ? previewMediaToolbarHtml(coverFlowIdx) : ""}</div>`
         : renderFocusInfo(item)}
       ${renderFocusArticle(item)}`;
 

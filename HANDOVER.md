@@ -1,12 +1,12 @@
 # 交接（最新进度）
 
-- **当前前端版本号**：`v878`
+- **当前前端版本号**：`v880`
 - **最近完成智能体**：Antigravity
-- **未推送/未动项**：本地 `main` 已完成 `v872`～`v878` 本地提交（未 push，等用户明确说「上线/同步」），本地 `server.js` 正常运行于 `http://127.0.0.1:4173/`；工作区保留用户新收到的待审投稿记录未擅动。
+- **未推送/未动项**：本地 `main` 已完成 `v872`～`v880` 本地提交（未 push，等用户明确说「上线/同步」），本地 `server.js` 正常运行于 `http://127.0.0.1:4173/`；工作区保留用户新收到的待审投稿记录未擅动。
 
 ## 最近 5 轮改动
-1. **2026-12-29（Antigravity，`v878`）**：根因修复地图标点点击闪烁与模糊标点退出后偶尔消失的问题——移除 `js/marker-icons.mjs` 中逐帧轰炸 17 张未解码 SVG 的过渡动画，改为离屏预光栅化高清 Retina PNG 并预解码驻留内存，未就绪时等解码完成后一次性切换，同时仅在 `zIndex` 实际变化时更新标点层级（`js/marker-icons.mjs`、`js/map-markers.mjs`、`js/focus-mode.mjs`、`app.js`）。
-2. **2026-12-29（Antigravity，`v877`）**：完成 `app.js` 瘦身收官——拆出 `js/map-controls-panel.mjs`（标点筛选、地图图层与模糊面板）和 `js/app-events.mjs`（全站交互事件与快捷键绑定），同步登记 `scripts/public-files.cjs` 与 `sw.js`，`app.js` 由 2,080 行压至 1,366 行（从最初 3,505 行累计瘦身超 60%，进入 1,500 行上限以内）。
-3. **2026-12-29（Antigravity，`v876`）**：完成方案 A 第 2 阶段——将 `app.js` 拆出 `js/map-camera.mjs`（地图镜头动画、聚焦遮罩与坐标投影）和 `js/focus-mode.mjs`（详情聚焦控制与手机端防误触手势），同步登记 `scripts/public-files.cjs` 与 `sw.js`，`app.js` 由 2,748 行进一步瘦身至 2,080 行。
-4. **2026-12-29（Antigravity，`v875`）**：完成方案 A 第 1 阶段——将 `app.js` 中 780 余行地图标点渲染、手工集合展开/收起、自动聚合与动画拆出为独立模块 `js/map-markers.mjs`（同步登记 `scripts/public-files.cjs` 与 `sw.js`），`app.js` 由 3,505 行瘦身至 2,748 行，并在两份全局规则文件补充 JS 主总控（600～1,200 行，上限 1,500 行）与子模块（300～600 行）行数规范。
-5. **2026-12-29（Antigravity，`v874`）**：清理历史遗留的 770 余行僵尸 CSS 与死代码——公开前台移除旧版对话弹窗（`.dlg-modal*`）、旧版档案分组卡片（`.archive-group*`）与旧排序箭头（`.sort-arrow`）样式（`styles/01-base-welcome-map.css`、`styles/03-archive-about.css`、`styles/04-theme-polish.css`、`styles/05-motion-topbar.css`）；本地编辑器移除旧版右侧图文列表与旧预览布局样式（`styles/editor/01-toolbar-forms.css`、`styles/editor/02-panels-preview.css`、`styles/editor/03-layout-skeleton.css`）；移除空壳函数 `renderFlow()` 及其全部 28 处空调用（`js/editor/flow-units.mjs`、`js/editor/preview.mjs`、`js/editor-translate.mjs`、`editor.js`），以及零引用导出 `MARKER_STATE_LABELS`（`js/data-loaders.mjs`）和 `rewriteAndRebuild`（`scripts/editor-api/shared.mjs`）。
+1. **2026-12-29（Antigravity，`v880`）**：修复本地编辑器 8 项隐蔽小 Bug——翻译/裁剪弹窗捕获拦截 `Esc` 不再误关背后编辑器、深色模式翻译弹窗锁浅色解决白底白字、退出编辑模式彻底收起模糊/氛围与工作台面板、切点与修改记录居中补齐 `photoCoordinates`、地址框支持删空并防 `⌘S` 静默清空、放弃修改还原标点位置、左侧预览补齐封面裁剪/排序索引/滚顶/显示名投稿日同步、模糊恢复默认不冲掉氛围设定、恢复后再编辑升级为 `modify`、修复视觉设定误挤档案页左侧及集合态错留预览/历史按钮（`editor.js`、`js/blur-adjust.mjs`、`js/editor/preview.mjs`、`js/editor/edit-history.mjs`、`js/editor-translate.mjs`、`js/editor/crop-modal.mjs`、`scripts/editor-feedback.mjs`、`styles/editor/01-toolbar-forms.css`、`styles/editor/05-translate-modal.css`）。
+2. **2026-12-29（Antigravity，`v879`）**：修复公开前台 8 项隐蔽小 Bug——手机端退出模糊标点/全屏抽屉彻底解绑锁图、用 CSS `touch-action: manipulation` 替代 `touchend preventDefault` 解决快点吞点击、详情态点集合/自动聚合后正确恢复底部筛选胶囊、缩放动画触发 `zoom_changed` 不再误关搜索/筛选或掐断进场缩放、桌面档案页关 About 返回不再闪退跳顶、集合收起竞态与聚焦成员点空白保展、窗口缩放同步灯箱/清晰圆并补封面视频加载失败兜底与切伞收 `(i)`、手机抽屉退场竞态及档案 `Place` 排序与 `Type` 工具栏定时器清理（`js/focus-mode.mjs`、`js/focus-sheet.mjs`、`js/geo-navigation.mjs`、`js/map-markers.mjs`、`js/marker-groups.mjs`、`js/topbar-about.mjs`、`js/lightbox.mjs`、`js/focus-content.mjs`、`js/archive.mjs`、`js/app-events.mjs`、`app.js`、`styles/01-base-welcome-map.css`）。
+3. **2026-12-29（Antigravity，`v878`）**：根因修复地图标点点击闪烁与模糊标点退出后偶尔消失的问题——移除 `js/marker-icons.mjs` 中逐帧轰炸 17 张未解码 SVG 的过渡动画，改为离屏预光栅化高清 Retina PNG 并预解码驻留内存，未就绪时等解码完成后一次性切换，同时仅在 `zIndex` 实际变化时更新标点层级（`js/marker-icons.mjs`、`js/map-markers.mjs`、`js/focus-mode.mjs`、`app.js`）。
+4. **2026-12-29（Antigravity，`v875`～`v877`）**：完成方案 A 前台 `app.js` 全部拆分——将地图标点与聚合（`js/map-markers.mjs`）、地图镜头与投影（`js/map-camera.mjs`）、详情聚焦与手势（`js/focus-mode.mjs`）、地图控制面板（`js/map-controls-panel.mjs`）和全站事件绑定（`js/app-events.mjs`）抽成 5 个清晰模块并同步登记白名单与离线缓存，`app.js` 由 3,505 行压缩至 1,364 行（瘦身超 60%），同时在两份全局规则文件补充 JS 主总控（600～1,200 行，上限 1,500 行）与子模块（300～600 行）行数规范。
+5. **2026-12-29（Antigravity，`v874`）**：清理历史遗留的 770 余行僵尸 CSS 与死代码（7 个样式表、空壳 `renderFlow()` 全部 28 处空调用及 2 个零引用导出，净减 810 行）。
