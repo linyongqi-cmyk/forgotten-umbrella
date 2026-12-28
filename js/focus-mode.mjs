@@ -152,9 +152,8 @@ export function createFocusModeController({
     // (that caused the instant look + the hover-through-the-replica bug).
     els.mapView?.classList.toggle("is-blur-approx", Boolean(item.blurApprox));
     syncFocusMapInteractionLock(item);
-    // Keep the focused pin in sync after the mode class changes. This must animate:
-    // a plain refresh overwrites the transition that selectUmbrella just started.
-    updateMarkerIcons({ animate: true });
+    // Keep the focused pin in sync after the mode class changes.
+    updateMarkerIcons();
     // Under-pin label (item 3): custom text, or the display address as fallback.
     // It starts hidden (is-pending = opacity 0) and only fades in once the map has
     // finished animating to the point and settled (revealApproxLabel) — so the text
@@ -260,8 +259,8 @@ export function createFocusModeController({
     syncTopbarDetailTitle();
     syncTopbarCollapse();
     els.mapView.classList.remove("is-blur-approx");
-    // Restore the just-unfocused pin with the same transition system used when entering focus.
-    updateMarkerIcons({ animate: options.animateMarkers !== false });
+    // Restore the just-unfocused pin back to its normal icon.
+    updateMarkerIcons();
     if (els.focusApproxLabel) {
       renderFocusApproxLabel("");
     }

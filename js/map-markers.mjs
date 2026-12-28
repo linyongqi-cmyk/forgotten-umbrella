@@ -178,8 +178,11 @@ export function createMapMarkersController({
         if (draggableChanged) {
           existing.setDraggable(draggable);
         }
-        setMarkerVisual(existing, item, { animate: !draggableChanged, force: draggableChanged });
-        existing.setZIndex(markerZIndex(item));
+        setMarkerVisual(existing, item, { force: draggableChanged });
+        const nextZIndex = markerZIndex(item);
+        if (existing.getZIndex() !== nextZIndex) {
+          existing.setZIndex(nextZIndex);
+        }
         return;
       }
 

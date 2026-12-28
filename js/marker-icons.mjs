@@ -39,8 +39,6 @@ export const MARKER_LABELS = {
   "contrib-blurred": { en: "Contributed · Approximate", ja: "投稿・概略地点" },
 };
 
-const MARKER_STATE_TRANSITION_MS = 280;
-
 // Contributed (投稿) umbrellas get their own marker family on the public map so
 // they stand out from the author's own points.
 export function isContributedItem(item) {
@@ -139,27 +137,6 @@ function markerElementMarkup(el, attrs = {}) {
   return new XMLSerializer().serializeToString(clone);
 }
 
-function parseMarkerRgb(value) {
-  const text = String(value || "").trim();
-  const hex = text.match(/^#([0-9a-f]{6})$/i);
-  if (hex) {
-    return {
-      r: Number.parseInt(hex[1].slice(0, 2), 16),
-      g: Number.parseInt(hex[1].slice(2, 4), 16),
-      b: Number.parseInt(hex[1].slice(4, 6), 16),
-    };
-  }
-  const rgb = text.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
-  if (rgb) {
-    return {
-      r: Math.min(Math.max(Number(rgb[1]), 0), 255),
-      g: Math.min(Math.max(Number(rgb[2]), 0), 255),
-      b: Math.min(Math.max(Number(rgb[3]), 0), 255),
-    };
-  }
-  return null;
-}
-
 function markerViewBoxNumbers(viewBox) {
   const nums = String(viewBox || "0 0 24 24").split(/[\s,]+/).map(Number).filter(Number.isFinite);
   return nums.length === 4 ? nums : [0, 0, 24, 24];
@@ -208,10 +185,6 @@ function markerSvgCategoryConfig(settings, category) {
   return settings.categories?.[category] || settings.categories.own;
 }
 
-function markerSvgStateCategoryConfig(config, category) {
-  return config?.categories?.[category] || {};
-}
-
 function markerStateLineColor(stateCat, key) {
   return stateCat.lineColors?.[key] || stateCat.lineColor || "";
 }
@@ -225,14 +198,22 @@ export function createMarkerIconController({
   getMarkerSettings,
   getTheme,
   localize,
-  lerp,
-  easeInOutCubic,
   hasCoordinates,
 }) {
   const markerIconCache = new Map();
+  const rasterIconCache = new Map();
   const MAX_MARKER_ICON_CACHE = 320;
   let cachedSettingsRef = null;
   let cachedSanitizedSettings = null;
+  let prewarmedSettingsRef = null;
+
+  // 允许编辑器直接调用 markerIconCache.clear() 时同步清理离屏位图缓存。
+  const rawCacheClear = markerIconCache.clear.bind(markerIconCache);
+  markerIconCache.clear = () => {
+    rawCacheClear();
+    rasterIconCache.clear();
+    prewarmedSettingsRef = null;
+  };
 
   function flagColorFor(item) {
     return state.editMode && item && FLAG_COLORS[item.editFlag] ? FLAG_COLORS[item.editFlag] : null;
@@ -246,36 +227,19 @@ export function createMarkerIconController({
     return `<span class="${className}" aria-hidden="true">${markerSvgMarkup(cat, { inline: true })}</span>`;
   }
 
-  function mixMarkerColor(from, to, t) {
-    const a = parseMarkerRgb(from);
-    const b = parseMarkerRgb(to);
-    if (!a || !b) {
-      return t < 1 ? from : to;
-    }
-    const channel = (key) => Math.round(lerp(a[key], b[key], t)).toString(16).padStart(2, "0");
-    return `#${channel("r")}${channel("g")}${channel("b")}`;
-  }
-
-  function markerStateDecorationMarkup(parts, fromConfig, toConfig, progress = 1) {
-    if (!fromConfig && !toConfig) {
+  function markerStateDecorationMarkup(parts, stateConfig) {
+    if (!stateConfig) {
       return "";
     }
-    const t = Math.min(Math.max(Number(progress) || 0, 0), 1);
     const center = markerCenterPoint(parts);
     const pieces = [];
-    const fromRing = normalizedMarkerDecoration(fromConfig, "outerRing");
-    const toRing = normalizedMarkerDecoration(toConfig, "outerRing");
-    const ringOpacity = lerp(fromRing.enabled ? fromRing.opacity : 0, toRing.enabled ? toRing.opacity : 0, t);
-    const ringRadius = lerp(fromRing.radius, toRing.radius, t);
-    if (ringRadius > 0 && ringOpacity > 0) {
-      pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${ringRadius}" fill="none" stroke="${escapeHtml(mixMarkerColor(fromRing.color, toRing.color, t))}" stroke-width="${lerp(fromRing.strokeWidth, toRing.strokeWidth, t)}" stroke-opacity="${ringOpacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    const ring = normalizedMarkerDecoration(stateConfig, "outerRing");
+    if (ring.enabled && ring.radius > 0 && ring.opacity > 0) {
+      pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${ring.radius}" fill="none" stroke="${escapeHtml(ring.color)}" stroke-width="${ring.strokeWidth}" stroke-opacity="${ring.opacity}" stroke-linecap="round" stroke-linejoin="round"/>`);
     }
-    const fromDot = normalizedMarkerDecoration(fromConfig, "centerDot");
-    const toDot = normalizedMarkerDecoration(toConfig, "centerDot");
-    const dotOpacity = lerp(fromDot.enabled ? fromDot.opacity : 0, toDot.enabled ? toDot.opacity : 0, t);
-    const dotSize = lerp(fromDot.size, toDot.size, t);
-    if (dotSize > 0 && dotOpacity > 0) {
-      pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${dotSize / 2}" fill="${escapeHtml(mixMarkerColor(fromDot.color, toDot.color, t))}" fill-opacity="${dotOpacity}" stroke="none"/>`);
+    const dot = normalizedMarkerDecoration(stateConfig, "centerDot");
+    if (dot.enabled && dot.size > 0 && dot.opacity > 0) {
+      pieces.push(`<circle cx="${center.x}" cy="${center.y}" r="${dot.size / 2}" fill="${escapeHtml(dot.color)}" fill-opacity="${dot.opacity}" stroke="none"/>`);
     }
     return pieces.join("");
   }
@@ -293,6 +257,9 @@ export function createMarkerIconController({
     }
     cachedSettingsRef = raw;
     cachedSanitizedSettings = sanitizeMarkerSettings(raw);
+    rasterIconCache.clear();
+    prewarmedSettingsRef = null;
+    prewarmMarkerIcons();
     return cachedSanitizedSettings;
   }
 
@@ -306,33 +273,21 @@ export function createMarkerIconController({
     const cat = markerSvgCategoryConfig(settings, category);
     const parts = parseMarkerSvg(markerSvgForCategory(category));
     const stateConfig = markerSvgStateConfig(settings, options.stateKey);
-    const fromCategory = options.fromCategory || category;
-    const fromCat = markerSvgCategoryConfig(settings, fromCategory);
-    const fromStateConfig = options.fromStateKey !== undefined ? markerSvgStateConfig(settings, options.fromStateKey) : stateConfig;
     const stateCat = stateConfig?.categories?.[category] || {};
-    const fromStateCat = markerSvgStateCategoryConfig(fromStateConfig, fromCategory);
-    const transitionT = options.progress === undefined ? 1 : Math.min(Math.max(Number(options.progress) || 0, 0), 1);
     const baseStroke = Math.min(Math.max(Number(settings.strokeWidth) || currentMarkerStrokeWidth(), 0.5), 8);
-    const fromStrokeWidth = baseStroke * (fromStateConfig ? clampNumber(fromStateConfig.strokeMultiplier, 0.2, 4, 1) : 1);
-    const toStrokeWidth = baseStroke * (stateConfig ? clampNumber(stateConfig.strokeMultiplier, 0.2, 4, 1) : 1);
-    const strokeWidth = lerp(fromStrokeWidth, toStrokeWidth, transitionT);
-    const fromRegionOpacityMultiplier = fromStateConfig ? clampNumber(fromStateConfig.regionOpacityMultiplier, 0, 4, 1) : 1;
-    const toRegionOpacityMultiplier = stateConfig ? clampNumber(stateConfig.regionOpacityMultiplier, 0, 4, 1) : 1;
-    const regionOpacityMultiplier = lerp(fromRegionOpacityMultiplier, toRegionOpacityMultiplier, transitionT);
-    const suffix = `${category}-${options.stateKey || "normal"}-${options.fromStateKey || "same"}-${Math.round(transitionT * 100)}-${options.inline ? "inline" : "marker"}-${String(parts.viewBox).replace(/[^0-9a-z_-]/gi, "-")}`;
+    const strokeWidth = baseStroke * (stateConfig ? clampNumber(stateConfig.strokeMultiplier, 0.2, 4, 1) : 1);
+    const regionOpacityMultiplier = stateConfig ? clampNumber(stateConfig.regionOpacityMultiplier, 0, 4, 1) : 1;
+    const suffix = `${category}-${options.stateKey || "normal"}-${options.inline ? "inline" : "marker"}-${String(parts.viewBox).replace(/[^0-9a-z_-]/gi, "-")}`;
     // 待改标点：主体 region1/region2 填不透明白（形成"内部白色"），其余照旧。
     const flagFillRegion = (regionKey) => regionKey === "region1" || regionKey === "region2";
+    const isFlag = Boolean(options.overrideColor);
     const regionMarkup = parts.regions.slice(0, 3).map((el, index) => {
       const regionKey = `region${index + 1}`;
       const baseOpacity = Math.min(Math.max((Number(settings.regionOpacity?.[regionKey]) || 0) * regionOpacityMultiplier, 0), 1);
-      const fromFlag = Boolean(options.fromOverrideColor);
-      const toFlag = Boolean(options.overrideColor);
-      const fromColor = fromFlag ? FLAG_PIN_FILL : options.partColors?.regionColors?.[regionKey] || markerStateRegionColor(fromStateCat, regionKey) || fromCat.regionColors?.[regionKey] || MARKER_COLORS[fromCategory] || MARKER_COLORS.own;
-      const toColor = toFlag ? FLAG_PIN_FILL : options.partColors?.regionColors?.[regionKey] || markerStateRegionColor(stateCat, regionKey) || cat.regionColors?.[regionKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
-      const color = mixMarkerColor(fromColor, toColor, transitionT);
-      const fromOpacity = fromFlag && flagFillRegion(regionKey) ? 1 : baseOpacity;
-      const toOpacity = toFlag && flagFillRegion(regionKey) ? 1 : baseOpacity;
-      const opacity = lerp(fromOpacity, toOpacity, transitionT);
+      const color = isFlag
+        ? FLAG_PIN_FILL
+        : options.partColors?.regionColors?.[regionKey] || markerStateRegionColor(stateCat, regionKey) || cat.regionColors?.[regionKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
+      const opacity = isFlag && flagFillRegion(regionKey) ? 1 : baseOpacity;
       if (opacity <= 0) {
         return "";
       }
@@ -350,11 +305,12 @@ export function createMarkerIconController({
     }).join("");
     const lineMarkup = parts.lines.slice(0, 3).map((el, index) => {
       const lineKey = `line${index + 1}`;
-      const fromColor = options.fromOverrideColor ? FLAG_PIN_OUTLINE : options.partColors?.lineColors?.[lineKey] || markerStateLineColor(fromStateCat, lineKey) || fromCat.lineColors?.[lineKey] || MARKER_COLORS[fromCategory] || MARKER_COLORS.own;
-      const toColor = options.overrideColor ? FLAG_PIN_OUTLINE : options.partColors?.lineColors?.[lineKey] || markerStateLineColor(stateCat, lineKey) || cat.lineColors?.[lineKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
+      const color = isFlag
+        ? FLAG_PIN_OUTLINE
+        : options.partColors?.lineColors?.[lineKey] || markerStateLineColor(stateCat, lineKey) || cat.lineColors?.[lineKey] || MARKER_COLORS[category] || MARKER_COLORS.own;
       return markerElementMarkup(el, {
         fill: "none",
-        stroke: mixMarkerColor(fromColor, toColor, transitionT),
+        stroke: color,
         "stroke-width": strokeWidth,
         "stroke-linecap": "round",
         "stroke-linejoin": "round",
@@ -364,38 +320,104 @@ export function createMarkerIconController({
     const countMarkup = options.countText
       ? `<text x="12" y="9" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="${String(options.countText).length >= 3 ? 4.8 : 6}">${escapeHtml(String(options.countText))}</text>`
       : "";
-    return `<svg xmlns="http://www.w3.org/2000/svg"${sizeAttrs} viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, fromStateConfig, stateConfig, transitionT)}${countMarkup}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg"${sizeAttrs} viewBox="${escapeHtml(String(parts.viewBox))}" fill="none">${regionMarkup}${lineMarkup}${markerStateDecorationMarkup(parts, stateConfig)}${countMarkup}</svg>`;
   }
 
-  function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", transition = null, partColors = null, countText = null) {
+  function lucideMapPinDataUrl(category, overrideColor = null, stateKey = "normal", partColors = null, countText = null) {
     const settings = activeMarkerSettings();
-    const isTransitionFrame = Boolean(transition);
-    let key = "";
-    if (!isTransitionFrame) {
-      key = JSON.stringify({ category, overrideColor, stateKey, partColors, countText, settings });
-      if (markerIconCache.has(key)) {
-        return markerIconCache.get(key);
-      }
+    const key = JSON.stringify({ category, overrideColor, stateKey, partColors, countText, settings });
+    if (markerIconCache.has(key)) {
+      return markerIconCache.get(key);
     }
     const svg = markerSvgMarkup(category, {
       overrideColor,
       stateKey,
-      fromCategory: transition?.fromCategory,
-      fromOverrideColor: transition?.fromFlagColor,
-      fromStateKey: transition?.fromStateKey,
-      progress: transition?.progress,
       partColors,
       countText,
     });
     const url = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-    if (!isTransitionFrame) {
-      if (markerIconCache.size >= MAX_MARKER_ICON_CACHE) {
-        const oldestKey = markerIconCache.keys().next().value;
-        if (oldestKey !== undefined) markerIconCache.delete(oldestKey);
-      }
-      markerIconCache.set(key, url);
+    if (markerIconCache.size >= MAX_MARKER_ICON_CACHE) {
+      const oldestKey = markerIconCache.keys().next().value;
+      if (oldestKey !== undefined) markerIconCache.delete(oldestKey);
     }
+    markerIconCache.set(key, url);
     return url;
+  }
+
+  // Google Maps Canvas 标点（optimized: true）直接切换含 <mask> 的 SVG data URL 时，
+  // 浏览器需异步解码光栅化，会造成点击瞬间闪烁甚至地图静止（模糊标点退出）时整颗消失。
+  // 这里将稳态 SVG 预先在离屏画布光栅化为高分 PNG 并预解码驻留内存，彻底消除异步空窗。
+  function ensureRasterizedIcon(svgUrl) {
+    const existing = rasterIconCache.get(svgUrl);
+    if (existing) {
+      return existing;
+    }
+    if (typeof document === "undefined" || typeof Image === "undefined") {
+      const fallback = { url: svgUrl, ready: true, img: null, promise: Promise.resolve(svgUrl) };
+      rasterIconCache.set(svgUrl, fallback);
+      return fallback;
+    }
+    const entry = { url: svgUrl, ready: false, img: null, promise: null };
+    if (rasterIconCache.size >= MAX_MARKER_ICON_CACHE) {
+      const oldestKey = rasterIconCache.keys().next().value;
+      if (oldestKey !== undefined) rasterIconCache.delete(oldestKey);
+    }
+    rasterIconCache.set(svgUrl, entry);
+
+    entry.promise = new Promise((resolve) => {
+      const svgImg = new Image();
+      svgImg.decoding = "async";
+      let settled = false;
+      const finalize = (finalUrl, keepImg) => {
+        if (settled) return;
+        settled = true;
+        entry.url = finalUrl;
+        entry.img = keepImg;
+        entry.ready = true;
+        resolve(finalUrl);
+      };
+      svgImg.onload = () => {
+        try {
+          const dpr = Math.min(Math.max(Number(window.devicePixelRatio) || 2, 2), 3);
+          const px = Math.round(64 * dpr);
+          const canvas = document.createElement("canvas");
+          canvas.width = px;
+          canvas.height = px;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            finalize(svgUrl, svgImg);
+            return;
+          }
+          ctx.clearRect(0, 0, px, px);
+          ctx.drawImage(svgImg, 0, 0, px, px);
+          const pngUrl = canvas.toDataURL("image/png");
+          const pngImg = new Image();
+          pngImg.decoding = "async";
+          pngImg.onload = () => finalize(pngUrl, pngImg);
+          pngImg.onerror = () => finalize(svgUrl, svgImg);
+          pngImg.src = pngUrl;
+          if (typeof pngImg.decode === "function") {
+            pngImg.decode().then(() => finalize(pngUrl, pngImg)).catch(() => {});
+          }
+        } catch {
+          finalize(svgUrl, svgImg);
+        }
+      };
+      svgImg.onerror = () => finalize(svgUrl, null);
+      svgImg.src = svgUrl;
+    });
+    return entry;
+  }
+
+  function prewarmMarkerIcons() {
+    if (prewarmedSettingsRef === cachedSettingsRef || typeof document === "undefined") {
+      return;
+    }
+    prewarmedSettingsRef = cachedSettingsRef;
+    for (const cat of MARKER_CATEGORIES) {
+      ensureRasterizedIcon(lucideMapPinDataUrl(cat, null, "normal"));
+      ensureRasterizedIcon(lucideMapPinDataUrl(cat, null, "focused"));
+    }
   }
 
   // Explicit, stable z-order for every pin: south pins in front (Google's own
@@ -446,65 +468,32 @@ export function createMarkerIconController({
     return [visual?.stateKey || "normal", visual?.flagColor || "", visual?.category || "own", visual?.hover ? "hover" : "base"].join("|");
   }
 
+  function markerIconSpec(visual, url) {
+    const size = Math.round((visual.hover ? 45 : 40) * markerStateScale(visual.stateKey));
+    return {
+      url,
+      scaledSize: new google.maps.Size(size, size),
+      anchor: new google.maps.Point(size / 2, size - 2),
+    };
+  }
+
   function markerIcon(visualOrState = "normal", flagColor = "", category = "own") {
     const visual = typeof visualOrState === "object"
       ? visualOrState
       : { stateKey: visualOrState || "normal", flagColor: flagColor || "", category, hover: false };
-    // Colour by category, using lucide map-pin for the public marker shape.
     const color = visual.flagColor || null;
-    const size = Math.round((visual.hover ? 45 : 40) * markerStateScale(visual.stateKey));
-    return {
-      url: lucideMapPinDataUrl(visual.category, color, visual.stateKey, null, visual.partColors || null, visual.countText || null),
-      scaledSize: new google.maps.Size(size, size),
-      anchor: new google.maps.Point(size / 2, size - 2),
-    };
-  }
-
-  function markerTransitionIcon(fromVisual, toVisual, progress) {
-    const t = Math.min(Math.max(Number(progress) || 0, 0), 1);
-    const fromScale = markerStateScale(fromVisual.stateKey);
-    const toScale = markerStateScale(toVisual.stateKey);
-    const baseFrom = fromVisual.hover ? 45 : 40;
-    const baseTo = toVisual.hover ? 45 : 40;
-    const size = Math.round(lerp(baseFrom * fromScale, baseTo * toScale, t));
-    return {
-      url: lucideMapPinDataUrl(toVisual.category, toVisual.flagColor || null, toVisual.stateKey, {
-        fromCategory: fromVisual.category,
-        fromFlagColor: fromVisual.flagColor || null,
-        fromStateKey: fromVisual.stateKey,
-        progress: t,
-      }),
-      scaledSize: new google.maps.Size(size, size),
-      anchor: new google.maps.Point(size / 2, size - 2),
-    };
+    const svgUrl = lucideMapPinDataUrl(visual.category, color, visual.stateKey, visual.partColors || null, visual.countText || null);
+    // 集合/聚合数字标点使用 optimized:false DOM 渲染，直接走 SVG；普通标点优先使用预光栅化 PNG。
+    const resolvedUrl = visual.countText ? svgUrl : ensureRasterizedIcon(svgUrl).url;
+    return markerIconSpec(visual, resolvedUrl);
   }
 
   function stopMarkerIconAnimation(id) {
-    const animation = state.markerIconAnimations.get(id);
-    if (animation) {
-      cancelAnimationFrame(animation.frame);
+    const pending = state.markerIconAnimations.get(id);
+    if (pending) {
+      pending.cancelled = true;
       state.markerIconAnimations.delete(id);
     }
-  }
-
-  function animateMarkerVisual(marker, id, fromVisual, toVisual) {
-    const started = performance.now();
-    const animation = { frame: 0, toVisual, pendingVisual: null };
-    const step = (now) => {
-      const t = Math.min((now - started) / MARKER_STATE_TRANSITION_MS, 1);
-      marker.setIcon(markerTransitionIcon(fromVisual, toVisual, easeInOutCubic(t)));
-      if (t < 1) {
-        animation.frame = requestAnimationFrame(step);
-        state.markerIconAnimations.set(id, animation);
-        return;
-      }
-      state.markerIconAnimations.delete(id);
-      const finalVisual = animation.pendingVisual || toVisual;
-      marker.setIcon(markerIcon(finalVisual));
-      state.markerVisualStates.set(id, finalVisual);
-    };
-    animation.frame = requestAnimationFrame(step);
-    state.markerIconAnimations.set(id, animation);
   }
 
   function setMarkerVisual(marker, item, options = {}) {
@@ -514,30 +503,29 @@ export function createMarkerIconController({
     const id = item.id;
     const next = markerVisualForItem(item, options);
     const prev = state.markerVisualStates.get(id);
-    const running = state.markerIconAnimations.get(id);
-    if (running && !options.force) {
-      const target = running.toVisual;
-      const sameMainState =
-        target &&
-        target.stateKey === next.stateKey &&
-        target.flagColor === next.flagColor &&
-        target.category === next.category;
-      if (sameMainState) {
-        running.pendingVisual = next;
-        return;
-      }
-    }
     const same = prev && markerVisualSignature(prev) === markerVisualSignature(next);
     if (same && !options.force) {
       return;
     }
     stopMarkerIconAnimation(id);
-    if (!options.animate || !prev || options.force) {
-      marker.setIcon(markerIcon(next));
+    const svgUrl = lucideMapPinDataUrl(next.category, next.flagColor || null, next.stateKey);
+    const raster = ensureRasterizedIcon(svgUrl);
+    if (raster.ready) {
+      marker.setIcon(markerIconSpec(next, raster.url));
       state.markerVisualStates.set(id, next);
       return;
     }
-    animateMarkerVisual(marker, id, prev, next);
+    // 目标图标尚未完成离屏预光栅化与解码时，先保持旧图标不闪空，就绪后一次性切换。
+    const pending = { cancelled: false };
+    state.markerIconAnimations.set(id, pending);
+    raster.promise.then((resolvedUrl) => {
+      if (pending.cancelled || state.markers.get(id) !== marker || !marker.getMap()) {
+        return;
+      }
+      state.markerIconAnimations.delete(id);
+      marker.setIcon(markerIconSpec(next, resolvedUrl));
+      state.markerVisualStates.set(id, next);
+    });
   }
 
   function updateMarkerIcons(options = {}) {
@@ -545,8 +533,11 @@ export function createMarkerIconController({
       const item = state.umbrellas.find((entry) => entry.id === id);
       if (item) {
         setMarkerVisual(marker, item, options);
+        const nextZIndex = markerZIndex(item);
+        if (marker.getZIndex() !== nextZIndex) {
+          marker.setZIndex(nextZIndex);
+        }
       }
-      marker.setZIndex(markerZIndex(item));
     });
   }
 
