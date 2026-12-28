@@ -1,4 +1,4 @@
-const CACHE_NAME = "forgotten-umbrella-v876";
+const CACHE_NAME = "forgotten-umbrella-v877";
 const ASSETS = [
   ".",
   "index.html",
@@ -20,8 +20,10 @@ const ASSETS = [
   "js/geo-navigation.mjs",
   "js/lightbox.mjs",
   "js/map-camera.mjs",
+  "js/map-controls-panel.mjs",
   "js/map-legend-hint.mjs",
   "js/map-markers.mjs",
+  "js/app-events.mjs",
   "js/search-popover.mjs",
   "js/blur-adjust.mjs",
   "js/record-format.mjs",
