@@ -1,3 +1,8 @@
+## 2026-12-29（Antigravity）拆出地图标点与集合聚合模块 js/map-markers.mjs（v875）
+
+- 将 `app.js` 中 780 余行地图标点渲染、手工集合展开/收起、缩放自动聚合与相关过渡动画抽离为独立模块 `js/map-markers.mjs`（`createMapMarkersController`），并将对应依赖与常量迁入该模块，`app.js` 体积由 3,505 行缩减至约 2,750 行，行为逻辑保持完全不变。
+- 同步登记 `js/map-markers.mjs` 到上线白名单（`scripts/public-files.cjs`）与离线缓存（`sw.js`），前端版本号升至 `v875`。
+
 ## 2026-12-29（Antigravity）清理历史遗留僵尸样式与死代码（v874）
 
 - 清理 7 个样式表中已废弃旧界面的 770 余行僵尸 CSS：公开前台移除旧版对话弹窗（`.dlg-modal*`）、旧版档案分组卡片（`.archive-group*`）与旧排序箭头（`.sort-arrow`）样式（`styles/01-base-welcome-map.css`、`styles/03-archive-about.css`、`styles/04-theme-polish.css`、`styles/05-motion-topbar.css`）；本地编辑器移除旧版右侧图文列表与旧预览行内布局样式（`styles/editor/01-toolbar-forms.css`、`styles/editor/02-panels-preview.css`、`styles/editor/03-layout-skeleton.css`）。

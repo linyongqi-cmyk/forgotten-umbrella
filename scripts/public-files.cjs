@@ -22,6 +22,7 @@ const publicFiles = new Set([
   "js/geo-navigation.mjs",
   "js/lightbox.mjs",
   "js/map-legend-hint.mjs",
+  "js/map-markers.mjs",
   "js/map-styles.mjs",
   "js/marker-groups.mjs",
   "js/marker-icons.mjs",
