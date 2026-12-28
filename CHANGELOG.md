@@ -1,3 +1,8 @@
+## 2026-12-29（Antigravity）拆出地图镜头与详情聚焦模块 js/map-camera.mjs、js/focus-mode.mjs（v876）
+
+- 完成方案 A 第 2 阶段：按子模块 300～600 行标准，将 `app.js` 中的地图镜头动画/聚焦模糊遮罩/坐标投影换算/手机手势提示抽为 `js/map-camera.mjs`，将详情聚焦进出控制/重新居中/地图交互收起/手机端防误触手势抽为 `js/focus-mode.mjs`，`app.js` 体积由 2,748 行进一步瘦身至约 2,080 行，所有行为逻辑保持不变。
+- 同步登记两个新模块到上线白名单（`scripts/public-files.cjs`）与离线缓存（`sw.js`），前端版本号升至 `v876`。
+
 ## 2026-12-29（Antigravity）拆出地图标点与集合聚合模块 js/map-markers.mjs（v875）
 
 - 将 `app.js` 中 780 余行地图标点渲染、手工集合展开/收起、缩放自动聚合与相关过渡动画抽离为独立模块 `js/map-markers.mjs`（`createMapMarkersController`），并将对应依赖与常量迁入该模块，`app.js` 体积由 3,505 行缩减至约 2,750 行，行为逻辑保持完全不变。
