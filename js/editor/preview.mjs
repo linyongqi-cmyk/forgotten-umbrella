@@ -11,7 +11,6 @@ export function createEditorPreviewController({
   renderFocusHeader,
   renderFocusInfo,
   renderFocusArticle,
-  renderFlow,
   markEditorDirty,
 }) {
   // Build a draft item from the editor's CURRENT (unsaved) field values so the
@@ -149,7 +148,6 @@ export function createEditorPreviewController({
         if (target < 0 || target >= editor.flow.length) return;
         const [moved] = editor.flow.splice(idx, 1);
         editor.flow.splice(target, 0, moved);
-        renderFlow();
         renderEditorPreview();
         renderSortPopover();
         markEditorDirty();
@@ -184,7 +182,6 @@ export function createEditorPreviewController({
       ta.addEventListener("input", () => {
         if (lang === "en") block.textEn = ta.value;
         else block.textJa = ta.value;
-        renderFlow();
         markEditorDirty();
       });
     } else if (block.kind === "dialogue") {
@@ -202,7 +199,6 @@ export function createEditorPreviewController({
       wrap.querySelectorAll(".editor-inline-speaker").forEach((sel) => {
         sel.addEventListener("change", () => {
           lines[Number(sel.dataset.lineIdx)].speaker = sel.value;
-          renderFlow();
           markEditorDirty();
         });
       });
@@ -211,14 +207,12 @@ export function createEditorPreviewController({
           const li = Number(inp.dataset.lineIdx);
           if (lang === "en") lines[li].en = inp.value;
           else lines[li].ja = inp.value;
-          renderFlow();
           markEditorDirty();
         });
       });
       wrap.querySelectorAll("[data-del-line]").forEach((btn) => {
         btn.addEventListener("click", () => {
           lines.splice(Number(btn.dataset.delLine), 1);
-          renderFlow();
           renderEditorPreview();
           markEditorDirty();
         });
@@ -234,14 +228,12 @@ export function createEditorPreviewController({
     wrap.querySelector("[data-inline-add-line]")?.addEventListener("click", () => {
       block.lines = block.lines || [];
       block.lines.push({ speaker: "sender", ja: "", en: "" });
-      renderFlow();
       renderEditorPreview();
       markEditorDirty();
     });
     wrap.querySelector("[data-inline-delete]")?.addEventListener("click", () => {
       editor.flow.splice(flowIdx, 1);
       editor.inlineEditIdx = null;
-      renderFlow();
       renderEditorPreview();
       markEditorDirty();
     });

@@ -87,9 +87,6 @@ export function createFlowUnitsController({
     editor.flow = flow;
   }
 
-  // 旧隐藏图文列表已由左侧实时预览原地编辑接管，保留空函数兼容既有调用点。
-  function renderFlow() {}
-
   // 内容变更后标记未保存并刷新左侧实时预览（供裁剪弹窗等调用）。
   function afterFlowEdit() {
     markEditorDirty();
@@ -259,7 +256,6 @@ export function createFlowUnitsController({
   return {
     photoItem,
     buildFlow,
-    renderFlow,
     afterFlowEdit,
     getEditorCountValue,
     syncUnitsToCount,

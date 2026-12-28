@@ -204,11 +204,3 @@ export async function removeEmptyDirsUpTo(startDir, stopRoot) {
 export async function rebuildDatabase() {
   await execFileAsync(process.execPath, [buildScript], { cwd: rootDir });
 }
-
-export async function rewriteAndRebuild(recordPath) {
-  const record = await readRecordFile(recordPath);
-  const merged = await mergeRecordMediaWithFolder(recordPath, record);
-  await writeFileAtomic(recordPath, stringifyRecordWithComments(merged), "utf8");
-  await rebuildDatabase();
-  return merged;
-}

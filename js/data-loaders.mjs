@@ -124,10 +124,6 @@ export const MARKER_CATEGORY_KEYS = ["own", "own-title", "contrib", "contrib-sto
 export const MARKER_STATE_KEYS = ["focused"];
 export const MARKER_LINE_KEYS = ["line1", "line2", "line3"];
 export const MARKER_REGION_KEYS = ["region1", "region2", "region3"];
-export const MARKER_STATE_LABELS = {
-  listSelected: "展开列表选中状态",
-  focused: "点击后聚焦状态",
-};
 export const MARKER_STATE_SHORT_LABELS = {
   listSelected: "列表选中",
   focused: "聚焦",

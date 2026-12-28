@@ -44,7 +44,7 @@ function escapeHtml(str) {
  * Collect untranslated items from the current editor state.
  */
 function collectUntranslatedItems(deps) {
-  const { editor, state, collectLevelsForSave, getEditorCountValue, renderFlow, renderEditorUnits, markDirty } = deps;
+  const { editor, state, collectLevelsForSave, getEditorCountValue, renderEditorUnits, markDirty } = deps;
   const items = [];
   const context = {};
 
@@ -218,12 +218,10 @@ function collectUntranslatedItems(deps) {
         enMode: "ja-to-en",
         applyJa(next) {
           item.textJa = next;
-          renderFlow();
           markDirty();
         },
         applyEn(next) {
           item.textEn = next;
-          renderFlow();
           markDirty();
         },
       });
@@ -243,12 +241,10 @@ function collectUntranslatedItems(deps) {
           enMode: "dialogue",
           applyJa(next) {
             ln.ja = next;
-            renderFlow();
             markDirty();
           },
           applyEn(next) {
             ln.en = next;
-            renderFlow();
             markDirty();
           },
         });
@@ -266,7 +262,6 @@ function collectUntranslatedItems(deps) {
           source: title,
           apply(next) {
             item.title = next;
-            renderFlow();
             markDirty();
           },
         });

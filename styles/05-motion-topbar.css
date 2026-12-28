@@ -629,23 +629,6 @@ body.view-archive .topbar-left .archive-topbar-tools {
     transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.topbar-left .archive-topbar-btn .sort-arrow {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 2px;
-  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.topbar-left .archive-topbar-btn .sort-arrow svg {
-  width: 13px;
-  height: 13px;
-  stroke-width: var(--icon-stroke, 1.7);
-}
-
-.topbar-left .archive-topbar-btn .sort-arrow.is-asc {
-  transform: rotate(180deg);
-}
-
 .topbar-left .archive-topbar-btn:active {
   transform: scale(0.96);
 }

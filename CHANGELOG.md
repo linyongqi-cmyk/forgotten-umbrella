@@ -1,3 +1,8 @@
+## 2026-12-29（Antigravity）清理历史遗留僵尸样式与死代码（v874）
+
+- 清理 7 个样式表中已废弃旧界面的 770 余行僵尸 CSS：公开前台移除旧版对话弹窗（`.dlg-modal*`）、旧版档案分组卡片（`.archive-group*`）与旧排序箭头（`.sort-arrow`）样式（`styles/01-base-welcome-map.css`、`styles/03-archive-about.css`、`styles/04-theme-polish.css`、`styles/05-motion-topbar.css`）；本地编辑器移除旧版右侧图文列表与旧预览行内布局样式（`styles/editor/01-toolbar-forms.css`、`styles/editor/02-panels-preview.css`、`styles/editor/03-layout-skeleton.css`）。
+- 移除本地编辑器历史遗留空壳函数 `renderFlow()` 及其全部空调用（`js/editor/flow-units.mjs`、`js/editor/preview.mjs`、`js/editor-translate.mjs`、`editor.js`），同步删除零引用导出 `MARKER_STATE_LABELS`（`js/data-loaders.mjs`）与 `rewriteAndRebuild`（`scripts/editor-api/shared.mjs`）；前端版本号升至 `v874`。
+
 ## 2026-12-25（Antigravity）本地编辑按钮移至右上角比例尺下方，进出编辑模式增加屏幕中央轻提示（v873）
 
 - 将本地「编辑模式」切换钮从底部工具栏迁出，与右上角缩放比例尺（`#scale-readout`）组合为贴边迷你角标组 `.local-corner-tools`（`editor.js`、`styles/editor/01-toolbar-forms.css`、`styles/editor/03-layout-skeleton.css`、`styles/03-archive-about.css`）：编辑按钮紧贴比例尺正下方、迷你 20px 高、11px Lucide 铅笔图标（线宽绑 `--icon-stroke`），激活态高亮暖红；非编辑态彻底隐藏底部 `.editor-toolbar`，顺带清理此前本机避让底部圆钮的多余样式（`styles/editor/04-cards-dock.css`）。

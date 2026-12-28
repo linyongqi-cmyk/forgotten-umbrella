@@ -66,8 +66,7 @@ label {
 
 /* 2. 全站悬浮面板统一 23px 圆角与定位 */
 
-.map-filter-panel,
-.dlg-modal-card {
+.map-filter-panel {
   border-radius: 23px;
 }
 

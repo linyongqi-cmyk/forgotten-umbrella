@@ -915,13 +915,6 @@ body.view-map .view-tabs {
   letter-spacing: 0;
 }
 
-/* ↑ / ↓ marker appended to the 时间 sort button when it is active. */
-
-.sort-arrow:not(:empty) {
-  display: inline-block;
-  font-size: 12px;
-}
-
 .map-stage {
   position: fixed;
   inset: 0;

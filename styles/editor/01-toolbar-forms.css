@@ -1600,15 +1600,6 @@ body.edit-mode .map-stage {
   overflow-y: auto;
 }
 
-/* Collapsed content paragraph (item 6) — fold a long block down to a peek. */
-
-.editor-block textarea.is-collapsed {
-  field-sizing: fixed;
-  height: 2.6em;
-  min-height: 0;
-  overflow-y: hidden;
-}
-
 /* Source toggle (自己拍 / 投稿) + contributed-only checkboxes: keep the radio
    and checkbox inputs at their natural size instead of the 100%-wide default. */
 

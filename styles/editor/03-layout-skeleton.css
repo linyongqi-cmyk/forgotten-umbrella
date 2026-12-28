@@ -648,34 +648,6 @@ div[aria-label="文案編集"] {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
-.editor-preview-content-row {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #dddddd;
-}
-
-.editor-preview-content-head {
-  font-size: 12px;
-  font-weight: 500;
-  color: #555552;
-  margin-bottom: 10px;
-}
-
-.editor-preview .editor-flow-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.editor-preview .editor-flow-actions > button,
-.editor-preview .editor-flow-actions > label {
-  justify-content: center;
-  text-align: center;
-  padding: 6px 4px;
-  font-size: 11px;
-}
-
 .editor-preview-sort-btn {
   display: inline-flex;
   align-items: center;
@@ -876,12 +848,7 @@ div[aria-label="文案編集"] {
 }
 }
 
-/* 14. 第3阶段：段落/对话点击原地编辑样式 + 隐藏旧卡片列表 */
-
-.editor-preview .editor-preview-content-head,
-.editor-preview .editor-flow {
-  display: none;
-}
+/* 14. 第3阶段：段落/对话点击原地编辑样式 */
 
 .editor-preview-editable {
   border-radius: 8px;
@@ -1158,34 +1125,6 @@ div[aria-label="文案編集"] {
 .editor-preview .focus-photo img,
 .editor-preview .editor-preview-cover img {
   cursor: default;
-}
-
-.editor-preview-media-meta {
-  margin: 8px 0 12px;
-}
-
-.editor-meta-title {
-  font-size: 11px;
-  font-weight: 500;
-  color: #444442;
-}
-
-.editor-meta-inline-row {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.editor-meta-inline-row input {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid #e0e0dc;
-  border-radius: 7px;
-  background: #fbfbfa;
-  color: #202020;
-  font-size: 11px;
-  min-width: 0;
 }
 
 .editor-img-bubble-wrap {

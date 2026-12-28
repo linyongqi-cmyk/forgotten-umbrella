@@ -329,14 +329,12 @@ const {
   renderFocusHeader,
   renderFocusInfo,
   renderFocusArticle,
-  renderFlow: () => renderFlow(),
   markEditorDirty,
 });
 
 const {
   photoItem,
   buildFlow,
-  renderFlow,
   afterFlowEdit,
   getEditorCountValue,
   syncUnitsToCount,
@@ -863,7 +861,6 @@ function setupEditor() {
       showEditorToast,
       collectLevelsForSave,
       getEditorCountValue,
-      renderFlow,
       renderEditorUnits,
       markDirty: () => {
         markEditorDirty();
@@ -987,7 +984,6 @@ function setupEditor() {
     editor.flow.push({ kind: "text", textJa: "", textEn: "" });
     editor.inlineEditIdx = editor.flow.length - 1;
     editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderFlow();
     renderEditorPreview();
     markEditorDirty();
     editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
@@ -997,7 +993,6 @@ function setupEditor() {
     editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
     editor.inlineEditIdx = editor.flow.length - 1;
     editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderFlow();
     renderEditorPreview();
     markEditorDirty();
     editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
@@ -1027,7 +1022,6 @@ function setupEditor() {
     } else if (inp.dataset.bubbleField === "time") {
       block.timeOverride = inp.value;
     }
-    renderFlow();
     markEditorDirty();
   });
   editor.previewInner.addEventListener("change", (event) => {
@@ -1050,7 +1044,6 @@ function setupEditor() {
         });
         block.role = "primary";
         delete block.showBorder;
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "weather") {
@@ -1058,23 +1051,19 @@ function setupEditor() {
         if (block.showWeather && !block.weather && block.id) {
           fetchWeatherForMedia(block.id);
         }
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-file") {
         block.showFileName = block.showFileName !== true;
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-time") {
         block.showTime = block.showTime !== true;
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-border") {
         if (block.role === "primary") return;
         block.showBorder = block.showBorder === false ? true : false;
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "toggle-title") {
@@ -1083,7 +1072,6 @@ function setupEditor() {
         if (!block._showTitle) {
           block.title = "";
         }
-        renderFlow();
         renderEditorPreview();
         markEditorDirty();
       } else if (action === "crop") {
@@ -1756,7 +1744,6 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
   editor.umbrellaCheck.checked = showUmbrella;
   editor.umbrellaBody.hidden = !showUmbrella;
   buildFlow(raw);
-  renderFlow();
   updateCoordReadout(raw);
   renderEditorPreview();
   if (editor.preview) editor.preview.scrollTop = 0;

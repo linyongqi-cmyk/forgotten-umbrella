@@ -584,43 +584,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 
 /* Edit button (top-right) — only visible in local edit mode. */
 
-.archive-group {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  /* Light: soft white panel. Dark: a faint near-black tint instead of the old
-     translucent white, which read as an ugly mid-gray over the dark canvas. */
-  background: light-dark(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.045));
-  overflow: hidden;
-}
-
-.archive-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-}
-
-.archive-group-header h3,
-.archive-group-header p {
-  margin: 0;
-}
-
-/* 用户 v159：条数「58 item」放到地址右边（原来在标题下方一行）。 */
-
-.archive-group-header > div {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.archive-group-header p {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.archive-group-toggle,
 .archive-plain-group-toggle {
   display: grid;
   place-items: center;
@@ -636,7 +599,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 /* 用户 T9: a thin, minimal chevron matching the "back to map" icon (was a mismatched
    —/▾ glyph pair). */
 
-.archive-group-toggle svg,
 .archive-plain-group-toggle svg {
   width: 18px;
   height: 18px;
@@ -645,19 +607,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
   stroke-width: var(--icon-stroke, 1.7);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.archive-group-body {
-  padding: 0 18px 18px;
-}
-
-.archive-group-body .archive-group {
-  margin-top: 12px;
-  background: transparent;
-}
-
-.archive-group.is-collapsed .archive-group-body {
-  display: none;
 }
 
 .archive-plain-group {
@@ -1872,11 +1821,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
     gap: 8px;
   }
 
-  .archive-group-header {
-    /* 保持横排：月份/条数在左，折叠箭头始终在右（用户）——之前竖排把箭头挤到了标题下方。 */
-    align-items: center;
-  }
-
   /* 统计表：手机端字号 12px、紧凑内边距，数字等宽对齐，宽表在 .stats-table-wrap 内部横向滚。 */
   .stats-table {
     font-size: 12px;
@@ -1901,110 +1845,6 @@ body.view-map.is-focus-sheet-raised .nav-toggle {
 
 .map-filter-panel button {
   font-family: inherit;
-}
-
-.dlg-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1600;
-  display: grid;
-  place-items: center;
-  background: rgba(20, 20, 20, 0.35);
-  padding: 20px;
-}
-
-.dlg-modal-card {
-  width: min(640px, 94vw);
-  max-height: 82vh;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #d5d5d2;
-  background: #fbfbfa;
-  color: #202020;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-}
-
-.dlg-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid #e4e4e1;
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.dlg-modal-head-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.dlg-modal-add,
-.dlg-modal-done {
-  padding: 4px 12px;
-  border: 1px solid #d5d5d2;
-  background: #ffffff;
-  color: #202020;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.dlg-modal-done {
-  background: #202020;
-  border-color: #202020;
-  color: #ffffff;
-}
-
-.dlg-modal-body {
-  padding: 12px 14px;
-  overflow-y: auto;
-  display: grid;
-  gap: 10px;
-}
-
-.dlg-modal-line {
-  padding: 10px;
-  border: 1px solid #e2e2df;
-  background: #ffffff;
-  display: grid;
-  gap: 8px;
-}
-
-.dlg-modal-line-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.dlg-modal-line-actions {
-  display: flex;
-  gap: 4px;
-}
-
-.dlg-modal-line-actions button {
-  width: 24px;
-  height: 24px;
-  border: 1px solid #d5d5d2;
-  background: #fbfbfa;
-  color: #202020;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.dlg-modal-line-inputs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.dlg-modal-line-inputs textarea {
-  min-height: 64px;
-  padding: 6px 8px;
-  border: 1px solid #d8d8d5;
-  font: inherit;
-  font-size: 12px;
-  resize: vertical;
 }
 
 /* Detail-page article photos (in the scrollable focus panel) */
