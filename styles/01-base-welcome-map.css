@@ -55,6 +55,16 @@
   box-sizing: border-box;
 }
 
+/* 移动端交互元素使用 touch-action: manipulation，原生禁用双击放大而不吞快速连点 click。 */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 html,
 body {
   min-height: 100%;

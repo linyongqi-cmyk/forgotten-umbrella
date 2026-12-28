@@ -548,6 +548,9 @@ export function createFocusContentController({
     state.focusMediaList = getExpandableMedia(item);
 
     els.focusPanel?.classList.add("is-loading");
+    // 切到另一把伞时先收起上一把可能展开着的 (i) 图片信息浮层。
+    els.focusPanel?.querySelectorAll(".focus-overlay-info.is-open").forEach((el) => el.classList.remove("is-open"));
+    els.focusPanel?.querySelectorAll("[aria-expanded='true']").forEach((btn) => btn.setAttribute("aria-expanded", "false"));
     reserveFocusCoverFrame(cover);
     els.focusImage.src = cover?.src || item.image;
     els.focusImage.alt = localize(item.title) || item.id;

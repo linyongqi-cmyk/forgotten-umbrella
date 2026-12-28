@@ -55,6 +55,15 @@ export function createArchiveRenderer({
     renderArchiveSecondary(fieldwork);
 
     const toolbarEl = document.getElementById("archive-own-toolbar");
+    if (typeToolbarHeightTimer && mode !== "type") {
+      clearTimeout(typeToolbarHeightTimer);
+      typeToolbarHeightTimer = 0;
+    }
+    if (toolbarEl && mode !== "type") {
+      toolbarEl.style.height = "";
+      toolbarEl.style.transition = "";
+      toolbarEl.style.overflow = "";
+    }
     const wasTypeLayout = Boolean(toolbarEl?.classList.contains("is-type-layout"));
     const prevToolbarHeight = wasTypeLayout && mode === "type" ? toolbarEl.getBoundingClientRect().height : 0;
     toolbarEl?.classList.toggle("is-type-layout", mode === "type");
@@ -115,7 +124,8 @@ export function createArchiveRenderer({
       });
       return;
     }
-    els.archiveContent.innerHTML = groups.map((group) => renderMobilePlaceGroup(group)).join("");
+    const orderedMobileGroups = sortPlaceGroups(groups);
+    els.archiveContent.innerHTML = orderedMobileGroups.map((group) => renderMobilePlaceGroup(group)).join("");
     bindMobilePlaceGroupToggles(els.archiveContent, renderArchive);
   }
 

@@ -94,14 +94,17 @@ export function createFocusSheetController({
   }
 
   let sheetScrollHintTimer = 0;
+  let sheetReturnTimer = 0;
 
-  function setSheetState(next) {
+  function setSheetState(next, { skipReturnFade = false } = {}) {
     const panel = els.focusPanel;
     if (!panel) return;
-    const returningFromFadedDrag = next === "peek" && panel.style.opacity && panel.style.opacity !== "1";
-    if (returningFromFadedDrag) {
-      panel.classList.add("is-sheet-returning");
+    if (sheetReturnTimer) {
+      window.clearTimeout(sheetReturnTimer);
+      sheetReturnTimer = 0;
     }
+    const returningFromFadedDrag = !skipReturnFade && next === "peek" && panel.style.opacity && panel.style.opacity !== "1";
+    panel.classList.toggle("is-sheet-returning", Boolean(returningFromFadedDrag));
     panel.classList.remove("is-sheet-dragging", "is-sheet-exiting");
     panel.style.height = "";
     panel.style.transform = "";
@@ -117,7 +120,10 @@ export function createFocusSheetController({
       setFocusSheetRaised(false);
     }
     if (returningFromFadedDrag) {
-      window.setTimeout(() => panel.classList.remove("is-sheet-returning"), sheetTuning.sheetSnapMs + 80);
+      sheetReturnTimer = window.setTimeout(() => {
+        sheetReturnTimer = 0;
+        panel.classList.remove("is-sheet-returning");
+      }, sheetTuning.sheetSnapMs + 80);
     }
     requestAnimationFrame(updateFocusScrollHint);
     window.clearTimeout(sheetScrollHintTimer);
@@ -203,7 +209,7 @@ export function createFocusSheetController({
     panel.style.opacity = "0";
     sheetExitTimer = window.setTimeout(() => {
       sheetExitTimer = 0;
-      setSheetState("peek");
+      setSheetState("peek", { skipReturnFade: true });
       closeFocusMode({ resetZoom: true });
     }, sheetTuning.sheetExitMs);
   }

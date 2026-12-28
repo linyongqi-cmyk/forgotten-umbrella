@@ -32,6 +32,7 @@ export function createMapMarkersController({
   getSiteSettings,
   ensureSiteSettings,
   getLocalEditor,
+  getMapLegendHint,
   filteredUmbrellas,
   persistSiteSettings,
   activeMarkerSettings,
@@ -218,6 +219,18 @@ export function createMapMarkersController({
         // editor and wipe the just-dragged coordinates.
         if (performance.now() < (state.suppressMarkerClickUntil || 0)) {
           return;
+        }
+        // 若集合正在播放收起动画，立即中止并恢复成员标点位置与不透明度，避免被拖回中心。
+        if (state.markerGroupCollapsing || state.markerGroupBurstFrame) {
+          cancelMarkerGroupBurstAnimation();
+          state.markers.forEach((m, markerId) => {
+            const entry = state.umbrellas.find((u) => u.id === markerId);
+            if (entry && hasCoordinates(entry)) {
+              const displayPos = (state.editMode && state.pendingCoords[markerId]) || entry.coordinates;
+              m.setPosition(displayPos);
+            }
+            m.setOpacity(1);
+          });
         }
         closeMobileMapMenus();
         closeMapSearchPopover();
@@ -443,8 +456,9 @@ export function createMapMarkersController({
       event.domEvent?.stopPropagation?.();
       closeMobileMapMenus();
       closeMapSearchPopover();
-      if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode({ reason: "group-expand" });
+      if (els.mapView?.classList.contains("is-focus-mode")) closeFocusMode();
       collapseExpandedMarkerGroups();
+      getMapLegendHint()?.onContextChange();
       const currentGroup = marker.autoClusterData;
       const mapRect = els.mapCanvas.getBoundingClientRect();
       const screenPoints = flattenAutoGroupEntities(currentGroup)
@@ -661,6 +675,7 @@ export function createMapMarkersController({
     els.focusBlur?.style.setProperty("--fb-tint", "rgba(255, 255, 255, 0.5)");
     const legacyName = state.umbrellas.find((item) => item.markerGroupId === groupId)?.markerGroupName || "";
     renderFocusApproxLabel(siteMarkerGroupName(groupId, legacyName, settings, "en"), { preview, pending });
+    getMapLegendHint()?.onContextChange();
     getLocalEditor()?.renderMarkerGroupSettingsControl();
   }
 
@@ -678,6 +693,7 @@ export function createMapMarkersController({
     ["--fb-blur", "--fb-radius", "--fb-feather", "--fb-veil", "--fb-tint"].forEach((name) => {
       els.focusBlur?.style.removeProperty(name);
     });
+    getMapLegendHint()?.onContextChange();
     getLocalEditor()?.renderMarkerGroupSettingsControl();
   }
 
@@ -792,6 +808,13 @@ export function createMapMarkersController({
     const expandedGroupId = state.markerGroupExpanded.values().next().value || null;
     if (!expandedGroupId) {
       applyExpandedMarkerGroupAction({ type: "map-interaction", interactionType: "click" });
+      return;
+    }
+    // 正在聚焦查看该集合内的某把伞时，点击空白地图应保持集合展开，不把清晰圆中的标点收起。
+    const focusedItem = els.mapView?.classList.contains("is-focus-mode")
+      ? state.umbrellas.find((entry) => entry.id === state.focusMarkerId || entry.id === state.selectedId)
+      : null;
+    if (focusedItem && markerGroupIdForSelection(focusedItem, state.umbrellas) === expandedGroupId) {
       return;
     }
     if (!animate) {

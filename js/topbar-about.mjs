@@ -592,8 +592,9 @@ export function createTopbarAboutController({
           closeFocusMode({ resetZoom: false, reason: "view-change" });
         }
 
-        const changedView = !tab.classList.contains("is-active");
-        const prevView = changedView ? Array.from(els.views).find((s) => s.classList.contains("is-active")) : null;
+        const targetViewEl = document.getElementById(`${view}-view`);
+        const prevView = Array.from(els.views).find((s) => s.classList.contains("is-active"));
+        const switchingActualView = Boolean(prevView && prevView !== targetViewEl);
         applyExpandedMarkerGroupAction({ type: "view-change" });
         if (viewLeaveTimer) {
           clearTimeout(viewLeaveTimer);
@@ -602,7 +603,7 @@ export function createTopbarAboutController({
         els.views.forEach((section) => section.classList.remove("is-leaving"));
         els.tabs.forEach((item) => item.classList.toggle("is-active", item === tab));
         els.views.forEach((section) => section.classList.toggle("is-active", section.id === `${view}-view`));
-        if (prevView && (prevView.id === "archive-view" || prevView.id === "about-view")) {
+        if (switchingActualView && (prevView.id === "archive-view" || prevView.id === "about-view")) {
           prevView.classList.add("is-leaving");
           viewLeaveTimer = setTimeout(() => {
             prevView.classList.remove("is-leaving");
@@ -618,7 +619,7 @@ export function createTopbarAboutController({
         }
         syncTopbarCollapse();
         getMapLegendHint()?.onContextChange();
-        if (changedView) window.scrollTo({ top: 0, behavior: "instant" });
+        if (switchingActualView) window.scrollTo({ top: 0, behavior: "instant" });
 
         if (view === "map" && state.googleReady) {
           setTimeout(() => google.maps.event.trigger(state.map, "resize"), 80);

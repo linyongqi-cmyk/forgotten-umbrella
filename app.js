@@ -261,12 +261,12 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/01-toolbar-forms.css?v=878",
-    "styles/editor/02-panels-preview.css?v=878",
-    "styles/editor/03-layout-skeleton.css?v=878",
-    "styles/editor/04-cards-dock.css?v=878",
-    "styles/editor/05-translate-modal.css?v=878",
-    "styles/editor/06-record-switcher.css?v=878",
+    "styles/editor/01-toolbar-forms.css?v=879",
+    "styles/editor/02-panels-preview.css?v=879",
+    "styles/editor/03-layout-skeleton.css?v=879",
+    "styles/editor/04-cards-dock.css?v=879",
+    "styles/editor/05-translate-modal.css?v=879",
+    "styles/editor/06-record-switcher.css?v=879",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -394,7 +394,7 @@ async function init() {
     getMarkerSettings: () => activeMarkerSettings(),
     getMarkerFilter: () => state.markerFilter,
     isMapViewActive: () => document.body.classList.contains("view-map"),
-    isFocusMode: () => Boolean(els.mapView?.classList.contains("is-focus-mode")),
+    isFocusMode: () => Boolean(els.mapView?.classList.contains("is-focus-mode") || state.markerGroupFocusId),
     isEntered: () => document.body.classList.contains("is-entered"),
     isEditMode: () => Boolean(
       state.editMode ||
@@ -412,7 +412,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=878");
+    const { initLocalEditor } = await import("./editor.js?v=879");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -776,7 +776,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=878", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=879", { updateViaCache: "none" });
   }
 }
 
@@ -968,6 +968,7 @@ const {
 
 const {
   formatMediaCaptionTime,
+  syncFocusCoverFrameSize,
   finalizeFocusImageLoad,
   renderFocusImage,
   updateFocusScrollHint,
@@ -990,6 +991,7 @@ const {
   switchExpandedImage,
   closeExpandedImage,
   handleExpandedImageWheel,
+  handleLightboxResize,
   setExpandedImageFrame,
   updateExpandedImageTransform,
   startBlurSwipe,
@@ -1006,6 +1008,7 @@ const {
   isMobileViewport,
   pauseFocusVideos: (...args) => pauseFocusVideos(...args),
   applyFocusCrop,
+  syncFocusCoverFrameSize,
   formatMediaCaptionTime,
   recenterFocusedMarker: (...args) => recenterFocusedMarker(...args),
 });
@@ -1156,6 +1159,7 @@ const {
   getSiteSettings: () => SITE_SETTINGS,
   ensureSiteSettings: () => (SITE_SETTINGS ||= { blur: null, mapLayers: null, markerGroups: {} }),
   getLocalEditor: () => localEditor,
+  getMapLegendHint: () => mapLegendHint,
   filteredUmbrellas,
   persistSiteSettings,
   activeMarkerSettings,
@@ -1336,6 +1340,7 @@ const { bindEvents } = createAppEventsController({
   selectUmbrella,
   closeExpandedImage,
   handleExpandedImageWheel,
+  handleLightboxResize,
   pauseFocusVideos,
   expandImageAt,
   showExpandedImageAt,

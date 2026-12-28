@@ -1,3 +1,9 @@
+## 2026-12-29（Antigravity）修复公开前台 8 项隐蔽交互小 Bug（v879）
+
+- 手机端修复：退出模糊标点或全屏抽屉时清掉选中态与全屏类名且仅在聚焦态锁图（`js/focus-mode.mjs`），解决回到自由地图拖不动的问题；用 CSS `touch-action: manipulation` 替代 `touchend preventDefault`，解决 360ms 内快点按钮第二下被吞的问题（`styles/01-base-welcome-map.css`、`js/focus-mode.mjs`）；退出抽屉时取消 260ms 退场与回弹定时器防竞态（`js/focus-sheet.mjs`）；手机端档案 `Place` 列表补齐与桌面端一致的地区排序（`js/archive.mjs`）。
+- 地图与导航修复：详情态点击集合点或自动聚合点后正确恢复底部常驻筛选胶囊（`app.js`、`js/map-markers.mjs`）；进场/聚焦/退出缩放动画自身触发 `zoom_changed` 时不再误关搜索框/筛选气泡或掐断进场缩放（`js/geo-navigation.mjs`、`js/focus-mode.mjs`）；桌面端档案页打开 About 再点 Archive 返回不再对当前页播退场动画或跳回顶部（`js/topbar-about.mjs`）；详情聚焦集合成员时点空白地图不再把清晰圆内标点收起，收起动画中途点成员立即中止并恢复透明度（`js/map-markers.mjs`、`js/marker-groups.mjs`）。
+- 灯箱与细节修复：窗口缩放时同步重排灯箱大图、缩略图条、模糊清晰圆并在关灯箱后恢复桌面面板宽度，修复淡出期按 Esc/再点图与右键/中断拖拽粘手（`js/lightbox.mjs`、`js/app-events.mjs`）；封面图与灯箱视频补 `error` 兜底防止永远隐身，切伞自动收起 `(i)` 信息浮层，切离档案 `Type` 时清理高度过渡定时器（`js/focus-content.mjs`、`js/archive.mjs`）；前端版本号升至 `v879`。
+
 ## 2026-12-29（Antigravity）根因修复标点点击闪烁及模糊标点退出消失问题（v878）
 
 - 移除 `js/marker-icons.mjs` 中点击/退出标点时在 280ms 内逐帧生成 17 张未解码 SVG 图标反复 `setIcon` 的过渡动画（该机制会导致 Google Maps Canvas 标点异步解码闪空，且在退出模糊标点地图静止无重绘时偶发整颗标点消失）；改为启动时将 5 类标点的普通/聚焦图标在离屏画布预光栅化为高清 Retina PNG 并预解码驻留内存，未就绪图标待解码完成后再一次性切换。

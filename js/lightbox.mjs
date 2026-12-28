@@ -17,6 +17,7 @@ export function createLightboxController({
   isMobileViewport,
   pauseFocusVideos,
   applyFocusCrop,
+  syncFocusCoverFrameSize,
   formatMediaCaptionTime,
   recenterFocusedMarker,
 }) {
@@ -47,11 +48,15 @@ export function createLightboxController({
     }
     // #10: enlarging an image should stop any inline video that was playing.
     pauseFocusVideos();
-    // 若上一次退出的淡出还没结束，取消它并清掉淡出态，避免新放大带着 .is-collapsing 半透明。
+    // 若上一次退出的淡出或回显清理还没结束，立刻取消，避免新放大被半路截断或带着半透明。
     if (state.collapseTimer) {
       window.clearTimeout(state.collapseTimer);
       state.collapseTimer = null;
     }
+    clearReturnCleanup?.();
+    clearReturnCleanup = null;
+    els.focusPanel.style.transition = "";
+    els.focusPanel.style.opacity = "";
     els.focusPanel.classList.remove("is-collapsing");
     const nextIndex = Math.min(Math.max(index, 0), list.length - 1);
     const nextMedia = list[nextIndex];
@@ -243,6 +248,15 @@ export function createLightboxController({
     els.focusThumbs.style.left = `${Math.round(right + 14)}px`;
   }
 
+  function handleLightboxResize() {
+    if (!state.imageExpanded || !els.focusPanel?.classList.contains("is-expanded")) {
+      return;
+    }
+    setExpandedImageFrame();
+    updateExpandedImageTransform();
+    positionFocusThumbs();
+  }
+
   // Move the "active" highlight on the rail without rebuilding it (#2b).
   function setActiveThumb(index) {
     els.focusThumbs?.querySelectorAll(".focus-thumb").forEach((btn) => {
@@ -279,9 +293,10 @@ export function createLightboxController({
   // - animate=false（切换标点、离开详情页等程序性拆除）：立即收起，不留 200ms 延迟。
   function closeExpandedImage(animate = false) {
     const panel = els.focusPanel;
-    const wasExpanded = state.imageExpanded;
+    const hadCollapseTimer = Boolean(state.collapseTimer);
+    const wasExpanded = state.imageExpanded || hadCollapseTimer;
     const viewedMedia = (state.focusMediaList || [])[state.expandedIndex];
-    if (animate && wasExpanded && panel?.classList.contains("is-expanded")) {
+    if (animate && state.imageExpanded && panel?.classList.contains("is-expanded")) {
       if (state.collapseTimer) return; // 已在淡出中，忽略重复触发
       state.imageExpanded = false; // 立刻挡住滑动/再次点击的处理
       state.expandOriginRect = null;
@@ -312,6 +327,7 @@ export function createLightboxController({
     state.imageFrameHeight = 0;
     state.imageDragStart = null;
     state.flipResize = false;
+    els.focusImage?.classList.remove("is-gesturing");
     els.focusPanel?.classList.remove("is-expanded");
     els.focusPanel?.classList.remove("is-collapsing");
     els.focusPanel?.classList.remove("is-video-expanded");
@@ -362,6 +378,8 @@ export function createLightboxController({
     // 用户 #8: restore the cover's crop (the lightbox may have shown a differently-
     // cropped supplement/detail photo or a video).
     applyFocusCrop(cover?.crop);
+    // 窗口在灯箱打开期间被缩放过时，需重新计算桌面详情面板宽度，防止退回后丢宽。
+    syncFocusCoverFrameSize?.();
     // ...then scroll the detail page to the photo you were just viewing, so you land
     // where you left off rather than being yanked back to the top (#2).
     // 若在大图里切换了别的照片，退出后滚到那张图；未切换则保留放大前的滚动位置，不重置回顶部。
@@ -558,7 +576,7 @@ export function createLightboxController({
   }
 
   function startExpandedImageDrag(event) {
-    if (!state.imageExpanded) {
+    if (!state.imageExpanded || event.button !== 0) {
       return;
     }
 
@@ -629,6 +647,7 @@ export function createLightboxController({
     switchExpandedImage,
     closeExpandedImage,
     handleExpandedImageWheel,
+    handleLightboxResize,
     setExpandedImageFrame,
     updateExpandedImageTransform,
     startBlurSwipe,

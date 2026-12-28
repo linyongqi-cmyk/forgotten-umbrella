@@ -215,10 +215,16 @@ export function createFocusModeController({
   }
 
   function currentFocusedItem() {
+    if (!els.mapView?.classList.contains("is-focus-mode")) {
+      return null;
+    }
     return state.umbrellas.find((entry) => entry.id === state.focusMarkerId || entry.id === state.selectedId) || null;
   }
 
   function focusMapShouldLock(item) {
+    if (!els.mapView?.classList.contains("is-focus-mode")) {
+      return false;
+    }
     return Boolean(isMobileSheet() && item && (item.blurApprox || els.focusPanel?.classList.contains("is-sheet-full")));
   }
 
@@ -233,6 +239,7 @@ export function createFocusModeController({
   }
 
   function closeFocusMode(options = {}) {
+    cancelSheetExit?.();
     const wasInFocusMode = Boolean(els.mapView?.classList.contains("is-focus-mode"));
     stopMarkerGroupFocus();
     cancelFocusCameraAnimation();
@@ -244,18 +251,20 @@ export function createFocusModeController({
 
     state.focusPositionedId = null;
     state.focusMarkerId = null;
+    state.selectedId = null;
     if (state.nearestWalkVisited) {
       state.nearestWalkVisited.clear();
     }
     setFocusSheetRaised(false);
     setSheetChromeProgress(0);
     setFocusBlurSuppressed(false);
-    syncFocusMapInteractionLock(null);
     hideMobileFocusGestureTip();
     pauseFocusVideos(); // #10: leaving the detail page stops any playing video.
     closeExpandedImage();
     els.mapView.classList.remove("is-focus-mode");
     document.body.classList.remove("is-focus-mode");
+    els.focusPanel?.classList.remove("is-sheet-full");
+    syncFocusMapInteractionLock(null);
     syncTopbarDetailTitle();
     syncTopbarCollapse();
     els.mapView.classList.remove("is-blur-approx");
@@ -385,28 +394,9 @@ export function createFocusModeController({
   }
 
   function setupMobileDoubleTapZoomGuard() {
-    let lastTap = null;
+    // 移动端防双击放大由 CSS touch-action: manipulation 处理，绝不在 touchend 调用
+    // preventDefault() 以免吞掉快速连点时的第二次 click；仅保留 dblclick 兜底拦截。
     const interactiveSelector = "button, a, input, select, textarea, [role='button']";
-    document.addEventListener(
-      "touchend",
-      (event) => {
-        if (!isMobileSheet() || event.changedTouches.length !== 1) return;
-        if (!event.target.closest?.(interactiveSelector)) return;
-        const touch = event.changedTouches[0];
-        const now = performance.now();
-        const nearLast =
-          lastTap &&
-          now - lastTap.time < 360 &&
-          Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 32;
-        if (nearLast) {
-          event.preventDefault();
-          lastTap = null;
-          return;
-        }
-        lastTap = { time: now, x: touch.clientX, y: touch.clientY };
-      },
-      { passive: false, capture: true },
-    );
     document.addEventListener(
       "dblclick",
       (event) => {
@@ -419,6 +409,14 @@ export function createFocusModeController({
   }
 
   function dismissFocusAfterUserMapInteraction(interactionType) {
+    const cameraAnimating = Boolean(
+      state.isFocusCameraAnimating || state.markerGroupCameraAnimating || state.isEntryZoomAnimating,
+    );
+    // 进场缩放、聚焦移动或退出缩回动画自身每帧都会触发 zoom_changed，不应误判为用户手动操作
+    // 而关掉刚打开的搜索框/筛选气泡或掐断进场缩放。
+    if (interactionType === "zoom_changed" && cameraAnimating) {
+      return;
+    }
     closeMobileMapMenus();
     closeMapSearchPopover();
     if (interactionType === "dragstart" || interactionType === "zoom_changed") {

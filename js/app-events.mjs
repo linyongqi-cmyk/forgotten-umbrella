@@ -42,6 +42,7 @@ export function createAppEventsController({
   selectUmbrella,
   closeExpandedImage,
   handleExpandedImageWheel,
+  handleLightboxResize,
   pauseFocusVideos,
   expandImageAt,
   showExpandedImageAt,
@@ -149,6 +150,12 @@ export function createAppEventsController({
         finalizeFocusImageLoad();
       }
     });
+    // 封面图偶发加载失败时也要解除 .is-loading，防止整个详情面板永远隐身。
+    els.focusImage?.addEventListener("error", () => {
+      if (!state.imageExpanded) {
+        finalizeFocusImageLoad();
+      }
+    });
     // Keep the scroll hint in sync as the user scrolls the detail content (#5).
     els.focusScroll?.addEventListener("scroll", updateFocusScrollHint, { passive: true });
     // #9: once the enlarged video knows its dimensions, size the lightbox box to it.
@@ -158,9 +165,13 @@ export function createAppEventsController({
         els.focusPanel?.classList.remove("is-media-sizing"); // #3: reveal once sized
       }
     });
+    els.focusExpandedVideo?.addEventListener("error", () => {
+      els.focusPanel?.classList.remove("is-media-sizing");
+    });
     els.focusImage?.addEventListener("pointerdown", startExpandedImageDrag);
     document.addEventListener("pointermove", dragExpandedImage);
     document.addEventListener("pointerup", stopExpandedImageDrag);
+    document.addEventListener("pointercancel", stopExpandedImageDrag);
     els.focusImage?.addEventListener("touchstart", startExpandedImagePinch, { passive: false });
     els.focusImage?.addEventListener("touchmove", moveExpandedImagePinch, { passive: false });
     els.focusImage?.addEventListener("touchend", endExpandedImagePinch);
@@ -405,9 +416,14 @@ export function createAppEventsController({
     window.addEventListener("scroll", () => state.overviewMenuOpen && positionOverviewMenu(), true);
     window.addEventListener("resize", () => {
       if (state.overviewMenuOpen) positionOverviewMenu();
-      if (els.mapView?.classList.contains("is-focus-mode")) updateSheetMetrics();
-      if (isMobileSheet() && els.focusGestureTip?.classList.contains("is-show")) {
+      if (state.imageExpanded) handleLightboxResize();
+      if (els.mapView?.classList.contains("is-focus-mode")) {
+        updateSheetMetrics();
         setFocusMaskPosition();
+      } else if (state.markerGroupFocusId) {
+        setFocusMaskPosition();
+      }
+      if (isMobileSheet() && els.focusGestureTip?.classList.contains("is-show")) {
         positionMobileFocusGestureTip();
       }
     });

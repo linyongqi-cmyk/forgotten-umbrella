@@ -159,6 +159,7 @@ export function createGeoNavigationController({
       cancelAnimationFrame(entryZoomFrame);
       entryZoomFrame = 0;
     }
+    state.isEntryZoomAnimating = false;
   }
 
   function playEntryZoom() {
@@ -167,6 +168,7 @@ export function createGeoNavigationController({
     }
     state.entryZoomPlayed = true;
     stopEntryZoom();
+    state.isEntryZoomAnimating = true;
 
     const startCenterObj = state.map.getCenter();
     const startLat = startCenterObj ? startCenterObj.lat() : ENTRY_JAPAN_CENTER.lat;
@@ -195,6 +197,9 @@ export function createGeoNavigationController({
       } else {
         entryZoomFrame = 0;
         setMapCamera(targetCenter, endZoom);
+        window.setTimeout(() => {
+          if (!entryZoomFrame) state.isEntryZoomAnimating = false;
+        }, 80);
         flashEntryNotice();
       }
     };

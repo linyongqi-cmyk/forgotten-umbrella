@@ -112,7 +112,10 @@ export function nextExpandedMarkerGroup(currentGroupId, action = {}) {
     case "programmatic-selection":
       return typeof action.groupId === "string" && action.groupId ? action.groupId : null;
     case "map-interaction":
-      return action.interactionType === "click" ? null : (currentGroupId || null);
+      if (action.interactionType === "click") {
+        return action.preserveExpanded ? (currentGroupId || null) : null;
+      }
+      return currentGroupId || null;
     case "other-marker-click":
     case "filter-change":
     case "view-change":
