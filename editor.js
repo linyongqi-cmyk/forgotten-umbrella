@@ -5,12 +5,6 @@ import {
   editorEscapeAction,
 } from "./scripts/editor-feedback.mjs";
 import {
-  listMarkerGroups,
-  markerGroupPositionFor,
-  newMarkerGroupSettingsDraft,
-  updateMarkerGroupSettings,
-} from "./js/marker-groups.mjs";
-import {
   EDITOR_ICON_TRANSLATE,
   triggerEditorTranslate,
 } from "./js/editor-translate.mjs";
@@ -30,6 +24,7 @@ import { createCreateDialogController } from "./js/editor/create-dialog.mjs";
 import { createEditorPreviewController } from "./js/editor/preview.mjs";
 import { createFlowUnitsController } from "./js/editor/flow-units.mjs";
 import { createRecordSwitcherController } from "./js/editor/record-switcher.mjs";
+import { createGroupEditorController } from "./js/editor/group-editor.mjs";
 
 // 本机专用管理后台模块（仅当 IS_LOCAL 为 true 时由 app.js 动态 import 加载）。
 // 注意：TEXTS、MARKER_SETTINGS、THEME、SITE_SETTINGS 这 4 个顶层 let 变量严禁在此解构，
@@ -167,12 +162,18 @@ const {
   collectLevelsForSave,
 } = createAreaLevelsController({ editor });
 
+// 允许上传的格式（和后端 editor-api 保持一致）。HEIC/HEIF 传给本机后端后会自动转成 jpg 并保留 EXIF。
+const ALLOWED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".heic", ".heif"];
+const ALLOWED_VIDEO_EXTS = [".mp4", ".mov", ".webm", ".m4v"];
+// <input accept> 用的字符串：明确列扩展名。
+const CREATE_ACCEPT = ALLOWED_IMAGE_EXTS.join(",");
+const UPLOAD_ACCEPT = [...ALLOWED_IMAGE_EXTS, ...ALLOWED_VIDEO_EXTS].join(",");
+
 const {
+  setup: setupHistoryPanel,
   hydrate: hydrateEditHistoryFromServer,
   record: recordEditHistory,
   sync: syncEditHistory,
-  clear: clearEditHistory,
-  onListClick: onEditHistoryClick,
 } = createEditHistoryController({
   state,
   editor,
@@ -316,8 +317,34 @@ const {
   showEditorToast,
 });
 
+const groupEditorCtl = createGroupEditorController({
+  ctx,
+  state,
+  editor,
+  escapeHtml,
+  defaultSiteMarkerGroupSettings,
+  siteMarkerGroupSettingsFor,
+  siteMarkerGroupName,
+  updateSiteMarkerGroupSettings,
+  persistSiteSettings,
+  startMarkerGroupFocus,
+  stopMarkerGroupFocus,
+  animateMarkerToFocus,
+  getMapCenterScreenPoint,
+  syncTopbarCollapse,
+  syncSwitcherBar: () => recordSwitcherCtl.syncBar(),
+  syncEditHistory,
+  discardPendingCoords,
+  closeEditor,
+  saveEditor,
+  loadUmbrellaData,
+  render,
+  apiPost,
+  showEditorToast,
+});
+
 const {
-  renderSortPopover,
+  setup: setupPreviewPanel,
   renderEditorPreview,
 } = createEditorPreviewController({
   state,
@@ -330,6 +357,12 @@ const {
   renderFocusInfo,
   renderFocusArticle,
   markEditorDirty,
+  uploadAccept: UPLOAD_ACCEPT,
+  onUploadImages,
+  fetchWeatherForMedia,
+  openCropForIndex,
+  deleteMediaFile,
+  showEditorToast,
 });
 
 const {
@@ -499,55 +532,7 @@ function setupEditor() {
   editor.body = drawer.querySelector(".editor-body");
   editor.headChecks = drawer.querySelector(".editor-head-checks");
   editor.hideRecordButton = drawer.querySelector(".editor-hide-record");
-  editor.groupSettingsPanel = document.createElement("div");
-  editor.groupSettingsPanel.className = "editor-group-settings";
-  editor.groupSettingsPanel.id = "editor-group-settings";
-  editor.groupSettingsPanel.innerHTML = `
-    <div class="editor-group-card">
-      <div class="editor-group-card-title">集合名称</div>
-      <label class="editor-group-name-row"><span>日本語</span><input type="text" data-group-name="ja" maxlength="80" placeholder="日文名称" /></label>
-      <label class="editor-group-name-row"><span>English</span><input type="text" data-group-name="en" maxlength="80" placeholder="英文名称" /></label>
-    </div>
-    <div class="editor-group-card">
-      <div class="editor-group-card-title">聚焦与模糊</div>
-      <label class="editor-group-zoom-row"><span>聚焦缩放</span><input type="number" data-group-setting="focusZoom" min="3" max="21" step="0.1" aria-label="集合聚焦缩放" /></label>
-      <label class="editor-group-range-row"><span>模糊强度</span><input type="range" data-group-setting="blur" min="0" max="16" step="0.5" /><output data-group-setting-out="blur"></output></label>
-      <label class="editor-group-range-row"><span>清晰圈半径</span><input type="range" data-group-setting="radius" min="40" max="420" step="2" /><output data-group-setting-out="radius"></output></label>
-      <label class="editor-group-range-row"><span>边缘羽化</span><input type="range" data-group-setting="feather" min="0" max="180" step="2" /><output data-group-setting-out="feather"></output></label>
-      <label class="editor-group-range-row"><span>中心白雾</span><input type="range" data-group-setting="veil" min="0" max="0.8" step="0.02" /><output data-group-setting-out="veil"></output></label>
-    </div>
-    <div class="editor-group-card">
-      <div class="editor-group-card-title">环绕文字</div>
-      <label class="editor-group-range-row"><span>文字距离中心</span><input type="range" data-group-setting="labelDistance" min="-600" max="600" step="5" /><output data-group-setting-out="labelDistance"></output></label>
-      <label class="editor-group-range-row"><span>文字旋转角度</span><input type="range" data-group-setting="labelRotate" min="-180" max="180" step="1" /><output data-group-setting-out="labelRotate"></output></label>
-    </div>
-    <div class="editor-group-preview-wrap">
-      <button type="button" class="editor-group-preview" data-group-preview>
-        <svg class="lucide lucide-eye" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-        <span data-group-preview-label>预览聚焦</span>
-      </button>
-      <div class="editor-group-settings-hint">仅影响当前集合</div>
-    </div>`;
-  editor.groupEditorPanel.appendChild(editor.groupSettingsPanel);
-  editor.groupEditorId = null;
-  editor.groupPickerCollapsed = false;
-  editor.groupPickerToggle.addEventListener("click", () => {
-    editor.groupPickerCollapsed = !editor.groupPickerCollapsed;
-    syncEditorMarkerGroupControl();
-  });
-  editor.groupToggle.addEventListener("change", () => {
-    if (editor.groupToggle.checked) editor.groupPickerCollapsed = false;
-    syncEditorMarkerGroupControl();
-  });
-  editor.groupSelect.addEventListener("change", () => {
-    if (state.markerGroupFocusPreview && state.markerGroupFocusId !== editor.groupSelect.value) {
-      stopMarkerGroupFocus();
-    }
-    syncEditorMarkerGroupControl();
-  });
-  editor.groupSettingsPanel.addEventListener("input", handleEditorMarkerGroupSettingsInput);
-  editor.groupSettingsPanel.addEventListener("change", handleEditorMarkerGroupSettingsInput);
-  editor.groupSettingsPanel.addEventListener("click", handleEditorMarkerGroupSettingsClick);
+  groupEditorCtl.setup();
 
   const body = drawer.querySelector(".editor-col-left");
   const rightCol = drawer.querySelector(".editor-col-right");
@@ -961,180 +946,8 @@ function setupEditor() {
 
   buildCreateDialog();
   populateCategorySelects();
-
-  // Live detail-page preview shown on the left while editing. Its height was
-  // reduced to ~40vh (用户) so the 修改记录 (edit-history) panel can sit below it.
-  const PLUS_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus preview-icon" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
-  const preview = document.createElement("aside");
-  preview.className = "editor-preview";
-  preview.setAttribute("aria-label", "detail preview");
-  preview.innerHTML = `
-    <div class="editor-preview-inner"></div>
-    <div class="editor-sort-popover" hidden>
-      <div class="editor-sort-popover-head">
-        <strong>调整顺序</strong>
-        <button type="button" class="editor-sort-popover-close editor-icon-btn" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <div class="editor-sort-popover-list"></div>
-    </div>
-    <div class="editor-preview-dock">
-      <button type="button" class="editor-dock-btn editor-add-para">${PLUS_ICON_SVG}<span>段落</span></button>
-      <button type="button" class="editor-dock-btn editor-add-dialogue">${PLUS_ICON_SVG}<span>对话</span></button>
-      <label class="editor-dock-btn editor-upload">${PLUS_ICON_SVG}<span>媒体</span><input type="file" accept="${UPLOAD_ACCEPT}" multiple hidden /></label>
-      <button type="button" class="editor-dock-btn editor-preview-sort-btn" aria-expanded="false" title="调整图文顺序">
-        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
-        <span>排序</span>
-      </button>
-    </div>`;
-  document.body.appendChild(preview);
-  editor.preview = preview;
-  editor.previewInner = preview.querySelector(".editor-preview-inner");
-  editor.sortPopover = preview.querySelector(".editor-sort-popover");
-  editor.sortPopoverList = preview.querySelector(".editor-sort-popover-list");
-  editor.sortBtn = preview.querySelector(".editor-preview-sort-btn");
-  preview.querySelector(".editor-preview-dock .editor-add-para").addEventListener("click", () => {
-    editor.flow.push({ kind: "text", textJa: "", textEn: "" });
-    editor.inlineEditIdx = editor.flow.length - 1;
-    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderEditorPreview();
-    markEditorDirty();
-    editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
-    editor.previewInner?.querySelector(".editor-inline-editor textarea")?.focus();
-  });
-  preview.querySelector(".editor-preview-dock .editor-add-dialogue").addEventListener("click", () => {
-    editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
-    editor.inlineEditIdx = editor.flow.length - 1;
-    editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
-    renderEditorPreview();
-    markEditorDirty();
-    editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
-    editor.previewInner?.querySelector(".editor-inline-editor input")?.focus();
-  });
-  preview.querySelector(".editor-preview-dock .editor-upload input").addEventListener("change", onUploadImages);
-  editor.sortBtn.addEventListener("click", () => {
-    const next = editor.sortPopover.hidden;
-    editor.sortPopover.hidden = !next;
-    editor.sortBtn.setAttribute("aria-expanded", String(next));
-    editor.sortBtn.classList.toggle("is-active", next);
-    if (next) renderSortPopover();
-  });
-  preview.querySelector(".editor-sort-popover-close").addEventListener("click", () => {
-    editor.sortPopover.hidden = true;
-    editor.sortBtn.setAttribute("aria-expanded", "false");
-    editor.sortBtn.classList.remove("is-active");
-  });
-  editor.previewInner.addEventListener("input", (event) => {
-    const inp = event.target.closest?.("[data-bubble-field]");
-    if (!inp) return;
-    const idx = Number(inp.dataset.flowIndex);
-    const block = editor.flow[idx];
-    if (!block || block.kind !== "photo") return;
-    if (inp.dataset.bubbleField === "title") {
-      block.title = inp.value;
-    } else if (inp.dataset.bubbleField === "time") {
-      block.timeOverride = inp.value;
-    }
-    markEditorDirty();
-  });
-  editor.previewInner.addEventListener("change", (event) => {
-    if (event.target.closest?.("[data-bubble-field]")) {
-      renderEditorPreview();
-    }
-  });
-  editor.previewInner.addEventListener("click", (event) => {
-    const btn = event.target.closest?.("[data-preview-action]");
-    if (btn) {
-      event.preventDefault();
-      event.stopPropagation();
-      const action = btn.dataset.previewAction;
-      const idx = Number(btn.dataset.flowIndex);
-      const block = editor.flow[idx];
-      if (!block || block.kind !== "photo") return;
-      if (action === "cover") {
-        editor.flow.forEach((b) => {
-          if (b.kind === "photo" && b.role === "primary") b.role = "extra";
-        });
-        block.role = "primary";
-        delete block.showBorder;
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "weather") {
-        block.showWeather = !block.showWeather;
-        if (block.showWeather && !block.weather && block.id) {
-          fetchWeatherForMedia(block.id);
-        }
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "toggle-file") {
-        block.showFileName = block.showFileName !== true;
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "toggle-time") {
-        block.showTime = block.showTime !== true;
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "toggle-border") {
-        if (block.role === "primary") return;
-        block.showBorder = block.showBorder === false ? true : false;
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "toggle-title") {
-        const cur = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
-        block._showTitle = !cur;
-        if (!block._showTitle) {
-          block.title = "";
-        }
-        renderEditorPreview();
-        markEditorDirty();
-      } else if (action === "crop") {
-        openCropForIndex(idx);
-      } else if (action === "delete") {
-        const photoCount = (editor.flow || []).filter((item) => item?.kind === "photo").length;
-        if (block.role === "primary") {
-          showEditorToast("无法直接删除封面主图，请先将其他图片设为封面。", true);
-          return;
-        }
-        if (photoCount <= 1) {
-          showEditorToast("无法删除最后一张图片：每条记录至少需保留一张图片。", true);
-          return;
-        }
-        deleteMediaFile(block.file);
-      }
-      return;
-    }
-
-    const editable = event.target.closest?.("[data-preview-flow-idx]");
-    if (editable && !event.target.closest(".editor-inline-editor")) {
-      const idx = Number(editable.dataset.previewFlowIdx);
-      if (Number.isInteger(idx) && editor.flow[idx]) {
-        editor.inlineEditIdx = idx;
-        editor.inlineEditLang = editor.inlineEditLang || (state.lang === "en" ? "en" : "ja");
-        renderEditorPreview();
-        editor.previewInner?.querySelector(".editor-inline-editor textarea, .editor-inline-editor input")?.focus();
-      }
-    }
-  });
-
-  // 用户「修改记录」: a per-marker edit-history panel BELOW the preview. Visible in
-  // edit mode; lists the last 50 markers you created / modified / deleted, each with
-  // a 撤回 (undo all of that marker's changes) button; clicking a row re-opens that
-  // marker for editing (or restores it if it was deleted).
-  const history = document.createElement("aside");
-  history.className = "editor-history";
-  history.setAttribute("aria-label", "edit history");
-  history.innerHTML = `
-    <div class="editor-history-head">
-      <span class="editor-history-title">修改记录</span>
-      <button type="button" class="editor-history-clear" title="清空修改记录列表（不影响已保存的数据）">清空</button>
-    </div>
-    <div class="editor-history-list"></div>`;
-  document.body.appendChild(history);
-  editor.history = history;
-  editor.historyList = history.querySelector(".editor-history-list");
-  history.querySelector(".editor-history-clear").addEventListener("click", clearEditHistory);
-  editor.historyList.addEventListener("click", onEditHistoryClick);
-  syncEditHistory();
-
+  setupPreviewPanel();
+  setupHistoryPanel();
 
   // 右上角比例尺与超迷你编辑模式按钮上下贴合（仅本机 IS_LOCAL 存在）
   const scale = document.createElement("div");
@@ -1444,221 +1257,6 @@ function getEditorSource() {
   return checked ? checked.value : "own";
 }
 
-function populateEditorMarkerGroupChoices(raw) {
-  const groups = listMarkerGroups(state.umbrellas, editor.draftCoords);
-  const currentGroupId = raw.markerGroupId || "";
-  const groupOptions = groups.map((group, index) => {
-    const distance = Number.isFinite(group.distanceMeters)
-      ? group.distanceMeters >= 1000 ? `${(group.distanceMeters / 1000).toFixed(1)} km` : `${Math.round(group.distanceMeters)} m`
-      : "";
-    const nearPrefix = index === 0 && distance ? "最近 · " : "";
-    const suffix = distance ? ` · ${distance}` : "";
-    const displayName = siteMarkerGroupName(group.id, group.name);
-    return `<option value="${escapeHtml(group.id)}">${escapeHtml(`${nearPrefix}${displayName} · ${group.count} 条${suffix}`)}</option>`;
-  }).join("");
-  editor.groupSelect.innerHTML = `<option value="">选择集合…</option>${groupOptions}<option value="__create__">＋ 新建集合…</option>`;
-  editor.groupToggle.checked = Boolean(currentGroupId);
-  editor.groupPickerCollapsed = false;
-  editor.groupSelect.value = currentGroupId || groups[0]?.id || "__create__";
-  const currentGroup = groups.find((group) => group.id === currentGroupId);
-  editor.groupName.value = currentGroup?.name || raw.markerGroupName || "";
-  editor.groupSettingsDraft = newMarkerGroupSettingsDraft(defaultSiteMarkerGroupSettings());
-  syncEditorMarkerGroupControl();
-}
-
-function syncEditorMarkerGroupControl() {
-  if (!editor.groupPicker || !editor.groupToggle || !editor.groupSelect) return;
-  if (!editor.groupToggle.checked && state.markerGroupFocusPreview) {
-    stopMarkerGroupFocus();
-  }
-  editor.groupPicker.hidden = !editor.groupToggle.checked || editor.groupPickerCollapsed;
-  editor.groupPickerToggle.hidden = !editor.groupToggle.checked;
-  editor.groupPickerToggle.textContent = editor.groupPickerCollapsed ? "选择集合" : "收起选项";
-  editor.groupPickerToggle?.setAttribute("aria-expanded", String(editor.groupToggle.checked && !editor.groupPickerCollapsed));
-  editor.groupName.hidden = !editor.groupToggle.checked || editor.groupSelect.value !== "__create__";
-  renderMarkerGroupSettingsControl();
-}
-
-function selectedEditorMarkerGroupSettings() {
-  const groupId = editor.groupEditorId || editor.groupSelect?.value || "";
-  if (groupId === "__create__") {
-    return editor.groupSettingsDraft || newMarkerGroupSettingsDraft(defaultSiteMarkerGroupSettings());
-  }
-  return siteMarkerGroupSettingsFor(groupId);
-}
-
-function renderMarkerGroupSettingsControl() {
-  if (!editor.groupSettingsPanel) return;
-  const groupId = editor.groupEditorId || "";
-  const visible = Boolean(groupId);
-  editor.groupSettingsPanel.hidden = !visible;
-  if (!visible) return;
-  const settings = selectedEditorMarkerGroupSettings();
-  const group = listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId);
-  const fallbackName = group?.name || (groupId === "__create__" ? editor.groupName?.value : "") || "";
-  editor.groupSettingsPanel.querySelectorAll("[data-group-name]").forEach((input) => {
-    const language = input.dataset.groupName;
-    input.value = settings.name?.[language] || (language === "ja" ? fallbackName : "");
-  });
-  editor.groupSettingsPanel.querySelectorAll("[data-group-setting]").forEach((input) => {
-    const key = input.dataset.groupSetting;
-    input.value = String(settings[key]);
-    const output = editor.groupSettingsPanel.querySelector(`[data-group-setting-out="${key}"]`);
-    if (output) {
-      output.textContent = key === "veil"
-        ? `${Math.round(settings[key] * 100)}%`
-        : key === "labelRotate" ? `${settings[key]}°` : `${settings[key]} px`;
-    }
-  });
-  const previewButton = editor.groupSettingsPanel.querySelector("[data-group-preview]");
-  if (previewButton) {
-    const isPreviewing = state.markerGroupFocusPreview && state.markerGroupFocusId === groupId;
-    const label = previewButton.querySelector("[data-group-preview-label]");
-    if (label) label.textContent = isPreviewing ? "结束预览" : "预览聚焦";
-    previewButton.classList.toggle("is-active", isPreviewing);
-  }
-}
-
-function handleEditorMarkerGroupSettingsInput(event) {
-  const input = event.target.closest?.("[data-group-setting], [data-group-name]");
-  if (!input) return;
-  event.stopPropagation();
-  const groupId = editor.groupEditorId || editor.groupSelect?.value || "";
-  if (input.dataset.groupName) {
-    const language = input.dataset.groupName;
-    const current = selectedEditorMarkerGroupSettings();
-    const name = { ...(current.name || { ja: "", en: "" }), [language]: input.value.trim() };
-    if (groupId === "__create__") {
-      editor.groupSettingsDraft = updateMarkerGroupSettings(
-        { draft: editor.groupSettingsDraft || newMarkerGroupSettingsDraft(defaultSiteMarkerGroupSettings()) }, "draft", { name },
-      ).draft;
-    } else if (groupId) {
-      updateSiteMarkerGroupSettings(groupId, { name });
-      persistSiteSettings();
-    }
-    const fallbackName = listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId)?.name || editor.groupName?.value || groupId;
-    editor.groupEditorName.textContent = siteMarkerGroupName(groupId, fallbackName, { ...current, name });
-    if (state.markerGroupFocusId === groupId) {
-      startMarkerGroupFocus(groupId, state.markerGroupFocusCenter, { ...current, name }, { preview: state.markerGroupFocusPreview });
-    }
-    state.markerGroupMarkers.get(groupId)?.setTitle(`${siteMarkerGroupName(groupId, fallbackName, { ...current, name }, "en")} · ${listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId)?.count || 0}`);
-    return;
-  }
-  if (input?.dataset.groupSetting === "focusZoom" && event.type === "input") return;
-  if (input.value.trim() === "") return;
-  const key = input.dataset.groupSetting;
-  const value = Number(input.value);
-  if (groupId === "__create__") {
-    editor.groupSettingsDraft = updateMarkerGroupSettings(
-      { draft: editor.groupSettingsDraft || newMarkerGroupSettingsDraft(defaultSiteMarkerGroupSettings()) },
-      "draft",
-      { [key]: value },
-    ).draft;
-  } else if (groupId) {
-    updateSiteMarkerGroupSettings(groupId, { [key]: value });
-    persistSiteSettings();
-  } else {
-    return;
-  }
-  const settings = selectedEditorMarkerGroupSettings();
-  if (event.type === "change" || key !== "focusZoom") input.value = String(settings[key]);
-  const output = editor.groupSettingsPanel.querySelector(`[data-group-setting-out="${key}"]`);
-  if (output) output.textContent = key === "veil"
-    ? `${Math.round(settings[key] * 100)}%`
-    : key === "labelRotate" ? `${settings[key]}°` : `${settings[key]} px`;
-  if (state.markerGroupFocusId === groupId) {
-    if (state.markerGroupFocusCenter) {
-      startMarkerGroupFocus(groupId, state.markerGroupFocusCenter, settings, { preview: state.markerGroupFocusPreview });
-    }
-  }
-}
-
-function handleEditorMarkerGroupSettingsClick(event) {
-  const button = event.target.closest?.("[data-group-preview]");
-  if (!button) return;
-  event.preventDefault();
-  const groupId = editor.groupEditorId || "";
-  if (!groupId) return;
-  if (state.markerGroupFocusPreview && state.markerGroupFocusId === groupId) {
-    stopMarkerGroupFocus();
-    return;
-  }
-  const isNew = groupId === "__create__";
-  const group = isNew ? null : listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId);
-  const center = group
-    ? markerGroupPositionFor(group.members, siteMarkerGroupSettingsFor(groupId))
-    : editor.draftCoords || state.umbrellas.find((item) => item.id === state.editingId)?.coordinates;
-  if (!center) return;
-  const settings = selectedEditorMarkerGroupSettings();
-  startMarkerGroupFocus(groupId, center, settings, { preview: true });
-  animateMarkerToFocus({ coordinates: center }, {
-    targetScreenPoint: getMapCenterScreenPoint(),
-    targetZoom: settings.focusZoom,
-    revealFocusUI: false,
-    onComplete: () => {
-      state.markerGroupCameraAnimating = false;
-    },
-  });
-}
-
-function openMarkerGroupEditor(groupId) {
-  const open = () => {
-    const group = listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId);
-    if (!group) return;
-    if (state.markerGroupFocusPreview) stopMarkerGroupFocus();
-    state.editingId = null;
-    editor.dirty = false;
-    editor.groupEditorId = groupId;
-    const displayGroupName = siteMarkerGroupName(groupId, group.name);
-    editor.groupEditorName.textContent = displayGroupName;
-    editor.titleEl.textContent = displayGroupName ? `编辑集合 · ${displayGroupName}` : "编辑集合";
-    const deleteBtn = editor.root?.querySelector(".editor-delete-record");
-    if (deleteBtn) {
-      deleteBtn.title = "解散此集合（不删除里面的伞）";
-      deleteBtn.setAttribute("aria-label", "解散此集合");
-    }
-    editor.groupPicker.hidden = true;
-    editor.headChecks.hidden = true;
-    editor.hideRecordButton.hidden = true;
-    editor.body.hidden = true;
-    editor.groupEditorPanel.hidden = false;
-    editor.root.querySelector(".editor-actions").hidden = true;
-    editor.root.classList.add("is-group-editor", "is-open");
-    editor.preview?.classList.remove("is-open");
-    editor.previewToggle?.classList.remove("is-active");
-    if (state.historyOpen) {
-      state.historyOpen = false;
-      syncEditHistory();
-    }
-    document.body.classList.remove("editor-preview-open");
-    document.body.classList.add("editor-open", "is-group-editor-open");
-    recordSwitcherCtl.syncBar();
-    syncTopbarCollapse?.();
-    renderMarkerGroupSettingsControl();
-  };
-
-  if (state.editingId && editor.dirty) {
-    const save = window.confirm("这条记录有尚未保存的修改。\n点「确定」保存后切换，点「取消」放弃修改并切换。");
-    if (!save) {
-      discardPendingCoords(state.editingId);
-      editor.dirty = false;
-      closeEditor({ force: true });
-      open();
-      return;
-    }
-    const recordId = state.editingId;
-    saveEditor().then((ok) => {
-      if (ok && !editor.dirty && state.editingId === recordId) {
-        closeEditor({ force: true });
-        open();
-      }
-    });
-    return;
-  }
-  if (state.editingId) closeEditor({ force: true });
-  open();
-}
-
 function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchiveCard = false } = {}) {
   const raw = getRawById(id);
   if (!raw) {
@@ -1696,7 +1294,7 @@ function openEditor(id, { skipDirtyCheck = false, centerMap = false, scrollArchi
   if (editor.titleEl) {
     editor.titleEl.textContent = id;
   }
-  populateEditorMarkerGroupChoices(raw);
+  groupEditorCtl.populateChoices(raw);
   populateCategorySelects();
   editor.category.value = categoryFolderOf(raw);
   syncFlagCheckbox(raw.editFlag || "");
@@ -2008,32 +1606,13 @@ async function saveEditor() {
     return false;
   }
   const payload = { id, locationCoordinates: editor.draftCoords };
-  let createdMarkerGroupId = "";
-  if (editor.groupToggle?.checked) {
-    const selectedGroupId = editor.groupSelect?.value || "";
-    if (selectedGroupId === "__create__") {
-      const name = editor.groupName?.value.trim() || "";
-      if (!name) {
-        showEditorToast("先给新集合起个名字。", true);
-        editor.groupName?.focus();
-        return false;
-      }
-      payload.markerGroupId = `group-${window.crypto?.randomUUID?.() || Date.now().toString(36)}`;
-      payload.markerGroupName = name;
-      createdMarkerGroupId = payload.markerGroupId;
-    } else if (selectedGroupId) {
-      const group = listMarkerGroups(state.umbrellas).find((entry) => entry.id === selectedGroupId);
-      payload.markerGroupId = selectedGroupId;
-      payload.markerGroupName = group?.name || "";
-    } else {
-      showEditorToast("请选择一个集合，或新建集合。", true);
-      editor.groupSelect?.focus();
-      return false;
-    }
-  } else {
-    payload.markerGroupId = "";
-    payload.markerGroupName = "";
+  const resolvedGroup = groupEditorCtl.resolveGroupForSave();
+  if (!resolvedGroup.ok) {
+    return false;
   }
+  payload.markerGroupId = resolvedGroup.markerGroupId;
+  payload.markerGroupName = resolvedGroup.markerGroupName;
+  const createdMarkerGroupId = resolvedGroup.createdMarkerGroupId;
   PLAIN_FIELD_KEYS.forEach((key) => {
     payload[key] = editor.fields[key].value;
   });
@@ -2103,20 +1682,14 @@ async function saveEditor() {
   try {
     await ensureEditorRecordFolderForSource(id, payload.submissionType);
     const result = await apiPost("/api/save-record", payload);
-    if (createdMarkerGroupId) {
-      updateSiteMarkerGroupSettings(createdMarkerGroupId, {
-        ...(editor.groupSettingsDraft || {}),
-        name: { ja: editor.groupName?.value.trim() || "", en: "" },
-      });
-      persistSiteSettings();
-    }
+    groupEditorCtl.persistCreatedGroupSettings(createdMarkerGroupId);
     // The dragged position is now persisted; drop the pending copy.
     delete state.pendingCoords[id];
     // 用户「修改记录」: log this edit (keeps the pre-edit snapshot for 撤回).
     recordEditHistory(id, "modify", { previous: result.previous, label: historyLabelFor(id, result.previous) });
     // Reload the freshly-rebuilt database and re-render with edit mode intact.
     state.umbrellas = await loadUmbrellaData();
-    pruneEmptyMarkerGroupSettings();
+    groupEditorCtl.pruneEmptySettings();
     render();
     showEditorToast("已保存 ✓");
     openEditor(id, { skipDirtyCheck: true });
@@ -2187,13 +1760,6 @@ async function apiPost(pathname, payload) {
   }
   return result;
 }
-
-// 允许上传的格式（和后端 editor-api 保持一致）。HEIC/HEIF 传给本机后端后会自动转成 jpg 并保留 EXIF。
-const ALLOWED_IMAGE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".heic", ".heif"];
-const ALLOWED_VIDEO_EXTS = [".mp4", ".mov", ".webm", ".m4v"];
-// <input accept> 用的字符串：明确列扩展名。
-const CREATE_ACCEPT = ALLOWED_IMAGE_EXTS.join(",");
-const UPLOAD_ACCEPT = [...ALLOWED_IMAGE_EXTS, ...ALLOWED_VIDEO_EXTS].join(",");
 
 function fileExt(name) {
   const m = /\.[a-z0-9]+$/i.exec(String(name || ""));
@@ -2400,61 +1966,9 @@ async function onFlagToggle() {
   }
 }
 
-function pruneEmptyMarkerGroupSettings() {
-  if (!ctx.SITE_SETTINGS?.markerGroups) return;
-  const activeIds = new Set(listMarkerGroups(state.umbrellas).map((entry) => entry.id));
-  let removed = false;
-  for (const key of Object.keys(ctx.SITE_SETTINGS.markerGroups)) {
-    if (!activeIds.has(key)) {
-      delete ctx.SITE_SETTINGS.markerGroups[key];
-      removed = true;
-    }
-  }
-  if (removed) {
-    persistSiteSettings();
-  }
-}
-
-async function dissolveCurrentMarkerGroup() {
-  const groupId = editor.groupEditorId;
-  if (!groupId) return;
-  const group = listMarkerGroups(state.umbrellas).find((entry) => entry.id === groupId);
-  const displayName = siteMarkerGroupName(groupId, group?.name || groupId) || groupId;
-  const members = group?.members || [];
-  const countText = members.length
-    ? `里面的 ${members.length} 把伞不会被删除，会恢复为普通独立标点。`
-    : "该集合内已没有标点，将直接移除集合设置。";
-  if (!window.confirm(`确定解散集合「${displayName}」吗？\n\n${countText}`)) {
-    return;
-  }
-  try {
-    if (members.length) {
-      await apiPost("/api/save-marker-groups", {
-        assignments: members.map((item) => ({ id: item.id, markerGroupId: "" })),
-      });
-    }
-    if (state.markerGroupFocusPreview) stopMarkerGroupFocus();
-    if (ctx.SITE_SETTINGS?.markerGroups && Object.prototype.hasOwnProperty.call(ctx.SITE_SETTINGS.markerGroups, groupId)) {
-      delete ctx.SITE_SETTINGS.markerGroups[groupId];
-      persistSiteSettings();
-    }
-    closeEditor({ force: true });
-    state.umbrellas = await loadUmbrellaData();
-    pruneEmptyMarkerGroupSettings();
-    render();
-    showEditorToast(
-      members.length
-        ? `已解散集合「${displayName}」（${members.length} 把伞已恢复独立标点）`
-        : `已移除空集合「${displayName}」`
-    );
-  } catch (error) {
-    showEditorToast(`解散集合失败：${error.message}`, true);
-  }
-}
-
 async function deleteCurrentRecord() {
   if (editor.groupEditorId) {
-    return dissolveCurrentMarkerGroup();
+    return groupEditorCtl.dissolveCurrent();
   }
   const id = state.editingId;
   if (!id) {
@@ -2470,7 +1984,7 @@ async function deleteCurrentRecord() {
     recordEditHistory(id, "delete", { record: result.record, trashKey: result.trashKey, label });
     closeEditor({ force: true });
     state.umbrellas = await loadUmbrellaData();
-    pruneEmptyMarkerGroupSettings();
+    groupEditorCtl.pruneEmptySettings();
     render();
     showEditorToast("已删除标点 ✓（可在「修改记录」撤回）");
   } catch (error) {
@@ -2563,10 +2077,7 @@ function showEditorToast(message, isError = false) {
       syncMapLayers();
     },
     "close-switcher-popover": () => recordSwitcherCtl.closePopovers(),
-    "close-group-picker": () => {
-      editor.groupPickerCollapsed = true;
-      syncEditorMarkerGroupControl();
-    },
+    "close-group-picker": () => groupEditorCtl.collapsePicker(),
     "close-workbench": () => {
       state.workbenchOpen = false;
       syncEditorWorkbench();
@@ -2589,7 +2100,7 @@ function showEditorToast(message, isError = false) {
       return recordSwitcherCtl.navigateByStep(delta, opts);
     },
     openMarkerGroupEditor(groupId) {
-      openMarkerGroupEditor(groupId);
+      groupEditorCtl.open(groupId);
     },
     closeOtherWorkbenchTools(keep) {
       closeOtherWorkbenchTools(keep);
@@ -2615,7 +2126,7 @@ function showEditorToast(message, isError = false) {
       }
     },
     renderMarkerGroupSettingsControl() {
-      renderMarkerGroupSettingsControl();
+      groupEditorCtl.renderSettings();
     },
     handleSaveShortcut() {
       // 若光标正停留在为展示 datalist 临时清空的 lvl2/lvl3/lvl4 输入框内且未修改，

@@ -310,7 +310,30 @@ export function createEditHistoryController({
     }
   }
 
+  function setupHistoryPanel() {
+    // 用户「修改记录」: a per-marker edit-history panel BELOW the preview. Visible in
+    // edit mode; lists the last 50 markers you created / modified / deleted, each with
+    // a 撤回 (undo all of that marker's changes) button; clicking a row re-opens that
+    // marker for editing (or restores it if it was deleted).
+    const history = document.createElement("aside");
+    history.className = "editor-history";
+    history.setAttribute("aria-label", "edit history");
+    history.innerHTML = `
+      <div class="editor-history-head">
+        <span class="editor-history-title">修改记录</span>
+        <button type="button" class="editor-history-clear" title="清空修改记录列表（不影响已保存的数据）">清空</button>
+      </div>
+      <div class="editor-history-list"></div>`;
+    document.body.appendChild(history);
+    editor.history = history;
+    editor.historyList = history.querySelector(".editor-history-list");
+    history.querySelector(".editor-history-clear").addEventListener("click", clearEditHistory);
+    editor.historyList.addEventListener("click", onEditHistoryClick);
+    syncEditHistory();
+  }
+
   return {
+    setup: setupHistoryPanel,
     hydrate: hydrateEditHistoryFromServer,
     record: recordEditHistory,
     historyLabelFor,

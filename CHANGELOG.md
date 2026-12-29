@@ -1,3 +1,8 @@
+## 2026-12-29（Antigravity）编辑器拆分第 1 阶段：归位预览/历史面板搭建并拆出集合编辑模块（v881）
+
+- 将 `editor.js` 中左侧详情预览面板的界面搭建与图片操作事件归位到 `js/editor/preview.mjs`（531 行），将左下角「修改记录」面板搭建归位到 `js/editor/edit-history.mjs`（344 行）。
+- 新建 `js/editor/group-editor.mjs`（413 行），集中承载集合下拉选择、集合聚焦模糊与环绕文字调节、预览聚焦、打开/解散集合与清理空集合逻辑；`editor.js` 由 2,685 行缩减至 2,196 行，行为逻辑不变，版本号升至 `v881`。
+
 ## 2026-12-29（Antigravity）修复本地编辑器 8 项隐蔽交互与同步小 Bug（v880）
 
 - 弹窗与退出修复：翻译确认弹窗与图片裁剪弹窗改为捕获阶段拦截 `Esc` 并纳入 `editorEscapeAction` 最高优先级，不再误关背后标点编辑器（`scripts/editor-feedback.mjs`、`js/editor-translate.mjs`、`js/editor/crop-modal.mjs`、`editor.js`）；给 `.ed-translate-backdrop` 补 `color-scheme: light` 解决深色模式下白底白字（`styles/editor/05-translate-modal.css`）；「聚焦模糊度 / 氛围设定」绑定 `state.editMode` 且退出编辑模式时统一关闭全部工作台面板与新增弹窗，不再残留遮罩（`js/blur-adjust.mjs`、`editor.js`）。

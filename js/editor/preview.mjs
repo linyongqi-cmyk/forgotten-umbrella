@@ -13,6 +13,12 @@ export function createEditorPreviewController({
   renderFocusInfo,
   renderFocusArticle,
   markEditorDirty,
+  uploadAccept,
+  onUploadImages,
+  fetchWeatherForMedia,
+  openCropForIndex,
+  deleteMediaFile,
+  showEditorToast,
 }) {
   // Build a draft item from the editor's CURRENT (unsaved) field values so the
   // preview reflects edits live (item 10). Overlays the editable fields onto the
@@ -361,7 +367,163 @@ export function createEditorPreviewController({
     }
   }
 
+  function setupPreviewPanel() {
+    // Live detail-page preview shown on the left while editing. Its height was
+    // reduced to ~40vh (用户) so the 修改记录 (edit-history) panel can sit below it.
+    const PLUS_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus preview-icon" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>`;
+    const preview = document.createElement("aside");
+    preview.className = "editor-preview";
+    preview.setAttribute("aria-label", "detail preview");
+    preview.innerHTML = `
+      <div class="editor-preview-inner"></div>
+      <div class="editor-sort-popover" hidden>
+        <div class="editor-sort-popover-head">
+          <strong>调整顺序</strong>
+          <button type="button" class="editor-sort-popover-close editor-icon-btn" aria-label="关闭"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+        <div class="editor-sort-popover-list"></div>
+      </div>
+      <div class="editor-preview-dock">
+        <button type="button" class="editor-dock-btn editor-add-para">${PLUS_ICON_SVG}<span>段落</span></button>
+        <button type="button" class="editor-dock-btn editor-add-dialogue">${PLUS_ICON_SVG}<span>对话</span></button>
+        <label class="editor-dock-btn editor-upload">${PLUS_ICON_SVG}<span>媒体</span><input type="file" accept="${uploadAccept}" multiple hidden /></label>
+        <button type="button" class="editor-dock-btn editor-preview-sort-btn" aria-expanded="false" title="调整图文顺序">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="var(--icon-stroke, 1.7)" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+          <span>排序</span>
+        </button>
+      </div>`;
+    document.body.appendChild(preview);
+    editor.preview = preview;
+    editor.previewInner = preview.querySelector(".editor-preview-inner");
+    editor.sortPopover = preview.querySelector(".editor-sort-popover");
+    editor.sortPopoverList = preview.querySelector(".editor-sort-popover-list");
+    editor.sortBtn = preview.querySelector(".editor-preview-sort-btn");
+    preview.querySelector(".editor-preview-dock .editor-add-para").addEventListener("click", () => {
+      editor.flow.push({ kind: "text", textJa: "", textEn: "" });
+      editor.inlineEditIdx = editor.flow.length - 1;
+      editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
+      renderEditorPreview();
+      markEditorDirty();
+      editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
+      editor.previewInner?.querySelector(".editor-inline-editor textarea")?.focus();
+    });
+    preview.querySelector(".editor-preview-dock .editor-add-dialogue").addEventListener("click", () => {
+      editor.flow.push({ kind: "dialogue", lines: [{ speaker: "sender", ja: "", en: "" }] });
+      editor.inlineEditIdx = editor.flow.length - 1;
+      editor.inlineEditLang = state.lang === "en" ? "en" : "ja";
+      renderEditorPreview();
+      markEditorDirty();
+      editor.previewInner.scrollTop = editor.previewInner.scrollHeight;
+      editor.previewInner?.querySelector(".editor-inline-editor input")?.focus();
+    });
+    preview.querySelector(".editor-preview-dock .editor-upload input").addEventListener("change", onUploadImages);
+    editor.sortBtn.addEventListener("click", () => {
+      const next = editor.sortPopover.hidden;
+      editor.sortPopover.hidden = !next;
+      editor.sortBtn.setAttribute("aria-expanded", String(next));
+      editor.sortBtn.classList.toggle("is-active", next);
+      if (next) renderSortPopover();
+    });
+    preview.querySelector(".editor-sort-popover-close").addEventListener("click", () => {
+      editor.sortPopover.hidden = true;
+      editor.sortBtn.setAttribute("aria-expanded", "false");
+      editor.sortBtn.classList.remove("is-active");
+    });
+    editor.previewInner.addEventListener("input", (event) => {
+      const inp = event.target.closest?.("[data-bubble-field]");
+      if (!inp) return;
+      const idx = Number(inp.dataset.flowIndex);
+      const block = editor.flow[idx];
+      if (!block || block.kind !== "photo") return;
+      if (inp.dataset.bubbleField === "title") {
+        block.title = inp.value;
+      } else if (inp.dataset.bubbleField === "time") {
+        block.timeOverride = inp.value;
+      }
+      markEditorDirty();
+    });
+    editor.previewInner.addEventListener("change", (event) => {
+      if (event.target.closest?.("[data-bubble-field]")) {
+        renderEditorPreview();
+      }
+    });
+    editor.previewInner.addEventListener("click", (event) => {
+      const btn = event.target.closest?.("[data-preview-action]");
+      if (btn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const action = btn.dataset.previewAction;
+        const idx = Number(btn.dataset.flowIndex);
+        const block = editor.flow[idx];
+        if (!block || block.kind !== "photo") return;
+        if (action === "cover") {
+          editor.flow.forEach((b) => {
+            if (b.kind === "photo" && b.role === "primary") b.role = "extra";
+          });
+          block.role = "primary";
+          delete block.showBorder;
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "weather") {
+          block.showWeather = !block.showWeather;
+          if (block.showWeather && !block.weather && block.id) {
+            fetchWeatherForMedia(block.id);
+          }
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "toggle-file") {
+          block.showFileName = block.showFileName !== true;
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "toggle-time") {
+          block.showTime = block.showTime !== true;
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "toggle-border") {
+          if (block.role === "primary") return;
+          block.showBorder = block.showBorder === false ? true : false;
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "toggle-title") {
+          const cur = typeof block._showTitle === "boolean" ? block._showTitle : Boolean((block.title || "").trim());
+          block._showTitle = !cur;
+          if (!block._showTitle) {
+            block.title = "";
+          }
+          renderEditorPreview();
+          markEditorDirty();
+        } else if (action === "crop") {
+          openCropForIndex(idx);
+        } else if (action === "delete") {
+          const photoCount = (editor.flow || []).filter((item) => item?.kind === "photo").length;
+          if (block.role === "primary") {
+            showEditorToast("无法直接删除封面主图，请先将其他图片设为封面。", true);
+            return;
+          }
+          if (photoCount <= 1) {
+            showEditorToast("无法删除最后一张图片：每条记录至少需保留一张图片。", true);
+            return;
+          }
+          deleteMediaFile(block.file);
+        }
+        return;
+      }
+
+      const editable = event.target.closest?.("[data-preview-flow-idx]");
+      if (editable && !event.target.closest(".editor-inline-editor")) {
+        const idx = Number(editable.dataset.previewFlowIdx);
+        if (Number.isInteger(idx) && editor.flow[idx]) {
+          editor.inlineEditIdx = idx;
+          editor.inlineEditLang = editor.inlineEditLang || (state.lang === "en" ? "en" : "ja");
+          renderEditorPreview();
+          editor.previewInner?.querySelector(".editor-inline-editor textarea, .editor-inline-editor input")?.focus();
+        }
+      }
+    });
+  }
+
   return {
+    setup: setupPreviewPanel,
     buildPreviewDraft,
     renderSortPopover,
     renderEditorPreview,
