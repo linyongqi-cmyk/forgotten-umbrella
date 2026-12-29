@@ -1,0 +1,267 @@
+/* ==========================================================================
+   详情聚焦面板：桌面停靠框、封面图与无损裁剪、上下滚动渐隐遮罩
+   ========================================================================== */
+
+/* 详情页顶栏已接管标题与返回：统一隐藏旧版内嵌头部/底部栏与封面放大镜角标 */
+#focus-image-panel .focus-footer,
+.focus-image-panel .focus-overlay-head,
+#focus-mobile-back,
+#focus-sheet-close,
+#focus-close,
+#focus-scroll-hint,
+#focus-zoom-hint {
+  display: none;
+}
+
+.focus-image-panel {
+  color-scheme: dark;
+  --ink: var(--ink-dark);
+  --muted: var(--muted-dark);
+  --image-zoom: 1;
+  --image-pan-x: 0px;
+  --image-pan-y: 0px;
+  --image-origin-x: 50%;
+  --image-origin-y: 50%;
+  --expanded-frame-width: 520px;
+  --expanded-frame-height: 680px;
+  --focus-top: 80px;
+  --focus-bottom: clamp(20px, 3vh, 36px);
+  --detail-block-gap: 20px;
+  position: fixed;
+  top: var(--focus-top);
+  left: var(--topbar-inset-x);
+  right: auto;
+  z-index: 40;
+  width: min(88vw, 560px);
+  min-width: 300px;
+  height: calc(100dvh - var(--focus-top) - var(--focus-bottom));
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  scrollbar-width: none;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-28px, 0);
+  transition:
+    opacity 380ms var(--ease-smooth),
+    transform 380ms var(--ease-smooth);
+}
+
+.focus-image-panel::-webkit-scrollbar,
+.focus-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 详情页文字强制白字，保留关联链接与主图信息卡独立配色 */
+.focus-image-panel,
+.focus-image-panel *:not(.focus-link):not(.focus-link *):not(.focus-overlay-info):not(.focus-overlay-info *) {
+  color: var(--ink-pure-light);
+}
+
+.workspace.is-focus-mode .focus-image-panel {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(0, 0);
+}
+
+.workspace.is-focus-mode .focus-image-panel.is-loading {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+.workspace:not(.is-focus-mode) .focus-image-panel,
+.workspace:not(.is-focus-mode) .focus-image-panel * {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.focus-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.focus-image-panel.is-focus-short .focus-scroll {
+  overflow-y: hidden;
+  touch-action: none;
+}
+
+.focus-image-panel.is-focus-short:not(.is-expanded) .focus-scroll {
+  margin-top: auto;
+}
+
+.focus-stage {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: auto 0;
+}
+
+/* 封面相框、预留比例与无损裁剪 */
+.focus-image-frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-height: clamp(160px, 30vh, 300px);
+  box-sizing: border-box;
+  background: transparent;
+  overflow: hidden;
+  border: 1px solid var(--detail-media-border);
+  border-radius: var(--detail-media-radius, 22px);
+  box-shadow: var(--capsule-glass-shadow);
+}
+
+.focus-image-frame.is-borderless {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.focus-image-frame.is-cover-reserved {
+  aspect-ratio: var(--focus-cover-ar, 4/3);
+  min-height: 0;
+}
+
+.focus-image-frame.is-cover-reserved #focus-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.focus-image-panel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 8px;
+  cursor: zoom-in;
+  transform: translate3d(var(--image-pan-x), var(--image-pan-y), 0)
+    scale(calc(var(--image-zoom) * var(--crop-scale, 1)));
+  transform-origin: var(--image-origin-x) var(--image-origin-y);
+  transition: transform 120ms ease;
+}
+
+.focus-image-panel #focus-image {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--detail-media-radius, 22px);
+}
+
+.focus-image-panel img.is-gesturing {
+  transition: none;
+}
+
+.focus-image-frame.is-cropped {
+  aspect-ratio: var(--crop-ar, 1);
+  min-height: 0;
+}
+
+.focus-image-frame.is-cropped.is-crop-free {
+  aspect-ratio: auto;
+}
+
+.focus-image-frame.is-cropped #focus-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+  transform-origin: var(--crop-x, 50%) var(--crop-y, 50%);
+}
+
+.focus-image-frame.is-cropped:not(.is-crop-free) #focus-image {
+  position: absolute;
+  inset: 0;
+}
+
+/* 桌面端详情面板尺寸、短内容居中与单层上下滚动渐隐遮罩 */
+@media (min-width: 821px) {
+  .focus-image-panel:not(.is-expanded) {
+    width: var(--focus-panel-width, min(50vw, 560px));
+    max-width: 50vw;
+  }
+
+  .focus-image-panel.is-focus-short:not(.is-expanded) .focus-scroll {
+    margin-top: auto;
+    margin-bottom: auto;
+  }
+
+  .focus-image-panel:not(.is-focus-short):not(.is-expanded) .focus-scroll {
+    margin-top: 0;
+    margin-bottom: auto;
+  }
+
+  .focus-image-panel.is-focus-single:not(.is-expanded) .focus-scroll {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+
+  .focus-image-panel .focus-stage {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .focus-image-panel:not(.is-expanded) .focus-image-frame {
+    background: transparent;
+  }
+
+  .focus-image-panel:not(.is-expanded) #focus-image {
+    width: 100%;
+    height: auto;
+  }
+
+  .focus-image-panel:not(.is-expanded) .focus-scroll {
+    border-radius: 0 0 var(--detail-media-radius, 22px) var(--detail-media-radius, 22px);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.4) calc(8px * var(--focus-top-fade-k, 0)),
+      #000 calc(24px * var(--focus-top-fade-k, 0)),
+      #000 calc(100% - 20% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0.4) calc(100% - 10% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0) calc(100% - 2% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.4) calc(8px * var(--focus-top-fade-k, 0)),
+      #000 calc(24px * var(--focus-top-fade-k, 0)),
+      #000 calc(100% - 20% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0.4) calc(100% - 10% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0) calc(100% - 2% * var(--focus-fade-k, 0)),
+      rgba(0, 0, 0, 0) 100%
+    );
+    transition:
+      --focus-fade-k 220ms var(--ease-out),
+      --focus-top-fade-k 220ms var(--ease-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-image-panel,
+  .workspace.is-focus-mode .focus-image-panel,
+  .workspace.is-focus-mode.is-focus-map-active .focus-image-panel:not(.is-expanded) {
+    transform: none;
+    transition: opacity 180ms ease;
+  }
+
+  .focus-image-panel:not(.is-expanded) .focus-scroll {
+    transition: none;
+  }
+}

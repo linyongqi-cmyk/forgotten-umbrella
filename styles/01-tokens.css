@@ -1,0 +1,192 @@
+/* ==========================================================================
+   全站设计变量（色板 / 毛玻璃 / 详情排版 / 聚焦模糊 / 水平对齐标尺 / 动效曲线）
+   及自定义动画属性注册（@property）
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+  font-weight: 400;
+
+  /* 根字体栈：全平台统一自托管 IBM Plex Sans JP（日英同源、切片按需加载，
+     避免 Windows 系统字发细发糊与安卓手写体覆盖，且切换 Ja/En 字号与宽度零跳动） */
+  font-family:
+    "IBM Plex Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Hiragino Sans", "Noto Sans JP", "Microsoft YaHei", sans-serif;
+
+  /* 编辑器/预览面板宽度（宽屏定宽、窄屏按视口收缩以保留地图可视区） */
+  --editor-w: clamp(440px, 56vw, 860px);
+  --preview-w: clamp(280px, 26vw, 360px);
+
+  /* 全站水平对齐标尺（仅桌面 >820px 与手机 <=820px 两态，无中间过渡态） */
+  --topbar-inset-x: calc((100vw - min(84vw, 1520px)) / 2);
+
+  /* 基础色板（Tier 1 原始字面量） */
+  --ink-light: #182322;
+  --ink-dark: #f4f1ea;
+  --ink-strong: #1d1d1c;
+  --ink-pure-dark: #000000;
+  --ink-pure-light: #ffffff;
+  --ink-secondary: #4a4a47;
+  --ink-tertiary: #70706c;
+  --muted-light: #65706b;
+  --muted-dark: #a7aaa4;
+
+  --surface-white: #ffffff;
+  --surface-subtle: #fafaf8;
+  --surface-hover: #f0f0ec;
+  --border-subtle: #e2e2de;
+  --border-mid: #cfcfc8;
+
+  /* 语义色板（Tier 2：随 color-scheme 自动适配浅/深色） */
+  --ink: light-dark(var(--ink-light), var(--ink-dark));
+  --muted: light-dark(var(--muted-light), var(--muted-dark));
+  --paper: transparent;
+  --panel: light-dark(rgba(255, 255, 255, 0.55), rgba(16, 18, 18, 0.5));
+  --panel-solid: light-dark(#e6e7dd, #141515);
+  --line: light-dark(rgba(24, 35, 34, 0.14), rgba(244, 241, 234, 0.16));
+  --accent: #c54f35;
+  --accent-dark: #863521;
+  --teal: #2d6b68;
+  --gold: #b58b2b;
+  --hover-gray: #8a8f90;
+  --shadow: 0 18px 45px light-dark(rgba(24, 35, 34, 0.12), rgba(0, 0, 0, 0.32));
+
+  /* 全站毛玻璃变量（顶栏 / 筛选气泡 / 悬浮提示 / 底部图例 / 详情信息卡共用） */
+  --glass-blur: 26px;
+  --glass-sat: 1.4;
+  --glass-bg-light: rgba(251, 251, 250, 0.72);
+  --glass-bg-dark: rgba(24, 26, 26, 0.78);
+  --glass-border-light: rgba(255, 255, 255, 0.55);
+  --glass-border-dark: rgba(255, 255, 255, 0.14);
+  --glass-shadow-light: 0 4px 16px rgba(0, 0, 0, 0.08);
+  --glass-shadow-dark: 0 6px 20px rgba(0, 0, 0, 0.36);
+
+  --capsule-glass-bg: light-dark(var(--glass-bg-light), var(--glass-bg-dark));
+  --capsule-glass-filter: blur(18px) saturate(160%);
+  --capsule-glass-border: light-dark(var(--glass-border-light), var(--glass-border-dark));
+  --capsule-glass-shadow: light-dark(var(--glass-shadow-light), var(--glass-shadow-dark));
+  --topbar-hover-light: rgba(0, 0, 0, 0.06);
+  --topbar-hover-dark: rgba(255, 255, 255, 0.12);
+
+  /* 通用投影与缓动曲线 */
+  --text-shadow-media: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --text-shadow-overlay: 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 6px rgba(0, 0, 0, 0.45);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 全站主要图标线宽（默认来自 data/theme.json，本机「视觉设定」面板可实时调整并写回） */
+  --icon-stroke: 1.8;
+
+  /* 详情页（封面 + 正文图片/裁剪图/视频 + 编辑器预览）统一圆角与描边 */
+  --detail-media-radius: 22px;
+  --detail-media-border: light-dark(rgba(24, 35, 34, 0.14), rgba(255, 255, 255, 0.18));
+
+  /* 详情页字体排版默认值（可在 data/theme.json 与「视觉设定」面板实时调整） */
+  --detail-meta-size: 12px;
+  --detail-meta-line: 1.25;
+  --detail-caption-size: 14px;
+  --detail-overlay-size: 13px;
+  --detail-overlay-line: 1.45;
+  --detail-overlay-weight: 400;
+  --detail-dialogue-size: 14px;
+  --detail-dialogue-line: 1.45;
+  --detail-dialogue-weight: 400;
+  --detail-para-size: 14px;
+  --detail-para-line: 1.45;
+  --detail-para-weight: 400;
+  --detail-id-size: 20px;
+  --detail-id-line: 1.2;
+  --detail-id-weight: 400;
+
+  /* 聚焦模糊效果参数（-n = 普通标点，-a = 模糊标点） */
+  --fb-blur-n: 6px;
+  --fb-radius-n: 138px;
+  --fb-feather-n: 34px;
+  --fb-blur-a: 7px;
+  --fb-radius-a: 200px;
+  --fb-feather-a: 60px;
+  --fb-veil-a: 0.3;
+  --fb-label-distance-a: 245px;
+  --fb-label-rotate-a: 0deg;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* 浅色模式下 Archive / About 页的顶栏与筛选胶囊底色略微偏灰，与浅背景拉开层次 */
+:root[data-theme="light"] body:not(.view-map) {
+  --capsule-glass-bg: rgba(240, 240, 238, 0.86);
+  --capsule-glass-border: rgba(24, 35, 34, 0.1);
+}
+
+@media (max-width: 820px) {
+  :root {
+    --topbar-inset-x: 12px;
+  }
+}
+
+/* 注册动画变量：确保普通↔模糊标点切换、抽屉底部遮罩与详情滚动渐隐平滑过渡 */
+@property --fb-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 138px;
+}
+
+@property --fb-veil {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fb-blur {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 6px;
+}
+
+@property --fb-feather {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 36px;
+}
+
+@property --fb-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: rgba(0, 0, 0, 0.22);
+}
+
+@property --sheet-bottom-mask {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sheet-bottom-mask-50 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sheet-bottom-mask-5 {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --focus-fade-k {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --focus-top-fade-k {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}

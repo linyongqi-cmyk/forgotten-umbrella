@@ -1,0 +1,263 @@
+/* ==========================================================================
+   欢迎页：全屏毛玻璃雾面、暗角噪点、介绍文案、进入/定位按钮与入场退场动画
+   ========================================================================== */
+
+/* 单层 position: fixed 稳定结构，确保进入地图页后 iOS Safari 上下全透正常 */
+.welcome-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: clamp(28px, 6vh, 64px) clamp(20px, 5vw, 48px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(18, 20, 20, var(--welcome-tint, 0.56));
+  -webkit-backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  color: var(--ink-dark);
+  transition:
+    opacity 820ms var(--ease-smooth) 80ms,
+    background-color 820ms var(--ease-smooth) 80ms,
+    -webkit-backdrop-filter 820ms var(--ease-smooth) 80ms,
+    backdrop-filter 820ms var(--ease-smooth) 80ms,
+    visibility 0ms linear 920ms;
+}
+
+.welcome-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 48%,
+    transparent 20%,
+    rgba(0, 0, 0, calc(var(--welcome-vignette, 0.14) * 0.55)) 62%,
+    rgba(0, 0, 0, calc(var(--welcome-vignette, 0.14) * 1.25)) 100%
+  );
+}
+
+.welcome-screen::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--welcome-grain, 0.08);
+  filter: contrast(var(--welcome-grain-contrast, 1.2));
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: var(--welcome-grain-size, 140px) var(--welcome-grain-size, 140px);
+}
+
+/* 工作台打开「欢迎页模糊」面板时，临时浮现欢迎页供实时预览 */
+body.is-welcome-preview .welcome-screen {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: none;
+  background: rgba(18, 20, 20, var(--welcome-tint, 0.56));
+  -webkit-backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  backdrop-filter: blur(var(--welcome-blur, 32px)) saturate(var(--welcome-sat, 0.82));
+  transition: opacity 260ms ease, visibility 0ms linear;
+}
+
+body.is-welcome-preview .welcome-panel {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.welcome-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 560px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 10px);
+  transition:
+    opacity 420ms var(--ease-smooth),
+    transform 480ms var(--ease-smooth),
+    filter 420ms var(--ease-smooth);
+}
+
+.welcome-header {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.welcome-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.65;
+  color: var(--ink-dark);
+}
+
+.welcome-intro,
+.welcome-intro-group {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 10px);
+}
+
+.welcome-para {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.68;
+  letter-spacing: 0.01em;
+  color: var(--ink-dark);
+  opacity: 0.9;
+  white-space: pre-line;
+}
+
+.welcome-para.is-justify {
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: clamp(12px, 2.2vh, 20px);
+}
+
+.welcome-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  height: 38px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: rgba(251, 251, 250, 0.86);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  color: var(--ink-light);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.welcome-enter-btn:hover {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.welcome-enter-btn:active {
+  transform: scale(0.97);
+}
+
+.welcome-enter-btn:focus-visible {
+  outline: 1.5px solid currentColor;
+  outline-offset: 4px;
+}
+
+.welcome-gps-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dark);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  opacity: 0.64;
+  transition: opacity 180ms ease, transform 160ms var(--ease-out);
+}
+
+.welcome-gps-btn[hidden] {
+  display: none;
+}
+
+.welcome-gps-btn:not(:disabled):hover {
+  opacity: 0.96;
+}
+
+.welcome-gps-btn:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.welcome-gps-btn:disabled {
+  cursor: default;
+}
+
+.welcome-gps-btn.is-failed {
+  opacity: 0.48;
+}
+
+/* 未点击 Enter 前：底层地图透过毛玻璃隐约可见，仅隐藏顶部栏与浮层控件并禁止交互 */
+body:not(.is-entered) .app-shell {
+  pointer-events: none;
+}
+
+body:not(.is-entered) .topbar,
+body:not(.is-entered) .map-toolbar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.is-entered .welcome-screen {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background-color: rgba(18, 20, 20, 0);
+  -webkit-backdrop-filter: blur(0px) saturate(1);
+  backdrop-filter: blur(0px) saturate(1);
+}
+
+body.is-entered .welcome-panel {
+  opacity: 0;
+  transform: translateY(-12px);
+  filter: blur(4px);
+}
+
+@media (max-width: 640px), (max-height: 760px) {
+  .welcome-screen {
+    padding: 18px 30px;
+  }
+
+  .welcome-panel {
+    gap: 14px;
+  }
+
+  .welcome-heading,
+  .welcome-para {
+    line-height: 1.5;
+  }
+
+  .welcome-enter-btn {
+    height: 34px;
+    min-width: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen {
+    transition: opacity 220ms ease, visibility 0ms linear 220ms;
+  }
+
+  .welcome-panel {
+    transition: opacity 180ms ease;
+  }
+
+  body.is-entered .welcome-panel {
+    transform: none;
+    filter: none;
+  }
+}

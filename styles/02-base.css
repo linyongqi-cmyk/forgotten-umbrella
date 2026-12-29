@@ -1,0 +1,210 @@
+/* ==========================================================================
+   基础排版、触控手感、焦点无障碍、视图切换动画与通用圆形关闭按钮
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  min-height: 100%;
+  overscroll-behavior: none;
+  /* 禁止 iOS Safari 对横向滚动宽表自动放大字号 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:root[data-theme="light"] :is(body, .archive-view, .about-view),
+:root[data-theme="dark"] :is(body, .archive-view, .about-view) {
+  background: var(--panel-solid);
+}
+
+/* 浅色 ↔ 深色切换平滑过渡，避免瞬间亮度跳变 */
+body,
+.archive-view,
+.about-view {
+  transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+}
+
+/* 移动端交互元素使用 touch-action: manipulation，禁用双击放大且不吞快速连点 click */
+button,
+a,
+input,
+select,
+textarea,
+summary,
+label,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+select,
+textarea {
+  font-weight: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+strong,
+b,
+th {
+  font-weight: 500;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ink-strong);
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.app-shell {
+  min-height: 100dvh;
+}
+
+.view {
+  display: none;
+}
+
+.view.is-active {
+  display: block;
+}
+
+.workspace {
+  position: relative;
+  display: none;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.workspace.is-active {
+  display: block;
+}
+
+/* 全站视图互切（地图 / 档案 / 关于）平滑过渡，离场层固定防阻塞交互 */
+#map-view.is-active {
+  transition: opacity 220ms var(--ease-out);
+}
+
+.archive-view.is-active,
+.about-view.is-active {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+@starting-style {
+  #map-view.is-active {
+    opacity: 0;
+  }
+
+  .archive-view.is-active,
+  .about-view.is-active {
+    opacity: 0;
+    transform: translateY(6px) scale(0.992);
+  }
+}
+
+@keyframes fuViewLeave {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.988);
+  }
+}
+
+.archive-view.is-leaving,
+.about-view.is-leaving {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  animation: fuViewLeave 180ms var(--ease-out) forwards;
+}
+
+/* 全站面板标题栏 28px 圆形关闭图标按钮统一规范 */
+button[aria-label="关闭"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #d5d5d2;
+  border-radius: 50%;
+  background: var(--surface-white);
+  color: #202020;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+button[aria-label="关闭"] > svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+}
+
+#result-count {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-view.is-active,
+  .about-view.is-active,
+  #map-view.is-active {
+    transition-duration: 100ms;
+    transition-delay: 0ms;
+  }
+
+  .archive-view.is-leaving,
+  .about-view.is-leaving {
+    animation-duration: 100ms;
+  }
+
+  @starting-style {
+    .archive-view.is-active,
+    .about-view.is-active {
+      transform: none;
+    }
+  }
+}

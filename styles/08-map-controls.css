@@ -1,0 +1,359 @@
+/* ==========================================================================
+   地图舞台、桌面柔和暗角、Google Maps 焦点框屏蔽、右下定位计数与轻提示胶囊
+   ========================================================================== */
+
+#map-view {
+  color-scheme: dark;
+}
+
+#map-view #reset-map {
+  color-scheme: light dark;
+}
+
+.map-stage {
+  position: fixed;
+  inset: 0;
+  min-height: 100dvh;
+  padding: 0;
+  background: transparent;
+}
+
+.city-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  min-height: 100dvh;
+  background: var(--panel-solid);
+}
+
+.google-map {
+  width: 100%;
+  min-height: 100dvh;
+  height: 100%;
+}
+
+.map-message {
+  position: absolute;
+  inset: 24px;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #34413d;
+  text-align: center;
+  line-height: 1.7;
+  background: var(--panel);
+}
+
+.map-message[hidden] {
+  display: none;
+}
+
+/* 普通地图态四周柔和暗角：仅在桌面精细指针设备启用，欢迎页与聚焦模糊态隐去 */
+@media (hover: hover) and (pointer: fine) {
+  #map-view::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at 50% 50%,
+      transparent var(--map-vignette-spread, 35%),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.04)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.2),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.16)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.4),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.38)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.6),
+      rgba(0, 0, 0, calc(var(--map-vignette, 0.58) * 0.68)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%) * 0.8),
+      rgba(0, 0, 0, var(--map-vignette, 0.58)) calc(var(--map-vignette-spread, 35%) + var(--map-vignette-feather, 65%))
+    );
+    opacity: 1;
+    transition: opacity 320ms ease;
+  }
+
+  #map-toolbar {
+    z-index: 8;
+  }
+
+  body:not(.is-entered) #map-view::after,
+  body.is-welcome-preview #map-view::after,
+  #map-view.is-focus-mode::after,
+  #map-view.is-blur-preview::after {
+    opacity: 0;
+  }
+}
+
+/* 去掉 Google Maps 给标点 div 注入的默认系统蓝框与点击高亮 */
+.gm-style [role="button"],
+.gm-style [role="button"] img {
+  outline: none !important; /* 覆盖 Google Maps 第三方注入样式 */
+  -webkit-tap-highlight-color: transparent !important; /* 覆盖 Google Maps 第三方注入样式 */
+}
+
+.gm-style [role="button"]:focus,
+.gm-style [role="button"]:focus-visible {
+  outline: none !important; /* 覆盖 Google Maps 第三方注入样式 */
+  box-shadow: none !important; /* 覆盖 Google Maps 第三方注入样式 */
+}
+
+/* 地图图标按钮与浮层按压反馈 */
+.map-layer-btn,
+.map-fab,
+.map-locate-btn,
+.map-reset-btn {
+  transition: transform 150ms ease, opacity 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.map-fab:active,
+.map-layer-btn:active,
+.map-locate-btn:active,
+.map-reset-btn:active {
+  transform: scale(0.96);
+}
+
+.map-layer-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-pure-light);
+  cursor: pointer;
+}
+
+.map-layer-btn svg,
+.map-fab svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-layer-btn[hidden],
+.map-fab[hidden] {
+  display: none;
+}
+
+.map-layer-btn.is-active {
+  color: var(--accent);
+}
+
+.map-type-btn {
+  position: relative;
+}
+
+.map-type-ico {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.map-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color-scheme: light;
+  background: var(--panel);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* 右下角定位按钮与标点计数 */
+.map-toolbar {
+  position: fixed;
+  right: 28px;
+  bottom: 34px;
+  z-index: 5;
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-locate-btn,
+.map-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.locate-ico {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--ink-pure-light);
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+}
+
+@keyframes locate-nod {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  38% {
+    transform: rotate(34deg);
+  }
+  68% {
+    transform: rotate(-7deg);
+  }
+}
+
+.map-locate-btn.is-locating .locate-ico,
+.map-layer-btn.is-locating svg {
+  animation: locate-nod 0.42s var(--ease-smooth);
+}
+
+.map-toolbar span {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink-pure-light);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+/* 地图底部轻提示胶囊 */
+.map-toast {
+  position: fixed;
+  left: 50%;
+  top: auto;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  z-index: 65;
+  width: max-content;
+  max-width: min(80vw, 400px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--capsule-glass-border);
+  color-scheme: light;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: var(--capsule-glass-shadow);
+  color: var(--ink-strong);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-line;
+  opacity: 0;
+  transform: translate3d(-50%, 6px, 0) scale(0.97);
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+.map-toast.is-show {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+:root[data-theme="dark"] .map-toast {
+  color-scheme: dark;
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  --capsule-glass-shadow: var(--glass-shadow-dark);
+  color: var(--ink-dark);
+}
+
+/* 手机端地图视口、定位热区与轻提示位置适配 */
+@media (max-width: 820px) {
+  body.view-map {
+    overscroll-behavior-y: none;
+  }
+
+  #map-view.workspace {
+    min-height: calc(100dvh + 180px);
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .city-map,
+  .google-map {
+    min-height: 100dvh;
+  }
+
+  .map-layer-btn {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .map-locate-btn {
+    position: relative;
+  }
+
+  .map-locate-btn::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+
+  .locate-ico {
+    width: 17px;
+    height: 17px;
+  }
+
+  .map-toolbar span {
+    font-size: 12px;
+  }
+
+  .map-toast {
+    left: calc(50% - 21px);
+    bottom: 34px;
+    max-width: min(calc(100vw - 156px), 340px);
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+}
+
+@media (max-width: 560px) {
+  .map-toolbar {
+    right: 14px;
+    bottom: 28px;
+  }
+
+  .map-toast {
+    left: calc(50% - 15px);
+    bottom: 28px;
+    max-width: min(calc(100vw - 138px), 280px);
+    padding: 6px 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-toast,
+  .map-toast.is-show {
+    transform: translate3d(-50%, 0, 0);
+    transition: opacity 180ms ease-out;
+  }
+}

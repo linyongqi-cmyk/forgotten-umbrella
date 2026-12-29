@@ -1,0 +1,326 @@
+/* ==========================================================================
+   顶部毛玻璃胶囊栏：外壳布局、左侧地图/档案工具条与 4 级渐进收缩
+   ========================================================================== */
+
+.topbar {
+  position: fixed;
+  top: 14px;
+  left: var(--topbar-inset-x);
+  right: var(--topbar-inset-x);
+  width: auto;
+  max-width: none;
+  margin-inline: 0;
+  height: 46px;
+  padding: 0 6px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  border-radius: 999px;
+  box-shadow: var(--capsule-glass-shadow);
+  color-scheme: light;
+  pointer-events: auto;
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.topbar svg {
+  filter: none;
+}
+
+@keyframes topbarEntryDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body.is-entered .topbar {
+  animation: topbarEntryDrop 260ms var(--ease-out) 100ms backwards;
+}
+
+/* 顶栏左侧容器：绝不写 visibility: visible，防止穿透欢迎页父级隐藏态 */
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#topbar-left {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.24s var(--ease-smooth),
+    transform 0.24s var(--ease-smooth);
+}
+
+body:not(.view-map):not(.view-archive):not(.view-about) #topbar-left {
+  display: none;
+}
+
+body:not(.view-map):not(.view-archive):not(.view-about) .topbar {
+  justify-content: flex-end;
+}
+
+/* 左侧地图工具条 */
+.topbar-left .map-toolbar {
+  position: static;
+  width: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  transition:
+    opacity 0.24s var(--ease-smooth),
+    transform 0.24s var(--ease-smooth),
+    visibility 0.24s;
+}
+
+body:not(.view-map) .topbar-left .map-toolbar {
+  display: flex;
+  position: absolute;
+  left: 7px;
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: inherit;
+  transition:
+    opacity 220ms var(--ease-out) 40ms,
+    transform 220ms var(--ease-out) 40ms,
+    visibility 220ms;
+}
+
+body:not(.view-map) #topbar-left > :is(#toggle-list, #map-type-toggle, #map-filter, #random-marker, #nearest-marker) {
+  display: none;
+}
+
+/* 非编辑态下筛选入口移至底部/左侧彩点图例胶囊，顶栏原筛选钮仅在编辑模式恢复显示 */
+body:not(.edit-mode) #topbar-left > #map-filter {
+  display: none;
+}
+
+.topbar-left .locate-ico {
+  stroke: #202020;
+  filter: none;
+}
+
+.topbar-left .map-reset-btn,
+.topbar-left .map-reset-btn #result-count {
+  color: #202020;
+  text-shadow: none;
+}
+
+.topbar-left :is(.map-fab, .map-layer-btn) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (hover: hover) {
+  .topbar-left :is(.map-fab, .map-layer-btn):hover {
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.topbar-left .topbar-pill-btn {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-pure-dark);
+  font-size: 13px;
+  font-weight: 400;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.topbar-left .topbar-pill-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: var(--icon-stroke, 1.7);
+}
+
+.topbar-left .topbar-pill-btn:not(.archive-topbar-btn)[aria-expanded="true"] {
+  background: var(--topbar-hover-light);
+}
+
+:root[data-theme="dark"] .topbar-left .topbar-pill-btn:not(.archive-topbar-btn)[aria-expanded="true"] {
+  background: var(--topbar-hover-dark);
+}
+
+/* 左侧档案页模式切换条（統計 / 時間 / 場所 / タイプ） */
+.topbar-left .archive-topbar-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    opacity 0.24s var(--ease-smooth),
+    transform 0.24s var(--ease-smooth),
+    visibility 0.24s;
+}
+
+body:not(.view-archive) .topbar-left .archive-topbar-tools {
+  position: absolute;
+  left: 7px;
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+body.view-archive .topbar-left .archive-topbar-tools {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: inherit;
+  transition:
+    opacity 220ms var(--ease-out) 40ms,
+    transform 220ms var(--ease-out) 40ms,
+    visibility 220ms;
+}
+
+.topbar-left .topbar-pill-btn.archive-topbar-btn {
+  position: relative;
+  gap: 6px;
+  padding: 0 8px;
+  cursor: pointer;
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.55;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.topbar-left .archive-topbar-btn.is-active {
+  opacity: 1;
+  font-weight: 500;
+}
+
+.topbar-left .archive-topbar-btn::after {
+  content: none;
+  display: none;
+}
+
+.topbar-left .archive-topbar-btn:active {
+  transform: scale(0.96);
+}
+
+/* 档案页顶栏随宽度渐进缩短（統計 → 時間 → 場所 → タイプ） */
+.topbar.is-compact-search .archive-topbar-btn[data-archive-mode="statsMerged"] .topbar-btn-label,
+.topbar.is-compact-layer .archive-topbar-btn[data-archive-mode="time"] .topbar-btn-label,
+.topbar.is-compact-filter .archive-topbar-btn[data-archive-mode="place"] .topbar-btn-label,
+.topbar.is-compact-type .archive-topbar-btn[data-archive-mode="type"] .topbar-btn-label {
+  display: none;
+}
+
+.topbar.is-compact-search .topbar-pill-btn.archive-topbar-btn[data-archive-mode="statsMerged"],
+.topbar.is-compact-layer .topbar-pill-btn.archive-topbar-btn[data-archive-mode="time"],
+.topbar.is-compact-filter .topbar-pill-btn.archive-topbar-btn[data-archive-mode="place"],
+.topbar.is-compact-type .topbar-pill-btn.archive-topbar-btn[data-archive-mode="type"] {
+  padding: 0 9px;
+  gap: 0;
+}
+
+/* 手机端关于页左侧语言切换（桌面默认隐藏） */
+.topbar-left .topbar-pill-btn.about-topbar-lang {
+  display: none;
+}
+
+/* 地图胶囊栏 4 级渐进收缩（搜索 → 菜单 → 卫星 → 筛选） */
+#toggle-list,
+#map-type-toggle,
+#map-filter-toggle,
+#topbar-back-to-map {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  gap: 0;
+}
+
+#toggle-list > span[aria-hidden="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  flex-shrink: 0;
+}
+
+#toggle-list .topbar-btn-label,
+#map-type-toggle .topbar-btn-label,
+#map-filter-toggle .topbar-btn-label,
+#topbar-back-to-map span {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  line-height: 1.2;
+  margin-left: 6px;
+  max-width: 96px;
+  opacity: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 120ms var(--ease-out);
+}
+
+.topbar.is-compact-search #toggle-list .topbar-btn-label,
+.topbar.is-compact-layer #map-type-toggle .topbar-btn-label,
+.topbar.is-compact-filter #map-filter-toggle .topbar-btn-label,
+.topbar.is-back-compact #topbar-back-to-map span {
+  max-width: 0;
+  opacity: 0;
+  margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar {
+    transition: none;
+  }
+
+  body.is-entered .topbar {
+    animation: none;
+  }
+
+  #toggle-list .topbar-btn-label,
+  #map-type-toggle .topbar-btn-label,
+  #map-filter-toggle .topbar-btn-label,
+  #topbar-back-to-map span {
+    transition: none;
+  }
+
+  .topbar-left .map-toolbar,
+  body.view-map:not(.is-focus-mode) .topbar-left .map-toolbar {
+    transition-duration: 100ms;
+    transition-delay: 0ms;
+  }
+}

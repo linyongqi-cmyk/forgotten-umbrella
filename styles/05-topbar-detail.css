@@ -1,0 +1,226 @@
+/* ==========================================================================
+   详情聚焦态顶栏（标点标题 + 随机/最近/Back to map）与手机端顶栏适配
+   ========================================================================== */
+
+body.view-map.is-focus-mode #topbar-left {
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+.topbar-detail-title {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%) translateX(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 460px);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.24s var(--ease-smooth),
+    transform 0.24s var(--ease-smooth);
+}
+
+body.view-map.is-focus-mode .topbar-detail-title {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+  max-width: calc(100% - 340px);
+}
+
+.topbar-detail-contrib-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.topbar-detail-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-detail-actions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.topbar-detail-random {
+  display: none;
+}
+
+@media (min-width: 821px) {
+  .topbar-detail-random {
+    display: inline-flex;
+  }
+}
+
+.topbar-back-btn {
+  position: relative;
+  transform: translateX(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 0.24s var(--ease-smooth),
+    transform 0.24s var(--ease-smooth),
+    background 0.16s ease;
+}
+
+.topbar-back-btn svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+body.view-map.is-focus-mode .topbar-back-btn {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+body.view-map.is-focus-mode .topbar-detail-title,
+body.view-map.is-focus-mode .topbar-back-btn {
+  transition:
+    opacity 200ms var(--ease-out) 40ms,
+    transform 200ms var(--ease-out) 40ms;
+}
+
+@starting-style {
+  body.view-map.is-focus-mode .topbar-detail-title {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+
+  body.view-map.is-focus-mode .topbar-back-btn {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+/* 手机端顶栏边距、详情标题宽度、关于页语言按钮与抽屉联动 */
+@media (max-width: 820px) {
+  .topbar,
+  body.view-archive .topbar {
+    top: 14px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+  }
+
+  .topbar-left {
+    padding-left: 0;
+  }
+
+  body.view-map .topbar,
+  body.view-map .nav-toggle {
+    opacity: calc(1 - var(--focus-sheet-progress, 0));
+  }
+
+  body.view-map .topbar,
+  body.view-map .map-toolbar {
+    touch-action: none;
+  }
+
+  #topbar-detail-random,
+  #topbar-detail-nearest {
+    display: none;
+  }
+
+  body.view-map.is-focus-mode .topbar-detail-title {
+    max-width: calc(100% - 198px);
+  }
+
+  body.view-map.is-focus-mode .topbar.is-back-compact .topbar-detail-title {
+    max-width: calc(100% - 128px);
+  }
+
+  body.view-about #topbar-left {
+    display: flex;
+  }
+
+  body.view-about .topbar {
+    justify-content: space-between;
+  }
+
+  body.view-about .topbar-left .topbar-pill-btn.about-topbar-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+  }
+
+  body.view-about .topbar-left .about-topbar-lang .language-globe {
+    width: 15px;
+    height: 15px;
+    stroke-width: var(--icon-stroke, 1.7);
+  }
+}
+
+/* 手机端抽屉拉起时顶栏保持可见（置于手机端 .topbar 淡出规则之后） */
+body.view-map.is-focus-sheet-raised .topbar {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  z-index: 1100;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #topbar-left,
+  body.view-map.is-focus-mode #topbar-left,
+  .topbar-back-btn,
+  body.view-map.is-focus-mode .topbar-back-btn {
+    transform: none;
+    transition: opacity 180ms ease;
+  }
+
+  .topbar-detail-title,
+  body.view-map.is-focus-mode .topbar-detail-title {
+    transform: translateY(-50%);
+    transition: opacity 180ms ease;
+  }
+
+  body.view-map.is-focus-mode .topbar-detail-title,
+  body.view-map.is-focus-mode .topbar-back-btn {
+    transition-duration: 100ms;
+    transition-delay: 0ms;
+  }
+
+  @starting-style {
+    body.view-map.is-focus-mode .topbar-back-btn {
+      transform: none;
+    }
+
+    body.view-map.is-focus-mode .topbar-detail-title {
+      transform: translateY(-50%);
+    }
+  }
+}

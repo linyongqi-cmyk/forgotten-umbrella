@@ -1,0 +1,308 @@
+/* ==========================================================================
+   顶栏汉堡折叠过渡、挂载于 body 的毛玻璃导航气泡、顶栏深色模式与统一交互反馈
+   ========================================================================== */
+
+:root[data-theme="light"] .nav-toggle,
+:root:not([data-theme="dark"]) .nav-toggle {
+  color: var(--ink-light);
+}
+
+:root[data-theme="dark"] .nav-toggle {
+  color: var(--ink-dark);
+}
+
+.topbar .nav-toggle,
+.topbar .view-tabs {
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    visibility 200ms;
+}
+
+/* 折叠 / 展开两态（body 前缀确保权重压过手机端 body.view-map .nav-toggle） */
+body .topbar:not(.is-nav-collapsed) .nav-toggle {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 11px;
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.topbar.is-nav-collapsed .nav-toggle {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: auto;
+  min-width: 34px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  opacity: 1;
+  transform: scale(1);
+  visibility: inherit;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.topbar.is-nav-collapsed .nav-toggle svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: var(--icon-stroke, 1.7);
+  flex-shrink: 0;
+}
+
+.topbar.is-nav-collapsed:not(.is-nav-open) .view-tabs {
+  display: flex;
+  position: absolute;
+  right: 11px;
+  opacity: 0;
+  transform: translateX(12px);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.topbar:not(.is-nav-collapsed) .view-tabs {
+  display: flex;
+  opacity: 1;
+  transform: translateX(0);
+  visibility: inherit;
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out),
+    visibility 220ms;
+}
+
+@starting-style {
+  .topbar:not(.is-nav-collapsed) .view-tabs {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+body:not(.view-map):not(.view-archive):not(.view-about) .topbar:not(.is-nav-collapsed) .view-tabs {
+  position: relative;
+  inset: auto;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  opacity: 1;
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.view-map.is-focus-mode .topbar :is(.view-tabs, .nav-toggle) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* 挂载到 body 的汉堡气泡菜单（共用顶栏真毛玻璃） */
+body > #view-tabs.is-nav-popover-open {
+  color-scheme: light;
+  --capsule-glass-bg: var(--glass-bg-light);
+  --capsule-glass-border: var(--glass-border-light);
+  --capsule-glass-shadow: var(--glass-shadow-light);
+  position: fixed;
+  left: auto;
+  width: max-content;
+  min-width: 156px;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  box-shadow: var(--capsule-glass-shadow);
+  color: var(--ink-light);
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  z-index: 1200;
+}
+
+body > #view-tabs.is-nav-popover-open.is-nav-popover-closing {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.95);
+  pointer-events: none;
+  transition:
+    opacity 140ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+body > #view-tabs.is-nav-popover-open .lang-opt.is-active {
+  color: var(--ink-light);
+}
+
+body > #view-tabs.is-nav-popover-open :is(.tab, .language-toggle, .color-mode-toggle) {
+  justify-content: flex-end;
+  text-align: right;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border-bottom: 0;
+  color: inherit;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+
+body > #view-tabs.is-nav-popover-open .tab.tab-submit {
+  justify-content: flex-start;
+}
+
+body > #view-tabs.is-nav-popover-open .color-mode-toggle {
+  height: auto;
+  gap: 6px;
+}
+
+body > #view-tabs.is-nav-popover-open .theme-menu-label,
+:root[data-theme="light"] .theme-menu-label [data-target-theme="dark"],
+:root[data-theme="dark"] .theme-menu-label [data-target-theme="light"] {
+  display: inline;
+}
+
+body > #view-tabs.is-nav-popover-open :is(.tab, .language-toggle)::after {
+  display: none;
+}
+
+body > #view-tabs.is-nav-popover-open .tab.is-active {
+  background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.12));
+  font-weight: 500;
+}
+
+@media (max-width: 820px) {
+  body.view-about > #view-tabs.is-nav-popover-open .language-switcher {
+    display: none;
+  }
+}
+
+/* 顶栏与导航气泡深浅色主题 */
+:root[data-theme="light"] .topbar .lang-opt.is-active {
+  color: var(--ink-light);
+}
+
+:root[data-theme="dark"] .topbar {
+  color-scheme: dark;
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  --capsule-glass-shadow: var(--glass-shadow-dark);
+  color: var(--ink-dark);
+}
+
+:root[data-theme="dark"] .topbar :is(button, .tab, .topbar-pill-btn, .language-toggle, .color-mode-toggle) {
+  color: rgba(244, 241, 234, 0.88);
+}
+
+:root[data-theme="dark"] .topbar :is(.tab.is-active, .archive-topbar-btn.is-active, .lang-opt.is-active) {
+  color: var(--ink-pure-light);
+  border-color: rgba(244, 241, 234, 0.85);
+}
+
+:root[data-theme="dark"] .topbar svg {
+  stroke: currentColor;
+}
+
+:root[data-theme="dark"] body > #view-tabs.is-nav-popover-open {
+  color-scheme: dark;
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  --capsule-glass-shadow: var(--glass-shadow-dark);
+  color: var(--ink-dark);
+}
+
+:root[data-theme="dark"] body > #view-tabs.is-nav-popover-open .lang-opt.is-active {
+  color: var(--ink-pure-light);
+}
+
+:root[data-theme="dark"] body > #view-tabs.is-nav-popover-open :is(button, .tab, .language-toggle, .color-mode-toggle) {
+  color: var(--ink-dark);
+}
+
+/* 统一按压微缩与悬停柔雾反馈 */
+.topbar-pill-btn:active,
+.topbar .tab:active,
+.topbar .language-toggle:active,
+.topbar .color-mode-toggle:active,
+.topbar .nav-toggle:active,
+.topbar-back-btn:active {
+  transform: scale(0.95);
+  transition: transform 100ms ease-out;
+}
+
+.topbar-back-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+@media (hover: hover) {
+  .topbar .view-tabs .tab:hover,
+  .topbar-left .archive-topbar-btn:hover {
+    opacity: 1;
+  }
+
+  .topbar .view-tabs .tab:hover,
+  .topbar .language-toggle:hover,
+  .topbar .color-mode-toggle:hover,
+  .topbar-back-btn:hover,
+  .topbar-left .topbar-pill-btn:hover,
+  .topbar-left .archive-topbar-btn:hover,
+  .topbar.is-nav-collapsed .nav-toggle:hover {
+    background: var(--topbar-hover-light);
+  }
+
+  :root[data-theme="dark"] .topbar :is(button, .tab, .language-toggle, .color-mode-toggle):hover {
+    color: var(--ink-pure-light);
+    border-color: rgba(244, 241, 234, 0.85);
+  }
+
+  :root[data-theme="dark"] .topbar .view-tabs .tab:hover,
+  :root[data-theme="dark"] .topbar .language-toggle:hover,
+  :root[data-theme="dark"] .topbar .color-mode-toggle:hover,
+  :root[data-theme="dark"] .topbar-back-btn:hover,
+  :root[data-theme="dark"] .topbar-left .topbar-pill-btn:hover,
+  :root[data-theme="dark"] .topbar-left .archive-topbar-btn:hover,
+  :root[data-theme="dark"] .topbar.is-nav-collapsed .nav-toggle:hover {
+    background: var(--topbar-hover-dark);
+  }
+
+  body > #view-tabs.is-nav-popover-open :is(.tab, .language-toggle, .color-mode-toggle):hover {
+    background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-toggle-label {
+    transition: none;
+  }
+
+  .topbar .nav-toggle,
+  .topbar .view-tabs,
+  .topbar:not(.is-nav-collapsed) .view-tabs,
+  body > #view-tabs.is-nav-popover-open.is-nav-popover-closing {
+    transition-duration: 100ms;
+    transition-delay: 0ms;
+  }
+
+  @starting-style {
+    .topbar:not(.is-nav-collapsed) .view-tabs {
+      transform: none;
+    }
+  }
+}

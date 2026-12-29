@@ -1,0 +1,276 @@
+/* ==========================================================================
+   放大灯箱（照片/视频大图、拖拽缩放、侧栏/底栏缩略图轨与顶栏联动隐藏）
+   ========================================================================== */
+
+@keyframes focus-expand-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes focus-thumbs-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+.focus-image-panel.is-expanded {
+  inset: 0;
+  margin: auto;
+  z-index: 70;
+  display: flex;
+  width: var(--expanded-frame-width);
+  min-width: 0;
+  max-width: 80vw;
+  height: var(--expanded-frame-height);
+  max-height: 90vh;
+  overflow: visible;
+  transform: none;
+  transition: opacity 200ms ease;
+  animation: focus-expand-pop 220ms ease;
+}
+
+.workspace.is-focus-mode .focus-image-panel.is-expanded {
+  inset: 0;
+  transform: none;
+  transition: opacity 200ms ease;
+}
+
+.focus-image-panel.is-expanded.is-collapsing {
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  animation: none;
+  pointer-events: none;
+}
+
+.focus-image-panel.is-expanded.is-media-sizing {
+  opacity: 0;
+}
+
+.focus-image-panel.is-expanded .focus-image-frame {
+  width: var(--expanded-frame-width);
+  height: var(--expanded-frame-height);
+  max-width: 80vw;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.focus-image-panel.is-expanded img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.focus-image-panel.is-expanded img:active {
+  cursor: grabbing;
+}
+
+.focus-image-panel.is-expanded #focus-image {
+  max-height: none;
+}
+
+.focus-image-panel.is-expanded .focus-image-frame.is-cropped #focus-image {
+  object-position: var(--crop-x, 50%) var(--crop-y, 50%);
+}
+
+.focus-expanded-video {
+  display: none;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--ink-pure-dark);
+}
+
+.focus-image-panel.is-expanded .focus-expanded-video:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#focus-image[hidden],
+.focus-expanded-video[hidden],
+.focus-expanded-caption[hidden] {
+  display: none;
+}
+
+/* 放大灯箱时仅保留大图与缩略图轨，隐藏详情覆盖信息、正文与抽屉把手 */
+.focus-image-panel.is-expanded :is(
+  .focus-overlay-head,
+  .focus-overlay-info,
+  .focus-info-toggle,
+  .focus-zoom-hint,
+  #focus-caption,
+  .focus-link,
+  .focus-footer,
+  .focus-sheet-handle,
+  .focus-sheet-close
+) {
+  display: none;
+}
+
+.focus-image-panel.is-expanded .focus-scroll {
+  overflow: visible;
+}
+
+/* 放大时关闭清晰圆遮罩并淡出顶栏 */
+.workspace.is-focus-mode.is-image-expanded .focus-blur {
+  --fb-radius: 0px;
+  --fb-feather: 0px;
+  pointer-events: auto;
+}
+
+body.is-image-expanded .topbar {
+  transform: translateY(-8px);
+}
+
+body.is-image-expanded .topbar,
+body.is-image-expanded .view-tabs {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 右侧竖排缩略图轨（桌面端） */
+.focus-thumbs {
+  position: fixed;
+  left: auto;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  transition: left 240ms var(--ease-smooth);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 86vh;
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  pointer-events: none;
+}
+
+.focus-thumbs[hidden] {
+  display: none;
+}
+
+.focus-thumbs:not([hidden]) {
+  animation: focus-thumbs-enter 200ms var(--ease-out) 80ms backwards;
+}
+
+body:not(.is-image-expanded) .focus-thumbs:not([hidden]) {
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.focus-thumb {
+  position: relative;
+  pointer-events: auto;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(20, 26, 25, 0.5);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+
+.focus-thumb:active {
+  transform: scale(0.97);
+}
+
+.focus-thumb img,
+.focus-thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.focus-thumb-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 7px 0 7px 12px;
+  border-color: transparent transparent transparent rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+.focus-thumb.is-active {
+  border-color: var(--ink-pure-light);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+/* 手机端灯箱：最大 86vw×86vh，缩略图横排置底 */
+@media (max-width: 820px) {
+  .focus-image-panel.is-expanded,
+  .workspace.is-focus-mode .focus-image-panel.is-expanded {
+    inset: 0;
+    width: var(--expanded-frame-width);
+    max-width: 86vw;
+    height: var(--expanded-frame-height);
+    max-height: 86vh;
+    margin: auto;
+    transform: none;
+  }
+
+  .focus-image-panel.is-expanded .focus-image-frame {
+    max-width: 86vw;
+    max-height: 86vh;
+  }
+
+  .focus-image-panel.is-expanded img {
+    max-width: none;
+    max-height: none;
+  }
+
+  .focus-thumbs {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    flex-direction: row;
+    max-width: calc(100vw - 28px);
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    pointer-events: auto;
+    touch-action: pan-x;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-image-expanded .topbar,
+  .focus-image-panel.is-expanded.is-collapsing {
+    transform: none;
+  }
+
+  .focus-thumbs:not([hidden]) {
+    animation: none;
+  }
+
+  .focus-thumb {
+    transition-duration: 120ms;
+  }
+}

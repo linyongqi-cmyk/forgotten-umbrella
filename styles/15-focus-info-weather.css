@@ -1,0 +1,252 @@
+/* ==========================================================================
+   详情主图左下角可收纳信息卡（浅/深色自适应）、信息双列网格与 24h 天气时间轴
+   ========================================================================== */
+
+/* INFORMATION 双列网格（标签列自适应最宽标签，值列紧贴右排） */
+.focus-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--detail-overlay-gap, 5px) 10px;
+}
+
+.focus-info-row {
+  display: contents;
+}
+
+.focus-info-label {
+  font-size: var(--detail-overlay-size);
+  line-height: var(--detail-overlay-line);
+  font-weight: var(--detail-overlay-weight, 400);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.focus-info-value {
+  min-width: 0;
+}
+
+.focus-info-value p {
+  margin: 0;
+  font-size: var(--detail-overlay-size);
+  line-height: var(--detail-overlay-line);
+  font-weight: var(--detail-overlay-weight, 400);
+  color: var(--ink);
+}
+
+/* 拍摄前 24 小时极简天气横轴 */
+.focus-weather {
+  width: 65%;
+  margin-top: 8px;
+  color: var(--ink);
+}
+
+.focus-weather[hidden] {
+  display: none;
+}
+
+.focus-weather .fw-track {
+  position: relative;
+  height: 28px;
+}
+
+.focus-weather .fw-seg {
+  position: absolute;
+  top: 13px;
+  height: 0;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.focus-weather .fw-mark {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.focus-weather .fw-icon {
+  display: block;
+  height: 22px;
+}
+
+.focus-weather .fw-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  stroke-width: var(--icon-stroke, 1.7);
+}
+
+.focus-weather .fw-axis {
+  position: relative;
+  height: 12px;
+  margin-top: 2px;
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.focus-weather .fw-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-shadow: var(--text-shadow-media);
+}
+
+/* 主图左下角 (i) 展开按钮与首次轻提示胶囊 */
+.focus-info-toggle {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 8;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-dark);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.55));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), opacity 180ms ease;
+}
+
+.focus-info-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.focus-info-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.focus-info-toggle > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.focus-info-toggle:active {
+  transform: scale(0.94);
+}
+
+.focus-info-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 9px 0 28px;
+  border-radius: 999px;
+  background: rgba(20, 22, 22, 0.78);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.focus-info-hint[hidden],
+.focus-overlay-info:empty,
+.focus-image-frame:has(#focus-info-block:empty) .focus-info-toggle {
+  display: none;
+}
+
+/* 可收纳毛玻璃信息卡（脱离 .focus-image-panel 强制深色，按全站主题自动切换） */
+.focus-image-frame .focus-overlay-info {
+  position: absolute;
+  left: 46px;
+  bottom: 14px;
+  right: auto;
+  z-index: 8;
+  max-width: calc(100% - 60px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  color: var(--muted);
+  text-shadow: none;
+  opacity: 0;
+  transform: scale(0.94);
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+:root:not([data-theme="dark"]) .focus-image-frame .focus-overlay-info {
+  color-scheme: light;
+  --ink: var(--ink-light);
+  --muted: var(--muted-light);
+  --capsule-glass-bg: var(--glass-bg-light);
+  --capsule-glass-border: var(--glass-border-light);
+}
+
+:root[data-theme="dark"] .focus-image-frame .focus-overlay-info {
+  color-scheme: dark;
+  --ink: var(--ink-dark);
+  --muted: var(--muted-dark);
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+#focus-info-block,
+.focus-image-panel .focus-image-frame .focus-overlay-info {
+  background: var(--capsule-glass-bg);
+  border: 1px solid var(--capsule-glass-border);
+  color: var(--muted);
+  text-shadow: none;
+}
+
+#focus-info-block *,
+#focus-info-block .focus-info-value p,
+#focus-info-block .focus-info-label,
+#focus-info-block .fw-axis,
+#focus-info-block .fw-axis span {
+  color: var(--muted);
+  text-shadow: none;
+}
+
+#focus-info-block svg {
+  stroke: var(--muted);
+  filter: none;
+}
+
+.focus-image-frame .focus-overlay-info .fw-seg {
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.focus-overlay-info .focus-info {
+  max-width: 100%;
+}
+
+.focus-overlay-info .focus-info-value p {
+  overflow-wrap: anywhere;
+}
+
+.focus-image-frame .focus-overlay-info.is-open {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.workspace.is-focus-mode .focus-image-frame .focus-overlay-info.is-open {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-image-frame .focus-overlay-info,
+  .focus-image-frame .focus-overlay-info.is-open {
+    transform: none;
+    transition: opacity 160ms ease;
+  }
+}

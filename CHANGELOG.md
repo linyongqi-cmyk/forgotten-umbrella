@@ -1,3 +1,9 @@
+## 2026-12-29（Antigravity）方案 A 第二批：重构公开前台样式表 styles/（v885）
+
+- 抽出 `styles/01-tokens.css`（193 行）集中收纳全站 `:root` 设计变量（色板、毛玻璃、详情排版、聚焦模糊、水平对齐标尺、动效曲线）、浅深色 `color-scheme` 与 10 项 `@property` 动画属性注册，并为 `index.html` 补齐 `<meta name="color-scheme" content="light dark" />` 防首屏闪白；正文中硬编码颜色由 330 处压缩至 138 处（减少 58%）。
+- 消解原 `01-base-welcome-map.css`～`06-map-legend-hint.css`（含 4 份超千行补丁大文件与 119 组完全重复选择器），按页面与功能拆分为 `01-tokens.css`～`23-map-legend-hint.css`（连同未动的 `00-fonts.css` 共 24 份，每份 193～377 行、全部 ≤400 行，重复选择器清零，总行数由 7,899 行降至 6,876 行，净减 1,023 行；仅保留原 4 处带注释的 Google Maps 第三方 `!important` 覆盖）。
+- 同步更新 `index.html`、`scripts/public-files.cjs`（上线白名单）、`sw.js`（离线预缓存 `ASSETS` 与 `CACHE_NAME`）、`server.js`（`styles/` 目录全量热更新监听）、`app.js` 与 `scripts/maintenance.test.mjs` 公网打包断言，全站版本号升至 `v885` 并更新交接文档。
+
 ## 2026-12-29（Antigravity）方案 A 第一批：重构本地编辑器样式表 styles/editor/（v884）
 
 - 抽出 `styles/editor/00-tokens.css`（116 行）统一本地编辑器浅色工作室变量、面板定位总控与浅色模式锁定，将原散落在 `01`～`04` 四个大文件里的 930 处硬编码颜色大幅收拢至设计变量（硬编码颜色降至 318 处，减少 66%）。

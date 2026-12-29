@@ -5,10 +5,9 @@
    ========================================================================== */
 
 .map-legend-hint {
-  --legend-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --legend-ease-out: var(--ease-out);
   position: fixed;
   left: 50%;
-  /* 桌面端垂直中心与右下角定位图标（#locate-me > svg，距底 70px）中心严格对齐 */
   bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   z-index: 45;
   transform: translate3d(-50%, calc(50% + 6px), 0) scale(0.96);
@@ -16,7 +15,7 @@
   pointer-events: none;
   user-select: none;
   color-scheme: light;
-  color: #182322;
+  color: var(--ink-light);
   transition:
     opacity 260ms var(--legend-ease-out),
     transform 260ms var(--legend-ease-out),
@@ -150,13 +149,13 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   opacity: 0.42;
 }
 
-/* 深色模式：复用全站深色毛玻璃色值 */
+/* 深色模式：复用全站深色毛玻璃变量 */
 :root[data-theme="dark"] .map-legend-hint {
   color-scheme: dark;
-  --capsule-glass-bg: rgba(24, 26, 26, 0.78);
-  --capsule-glass-border: rgba(255, 255, 255, 0.14);
-  --capsule-glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
-  color: #f4f1ea;
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  --capsule-glass-shadow: var(--glass-shadow-dark);
+  color: var(--ink-dark);
 }
 
 :root[data-theme="dark"] .map-legend-hint-dot {
@@ -173,7 +172,7 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   }
 }
 
-/* 手机端（≤820px）：顺时针旋转 90° 贴左侧边缘（从上往下读），底部严格对齐右下角 186 item（.map-toolbar）底边 */
+/* 手机端（≤820px）：顺时针旋转 90° 贴左侧边缘（从上往下读），底部严格对齐右下角计数 */
 @media (max-width: 820px) {
   .map-legend-hint {
     left: 16px;
@@ -197,7 +196,6 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
     transform: rotate(90deg) translateX(-100%);
   }
 
-  /* 扩大竖条手机端透明触控热区，不影响视觉外观 */
   .map-legend-hint-pill::after {
     content: "";
     position: absolute;

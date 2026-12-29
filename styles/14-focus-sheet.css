@@ -1,0 +1,328 @@
+/* ==========================================================================
+   手机端详情底部抽屉（两档吸附/拖动/退场）、上滑提示箭头、捏合手势提示与「展开详情」胶囊
+   ========================================================================== */
+
+/* 手机端专属控件在桌面默认隐藏 */
+.focus-sheet-handle,
+.focus-gesture-tip,
+.focus-expand {
+  display: none;
+}
+
+.focus-sheet-handle {
+  position: relative;
+}
+
+.focus-sheet-handle::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.focus-expand {
+  transition: transform 120ms var(--ease-out);
+}
+
+.focus-expand:active {
+  transform: scale(0.97);
+}
+
+@keyframes focus-sheet-hint-bob {
+  0%,
+  100% {
+    transform: translateY(2px);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 0.95;
+  }
+}
+
+@keyframes focus-pinch-dot {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(calc(var(--pinch-dir) * 6px));
+  }
+}
+
+@media (max-width: 820px) {
+  .focus-image-panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 28px;
+    width: auto;
+    min-width: 0;
+    --sheet-peek: 35svh;
+    --sheet-full: calc(100svh - 48px - 28px);
+    --sheet-bottom-fade: 150px;
+    --sheet-bottom-fade-50: 75px;
+    --sheet-bottom-fade-5: 8px;
+    --sheet-bottom-mask: 0px;
+    --sheet-bottom-mask-50: 0px;
+    --sheet-bottom-mask-5: 0px;
+    height: var(--sheet-peek);
+    max-height: var(--sheet-full);
+    transform: translateY(24px);
+    transition:
+      opacity 900ms var(--ease-smooth),
+      transform 900ms var(--ease-smooth),
+      height var(--sheet-snap-ms, 300ms) var(--ease-smooth),
+      --sheet-bottom-fade var(--sheet-snap-ms, 300ms) var(--ease-smooth),
+      --sheet-bottom-mask 340ms var(--ease-smooth),
+      --sheet-bottom-mask-50 340ms var(--ease-smooth),
+      --sheet-bottom-mask-5 340ms var(--ease-smooth);
+  }
+
+  /* 手机端改用 position: absolute，避免 fixed 抽屉下滑收起时触发 Safari 底部实心白条 */
+  #map-view.workspace .focus-image-panel:not(.is-expanded) {
+    position: absolute;
+  }
+
+  .focus-image-panel.is-sheet-full {
+    --sheet-bottom-fade: 1.45em;
+    height: var(--sheet-full);
+  }
+
+  .focus-image-panel.is-sheet-dragging {
+    transition: none;
+  }
+
+  .focus-image-panel.is-sheet-returning {
+    transition:
+      transform var(--sheet-snap-ms, 300ms) var(--ease-smooth),
+      height var(--sheet-snap-ms, 300ms) var(--ease-smooth),
+      --sheet-bottom-fade var(--sheet-snap-ms, 300ms) var(--ease-smooth),
+      --sheet-bottom-mask 340ms var(--ease-smooth),
+      --sheet-bottom-mask-50 340ms var(--ease-smooth),
+      --sheet-bottom-mask-5 340ms var(--ease-smooth);
+  }
+
+  .focus-image-panel.is-sheet-exiting {
+    transition:
+      transform var(--sheet-exit-ms, 260ms) cubic-bezier(0.32, 0.72, 0, 1),
+      opacity var(--sheet-exit-ms, 260ms) var(--ease-out);
+  }
+
+  .workspace.is-focus-mode .focus-image-panel {
+    transform: translateY(0);
+  }
+
+  .workspace.is-focus-mode.is-focus-map-active .focus-image-panel:not(.is-expanded) {
+    transform: translateY(115%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .focus-image-panel:not(.is-expanded) .focus-scroll,
+  .focus-image-panel.is-focus-short:not(.is-expanded) .focus-scroll {
+    flex: 1 1 auto;
+    margin-top: 0;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.view-map .focus-scroll {
+    overscroll-behavior-y: contain;
+  }
+
+  .focus-image-panel:not(.is-sheet-full):not(.is-expanded) .focus-scroll {
+    overflow: hidden;
+  }
+
+  .focus-image-panel:not(.is-expanded) .focus-scroll {
+    --sheet-bottom-mask: calc(var(--sheet-bottom-fade) * var(--focus-fade-k, 0));
+    --sheet-bottom-mask-50: calc(var(--sheet-bottom-fade-50) * var(--focus-fade-k, 0));
+    --sheet-bottom-mask-5: calc(var(--sheet-bottom-fade-5) * var(--focus-fade-k, 0));
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.4) calc(6px * var(--focus-top-fade-k, 0)),
+      #000 calc(16px * var(--focus-top-fade-k, 0)),
+      #000 calc(100% - var(--sheet-bottom-mask)),
+      rgba(0, 0, 0, 0.4) calc(100% - var(--sheet-bottom-mask-50)),
+      rgba(0, 0, 0, 0) calc(100% - var(--sheet-bottom-mask-5)),
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.4) calc(6px * var(--focus-top-fade-k, 0)),
+      #000 calc(16px * var(--focus-top-fade-k, 0)),
+      #000 calc(100% - var(--sheet-bottom-mask)),
+      rgba(0, 0, 0, 0.4) calc(100% - var(--sheet-bottom-mask-50)),
+      rgba(0, 0, 0, 0) calc(100% - var(--sheet-bottom-mask-5)),
+      rgba(0, 0, 0, 0) 100%
+    );
+    transition: --focus-top-fade-k 220ms var(--ease-out);
+  }
+
+  .focus-image-panel.has-scroll-after:not(.is-expanded) .focus-scroll {
+    --sheet-bottom-mask: var(--sheet-bottom-fade);
+    --sheet-bottom-mask-50: var(--sheet-bottom-fade-50);
+    --sheet-bottom-mask-5: var(--sheet-bottom-fade-5);
+  }
+
+  .focus-image-panel:not(.is-expanded) :is(.focus-image-frame, #focus-image) {
+    touch-action: pan-y;
+  }
+
+  .focus-photo-zoom,
+  .focus-image-panel:not(.is-expanded) .focus-photo-zoom {
+    display: none;
+  }
+
+  /* 抽屉顶部上滑把手与向上浮动箭头 */
+  .focus-sheet-handle {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 100%;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-handle {
+    display: grid;
+  }
+
+  .focus-sheet-hint {
+    width: 26px;
+    height: 15px;
+    fill: none;
+    stroke: rgba(244, 241, 234, 0.72);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    animation: focus-sheet-hint-bob 1.5s ease-in-out infinite;
+  }
+
+  .focus-image-panel:not(.is-expanded):not(.is-sheet-full) .focus-sheet-hint {
+    opacity: 0.78;
+    visibility: visible;
+  }
+
+  .focus-image-panel.is-sheet-full .focus-sheet-hint {
+    animation: none;
+    opacity: 0;
+  }
+
+  /* 拖动地图收起抽屉后底部显示的「展开详情」胶囊 */
+  .focus-expand {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 34;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(244, 241, 234, 0.92);
+    font-size: 13px;
+    letter-spacing: 0;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.78), 0 0 8px rgba(0, 0, 0, 0.42);
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    transition: opacity 240ms ease, transform 240ms ease;
+    cursor: pointer;
+  }
+
+  .focus-expand svg {
+    width: 18px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .workspace.is-focus-mode.is-focus-map-active .focus-expand {
+    display: inline-flex;
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* 首次进入聚焦态的双指捏合提示 */
+  .focus-gesture-tip {
+    position: fixed;
+    z-index: 44;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    color: rgba(244, 241, 234, 0.96);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%, 6px) scale(0.96);
+    transition: opacity 260ms ease-out, transform 260ms ease-out, visibility 0s linear 260ms;
+  }
+
+  .focus-gesture-tip.is-show {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .focus-gesture-dots {
+    position: relative;
+    width: 30px;
+    height: 12px;
+    flex-shrink: 0;
+    transform: rotate(-22deg);
+  }
+
+  .focus-gesture-dots i {
+    position: absolute;
+    top: 3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+    opacity: 0.92;
+    animation: focus-pinch-dot 1.15s var(--ease-out) infinite;
+  }
+
+  .focus-gesture-dots i:first-child {
+    left: 5px;
+    --pinch-dir: -1;
+  }
+
+  .focus-gesture-dots i:last-child {
+    right: 5px;
+    --pinch-dir: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .focus-sheet-hint {
+      animation: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-expand {
+    transition-duration: 120ms;
+  }
+}

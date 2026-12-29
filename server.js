@@ -39,18 +39,7 @@ if (isDevReload) {
     [path.join(root, "js"), null],
     [path.join(root, "js", "editor"), null],
     [path.join(root, "book-studio"), null],
-    [
-      path.join(root, "styles"),
-      new Set([
-        "00-fonts.css",
-        "01-base-welcome-map.css",
-        "02-detail-lightbox.css",
-        "03-archive-about.css",
-        "04-theme-polish.css",
-        "05-motion-topbar.css",
-        "06-map-legend-hint.css",
-      ]),
-    ],
+    [path.join(root, "styles"), null],
     [path.join(root, "styles", "editor"), null],
     [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],
   ]);

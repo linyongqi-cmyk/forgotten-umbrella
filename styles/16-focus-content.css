@@ -1,0 +1,360 @@
+/* ==========================================================================
+   详情页滚动正文：标题徽章、补充图片/无损裁剪/内联视频、段落对话排版与关联链接
+   ========================================================================== */
+
+/* 头部标题与投稿人图标（同时供本地编辑器左侧实时预览复用） */
+.focus-header {
+  flex-shrink: 0;
+  padding-bottom: 8px;
+}
+
+.focus-header .focus-title {
+  font-size: var(--detail-id-size);
+  line-height: var(--detail-id-line);
+  font-weight: var(--detail-id-weight, 500);
+  margin: 0;
+}
+
+.focus-header .focus-badge {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-right: 8px;
+  opacity: 0.8;
+}
+
+.focus-header .focus-badge svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* 正文容器与统一块间距 */
+.focus-image-panel.is-focus-single #focus-caption {
+  display: none;
+}
+
+.focus-image-panel #focus-caption:not(:empty) {
+  margin-top: var(--detail-block-gap);
+}
+
+.focus-image-panel figcaption {
+  margin-top: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-y: visible;
+  max-height: none;
+}
+
+.focus-image-panel figcaption :is(h3, h4, p) {
+  margin: 0;
+}
+
+.focus-image-panel figcaption h3 {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.focus-image-panel figcaption h4 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.66;
+}
+
+.focus-image-panel .focus-caption-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--detail-block-gap);
+}
+
+.focus-image-panel .focus-caption-inner > * {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+/* 段落块与对话块排版 */
+.focus-image-panel figcaption .item-story {
+  color: inherit;
+  font-size: var(--detail-para-size);
+  line-height: var(--detail-para-line);
+  font-weight: var(--detail-para-weight, 400);
+  margin: 0 0 var(--detail-para-gap, 8px);
+}
+
+.focus-image-panel figcaption .item-story:last-child {
+  margin-bottom: 0;
+}
+
+.focus-image-panel figcaption .item-story.is-justify {
+  text-align: justify;
+}
+
+.focus-image-panel figcaption .focus-text-block {
+  margin: var(--detail-para-gap, 8px) 0;
+  padding-left: 10px;
+  border-left: 2px solid currentColor;
+}
+
+.focus-image-panel figcaption .focus-dialogue {
+  margin: var(--detail-para-gap, 8px) 0;
+  padding-left: 10px;
+  border-left: 2px solid currentColor;
+  font-size: var(--detail-dialogue-size);
+  line-height: var(--detail-dialogue-line);
+  font-weight: var(--detail-dialogue-weight, 400);
+  font-style: italic;
+  opacity: 0.92;
+}
+
+.focus-dialogue-line {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 var(--detail-dialogue-gap, 5px);
+  align-items: baseline;
+}
+
+.focus-dialogue-line:last-child {
+  margin-bottom: 0;
+}
+
+.focus-dialogue-speaker {
+  flex: 0 0 auto;
+  min-width: 4.6em;
+  font-weight: 500;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.focus-dialogue-cont .focus-dialogue-body {
+  padding-left: 0;
+}
+
+/* 正文补充图片、无损裁剪框与内联视频播放器 */
+.focus-photo {
+  position: relative;
+  margin: 12px 0 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.focus-photo img,
+.focus-photo video,
+.media-crop,
+.focus-video {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--detail-media-border);
+  border-radius: var(--detail-media-radius, 22px);
+  box-shadow: var(--capsule-glass-shadow);
+}
+
+.focus-photo img,
+.focus-photo video {
+  display: block;
+  max-height: none;
+  cursor: default;
+  transform: none;
+}
+
+.media-crop {
+  overflow: hidden;
+}
+
+.media-crop img {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.focus-photo.is-borderless img,
+.focus-photo.is-borderless video,
+.focus-photo.is-borderless .media-crop {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.focus-photo img[data-expandable] {
+  cursor: zoom-in;
+}
+
+.focus-photo-zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-pure-light);
+  opacity: 0.85;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+@media (hover: hover) {
+  .focus-photo-zoom:hover {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.focus-photo-zoom svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.focus-video-wrap {
+  position: relative;
+}
+
+.focus-video {
+  display: block;
+  height: auto;
+  background: var(--ink-pure-dark);
+}
+
+.focus-video-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-pure-light);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+
+.focus-video-play svg {
+  width: 68px;
+  height: 68px;
+  fill: rgba(0, 0, 0, 0.45);
+  stroke: var(--ink-pure-light);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+
+.focus-video-play svg path {
+  fill: var(--ink-pure-light);
+  stroke: none;
+}
+
+@media (hover: hover) {
+  .focus-video-play:hover {
+    transform: scale(1.06);
+  }
+}
+
+.focus-video-fig.is-playing .focus-video-play {
+  display: none;
+}
+
+/* 补充图与灯箱共用的右下角图注（天气单图标 + 标题/时间） */
+.focus-photo figcaption,
+.focus-expanded-caption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  margin: 0;
+  max-width: 82%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  text-align: right;
+  font-size: var(--detail-caption-size);
+  line-height: 1.4;
+  color: var(--ink-pure-light);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.focus-video-cap {
+  top: auto;
+  bottom: 12px;
+}
+
+.focus-photo figcaption .fw-single,
+.focus-expanded-caption .fw-single {
+  flex-shrink: 0;
+}
+
+.focus-expanded-caption .fw-single svg,
+.focus-photo figcaption .fw-single svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke-width: var(--icon-stroke, 1.7);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* 关联标点跳转链接 */
+.focus-link {
+  width: 100%;
+  margin-top: 6px;
+  text-align: right;
+}
+
+.focus-link[hidden] {
+  display: none;
+}
+
+.focus-link-a {
+  color: var(--ink-pure-light);
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 1px;
+}
+
+@media (hover: hover) {
+  .focus-link-a:hover {
+    opacity: 0.8;
+  }
+}
+
+.focus-link-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

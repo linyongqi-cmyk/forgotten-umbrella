@@ -1,0 +1,295 @@
+/* ==========================================================================
+   地图图层与自动聚合微调卡片控件（供地图图层面板与本地调校共用）
+   ========================================================================== */
+
+.auto-cluster-setting {
+  display: grid;
+  grid-template-columns: 1fr 72px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px 9px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.auto-cluster-setting input {
+  width: 72px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.auto-cluster-setting small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.map-layer-base-card .auto-cluster-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.auto-cluster-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auto-cluster-input-wrap input {
+  width: 58px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+  text-align: right;
+}
+
+.auto-cluster-input-wrap small {
+  font-size: 11px;
+  color: #8a8a85;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-layer-card {
+  background: var(--surface-white);
+  border: 1px solid #e7e7e3;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-layer-card-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.02em;
+}
+
+.map-layer-card-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-layer-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  font-size: 12px;
+}
+
+.map-layer-main {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.map-layer-name {
+  flex: 1 1 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+
+.map-layer-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.map-layer-seg {
+  flex: 1 1 0;
+  padding: 4px 6px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.map-layer-seg:first-child {
+  border-left: 0;
+}
+
+@media (hover: hover) {
+  .map-layer-seg:hover {
+    background: var(--topbar-hover-light);
+  }
+}
+
+.map-layer-seg.is-active {
+  color: var(--ink-pure-light);
+  background: #55635e;
+}
+
+.map-layer-seg[data-map-vis="show"].is-active {
+  background: #2e9e5b;
+}
+
+.map-layer-seg[data-map-vis="fade"].is-active {
+  background: #d8b24a;
+  color: #1f2d2d;
+}
+
+.map-layer-seg[data-map-vis="hide"].is-active {
+  background: #b4502f;
+}
+
+.map-layer-zoom {
+  flex: 0 0 auto;
+  width: 46px;
+  padding: 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+}
+
+.map-layer-zoom-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.map-layer-zoom-toggle {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid #e6e6e2;
+  background: var(--surface-subtle);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-tertiary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.map-layer-zoom-wrap:focus-within .map-layer-zoom-toggle {
+  background: var(--surface-hover);
+  border-color: var(--border-mid);
+  color: var(--ink-strong);
+}
+
+.map-layer-zoom-toggle.has-val {
+  background: var(--surface-white);
+  border-color: var(--border-mid);
+  color: var(--ink-strong);
+}
+
+.map-layer-zoom-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-white);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+}
+
+.map-layer-zoom-popover::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 16px;
+  width: 9px;
+  height: 9px;
+  background: var(--surface-white);
+  border-left: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--border-subtle);
+  transform: rotate(45deg);
+}
+
+.map-layer-zoom-popover::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.map-layer-zoom-wrap:focus-within .map-layer-zoom-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (hover: hover) {
+  .map-layer-zoom-wrap:hover .map-layer-zoom-toggle {
+    background: var(--surface-hover);
+    border-color: var(--border-mid);
+    color: var(--ink-strong);
+  }
+
+  .map-layer-zoom-wrap:hover .map-layer-zoom-popover {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+}
+
+.map-layer-zoom-popover .map-layer-zoom {
+  width: 56px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-strong);
+  text-align: center;
+}
+
+.map-layer-zoom-popover .map-layer-zoom:focus {
+  outline: none;
+  border-color: var(--ink-strong);
+  background: var(--surface-white);
+}
+
+.map-layer-zoom-sep {
+  color: #a0a09a;
+  font-size: 11px;
+}

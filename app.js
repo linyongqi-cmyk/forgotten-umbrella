@@ -261,26 +261,26 @@ let mapLegendHint = null;
 function loadLocalEditorStyles() {
   if (document.querySelector("link[data-local-editor-css]")) return;
   const files = [
-    "styles/editor/00-tokens.css?v=884",
-    "styles/editor/01-shell-layout.css?v=884",
-    "styles/editor/02-shared-controls.css?v=884",
-    "styles/editor/03-toolbar-workbench.css?v=884",
-    "styles/editor/04-record-drawer.css?v=884",
-    "styles/editor/05-record-form.css?v=884",
-    "styles/editor/06-record-fields.css?v=884",
-    "styles/editor/07-group-create.css?v=884",
-    "styles/editor/08-preview-panel.css?v=884",
-    "styles/editor/09-preview-inline-sort.css?v=884",
-    "styles/editor/10-history-crop.css?v=884",
-    "styles/editor/11-marker-editor.css?v=884",
-    "styles/editor/12-marker-preview.css?v=884",
-    "styles/editor/13-texts-editor.css?v=884",
-    "styles/editor/14-theme-editor.css?v=884",
-    "styles/editor/15-inbox.css?v=884",
-    "styles/editor/16-hidden-panel.css?v=884",
-    "styles/editor/17-map-blur-panels.css?v=884",
-    "styles/editor/18-translate-modal.css?v=884",
-    "styles/editor/19-record-switcher.css?v=884",
+    "styles/editor/00-tokens.css?v=885",
+    "styles/editor/01-shell-layout.css?v=885",
+    "styles/editor/02-shared-controls.css?v=885",
+    "styles/editor/03-toolbar-workbench.css?v=885",
+    "styles/editor/04-record-drawer.css?v=885",
+    "styles/editor/05-record-form.css?v=885",
+    "styles/editor/06-record-fields.css?v=885",
+    "styles/editor/07-group-create.css?v=885",
+    "styles/editor/08-preview-panel.css?v=885",
+    "styles/editor/09-preview-inline-sort.css?v=885",
+    "styles/editor/10-history-crop.css?v=885",
+    "styles/editor/11-marker-editor.css?v=885",
+    "styles/editor/12-marker-preview.css?v=885",
+    "styles/editor/13-texts-editor.css?v=885",
+    "styles/editor/14-theme-editor.css?v=885",
+    "styles/editor/15-inbox.css?v=885",
+    "styles/editor/16-hidden-panel.css?v=885",
+    "styles/editor/17-map-blur-panels.css?v=885",
+    "styles/editor/18-translate-modal.css?v=885",
+    "styles/editor/19-record-switcher.css?v=885",
   ];
   for (const href of files) {
     const link = document.createElement("link");
@@ -426,7 +426,7 @@ async function init() {
   await initGoogleMap();
   render();
   if (IS_LOCAL) {
-    const { initLocalEditor } = await import("./editor.js?v=884");
+    const { initLocalEditor } = await import("./editor.js?v=885");
     localEditor = initLocalEditor(createEditorContext());
   }
   registerServiceWorker();
@@ -790,7 +790,7 @@ function formatDateTime(value) {
 
 function registerServiceWorker() {
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js?v=884", { updateViaCache: "none" });
+    navigator.serviceWorker.register("sw.js?v=885", { updateViaCache: "none" });
   }
 }
 

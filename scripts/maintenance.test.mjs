@@ -191,7 +191,8 @@ test("the Pages bundle contains the app shell and excludes local editor and reco
   await stagePublicSite(source, dest);
   assert.ok(fs.existsSync(path.join(dest, "js/marker-groups.mjs")));
   assert.ok(fs.existsSync(path.join(dest, "styles/00-fonts.css")));
-  assert.ok(fs.existsSync(path.join(dest, "styles/01-base-welcome-map.css")));
+  assert.ok(fs.existsSync(path.join(dest, "styles/01-tokens.css")));
+  assert.ok(fs.existsSync(path.join(dest, "styles/23-map-legend-hint.css")));
   assert.ok(fs.existsSync(path.join(dest, "assets/fonts/ibm-plex-sans-jp/ibm-plex-sans-jp-400-123.woff2")));
   assert.ok(fs.existsSync(path.join(dest, "assets/fonts/ibm-plex-sans-jp/OFL.txt")));
   for (const file of ["editor.js", "filebox/records/test/first/record.json", media + ".jpg"]) {

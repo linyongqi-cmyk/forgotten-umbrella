@@ -1,0 +1,218 @@
+/* ==========================================================================
+   地图标点筛选气泡、共用 SVG 尖角描边与三方向弹出轻弹动效
+   ========================================================================== */
+
+.map-filter {
+  position: relative;
+}
+
+.map-filter-panel {
+  position: absolute;
+  left: calc(100% + 10px);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 23px;
+  background: var(--capsule-glass-bg);
+  border: 1px solid var(--capsule-glass-border);
+  box-shadow: var(--capsule-glass-shadow);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  color-scheme: light;
+  color: var(--local-edit-ink, #202020);
+}
+
+.topbar-left .map-filter-panel {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+}
+
+/* 筛选气泡移出顶栏平级挂载，复用顶栏真毛玻璃 + 共用气泡轮廓 */
+#map-filter-panel {
+  position: fixed;
+  bottom: auto;
+  right: auto;
+  z-index: 65;
+  margin: 0;
+  border-radius: 16px;
+  overflow: visible;
+}
+
+.map-filter-panel[hidden],
+body:not(.view-map) #map-filter-panel {
+  display: none;
+}
+
+.map-filter-panel button {
+  font-family: inherit;
+}
+
+.map-filter-options {
+  display: contents;
+}
+
+.map-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  opacity: 0.4;
+}
+
+.map-filter-row.is-on {
+  opacity: 1;
+}
+
+.map-filter-swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.map-filter-swatch svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-filter-legend-divider {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
+}
+
+.map-filter-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  color: var(--ink);
+  font-size: 12px;
+  opacity: 0.85;
+  cursor: default;
+  user-select: none;
+}
+
+.map-filter-label {
+  white-space: nowrap;
+}
+
+/* 筛选气泡深色模式 */
+:root[data-theme="dark"] #map-filter-panel {
+  color-scheme: dark;
+  --capsule-glass-bg: var(--glass-bg-dark);
+  --capsule-glass-border: var(--glass-border-dark);
+  --capsule-glass-shadow: var(--glass-shadow-dark);
+  color: var(--ink-dark);
+}
+
+:root[data-theme="dark"] #map-filter-panel :is(button, label) {
+  color: rgba(244, 241, 234, 0.88);
+}
+
+/* 共用 SVG 尖角气泡描边与三方向弹出轻弹动效（popover-bubble.js） */
+#map-search-popover.fu-bubble-shaped,
+#map-filter-panel.fu-bubble-shaped,
+body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--bubble-clip);
+}
+
+#map-search-popover.fu-bubble-shaped {
+  padding: calc(10px + var(--bubble-arrow-height)) 10px 10px;
+}
+
+#map-filter-panel.fu-bubble-shaped,
+body > #view-tabs.is-nav-popover-open.fu-bubble-shaped {
+  padding: calc(8px + var(--bubble-arrow-height)) 8px 8px;
+}
+
+#map-filter-panel.fu-bubble-shaped[data-bubble-side="bottom"] {
+  padding: 8px 8px calc(8px + var(--bubble-arrow-height));
+}
+
+#map-filter-panel.fu-bubble-shaped[data-bubble-side="left"] {
+  padding: 8px 8px 8px calc(8px + var(--bubble-arrow-height));
+}
+
+.fu-bubble-stroke-svg {
+  display: none;
+}
+
+.fu-bubble-shaped > .fu-bubble-stroke-svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 99;
+}
+
+.fu-bubble-stroke-svg path {
+  stroke: var(--capsule-glass-border);
+  /* 裁切和描边共用同一路径，外侧半条线被裁掉，内侧保留 1px */
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+#map-search-popover:not([hidden]),
+#map-filter-panel:not([hidden]),
+body > #view-tabs.is-nav-popover-open {
+  transform-origin: var(--caret-left, 50%) top;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+#map-filter-panel[data-bubble-side="bottom"]:not([hidden]) {
+  transform-origin: var(--caret-left, 50%) bottom;
+}
+
+#map-filter-panel[data-bubble-side="left"]:not([hidden]) {
+  transform-origin: left var(--caret-top, 50%);
+}
+
+@starting-style {
+  #map-search-popover:not([hidden]),
+  #map-filter-panel:not([hidden]),
+  body > #view-tabs.is-nav-popover-open {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.95);
+  }
+
+  #map-filter-panel[data-bubble-side="bottom"]:not([hidden]) {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+
+  #map-filter-panel[data-bubble-side="left"]:not([hidden]) {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #map-search-popover:not([hidden]),
+  #map-filter-panel:not([hidden]),
+  body > #view-tabs.is-nav-popover-open {
+    transition-duration: 120ms;
+  }
+}

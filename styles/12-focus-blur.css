@@ -1,0 +1,219 @@
+/* ==========================================================================
+   聚焦模糊层（普通/模糊标点双套参数、暗角与噪点）、模糊地点文字与地图聚焦交互
+   ========================================================================== */
+
+.focus-blur {
+  color-scheme: dark;
+  --focus-x: 23vw;
+  --focus-y: 50vh;
+  --fb-blur: var(--fb-blur-n, 6px);
+  --fb-radius: var(--fb-radius-n, 138px);
+  --fb-feather: var(--fb-feather-n, 34px);
+  --fb-veil: 0;
+  --fb-mask-center: var(--fb-veil);
+  --fb-tint: light-dark(rgba(230, 226, 216, 0.24), rgba(0, 0, 0, 0.22));
+  --fb-vignette-rgb: 0, 0, 0;
+  --fb-vignette: var(--fb-vignette-n, 0.3);
+  --fb-sat: var(--fb-sat-n, 0.78);
+  --fb-grain: var(--fb-grain-n, 0.08);
+  --fb-grain-size: var(--fb-grain-size-n, 140px);
+  --fb-grain-contrast: var(--fb-grain-contrast-n, 1.2);
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  opacity: 0;
+  pointer-events: none;
+  backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat));
+  -webkit-backdrop-filter: blur(var(--fb-blur)) saturate(var(--fb-sat));
+  background: radial-gradient(
+    circle at var(--focus-x) var(--focus-y),
+    transparent 18%,
+    rgba(var(--fb-vignette-rgb), calc(var(--fb-vignette) * 0.45)) 56%,
+    rgba(var(--fb-vignette-rgb), var(--fb-vignette)) 100%
+  );
+  -webkit-mask-image: radial-gradient(
+    circle at var(--focus-x) var(--focus-y),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
+    #000 calc(var(--fb-radius) + var(--fb-feather))
+  );
+  mask-image: radial-gradient(
+    circle at var(--focus-x) var(--focus-y),
+    rgba(0, 0, 0, var(--fb-mask-center)) 0,
+    rgba(0, 0, 0, var(--fb-mask-center)) calc(var(--fb-radius) - var(--fb-feather)),
+    #000 calc(var(--fb-radius) + var(--fb-feather))
+  );
+  transition:
+    opacity 900ms var(--ease-smooth),
+    --fb-radius 480ms var(--ease-smooth),
+    --fb-veil 480ms ease,
+    --fb-blur 480ms ease,
+    --fb-feather 480ms ease,
+    --fb-tint 480ms ease,
+    background-color 480ms ease;
+}
+
+.focus-blur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--fb-grain);
+  filter: contrast(var(--fb-grain-contrast));
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: var(--fb-grain-size) var(--fb-grain-size);
+}
+
+/* 模糊标点（blur-approx）：白色暗角 + 更大模糊半径与中心白雾 */
+.workspace.is-focus-mode.is-blur-approx .focus-blur,
+.workspace.is-blur-preview.is-blur-approx .focus-blur,
+.is-blur-approx .focus-blur {
+  --fb-blur: var(--fb-blur-a, 7px);
+  --fb-radius: var(--fb-radius-a, 200px);
+  --fb-feather: var(--fb-feather-a, 60px);
+  --fb-veil: var(--fb-veil-a, 0.3);
+  --fb-tint: rgba(255, 255, 255, 0.5);
+  --fb-vignette-rgb: 255, 255, 255;
+  --fb-vignette: var(--fb-vignette-a, 0.35);
+  --fb-sat: var(--fb-sat-a, 0.85);
+  --fb-grain: var(--fb-grain-a, 0.08);
+  --fb-grain-size: var(--fb-grain-size-a, 140px);
+  --fb-grain-contrast: var(--fb-grain-contrast-a, 1.2);
+}
+
+.workspace.is-focus-mode .focus-blur,
+.workspace.is-marker-group-focus .focus-blur,
+.workspace.is-blur-preview .focus-blur {
+  opacity: 1;
+  pointer-events: none;
+}
+
+.workspace.is-focus-mode.is-focus-map-active .focus-blur {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 模糊地点说明文字：桌面端圆环文字，手机端切换为标点下方直线文字 */
+.focus-approx-label {
+  position: fixed;
+  z-index: 31;
+  width: 1280px;
+  height: 1280px;
+  transform: translate(-50%, -50%) rotate(var(--label-rotate, 0deg));
+  transform-origin: 50% 50%;
+  color: var(--ink-pure-light);
+  pointer-events: none;
+  transition: opacity 600ms var(--ease-smooth);
+}
+
+.focus-approx-label[hidden] {
+  display: none;
+}
+
+.focus-approx-label-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.focus-approx-label-ring {
+  fill: var(--ink-pure-light);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  text-shadow: var(--text-shadow-media);
+}
+
+.focus-approx-label-line {
+  display: none;
+}
+
+.focus-approx-label.is-pending,
+.workspace.is-focus-mode.is-focus-map-active .focus-approx-label {
+  opacity: 0;
+}
+
+/* 聚焦态屏蔽右下角工具栏；手机端抽屉拉起时屏蔽导航点击 */
+.workspace.is-focus-mode .map-toolbar {
+  pointer-events: none;
+}
+
+body.view-map.is-focus-sheet-raised :is(.view-tabs, .nav-toggle) {
+  pointer-events: none;
+}
+
+/* 手机端清晰圈缩放、Safari 全透延伸、直线说明文字与聚合淡入优化 */
+@media (max-width: 820px) {
+  .map-stage,
+  .focus-blur {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: auto;
+    height: calc(100dvh + 360px);
+  }
+
+  .focus-blur {
+    --focus-x: 50vw;
+    --focus-y: 25vh;
+    --focus-radius: 114px;
+    --focus-feather: 28px;
+    --fb-radius: calc(var(--fb-radius-n, 138px) * 0.664);
+  }
+
+  .workspace.is-focus-mode.is-blur-approx .focus-blur,
+  .workspace.is-blur-preview.is-blur-approx .focus-blur {
+    --fb-radius: calc(var(--fb-radius-a, 200px) * 0.664);
+  }
+
+  .workspace.is-focus-mode:not(.is-blur-approx) .focus-blur {
+    --fb-radius: calc(var(--fb-radius-n, 114px) * (1 - var(--focus-sheet-progress, 0)));
+    --fb-feather: calc(var(--fb-feather-n, 28px) * (1 - var(--focus-sheet-progress, 0)));
+  }
+
+  #map-view.workspace.is-marker-group-focus .focus-blur {
+    transition: opacity 320ms var(--ease-smooth);
+  }
+
+  .focus-approx-label {
+    width: auto;
+    height: auto;
+    max-width: min(72vw, 360px);
+    transform: translate(-50%, 34px);
+    text-align: center;
+  }
+
+  .workspace.is-marker-group-focus .focus-approx-label:not(.is-preview) {
+    width: calc(100vw - 48px);
+    max-width: none;
+    overflow-wrap: anywhere;
+    transform: translate(-50%, min(
+      calc(var(--group-label-offset) + clamp(16px, 3dvh, 28px)),
+      calc(50dvh - max(72px, calc(env(safe-area-inset-bottom, 0px) + 48px)))
+    ));
+  }
+
+  .focus-approx-label-svg {
+    display: none;
+  }
+
+  .focus-approx-label-line {
+    display: block;
+    color: var(--ink-pure-light);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-shadow: var(--text-shadow-media);
+  }
+
+  .workspace.is-focus-mode.is-focus-map-active .map-toolbar {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
