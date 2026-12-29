@@ -1,0 +1,346 @@
+/* 本地编辑器：左侧详情实时预览、媒体悬停工具条与属性小气泡 */
+
+.editor-preview {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 0;
+  /* 预览内容整体缩小一档，字重跟随视觉设定继承 */
+  --detail-meta-size: 10px;
+  --detail-caption-size: 13px;
+  --detail-overlay-size: 11px;
+  --detail-dialogue-size: 11px;
+  --detail-para-size: 11px;
+  --detail-id-size: 15px;
+  background: var(--local-edit-canvas);
+  box-shadow: none;
+  transform: translateX(-100%);
+  transition: transform 0.22s ease;
+  z-index: 1290;
+  scrollbar-width: none;
+}
+
+.editor-preview.is-open {
+  transform: translateX(0);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+aside.editor-preview:not(.is-open) {
+  transform: translateX(calc(-100% - 40px));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.editor-preview::-webkit-scrollbar,
+.editor-preview .editor-preview-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.editor-preview .editor-preview-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  scrollbar-width: none;
+}
+
+/* 预览封面与暗色渐变蒙层（保证浅色模式下白字清晰） */
+.editor-preview .editor-preview-cover {
+  margin: 12px 0 16px;
+  border-radius: var(--detail-media-radius, 22px);
+  overflow: hidden;
+}
+
+.editor-preview-cover img,
+.editor-preview .focus-photo img {
+  width: 100%;
+  border-radius: var(--detail-media-radius, 22px);
+  display: block;
+}
+
+.editor-preview-cover-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 12px 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 65%, rgba(0, 0, 0, 0) 100%);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --ink: var(--ed-card);
+  --muted: var(--ed-card);
+  color: var(--ed-card);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-preview-cover-overlay :is(
+  *,
+  .focus-info-label,
+  .focus-info-value p,
+  .focus-weather,
+  .fw-axis,
+  svg
+) {
+  color: var(--ed-card);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+/* 预览正文、对话与配图排版微调 */
+.editor-preview .focus-caption-inner {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.editor-preview h3.focus-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+  color: var(--ed-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-preview .item-story {
+  font-size: 11px;
+  line-height: 1.75;
+  color: #1f2d2d;
+  margin: 0 0 var(--detail-para-gap, 8px);
+}
+
+.editor-preview .item-story:last-child,
+.editor-preview .editor-preview-text-group .item-story:last-child {
+  margin-bottom: 0;
+}
+
+.editor-preview-text-group {
+  display: block;
+}
+
+.editor-preview .editor-preview-text-group .item-story {
+  margin: 0 0 0.45em;
+}
+
+.editor-preview :is(.focus-dialogue, .focus-dialogue-line, .focus-dialogue-body, .focus-dialogue-speaker) {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.editor-preview .focus-dialogue {
+  line-height: 1.75;
+  background: rgba(0, 0, 0, 0.04);
+  border-left-color: rgba(0, 0, 0, 0.22);
+}
+
+.editor-preview .focus-dialogue,
+.editor-preview .focus-dialogue * {
+  color: var(--ed-accent);
+}
+
+.editor-preview .focus-photo {
+  margin: 8px 0 0;
+}
+
+.editor-preview .focus-inline-figure,
+.editor-preview .focus-media-block {
+  margin: 6px 0;
+}
+
+.editor-preview .editor-preview-inner figure.focus-photo,
+.editor-preview .editor-preview-inner figure.focus-photo img {
+  background: #555552;
+  border-radius: var(--detail-media-radius, 22px);
+}
+
+.editor-preview :is(.focus-caption-inner svg, .weather-strip, .weather-strip *, .weather-timeline, .weather-timeline *) {
+  filter: none;
+  text-shadow: none;
+  box-shadow: none;
+}
+
+/* 预览去掉前台放大镜图标与鼠标样式 */
+.editor-preview .focus-photo-zoom,
+.editor-preview .focus-zoom-hint {
+  display: none;
+}
+
+.editor-preview :is(.focus-photo, .focus-photo img, .editor-preview-cover img) {
+  cursor: default;
+}
+
+/* 媒体悬停操作胶囊条（设为封面 / 裁剪 / 删除 / 标题 / 时间 / 文件名 / 天气 / 描边） */
+.editor-preview-media-wrap {
+  position: relative;
+}
+
+.editor-preview-img-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.editor-preview-img-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+}
+
+.editor-preview-media-wrap:focus-within .editor-preview-img-bar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .editor-preview-media-wrap:hover .editor-preview-img-bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.editor-preview-img-pill {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+.editor-preview-img-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ed-accent);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.editor-preview-img-btn.is-on {
+  background: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+@media (hover: hover) {
+  .editor-preview-img-btn:hover {
+    background: var(--local-edit-canvas);
+  }
+
+  .editor-preview-img-btn.is-danger:hover {
+    background: var(--ed-danger-bg);
+    color: var(--ed-danger);
+  }
+}
+
+/* 媒体小标题/时间悬停气泡输入框 */
+.editor-img-bubble-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.editor-img-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -12px;
+  z-index: 20;
+  width: 196px;
+  padding: 6px;
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-strong);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+.editor-img-bubble::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  background: var(--ed-card);
+  border-top: 1px solid var(--ed-line-strong);
+  border-left: 1px solid var(--ed-line-strong);
+  transform: rotate(45deg);
+}
+
+.editor-img-bubble::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.editor-img-bubble-wrap.is-enabled:focus-within .editor-img-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .editor-img-bubble-wrap.is-enabled:hover .editor-img-bubble {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.editor-img-bubble input {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid #e0e0dc;
+  border-radius: 6px;
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  font-size: 11px;
+  box-sizing: border-box;
+}
+
+/* 可点击原地编辑段落高亮提示 */
+.editor-preview-editable {
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  cursor: text;
+  transition: background 0.14s ease, outline-color 0.14s ease;
+  outline: 1px dashed transparent;
+}
+
+@media (hover: hover) {
+  .editor-preview-editable:hover {
+    background: rgba(32, 32, 32, 0.04);
+    outline-color: #c8c8c4;
+  }
+}

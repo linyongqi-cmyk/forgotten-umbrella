@@ -1,0 +1,243 @@
+/* 本地编辑器：右侧记录表单通用行、来源切换、坐标控制与地址层级网格 */
+
+.editor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: #555555;
+}
+
+.editor-row[hidden] {
+  display: none;
+}
+
+.editor-row > span {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--ed-muted);
+}
+
+.editor-row input,
+.editor-row textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.editor-row textarea {
+  resize: none;
+  field-sizing: content;
+  min-height: 2.6em;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.editor-drawer :is(
+  input[type="text"],
+  input[type="number"],
+  input:not([type]),
+  select,
+  textarea,
+  .editor-coord-place,
+  .editor-coord-reset
+) {
+  border-radius: var(--ed-radius-control);
+  border: 1px solid #dcdcda;
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.editor-drawer :is(input, select, textarea):focus {
+  border-color: var(--ed-accent);
+  background: var(--ed-card);
+  outline: none;
+}
+
+/* 显示名「原文件」提醒 */
+.editor-displayid-hint {
+  font-size: 12px;
+  color: #8a938f;
+  line-height: 1.4;
+}
+
+.editor-displayid-hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #4d5a56;
+  background: rgba(31, 45, 45, 0.06);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* 来源双列分段切换（own / con） */
+.editor-drawer .editor-source {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 3px;
+  background: #f0f0ed;
+  border-radius: 10px;
+}
+
+.editor-drawer .editor-source > label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  color: #555555;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.editor-drawer .editor-source > label input[type="radio"] {
+  display: none;
+}
+
+.editor-drawer .editor-source > label:has(input:checked) {
+  background: var(--ed-card);
+  color: var(--ed-accent);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 坐标读数与定位/还原按钮 */
+.editor-coord-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-size: 12px;
+  color: #666662;
+}
+
+.editor-coord-readout {
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-accent);
+}
+
+.editor-drawer .editor-coord {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.editor-drawer .editor-coord-actions {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+
+.editor-drawer .editor-coord-place {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.editor-drawer .editor-coord-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.editor-drawer .editor-coord-reset:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.editor-drawer :is(.editor-coord-place, .editor-coord-reset) svg {
+  flex: none;
+  display: block;
+}
+
+@media (hover: hover) {
+  .editor-drawer :is(.editor-coord-place, .editor-coord-reset):hover {
+    background: var(--ed-card);
+    border-color: #333333;
+    color: #111111;
+  }
+}
+
+/* 地址/时间行内标签与迷你胶囊开关（模糊地址 / 大概） */
+.editor-drawer .editor-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editor-drawer .editor-label-row > span {
+  font-size: 12px;
+  color: #666662;
+}
+
+.editor-drawer .editor-label-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-drawer .editor-mini-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 20px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid #dcdcda;
+  border-radius: 999px;
+  background: var(--ed-panel);
+  color: #666662;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editor-drawer .editor-mini-check input[type="checkbox"] {
+  display: none;
+}
+
+.editor-drawer .editor-mini-check:has(input:checked) {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+/* 地址层级 2×2 网格 */
+.editor-drawer .editor-levels-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.editor-drawer .editor-levels-row > :is(span, .lvl-other) {
+  grid-column: 1 / -1;
+}
+
+.editor-drawer .editor-levels-row > :is([hidden], datalist) {
+  display: none;
+}

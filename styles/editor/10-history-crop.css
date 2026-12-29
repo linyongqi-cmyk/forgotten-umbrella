@@ -1,0 +1,347 @@
+/* 本地编辑器：左下角修改记录面板与图片非破坏裁剪弹窗 */
+
+/* 修改记录面板 */
+.editor-history {
+  position: fixed;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--ed-panel);
+  box-shadow: none;
+  z-index: 1289;
+  color: var(--ed-accent);
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
+}
+
+.editor-history.is-open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.editor-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 19px 8px 18px;
+  background: var(--ed-panel);
+  border-bottom: 1px solid var(--ed-line);
+}
+
+.editor-history-title {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ed-muted);
+}
+
+.editor-history-clear,
+.editor-history-undo {
+  min-width: 44px;
+  text-align: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: var(--ed-radius-sm);
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-card);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.editor-history-clear {
+  color: #666666;
+}
+
+.editor-history-undo {
+  color: var(--ed-accent-hover);
+}
+
+.editor-history-undo:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .editor-history-clear:hover {
+    background: rgba(170, 34, 34, 0.05);
+    border-color: #cc9999;
+    color: var(--ed-danger-deep);
+  }
+
+  .editor-history-undo:hover:not(:disabled) {
+    background: var(--ed-accent);
+    border-color: var(--ed-accent);
+    color: var(--ed-card);
+  }
+}
+
+.editor-history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 10px 14px;
+  scrollbar-width: thin;
+}
+
+.editor-history-empty {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #707070;
+  text-align: center;
+  margin: 24px 8px;
+}
+
+.editor-history-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--ed-radius-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+@media (hover: hover) {
+  .editor-history-row:hover {
+    background: var(--ed-hover);
+    border-color: var(--ed-line);
+  }
+}
+
+.editor-history-badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--ed-card);
+  white-space: nowrap;
+}
+
+.editor-history-badge.is-create {
+  background: #e6f4ea;
+  color: #137333;
+  border: 1px solid #ceead6;
+}
+
+.editor-history-badge.is-modify {
+  background: #e8f0fe;
+  color: #1967d2;
+  border: 1px solid #d2e3fc;
+}
+
+.editor-history-badge.is-delete {
+  background: var(--ed-danger-bg);
+  color: var(--ed-danger);
+  border: 1px solid var(--ed-danger-border);
+}
+
+.editor-history-badge.is-hide {
+  background: #f0ece2;
+  color: #7a5c2e;
+}
+
+.editor-history-badge.is-unhide {
+  background: #e6f2ec;
+  color: #246848;
+}
+
+.editor-history-row.is-delete .editor-history-label {
+  text-decoration: line-through;
+  color: var(--ed-danger-muted);
+}
+
+.editor-history-label {
+  font-size: 12px;
+  line-height: 1.3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-history-time {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #888888;
+  white-space: nowrap;
+}
+
+/* 图片裁剪弹窗（统一 23px 暖白风格） */
+.crop-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 20, 18, 0.42);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.crop-modal-inner {
+  width: min(92vw, 420px);
+  max-height: 92vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ed-line-shell);
+  border-radius: var(--ed-radius-panel);
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+
+.crop-stage {
+  align-self: center;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ed-radius-sm);
+  background: #111111;
+  touch-action: none;
+  cursor: grab;
+}
+
+.crop-stage:active {
+  cursor: grabbing;
+}
+
+.crop-stage.is-custom {
+  outline: 1px dashed rgba(255, 255, 255, 0.55);
+  outline-offset: -1px;
+}
+
+.crop-img {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* 自由比例裁剪框右下角拖拽手柄 */
+.crop-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background:
+    linear-gradient(-45deg, transparent 45%, rgba(255, 255, 255, 0.95) 46%, rgba(255, 255, 255, 0.95) 54%, transparent 55%),
+    linear-gradient(-45deg, transparent 62%, rgba(255, 255, 255, 0.95) 63%, rgba(255, 255, 255, 0.95) 71%, transparent 72%);
+  z-index: 2;
+}
+
+.crop-modal-inner .crop-ratios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.crop-modal-inner .crop-ratios button {
+  flex: 1;
+  min-width: 46px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #dcdcda;
+  border-radius: 999px;
+  background: var(--ed-card);
+  color: #444442;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.crop-modal-inner .crop-ratios button.is-active {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+.crop-zoom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #555555;
+}
+
+.crop-zoom-row input {
+  flex: 1;
+  accent-color: var(--ed-accent);
+}
+
+.crop-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.crop-modal-inner .crop-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-card);
+  color: var(--ed-accent);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.crop-modal-inner .crop-actions button svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.crop-actions .crop-reset {
+  margin-right: auto;
+  color: var(--ed-danger-muted);
+  border-color: #e0e0dd;
+}
+
+.crop-modal-inner .crop-actions button.crop-save,
+.crop-modal-inner .crop-actions button:last-child {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .crop-modal-inner .crop-ratios button:hover:not(.is-active),
+  .crop-modal-inner .crop-actions button:hover:not(.crop-save):not(.crop-reset) {
+    background: var(--ed-card);
+    border-color: #333333;
+    color: #111111;
+  }
+
+  .crop-actions .crop-reset:hover {
+    color: var(--ed-danger-deep);
+    border-color: #cc9999;
+    background: var(--ed-danger-soft);
+  }
+
+  .crop-modal-inner .crop-actions button.crop-save:hover {
+    background: var(--ed-accent-hover);
+    border-color: var(--ed-accent-hover);
+    color: var(--ed-card);
+  }
+}

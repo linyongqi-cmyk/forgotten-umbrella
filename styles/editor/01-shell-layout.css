@@ -1,0 +1,252 @@
+/* 本地编辑器：公共抽屉外壳、滑出动效、可见性门控与档案页避让布局 */
+
+/* 全站悬浮面板统一 360px 宽度、23px 圆角与上下边距 */
+.editor-drawer,
+.editor-history,
+.editor-preview {
+  top: var(--editor-panel-top);
+  bottom: var(--editor-panel-bottom);
+  width: var(--editor-panel-width);
+  max-width: calc(100vw - 32px);
+  height: auto;
+  overflow: hidden;
+  border: 1px solid var(--ed-line-shell);
+  border-radius: var(--ed-radius-panel);
+}
+
+/* 工作台 7 个子面板统一为左侧滑出弹出式窗口 */
+.editor-inbox-modal,
+.editor-hidden-modal,
+.workbench-drawer-overlay,
+.marker-editor-overlay,
+.theme-editor-overlay,
+.texts-editor-overlay {
+  position: fixed;
+  top: var(--editor-panel-top);
+  bottom: var(--editor-panel-bottom);
+  left: var(--editor-panel-inset-x);
+  right: auto;
+  width: var(--editor-panel-width);
+  max-width: calc(100vw - 32px);
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-line-shell);
+  border-radius: var(--ed-radius-panel);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: hidden;
+  z-index: 1295;
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  animation: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+}
+
+.editor-preview,
+.editor-history {
+  left: var(--editor-panel-inset-x);
+}
+
+.editor-inbox-modal[hidden],
+.editor-hidden-modal[hidden],
+.workbench-drawer-overlay[hidden],
+.marker-editor-overlay[hidden],
+.theme-editor-overlay[hidden],
+.texts-editor-overlay[hidden] {
+  display: flex;
+  transform: translateX(calc(-100% - 40px));
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s;
+}
+
+/* 抽屉内层容器统一铺满外层 23px 面板 */
+.workbench-drawer,
+.editor-inbox-card,
+.editor-hidden-card,
+.texts-editor,
+div[aria-label="投稿收件箱"],
+div[aria-label="已隐藏的标点"],
+div[aria-label="视觉设定"],
+div[aria-label="文案編集"] {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  animation: none;
+  pointer-events: auto;
+  background: var(--ed-panel);
+}
+
+.texts-editor {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ed-accent);
+}
+
+.workbench-drawer-body .map-filter-panel {
+  position: static;
+  width: auto;
+  min-width: 0;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 抽屉滚动隔离（避免滚动穿透到背后地图/档案页） */
+.editor-drawer .editor-body,
+.editor-drawer .editor-group-editor,
+.editor-preview,
+.theme-editor-body,
+.texts-copy-editor .texts-editor-body {
+  overscroll-behavior: contain;
+}
+
+/* 编辑态全局门控与视觉提示 */
+.editor-drawer[hidden],
+body:not(.editor-open) .editor-drawer,
+body:not(.editor-open) .editor-preview-toggle,
+body:not(.editor-open) .editor-history-toggle,
+body:not(.edit-mode) .editor-history-toggle,
+body:not(.is-entered) .editor-toolbar,
+body:not(.is-entered) .local-corner-edit-btn,
+body:not(.edit-mode) .editor-toolbar,
+body:not(.edit-mode) .editor-workbench-toggle,
+body:not(.edit-mode) .editor-add,
+body:not(.edit-mode) .editor-inbox-btn,
+body:not(.edit-mode) .editor-hidden-btn,
+body:not(.edit-mode) .texts-toggle,
+body:not(.edit-mode) .marker-settings-toggle,
+body.is-group-editor-open .editor-preview-toggle,
+body.is-group-editor-open .editor-history-toggle {
+  display: none;
+}
+
+body.is-theme-editor-open .editor-drawer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.edit-mode .map-stage {
+  outline: 3px solid rgba(180, 80, 47, 0.65);
+  outline-offset: -3px;
+}
+
+body.is-local:not(.edit-mode) .topbar .view-tabs,
+body.edit-mode .topbar .view-tabs {
+  margin-left: 0;
+  transform: none;
+}
+
+/* 编辑模式在档案页展开左侧或右侧抽屉时，动态预留安全边距并自适应列数 */
+body.edit-mode .archive-view {
+  padding-bottom: 100px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.edit-mode .archive-view {
+    transition: padding-inline 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+body.editor-open .archive-view,
+body.is-theme-editor-open .archive-view {
+  padding-right: calc(var(--editor-panel-inset-x) + var(--editor-panel-width) + 20px);
+}
+
+body.edit-mode:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view {
+  padding-left: calc(var(--editor-panel-inset-x) + var(--editor-panel-width) + 20px);
+}
+
+body.editor-open .archive-view .photo-grid,
+body.is-theme-editor-open .archive-view .photo-grid,
+body.edit-mode:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view .photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+body.editor-open .archive-view .archive-place-grid .photo-grid,
+body.edit-mode:has(.editor-preview.is-open, .editor-history.is-open) .archive-view .archive-place-grid .photo-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+body.editor-open:has(
+    .editor-preview.is-open,
+    .editor-history.is-open,
+    .workbench-drawer-overlay:not([hidden]),
+    .marker-editor-overlay:not([hidden]),
+    .texts-editor-overlay:not([hidden]):not(.is-right-docked),
+    .editor-inbox-modal:not([hidden]),
+    .editor-hidden-modal:not([hidden])
+  ) .archive-view .archive-place-desktop {
+  grid-template-columns: minmax(128px, 156px) minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 1360px) {
+  body.editor-open:has(
+      .editor-preview.is-open,
+      .editor-history.is-open,
+      .workbench-drawer-overlay:not([hidden]),
+      .marker-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]):not(.is-right-docked),
+      .editor-inbox-modal:not([hidden]),
+      .editor-hidden-modal:not([hidden])
+    ) .archive-view .archive-place-desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.editor-open:has(
+      .editor-preview.is-open,
+      .editor-history.is-open,
+      .workbench-drawer-overlay:not([hidden]),
+      .marker-editor-overlay:not([hidden]),
+      .texts-editor-overlay:not([hidden]):not(.is-right-docked),
+      .editor-inbox-modal:not([hidden]),
+      .editor-hidden-modal:not([hidden])
+    ) .archive-view .archive-place-tree {
+    position: static;
+    margin-top: 0;
+    max-height: 200px;
+  }
+}

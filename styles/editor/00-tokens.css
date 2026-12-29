@@ -1,0 +1,116 @@
+/* 本地编辑器设计变量与浅色锁定（仅本机 IS_LOCAL 懒加载，不进公网白名单） */
+
+:root {
+  /* 左右侧抽屉定位总控（后续调面板位置只改这里） */
+  --editor-panel-top: 70px;
+  --editor-panel-bottom: 16px;
+  --editor-panel-inset-x: var(--topbar-inset-x, clamp(12px, 4vw, 42px));
+  --editor-panel-width: 360px;
+
+  /* 工作室画廊风浅色色板（所有本地编辑器面板共用） */
+  --ed-canvas: #f4f4f1;
+  --ed-panel: #fbfbfa;
+  --ed-panel-alt: #f4f4f2;
+  --ed-card: #ffffff;
+  --ed-field-bg: #fafaf8;
+  --ed-seg-bg: #eaeae5;
+  --ed-hover: #f0f0ee;
+  --ed-active: #ededea;
+
+  --ed-ink: #1d1d1c;
+  --ed-ink-2: #4a4a47;
+  --ed-muted: #70706c;
+  --ed-subtle: #8a8a85;
+
+  --ed-line: #e4e4e1;
+  --ed-line-card: #e7e7e3;
+  --ed-line-input: #e2e2de;
+  --ed-line-shell: #dddddd;
+  --ed-line-strong: #d5d5d2;
+
+  --ed-accent: #202020;
+  --ed-accent-hover: #444444;
+  --ed-focus: #8ca9ca;
+  --ed-focus-ring: rgba(140, 169, 202, 0.28);
+
+  --ed-danger: #c5221f;
+  --ed-danger-deep: #990000;
+  --ed-danger-muted: #9a6767;
+  --ed-danger-bg: #fce8e6;
+  --ed-danger-border: #fad2cf;
+  --ed-danger-soft: rgba(170, 34, 34, 0.06);
+  --ed-warn: #b4502f;
+
+  --ed-radius-panel: 23px;
+  --ed-radius-card: 14px;
+  --ed-radius-control: 9px;
+  --ed-radius-sm: 2px;
+
+  --ed-font:
+    "IBM Plex Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Hiragino Sans", "Noto Sans JP", "Microsoft YaHei", sans-serif;
+
+  /* 兼容旧变量别名 */
+  --local-edit-panel: var(--ed-panel);
+  --local-edit-panel-alt: var(--ed-panel-alt);
+  --local-edit-canvas: #ececea;
+  --local-edit-elevated: var(--ed-panel);
+  --local-edit-card: var(--ed-card);
+  --local-edit-hover: var(--ed-hover);
+  --local-edit-active: var(--ed-active);
+  --local-edit-ink: var(--ed-accent);
+  --local-edit-ink-2: #555555;
+  --local-edit-muted: var(--ed-muted);
+  --local-edit-subtle: #999999;
+  --local-edit-line: var(--ed-line);
+  --local-edit-line-shell: var(--ed-line-shell);
+  --local-edit-line-strong: var(--ed-line-strong);
+  --local-edit-accent: var(--ed-accent);
+  --local-edit-accent-hover: var(--ed-accent-hover);
+  --local-edit-accent-soft: var(--ed-active);
+  --local-edit-focus: var(--ed-focus);
+  --local-edit-teal: var(--ed-accent);
+  --local-edit-teal-soft: var(--ed-panel-alt);
+  --local-edit-danger: var(--ed-danger-deep);
+  --local-edit-danger-muted: var(--ed-danger-muted);
+  --local-edit-danger-soft: var(--ed-danger-soft);
+  --local-edit-r-sm: var(--ed-radius-sm);
+  --local-edit-r-md: var(--ed-radius-sm);
+  --local-edit-r-lg: var(--ed-radius-sm);
+}
+
+/* 编辑模式全套组件永远保持浅色模式（不受访客深色模式影响） */
+:is(
+  .editor-toolbar,
+  .editor-drawer,
+  .editor-workbench,
+  .editor-preview,
+  .editor-history,
+  .workbench-drawer-overlay,
+  .marker-editor-overlay,
+  .theme-editor-overlay,
+  .texts-editor-overlay,
+  .editor-inbox-modal,
+  .editor-hidden-modal,
+  .editor-create-dialog,
+  .create-dialog,
+  .crop-modal,
+  .editor-toast,
+  #blur-adjust-panel
+) {
+  font-family: var(--ed-font);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+  --capsule-glass-bg: rgba(251, 251, 250, 0.82);
+  --capsule-glass-border: rgba(255, 255, 255, 0.65);
+  --capsule-glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* 进出编辑模式中央轻提示跟随站点深浅主题 */
+:root[data-theme="dark"] .editor-mode-toast {
+  color-scheme: dark;
+  --capsule-glass-bg: rgba(24, 26, 26, 0.82);
+  --capsule-glass-border: rgba(255, 255, 255, 0.16);
+  --capsule-glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+  color: #f4f1ea;
+}

@@ -1,0 +1,341 @@
+/* 本地编辑器：视觉设定面板（右侧停靠、3 分段标签、滑块数字输入与配色卡） */
+
+.theme-editor {
+  background: var(--ed-canvas);
+}
+
+.theme-editor .texts-editor-head {
+  background: var(--ed-panel);
+  border-bottom: 1px solid #e6e6e2;
+}
+
+/* 右侧对齐顶部胶囊栏 */
+.theme-editor-overlay.is-right-docked {
+  left: auto;
+  right: var(--editor-panel-inset-x);
+  z-index: 1320;
+}
+
+.theme-editor-overlay.is-right-docked[hidden] {
+  transform: translateX(calc(100% + 40px));
+}
+
+.theme-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 14px 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ed-seg-bg);
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
+}
+
+.theme-tab {
+  height: 28px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ed-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-tab.is-active {
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.theme-editor-body {
+  padding: 10px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--ed-canvas);
+}
+
+.theme-tab-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.theme-tab-pane[hidden],
+.theme-group.is-collapsed .theme-group-rows {
+  display: none;
+}
+
+/* 实时图标线宽样本条 */
+.theme-live-preview {
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  overflow: hidden;
+}
+
+.theme-live-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--ed-field-bg);
+  border-bottom: 1px solid #eeeeea;
+  font-size: 11px;
+  color: var(--ed-muted);
+}
+
+.theme-sample-icon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 16px 12px;
+  color: var(--ed-ink);
+}
+
+.theme-sample-icon-row svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* 卡片分组与头部样本切换器 */
+.theme-editor .theme-group {
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-group.has-sample-mode {
+  transition: border-color 160ms ease;
+}
+
+.theme-group.has-sample-mode.is-sample-active {
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.theme-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.theme-group-head-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.theme-group-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ed-muted);
+}
+
+.theme-card-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.theme-sample-step {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-sample-step:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.theme-sample-counter {
+  min-width: 38px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-group-reset {
+  border: none;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--ed-muted);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.theme-group-reset.is-modified {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 参数行（名称 | 滑块 | 数字输入框 | 单项还原） */
+.theme-editor .theme-group-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-editor .theme-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 68px 22px;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.theme-editor .theme-row-name {
+  font-size: 12px;
+  color: var(--ed-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-editor .theme-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--ed-ink);
+  cursor: pointer;
+}
+
+.theme-row output {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ed-muted);
+}
+
+.theme-row-num-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+
+.theme-row-num {
+  width: 48px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: #f5f5f2;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-ink);
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+.theme-row-num::-webkit-inner-spin-button,
+.theme-row-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.theme-row-num:focus {
+  outline: none;
+  border-color: var(--ed-ink);
+  background: var(--ed-card);
+}
+
+.theme-row-unit {
+  font-size: 11px;
+  color: var(--ed-subtle);
+  width: 16px;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.theme-editor .theme-row-reset {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ed-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-editor .theme-row-reset.is-modified {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .theme-group-reset:hover,
+  .theme-editor .theme-row-reset:hover {
+    background: #f0f0ec;
+    color: var(--ed-ink);
+  }
+}
+
+/* 颜色页卡片项 */
+.theme-color-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.theme-color-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-color-hex {
+  width: 76px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.03);
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+.theme-color-picker {
+  width: 32px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  position: relative;
+  z-index: 2;
+}

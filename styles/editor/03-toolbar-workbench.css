@@ -1,0 +1,358 @@
+/* 本地编辑器：底部毛玻璃工具栏、右上角比例尺角标、工作台气泡与轻提示 */
+
+/* 底部居中毛玻璃 Dock */
+.editor-toolbar {
+  position: fixed;
+  top: auto;
+  bottom: 20px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 1350;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  border: 1px solid var(--capsule-glass-border);
+  box-shadow: var(--capsule-glass-shadow);
+  overflow: visible;
+}
+
+.editor-toolbar > .editor-add {
+  position: relative;
+  z-index: 1;
+}
+
+/* 圆形工具栏与工作台入口按钮基础 */
+:is(
+  .editor-toggle,
+  .editor-preview-toggle,
+  .editor-history-toggle,
+  .editor-workbench-toggle,
+  .texts-toggle,
+  .editor-add,
+  .editor-inbox-btn,
+  .editor-hidden-btn
+) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ed-line-strong);
+  border-radius: 50%;
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+:is(
+  .editor-toggle,
+  .editor-preview-toggle,
+  .editor-history-toggle,
+  .editor-workbench-toggle,
+  .texts-toggle,
+  .editor-add,
+  .editor-inbox-btn,
+  .editor-hidden-btn
+) svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+body.is-local .editor-toolbar > button {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+body.is-local .editor-toolbar > button svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  :is(
+    .editor-toggle,
+    .editor-workbench-toggle,
+    .texts-toggle,
+    .editor-add,
+    .editor-inbox-btn,
+    .editor-hidden-btn
+  ):hover {
+    background: var(--ed-card);
+    border-color: #333333;
+    color: #111111;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+  }
+}
+
+:is(
+  .editor-toggle,
+  .editor-workbench-toggle,
+  .texts-toggle,
+  .editor-add,
+  .editor-inbox-btn,
+  .editor-hidden-btn
+):active {
+  background: var(--ed-active);
+}
+
+:is(.editor-toggle, .editor-preview-toggle, .editor-history-toggle, .editor-workbench-toggle).is-active {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+}
+
+@media (hover: hover) {
+  :is(.editor-toggle, .editor-workbench-toggle).is-active:hover {
+    background: var(--ed-accent-hover);
+    border-color: var(--ed-accent-hover);
+    color: var(--ed-card);
+  }
+}
+
+/* 工作台向上毛玻璃气泡面板（共用 popover-bubble.js 尖角轮廓） */
+.editor-workbench {
+  position: fixed;
+  top: auto;
+  bottom: 78px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 1360;
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(74vh, 680px);
+  padding: 10px 10px calc(10px + var(--bubble-arrow-height, 0px));
+  border: 0;
+  border-radius: 0;
+  background: var(--capsule-glass-bg);
+  backdrop-filter: var(--capsule-glass-filter);
+  -webkit-backdrop-filter: var(--capsule-glass-filter);
+  box-shadow: var(--capsule-glass-shadow);
+  overflow: visible;
+}
+
+.editor-workbench[hidden] {
+  display: none;
+}
+
+.editor-workbench.fu-bubble-shaped {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--bubble-clip);
+}
+
+.editor-workbench-grid,
+.editor-workbench-flat {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.editor-workbench-action {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  gap: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  color: var(--ed-accent);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.editor-workbench-flat .editor-workbench-action {
+  grid-column: auto;
+}
+
+.editor-workbench-action > span {
+  min-width: 0;
+}
+
+.editor-workbench-action-info {
+  display: grid;
+  gap: 2px;
+}
+
+@media (hover: hover) {
+  .editor-workbench .editor-workbench-action:hover {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: none;
+  }
+}
+
+/* 工作台内小项统一 28×28 圆形图标徽章 */
+.editor-workbench .editor-workbench-action :is(.editor-add, .editor-inbox-btn, .editor-hidden-btn, .editor-toggle, .map-layer-btn),
+body.view-map .editor-workbench-action .map-layer-btn {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ed-ink);
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.editor-workbench .editor-workbench-action svg,
+body.view-map .editor-workbench-action .map-layer-btn svg {
+  width: 15px;
+  height: 15px;
+  filter: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+}
+
+/* 独立外部跳转入口（书籍选片）：独占底行 + 顶部分割线 */
+.editor-workbench .editor-workbench-action.is-external {
+  grid-column: 1 / -1;
+  position: relative;
+  margin-top: 4px;
+  padding-right: 12px;
+  background: rgba(29, 29, 28, 0.065);
+  border-color: rgba(29, 29, 28, 0.14);
+}
+
+.editor-workbench .editor-workbench-action.is-external::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -7px;
+  height: 1px;
+  background: rgba(29, 29, 28, 0.1);
+  pointer-events: none;
+}
+
+.editor-workbench .editor-workbench-external-icon {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: rgba(29, 29, 28, 0.62);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.editor-workbench .editor-workbench-action .editor-workbench-external-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) {
+  .editor-workbench .editor-workbench-action.is-external:hover {
+    background: rgba(29, 29, 28, 0.11);
+    border-color: rgba(29, 29, 28, 0.24);
+  }
+
+  .editor-workbench .editor-workbench-action.is-external:hover .editor-workbench-external-icon {
+    color: var(--ed-ink);
+    transform: translate(1px, -1px);
+  }
+}
+
+/* 右上角本地专用迷你角标组：比例尺在上、编辑模式小按钮紧贴其下 */
+.local-corner-tools {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1450;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-bottom-left-radius: 3px;
+  overflow: hidden;
+}
+
+.map-scale-readout {
+  padding: 2px 6px;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-panel);
+  background: rgba(32, 32, 32, 0.82);
+  cursor: pointer;
+  user-select: none;
+}
+
+.local-corner-edit-btn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 28px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(32, 32, 32, 0.82);
+  color: rgba(251, 251, 250, 0.9);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.local-corner-edit-btn svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .local-corner-edit-btn:hover {
+    background: rgba(18, 18, 18, 0.94);
+    color: var(--ed-card);
+  }
+}
+
+.local-corner-edit-btn.is-active {
+  background: var(--ed-warn);
+  color: var(--ed-card);
+}
+
+@media (hover: hover) {
+  .local-corner-edit-btn.is-active:hover {
+    background: #9f4325;
+    color: var(--ed-card);
+  }
+}
+
+/* 点击比例尺彻底隐藏编辑入口 */
+body.editor-ui-hidden .map-scale-readout {
+  opacity: 0.55;
+}
+
+body.editor-ui-hidden .editor-toolbar,
+body.is-local.editor-ui-hidden .editor-toolbar,
+body.editor-ui-hidden .local-corner-edit-btn,
+body.editor-ui-hidden .editor-workbench {
+  display: none;
+}

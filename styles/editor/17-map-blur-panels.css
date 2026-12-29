@@ -1,0 +1,206 @@
+/* 本地编辑器：地图图层、聚焦模糊度与氛围设定内嵌白卡片面板 */
+
+/* 内嵌内容区重置（由外层 .workbench-drawer-overlay 承载定位与滚动） */
+#map-layers-panel,
+#blur-adjust-panel,
+#welcome-blur-panel {
+  position: static;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  box-sizing: border-box;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: none;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overscroll-behavior: contain;
+}
+
+/* 地图图层白卡片分组 + 状态胶囊 */
+#map-layers-panel .map-layer-row {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+#map-layers-panel .map-layer-name {
+  font-size: 13px;
+  color: var(--ed-ink);
+  text-align: left;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#map-layers-panel .map-layer-seg {
+  flex: 0 0 auto;
+  height: 26px;
+  min-width: 48px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#map-layers-panel .map-layer-row[data-vis="show"] .map-layer-seg {
+  background: var(--ed-ink);
+  border: 1px solid var(--ed-ink);
+  color: var(--ed-card);
+}
+
+#map-layers-panel .map-layer-row[data-vis="hide"] .map-layer-seg {
+  background: #f0f0ec;
+  border: 1px solid #e6e6e2;
+  color: #8a8a84;
+}
+
+#map-layers-panel .map-layer-row:is([data-vis="fade"], [data-vis="auto"]) .map-layer-seg {
+  background: var(--ed-card);
+  border: 1px solid #cfcfc9;
+  color: var(--ed-ink);
+}
+
+/* 聚焦模糊度与氛围设定白卡片分组 */
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-group {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-grouphead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 2px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ed-muted);
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-preview {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #dcdcd7;
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  :is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-preview:hover {
+    background: #f0f0ec;
+  }
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-preview.is-on {
+  background: var(--ed-ink);
+  border-color: var(--ed-ink);
+  color: var(--ed-card);
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-row > span {
+  font-size: 12px;
+  color: var(--ed-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ed-ink);
+  cursor: pointer;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-num {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--ed-line-input);
+  background: var(--ed-field-bg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ed-ink);
+  text-align: right;
+  -moz-appearance: textfield;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-num::-webkit-inner-spin-button,
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+:is(#blur-adjust-panel, #welcome-blur-panel) .blur-adjust-num:focus {
+  outline: none;
+  border-color: var(--ed-ink);
+  background: var(--ed-card);
+}
+
+/* 顶栏圆形恢复默认与黑色保存按钮 */
+.blur-adjust-btn2 {
+  font-size: 11px;
+  color: var(--ed-ink);
+  cursor: pointer;
+}
+
+.blur-adjust-save-header-btn {
+  background: var(--ed-ink);
+  border-color: var(--ed-ink);
+  color: var(--ed-card);
+}
+
+@media (hover: hover) {
+  .blur-adjust-btn2:hover {
+    background: rgba(197, 79, 53, 0.08);
+  }
+
+  .blur-adjust-save-header-btn:hover {
+    opacity: 0.85;
+  }
+}

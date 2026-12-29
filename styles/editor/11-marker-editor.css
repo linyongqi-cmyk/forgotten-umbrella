@@ -1,0 +1,307 @@
+/* 本地编辑器：标点样式设定面板（2 分段标签、线宽/颜色/聚焦白卡片） */
+
+.marker-editor-overlay {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+/* 360px 左侧抽屉态垂直排布（预览表在上、设定卡片在下） */
+.texts-editor-overlay.marker-editor-overlay {
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ed-canvas);
+}
+
+.marker-editor-overlay > header.marker-panel-head {
+  flex: 0 0 auto;
+  width: 100%;
+  pointer-events: auto;
+  color: var(--ed-accent);
+  background: var(--ed-panel);
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.marker-editor-overlay > header.marker-panel-head strong {
+  color: var(--ed-accent);
+}
+
+.marker-editor-overlay svg {
+  flex-shrink: 0;
+}
+
+.marker-editor-overlay > section,
+.marker-editor-overlay > div {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  height: auto;
+}
+
+.marker-editor {
+  --ink: var(--ed-accent);
+  --muted: var(--ed-muted);
+  --line: var(--ed-line);
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  min-width: 0;
+}
+
+.marker-editor-overlay > .marker-editor {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  background: var(--ed-canvas);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.marker-editor-overlay .marker-editor-body {
+  background: var(--ed-canvas);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px 28px;
+  gap: 10px;
+}
+
+.marker-editor .texts-editor-hint {
+  color: var(--ed-accent);
+  background: rgba(19, 34, 34, 0.06);
+  border-color: var(--ed-line);
+}
+
+.marker-editor .texts-editor-head {
+  border-color: rgba(19, 34, 34, 0.16);
+}
+
+/* 分段标签页（普通 / 聚焦） */
+.marker-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  background: #f0f0ed;
+  border-radius: 10px;
+}
+
+.marker-tabs.marker-tabs-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px;
+  background: var(--ed-seg-bg);
+  border: 1px solid #e2e2dd;
+  flex-shrink: 0;
+}
+
+.marker-tab {
+  border: 0;
+  background: transparent;
+  color: #555552;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.marker-tabs.marker-tabs-2 .marker-tab {
+  height: 28px;
+}
+
+.marker-tab.is-active {
+  background: var(--ed-card);
+  color: var(--ed-accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* 整体线宽、类型颜色与聚焦状态白卡片 */
+.marker-stroke-card {
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: 12px;
+}
+
+.marker-type-hint {
+  margin: 2px 2px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #7a7a75;
+}
+
+.marker-category-stack,
+.marker-state-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.marker-category-editor,
+.marker-state-editor {
+  margin: 0;
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.marker-category-editor,
+.marker-color-row input[type="text"] {
+  --ink: #132222;
+  --muted: #4f6268;
+  --line: rgba(19, 34, 34, 0.16);
+}
+
+.marker-category-editor:not([open]) {
+  gap: 0;
+}
+
+.marker-category-editor legend,
+.marker-category-editor summary strong,
+.marker-state-editor legend {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.marker-state-editor legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 4px;
+}
+
+.marker-category-editor > summary,
+.marker-subpanel details.marker-state-editor > summary {
+  display: none;
+}
+
+/* 颜色与滑块网格（基础 4 列规则 + 360px 抽屉单列对齐） */
+.marker-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.marker-color-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.marker-color-row {
+  display: grid;
+  grid-template-columns: minmax(44px, 0.9fr) 26px minmax(58px, 1.1fr);
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.marker-state-color-row {
+  grid-template-columns: 52px 34px minmax(0, 1fr);
+}
+
+.marker-editor-overlay .marker-editor-grid,
+.marker-editor-overlay .marker-color-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.marker-editor-overlay .marker-range-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.marker-editor-overlay .marker-range-row > span {
+  font-size: 12px;
+  color: #444442;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marker-editor-overlay .marker-range-row > input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.marker-editor-overlay .marker-range-row > output {
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ed-accent);
+}
+
+.marker-editor-overlay .marker-color-row {
+  display: grid;
+  grid-template-columns: 76px 32px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+.marker-editor-overlay .marker-color-row > span {
+  font-size: 12px;
+  color: #444442;
+  white-space: nowrap;
+}
+
+.marker-editor-overlay .marker-color-row > input[type="color"] {
+  width: 32px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid var(--ed-line-strong);
+  border-radius: 6px;
+  background: var(--ed-card);
+  cursor: pointer;
+}
+
+.marker-editor-overlay .marker-color-row > input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  box-sizing: border-box;
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (max-width: 620px) {
+  .marker-color-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,304 @@
+/* 本地编辑器：右侧记录编辑抽屉外壳、顶栏按钮、可选胶囊气泡与地址/坐标表单 */
+
+.editor-drawer {
+  position: fixed;
+  right: var(--editor-panel-inset-x);
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  background: var(--ed-canvas);
+  box-shadow: none;
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+
+.editor-drawer.is-open {
+  transform: translateX(0);
+}
+
+/* 顶栏单行：标点 ID + 未保存徽标 + 圆形操作图标 */
+.editor-drawer .editor-head {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 12px 18px;
+  background: var(--ed-panel);
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.editor-drawer #editor-title {
+  order: -2;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--ed-accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-drawer.is-dirty .editor-head::after {
+  content: "未保存";
+  order: -1;
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  border: 1px solid #d5c7a3;
+  border-radius: var(--ed-radius-sm);
+  background: #f7f4e8;
+  color: #7a5b1e;
+  white-space: nowrap;
+}
+
+.editor-drawer .editor-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.editor-drawer .editor-flag-btn input {
+  display: none;
+}
+
+.editor-drawer .editor-flag-btn:has(input:checked) {
+  background: #b5651d;
+  border-color: #b5651d;
+  color: var(--ed-card);
+}
+
+.editor-drawer .editor-head-actions .editor-save {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+.editor-drawer .editor-save.is-saving {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.editor-save:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.editor-hide-record[hidden] {
+  display: none;
+}
+
+.editor-delete-record {
+  color: var(--ed-danger-muted);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.editor-delete-record:focus-visible {
+  background: var(--ed-danger-soft);
+  border-color: #cc9999;
+  color: var(--ed-danger-deep);
+}
+
+button[aria-label="删除此标点"] svg {
+  width: 15px;
+  height: 15px;
+}
+
+@media (hover: hover) {
+  .editor-save:hover:not(:disabled) {
+    background: var(--ed-accent-hover);
+    border-color: var(--ed-accent-hover);
+  }
+
+  .editor-drawer .editor-head-actions .editor-delete-record:hover {
+    background: var(--ed-danger-bg);
+    border-color: var(--ed-danger-border);
+    color: var(--ed-danger);
+  }
+
+  .editor-close:hover,
+  .editor-hide-record:hover {
+    background: var(--ed-hover);
+    border-color: #d8d8d5;
+    color: #111111;
+  }
+}
+
+/* 抽屉主体与单列分组白卡片 */
+.editor-drawer .editor-body {
+  flex: 1;
+  overflow-y: auto;
+  display: block;
+  padding: 12px 14px 20px;
+}
+
+.editor-drawer .editor-col-left {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-drawer .editor-col-right,
+.editor-drawer .editor-actions,
+.editor-head-checks[hidden],
+.editor-body[hidden],
+.editor-actions[hidden],
+.editor-group-editor[hidden],
+.editor-drawer .editor-body[hidden],
+.editor-drawer .editor-group-editor[hidden],
+.editor-drawer.is-group-editor .editor-head-checks,
+.editor-drawer.is-group-editor .editor-flag-btn,
+.editor-drawer.is-group-editor .editor-hide-record,
+.editor-drawer.is-group-editor .editor-save {
+  display: none;
+}
+
+.editor-card-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--ed-card);
+  border: 1px solid #e5e5e1;
+  border-radius: var(--ed-radius-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  margin: 0;
+}
+
+/* 顶部可选字段胶囊条与悬停气泡（标题 / 显示名 / 关联 / 加入集合） */
+.editor-optional-pills {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  justify-content: stretch;
+  width: 100%;
+  gap: 6px;
+  margin: 0 0 2px;
+  padding: 0;
+}
+
+.editor-optional-pills .editor-pill-bubble-wrap {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.editor-optional-pills .editor-head-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 26px;
+  padding: 0 4px;
+  margin: 0;
+  border: 1px solid #dcdcda;
+  border-radius: 999px;
+  background: var(--ed-card);
+  color: #555552;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.editor-optional-pills .editor-head-check input[type="checkbox"] {
+  display: none;
+}
+
+@media (hover: hover) {
+  .editor-optional-pills .editor-head-check:hover {
+    border-color: var(--ed-accent-hover);
+    color: #111111;
+  }
+}
+
+.editor-optional-pills .editor-head-check:has(input:checked) {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+.editor-pill-bubble {
+  --capsule-glass-border: var(--ed-line-strong);
+  position: absolute;
+  isolation: isolate;
+  top: calc(100% + 1px);
+  left: 0;
+  right: auto;
+  z-index: 30;
+  width: min(240px, 100%);
+  padding: calc(10px + var(--bubble-arrow-height, 7px)) 12px 10px;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.14));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+/* 只裁切背景和描边，保留按钮与气泡之间的悬停通道 */
+.editor-pill-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ed-card);
+  clip-path: var(--bubble-clip);
+  pointer-events: none;
+}
+
+.editor-pill-bubble > .fu-bubble-stroke-svg {
+  clip-path: var(--bubble-clip);
+}
+
+.editor-pill-bubble::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+.editor-pill-bubble-wrap:is([data-pill-wrap="displayid"], [data-pill-wrap="linked"]) .editor-pill-bubble {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.editor-pill-bubble-wrap[data-pill-wrap="group"] .editor-pill-bubble {
+  left: auto;
+  right: 0;
+}
+
+.editor-pill-bubble-wrap:has(> .editor-head-check input:checked):focus-within .editor-pill-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .editor-pill-bubble-wrap:has(> .editor-head-check input:checked):hover .editor-pill-bubble {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+.editor-pill-bubble .editor-row {
+  margin: 0;
+  gap: 6px;
+}
+
+.editor-pill-bubble .editor-row > span:first-child {
+  display: none;
+}

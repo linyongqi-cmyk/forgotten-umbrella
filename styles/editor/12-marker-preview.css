@@ -1,0 +1,236 @@
+/* 本地编辑器：标点样式实时预览窗口、黑白背景切换与横轴可点表头 */
+
+.marker-preview-window {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 30vw);
+  min-width: 240px;
+  height: 100dvh;
+  max-height: none;
+  padding: 12px 14px;
+  border: 0;
+  border-right: 1px solid var(--ed-line-shell);
+  border-radius: 0;
+  background: var(--ed-panel-alt);
+  color: var(--ed-accent);
+  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.marker-editor-overlay > .marker-preview-window {
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  padding: 12px 14px 10px;
+  background: var(--ed-canvas);
+  border-right: none;
+  border-bottom: 1px solid #e6e6e2;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.marker-preview-table-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ed-line);
+  border-radius: var(--ed-radius-sm);
+  background: var(--ed-card);
+}
+
+.marker-editor-overlay .marker-preview-table-wrap {
+  border-radius: 12px;
+  border: 1px solid var(--ed-line-card);
+  background: var(--ed-card);
+  overflow: hidden;
+}
+
+.marker-preview-table {
+  width: 100%;
+  min-width: 240px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--ed-accent);
+  font-size: 10px;
+}
+
+.marker-preview-table th,
+.marker-preview-table td {
+  height: 28px;
+  min-height: 0;
+  padding: 6px 4px;
+  border-right: 1px solid #ededeb;
+  border-bottom: 1px solid #ededeb;
+  font-size: 11px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.marker-preview-table tr > :last-child {
+  border-right: 0;
+}
+
+.marker-preview-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.marker-preview-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: auto;
+  padding: 8px 4px;
+  background: var(--ed-panel-alt);
+  color: #555555;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.marker-preview-table th:first-child {
+  width: 50px;
+}
+
+.marker-preview-table thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+
+.marker-preview-table tbody th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 28%;
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+
+.marker-preview-table tbody td {
+  background: var(--ed-card);
+  padding: 12px 4px;
+  height: 56px;
+}
+
+.marker-preview-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+}
+
+.marker-preview-icon svg {
+  width: 30px;
+  height: 30px;
+  overflow: visible;
+}
+
+.marker-preview-group-count {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ed-card);
+  pointer-events: none;
+}
+
+/* 黑白背景反色切换 */
+.marker-preview-bg-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--ed-line-strong);
+  border-radius: 50%;
+  background: var(--ed-card);
+  color: var(--ed-accent);
+  cursor: pointer;
+}
+
+.marker-preview-bg-toggle.is-dark {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: var(--ed-card);
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg {
+  background: #1a1a19;
+  color: #e6e6e2;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg :is(thead th, tbody th) {
+  background: #232321;
+  color: #dcdcd7;
+  border-color: #333330;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg tbody td {
+  background: #1a1a19;
+  border-color: #333330;
+  color: #8a8a84;
+}
+
+.marker-editor-overlay .marker-preview-table.is-dark-bg .marker-preview-bg-toggle {
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  border-color: var(--ed-card);
+}
+
+/* 预览表横轴可点切换列头 */
+.marker-preview-col-th {
+  padding: 4px 2px;
+}
+
+.marker-preview-col-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.marker-preview-col-btn.is-selected {
+  background: var(--ed-ink);
+  color: var(--ed-card);
+}
+
+.marker-preview-table.is-dark-bg .marker-preview-col-btn.is-selected {
+  background: var(--ed-card);
+  color: var(--ed-ink);
+}
+
+@media (hover: hover) {
+  .marker-preview-col-btn:hover {
+    background: rgba(0, 0, 0, 0.06);
+  }
+
+  .marker-preview-table.is-dark-bg .marker-preview-col-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}

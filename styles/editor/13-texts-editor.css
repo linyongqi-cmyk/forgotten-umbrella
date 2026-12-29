@@ -1,0 +1,209 @@
+/* 本地编辑器：文案編集面板（分段标签、双语/Ja/En 切换与折叠白卡片） */
+
+div[aria-label="文案編集"] > footer {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  bottom: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  display: flex;
+  gap: 6px;
+}
+
+.texts-copy-editor {
+  background: var(--ed-canvas);
+}
+
+.texts-copy-editor .texts-editor-head {
+  background: var(--ed-panel);
+  border-bottom: 1px solid #e6e6e2;
+}
+
+.texts-editor-hint {
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 12px;
+  color: var(--ed-muted);
+  background: rgba(20, 26, 25, 0.03);
+}
+
+.texts-controls-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 0;
+  background: var(--ed-canvas);
+  flex-shrink: 0;
+}
+
+.texts-copy-editor .texts-page-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ed-seg-bg);
+  border: 1px solid #e2e2dd;
+}
+
+.texts-copy-editor .texts-page-tab {
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ed-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.texts-copy-editor .texts-page-tab.is-active {
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.texts-lang-cycle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ed-line-input);
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+@media (hover: hover) {
+  .texts-lang-cycle:hover {
+    background: #f0f0ec;
+    border-color: #d2d2cc;
+  }
+}
+
+.texts-copy-editor .texts-editor-body {
+  padding: 10px 14px 18px;
+  background: var(--ed-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-copy-editor .texts-page-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-page-group[hidden],
+.texts-copy-editor .texts-page-group[hidden],
+.texts-section.is-collapsed .texts-section-body,
+.texts-copy-editor .texts-section.is-collapsed .texts-section-body,
+.texts-copy-editor[data-lang-mode="ja"] [data-texts-lang="en"],
+.texts-copy-editor[data-lang-mode="en"] [data-texts-lang="ja"] {
+  display: none;
+}
+
+.texts-page-group > h2 {
+  margin: 8px 0 0;
+  padding: 0 2px 5px;
+  border-bottom: 1px solid var(--ed-line);
+  color: var(--ed-muted);
+  font-size: 12px;
+}
+
+.texts-copy-editor .texts-section {
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.texts-copy-editor .texts-section > legend {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  display: block;
+  background: var(--ed-panel);
+}
+
+.texts-copy-editor .texts-section-toggle {
+  width: 100%;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ed-ink);
+  cursor: pointer;
+}
+
+.texts-section-toggle svg {
+  order: 2;
+  margin-left: auto;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke, 1.7);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.texts-copy-editor .texts-section-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.texts-copy-editor .texts-section-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+}
+
+.texts-copy-editor .texts-section-body label > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ed-muted);
+}
+
+.texts-copy-editor .texts-section-body :is(input[type="text"], textarea) {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-line-input);
+  background: var(--ed-field-bg);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ed-ink);
+  resize: vertical;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.texts-copy-editor .texts-section-body :is(input[type="text"], textarea):focus {
+  outline: none;
+  border-color: var(--ed-ink);
+  background: var(--ed-card);
+}

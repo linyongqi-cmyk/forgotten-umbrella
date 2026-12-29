@@ -1,0 +1,382 @@
+/* 本地编辑器：投稿收件箱（360px 单列钻取白卡片风与月份折叠分组） */
+
+/* 公共顶栏结构（收件箱与已隐藏共用 .editor-inbox-card / .editor-inbox-head） */
+.editor-inbox-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--ed-accent);
+}
+
+.editor-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  background: var(--ed-panel);
+  border-bottom: 1px solid var(--ed-line-shell);
+}
+
+.editor-inbox-head strong {
+  font-size: 16px;
+}
+
+.editor-inbox-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.editor-inbox-head-left .editor-inbox-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-inbox-head-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-inbox-refresh,
+.editor-hidden-refresh {
+  border: 1px solid rgba(31, 45, 45, 0.2);
+  background: #f4f3ed;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  color: #1f2d2d;
+}
+
+.editor-inbox-back[hidden],
+.editor-inbox-group.is-collapsed .editor-inbox-group-body,
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-detail,
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-list {
+  display: none;
+}
+
+/* 投稿收件箱主体（360px 单列钻取 + 白色卡片风） */
+.editor-inbox-card:not(.editor-hidden-card) {
+  background: var(--ed-canvas);
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-head {
+  border-bottom-color: #e6e6e2;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-list {
+  width: 100%;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+
+.editor-inbox-empty,
+.editor-inbox-hint {
+  color: var(--ed-muted);
+  font-size: 12px;
+  padding: 12px;
+}
+
+/* 月份可折叠分组 */
+.editor-inbox-group {
+  margin-bottom: 2px;
+}
+
+.editor-inbox-group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: rgba(31, 45, 45, 0.72);
+}
+
+@media (hover: hover) {
+  .editor-inbox-group-head:hover {
+    background: rgba(31, 45, 45, 0.05);
+  }
+}
+
+.editor-inbox-group-caret {
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.editor-inbox-group.is-collapsed .editor-inbox-group-caret {
+  transform: rotate(-90deg);
+}
+
+.editor-inbox-group-count {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(31, 45, 45, 0.08);
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item {
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ed-line-card);
+  background: var(--ed-card);
+  color: var(--ed-accent);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.editor-inbox-item.is-imported {
+  opacity: 0.55;
+}
+
+.editor-inbox-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ed-warn);
+  border: 1px solid rgba(180, 80, 47, 0.4);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+@media (hover: hover) {
+  .editor-inbox-card:not(.editor-hidden-card) .editor-inbox-item:hover {
+    border-color: #cfcfc8;
+    background: var(--ed-field-bg);
+  }
+}
+
+.editor-inbox-item-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ecece7;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.editor-inbox-item-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.editor-inbox-thumb-ph {
+  font-size: 10px;
+  color: #9a9a94;
+}
+
+.editor-inbox-item-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.editor-inbox-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ed-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  word-break: break-all;
+}
+
+.editor-inbox-item-sub {
+  font-size: 12px;
+  color: var(--ed-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-inbox-item-arrow {
+  font-size: 16px;
+  color: #a0a09a;
+  flex-shrink: 0;
+}
+
+/* 投稿详情钻取视图 */
+.editor-inbox-card.is-detail-view:not(.editor-hidden-card) .editor-inbox-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 20px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos {
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-inbox-photo {
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #f4f3ed;
+  font-size: 12px;
+  text-align: center;
+  color: rgba(31, 45, 45, 0.6);
+}
+
+.editor-inbox-photo.is-heic {
+  background: #fbeee9;
+  color: var(--ed-warn);
+  line-height: 1.5;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-photos img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.editor-inbox-photo-exif {
+  width: 100%;
+  padding: 4px 6px 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(31, 45, 45, 0.72);
+  word-break: break-word;
+}
+
+.editor-inbox-photo-exif.is-empty {
+  color: rgba(31, 45, 45, 0.4);
+}
+
+.editor-inbox-card.is-detail-view :is(.editor-inbox-info, .editor-inbox-content) {
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  padding: 0;
+  border: none;
+  font-size: 13px;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dt,
+.editor-inbox-content dt {
+  color: var(--ed-muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-info-row dd,
+.editor-inbox-content p {
+  color: var(--ed-ink);
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.editor-inbox-actions .ib-status {
+  font-size: 12px;
+  color: rgba(31, 45, 45, 0.7);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor-inbox-card.is-detail-view .ib-import {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--ed-ink);
+  background: var(--ed-ink);
+  color: var(--ed-card);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.editor-inbox-actions .ib-import:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .editor-inbox-card.is-detail-view .ib-import:hover {
+    opacity: 0.9;
+  }
+}
+
+.editor-inbox-card.is-detail-view .editor-inbox-hint {
+  margin: 0;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ed-subtle);
+  text-align: center;
+}

@@ -1,0 +1,332 @@
+/* 本地编辑器：投稿信息卡片、模糊地址扩展与伞属性折叠表单 */
+
+/* 投稿伞（con）独立白色卡片 + 双列排版 */
+.editor-drawer .editor-contrib-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--ed-card);
+  border: 1px solid var(--ed-line-card);
+  border-radius: var(--ed-radius-card);
+}
+
+.editor-drawer .editor-contrib-card[hidden],
+.editor-drawer .editor-blur-extra[hidden] {
+  display: none;
+}
+
+.editor-drawer .editor-contrib-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.editor-drawer .editor-contrib-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.editor-drawer .editor-contrib-field > span {
+  font-size: 11px;
+  font-weight: 500;
+  color: #7a7a75;
+}
+
+.editor-drawer .editor-blur-extra {
+  margin-top: 8px;
+}
+
+.editor-approx-zoom {
+  width: 100%;
+  font-size: 13px;
+}
+
+/* 投稿日期旁「同拍摄」小按钮 */
+.editor-drawer .editor-contrib-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.editor-drawer .editor-sync-date-btn {
+  padding: 1px 6px;
+  border: 1px solid #d9d9d4;
+  border-radius: 999px;
+  background: #f5f5f2;
+  color: #555550;
+  font-size: 10px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+@media (hover: hover) {
+  .editor-drawer .editor-sync-date-btn:hover {
+    background: var(--ed-ink);
+    border-color: var(--ed-ink);
+    color: var(--ed-card);
+  }
+}
+
+/* 伞的属性折叠白色卡片 + 滑块开关 */
+.editor-drawer .editor-umbrella-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 0;
+  background: var(--ed-card);
+  border: 1px solid #e5e5e1;
+  border-radius: var(--ed-radius-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.editor-umbrella-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.editor-umbrella-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.editor-drawer input[type="checkbox"].editor-umbrella-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ed-line-strong);
+  cursor: pointer;
+  transition: background 0.16s ease;
+  flex: none;
+}
+
+.editor-drawer input[type="checkbox"].editor-umbrella-check::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ed-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.16s ease;
+}
+
+.editor-drawer input[type="checkbox"].editor-umbrella-check:checked {
+  background: var(--ed-accent);
+}
+
+.editor-drawer input[type="checkbox"].editor-umbrella-check:checked::after {
+  transform: translateX(14px);
+}
+
+.editor-umbrella-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editor-umbrella-body[hidden] {
+  display: none;
+}
+
+/* 中英对照提示气泡 */
+.editor-umbrella-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #c8c8c4;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  color: #666662;
+  background: var(--ed-panel);
+  cursor: help;
+  user-select: none;
+}
+
+.editor-umbrella-tooltip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--ed-line-strong);
+  background: var(--ed-panel);
+  color: var(--ed-accent);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .editor-umbrella-help:hover .editor-umbrella-tooltip {
+    display: block;
+  }
+}
+
+/* 数量与每把伞属性折叠项 */
+.editor-count-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-count-wrap select {
+  flex: 1;
+}
+
+.editor-count-custom {
+  width: 84px;
+  padding: 6px 8px;
+}
+
+.editor-units {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor-drawer .editor-units details,
+.editor-drawer .editor-unit-card {
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--ed-line-input);
+  border-radius: 10px;
+  background: var(--ed-field-bg);
+}
+
+.editor-unit-card + .editor-unit-card {
+  margin-top: 6px;
+}
+
+.editor-drawer .editor-unit-card > .editor-unit-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--ed-accent);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.editor-unit-summary::-webkit-details-marker {
+  display: none;
+}
+
+.editor-unit-summary::after {
+  content: "▸";
+  font-size: 13px;
+  color: #666662;
+  opacity: 1;
+  transition: transform 120ms ease;
+}
+
+.editor-unit-card[open] > .editor-unit-summary::after {
+  transform: rotate(90deg);
+}
+
+.editor-unit-summary-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-unit-body {
+  padding: 8px 10px 10px;
+  border-top: 1px solid #ededeb;
+  display: grid;
+  gap: 8px;
+}
+
+.editor-unit-sublabel {
+  font-size: 11px;
+  color: #777772;
+  margin-bottom: 4px;
+}
+
+.editor-unit-card .editor-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.editor-unit-card .editor-unit :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.editor-unit-card .editor-unit .unit-detail {
+  grid-column: 1 / -1;
+}
+
+/* 状态勾选框：保持自然宽度不撑满行 */
+.editor-row input[type="checkbox"]:not(.editor-umbrella-check),
+.editor-row input[type="radio"] {
+  width: auto;
+}
+
+.editor-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+
+.editor-status-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #4d5a56;
+}
+
+.editor-status-item span {
+  line-height: 1.25;
+}
+
+.editor-status-item:has(input[type="checkbox"]:disabled) span {
+  opacity: 0.4;
+}
+
+.editor-status-other {
+  margin-top: 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.editor-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #8a948f;
+}
