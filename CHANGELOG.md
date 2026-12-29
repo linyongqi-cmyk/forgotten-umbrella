@@ -1,3 +1,8 @@
+## 2026-12-29（Antigravity）编辑器拆分第 2 阶段：拆出记录操作与右侧表单抽屉模块（v882）
+
+- 新建 `js/editor/record-actions.mjs`（357 行），集中管理媒体格式校验、上传/删除媒体、抓取天气、分类下拉与移动分类、待改标记及删除/隐藏标点。
+- 新建 `js/editor/record-drawer.mjs`（438 行），集中承载右侧记录编辑抽屉 `.editor-drawer` 的表单界面搭建与控件事件绑定，并移除无调用的死代码 `addField`；`editor.js` 由 2,196 行缩减至 1,527 行，行为逻辑不变，版本号升至 `v882`。
+
 ## 2026-12-29（Antigravity）编辑器拆分第 1 阶段：归位预览/历史面板搭建并拆出集合编辑模块（v881）
 
 - 将 `editor.js` 中左侧详情预览面板的界面搭建与图片操作事件归位到 `js/editor/preview.mjs`（531 行），将左下角「修改记录」面板搭建归位到 `js/editor/edit-history.mjs`（344 行）。
