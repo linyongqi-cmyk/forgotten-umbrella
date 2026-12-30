@@ -1,3 +1,8 @@
+## 2026-12-30（Antigravity）修复地图底部图例胶囊文字与圆点垂直未居中对齐（v886）
+
+- 排查发现自托管字体 `IBM Plex Sans JP` 的字形纵向度量上下不对称（底部留白 320 单位、顶部留白 180 单位），导致 `align-items: center` 时文字比圆点和胶囊中线偏高约 1.25px。
+- 在 `styles/23-map-legend-hint.css` 给 `.map-legend-hint-label` 启用 `text-box: trim-both cap alphabetic` 裁去字体上下多余留白，并为 `.map-legend-hint-pill` 固定最小高度（桌面 `29px`、手机 `26px`）以保持胶囊高度与 Firefox 兼容；同步更新版本号至 `v886`。
+
 ## 2026-12-30（Antigravity）修复编辑模式新增/保存图片后整页强制刷新的问题
 
 - 定位根因：通过 FlowDeck 以 `npm run dev`（开启热更新 `DEV_LIVE_RELOAD=1`）启动本地服务时，`server.js` 把 `data/umbrellas.json` 和 `data/texts.json` 也纳入了自动刷新监听；而在编辑模式下新增标点、上传/删除图片、编辑保存记录或保存文案时，后台重建这两个数据文件会立刻触发浏览器整页重载并踢出编辑模式（实际上编辑器前端保存后本就会自行无刷新更新界面）。

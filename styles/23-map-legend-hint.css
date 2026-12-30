@@ -59,6 +59,7 @@ body.is-welcome-preview .map-legend-hint {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-height: 29px;
   margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
@@ -142,6 +143,7 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   font-weight: 400;
   line-height: 1.25;
   letter-spacing: 0.01em;
+  text-box: trim-both cap alphabetic;
   transition: opacity 180ms var(--legend-ease-out);
 }
 
@@ -191,6 +193,7 @@ body.is-welcome-preview .map-legend-hint .map-legend-hint-pill {
   }
 
   .map-legend-hint-pill {
+    min-height: 26px;
     padding: 5px 11px;
     transform-origin: 0 100%;
     transform: rotate(90deg) translateX(-100%);
