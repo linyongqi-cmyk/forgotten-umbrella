@@ -310,6 +310,12 @@
   flex-shrink: 0;
 }
 
+.focus-photo figcaption .fw-cap-text,
+.focus-expanded-caption .fw-cap-text,
+.focus-link-a > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .focus-expanded-caption .fw-single svg,
 .focus-photo figcaption .fw-single svg {
   display: block;

@@ -65,11 +65,16 @@ body.view-map .view-tabs {
 }
 
 .topbar .view-tabs .tab {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
+  align-content: center;
   height: 32px;
   padding: 0 10px;
   opacity: 0.55;
+}
+
+.topbar .view-tabs .tab.tab-submit {
+  display: inline-flex;
+  align-items: center;
 }
 
 .topbar .view-tabs .tab.is-active {
@@ -97,6 +102,11 @@ body.view-map .view-tabs {
   align-items: center;
   flex-direction: row-reverse;
   gap: 6px;
+}
+
+.view-tabs .tab:not(.tab-submit),
+.tab-submit > span {
+  text-box: trim-both cap alphabetic;
 }
 
 .tab-submit svg {
@@ -134,6 +144,7 @@ body.view-map .view-tabs {
   display: inline-block;
   min-width: 1.5em;
   text-align: center;
+  text-box: trim-both cap alphabetic;
 }
 
 .lang-opt.is-active {
@@ -144,6 +155,7 @@ body.view-map .view-tabs {
 .language-toggle .lang-sep {
   opacity: 0.5;
   margin: 0 -4.3px;
+  text-box: trim-both cap alphabetic;
 }
 
 .topbar[data-lang-mode="single"] .language-toggle .lang-sep,
@@ -229,10 +241,10 @@ body.view-map .view-tabs {
   font-size: 13px;
   font-weight: 400;
   line-height: 1;
+  text-box: trim-both cap alphabetic;
   margin-right: 6px;
   max-width: 80px;
   opacity: 1;
-  overflow: hidden;
   white-space: nowrap;
   transition: opacity 120ms var(--ease-out);
 }
@@ -241,6 +253,7 @@ body.view-map .view-tabs {
   max-width: 0;
   opacity: 0;
   margin-right: 0;
+  overflow: hidden;
 }
 
 /* 手机端导航基础规则（置于 07-topbar-popover 折叠/气泡规则之前以保持原层叠顺序） */

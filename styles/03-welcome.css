@@ -127,9 +127,9 @@ body.is-welcome-preview .welcome-panel {
 }
 
 .welcome-enter-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
+  align-content: center;
+  text-align: center;
   min-width: 112px;
   height: 38px;
   padding: 0 24px;
@@ -143,6 +143,7 @@ body.is-welcome-preview .welcome-panel {
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0.08em;
+  text-box: trim-both cap alphabetic;
   transition:
     transform 160ms var(--ease-out),
     background-color 180ms ease,

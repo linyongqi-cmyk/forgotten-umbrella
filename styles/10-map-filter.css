@@ -58,6 +58,7 @@ body:not(.view-map) #map-filter-panel {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 28px;
   padding: 5px 8px;
   border: 0;
   border-radius: 8px;
@@ -101,6 +102,7 @@ body:not(.view-map) #map-filter-panel {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 26px;
   padding: 4px 8px;
   color: var(--ink);
   font-size: 12px;
@@ -111,6 +113,7 @@ body:not(.view-map) #map-filter-panel {
 
 .map-filter-label {
   white-space: nowrap;
+  text-box: trim-both cap alphabetic;
 }
 
 /* 筛选气泡深色模式 */

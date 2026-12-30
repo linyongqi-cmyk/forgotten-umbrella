@@ -40,6 +40,7 @@
 - **真实数据绝不随意删除/清空**。批量改 record.json/外部抓取前，先说明影响范围、是否动照片、怎么回退，先 dry-run。外部数据（天气/地址/地图）要说明来源和失败/跳过条件，不能给只有日期的数据硬编小时。
 - 验证只说实际验证过的，并写明环境；动画/真机/地图加载等需写「还需真机确认」。调试代码（如 `window.__fu`）提交前清掉。
 - 图标用 lucide，`stroke-width` 绑 `var(--icon-stroke, 1.7)`，相同功能按钮必须遵循 `docs/UI按钮与图标规范.md`（回复里说明「图标线宽已适配视觉设定」）。
+- **字体纵向对齐（`IBM Plex Sans JP` 永久约定）**：该字体原生上下留白不对称（`106%/44%`），已在 `styles/00-fonts.css` 用 `ascent-override: 113%; descent-override: 37%` 从源头校准；新增公开前台**单行胶囊按钮或图标/圆点配文**时，需按 `docs/UI按钮与图标规范.md` 同步给无 `overflow: hidden` 的文字节点加 `text-box: trim-both cap alphabetic`（勿加在 flex 容器或 `text-overflow: ellipsis` 裁切元素上）。
 - 前端任务结束要确认 http://127.0.0.1:4173/ 能打开（没开就 `npm start`），并给出地址。
 - 最终回复短：改了什么 / 验证了什么 / 还需你看什么。
 

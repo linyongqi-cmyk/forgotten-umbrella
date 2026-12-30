@@ -156,6 +156,10 @@
   min-width: 0;
 }
 
+.about-link-main > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .about-link-icon {
   width: 16px;
   height: 16px;

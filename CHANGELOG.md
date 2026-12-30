@@ -1,3 +1,9 @@
+## 2026-12-30（Antigravity）全站校准 IBM Plex Sans JP 字体纵向对齐并写入永久规范（v887）
+
+- 源头度量校准：为 `styles/00-fonts.css` 全部 369 条 `@font-face` 统一加入 `ascent-override: 113%; descent-override: 37%;`（保持原 `150%` 行框高度不变，将汉字上下留白由不对称的 `180/320` 校准为 `250/250` 严格对称），全站（含带省略裁切的标题、输入框与本地编辑器）在 Chrome/Firefox/新版 Safari 自动居中且不裁字。
+- 公开前台单行控件补齐 `text-box: trim-both cap alphabetic` 兼容旧版 Safari 18.2+：覆盖欢迎页 `Enter`（`03-welcome.css`）、顶栏左右按钮与导航/折叠气泡（`04-topbar.css`、`05-topbar-detail.css`、`06-topbar-nav.css`、`07-topbar-popover.css`）、标点筛选气泡（`10-map-filter.css`）、详情抽屉提示/图注/关联链接（`14-focus-sheet.css`、`15-focus-info-weather.css`、`16-focus-content.css`）、档案二级胶囊（`18-archive-layout.css`）及 About 外链行（`22-about.css`）；同步将原本用 `inline-flex` 阻断 `text-box` 生效的纯文字节点改用 `inline-block` + `align-content: center`，并把 `overflow: hidden` 收敛到折叠态以防裁字。
+- 将该字体纵向对齐规范与避坑要点永久写入 `AGENTS.md` 与 `docs/UI按钮与图标规范.md`；版本号升至 `v887` 并更新 `HANDOVER.md`。
+
 ## 2026-12-30（Antigravity）修复地图底部图例胶囊文字与圆点垂直未居中对齐（v886）
 
 - 排查发现自托管字体 `IBM Plex Sans JP` 的字形纵向度量上下不对称（底部留白 320 单位、顶部留白 180 单位），导致 `align-items: center` 时文字比圆点和胶囊中线偏高约 1.25px。

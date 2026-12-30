@@ -225,6 +225,7 @@
     display: none;
     align-items: center;
     gap: 8px;
+    min-height: 34px;
     padding: 8px 10px;
     border: 0;
     border-radius: 999px;
@@ -247,6 +248,11 @@
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  .focus-expand-label,
+  .focus-gesture-tip > span:not(.focus-gesture-dots) {
+    text-box: trim-both cap alphabetic;
   }
 
   .workspace.is-focus-mode.is-focus-map-active .focus-expand {

@@ -94,6 +94,10 @@ body.view-map.is-focus-mode .topbar-detail-title {
     background 0.16s ease;
 }
 
+.topbar-back-btn > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .topbar-back-btn svg {
   width: 15px;
   height: 15px;

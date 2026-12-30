@@ -166,6 +166,10 @@ body:not(.edit-mode) #topbar-left > #map-filter {
   transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
+.topbar-left .topbar-pill-btn > span:not([aria-hidden="true"]):not(.map-type-ico) {
+  text-box: trim-both cap alphabetic;
+}
+
 .topbar-left .topbar-pill-btn svg {
   width: 15px;
   height: 15px;
@@ -280,15 +284,13 @@ body.view-archive .topbar-left .archive-topbar-tools {
 #map-type-toggle .topbar-btn-label,
 #map-filter-toggle .topbar-btn-label,
 #topbar-back-to-map span {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   width: auto;
   height: auto;
   line-height: 1.2;
   margin-left: 6px;
   max-width: 96px;
   opacity: 1;
-  overflow: hidden;
   white-space: nowrap;
   transition: opacity 120ms var(--ease-out);
 }
@@ -300,6 +302,7 @@ body.view-archive .topbar-left .archive-topbar-tools {
   max-width: 0;
   opacity: 0;
   margin-left: 0;
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -107,10 +107,22 @@
   box-shadow: var(--capsule-glass-shadow);
 }
 
+#archive-secondary-row .archive-subcontrol[data-archive-stats-sub] {
+  display: inline-block;
+  align-content: center;
+  min-height: 33px;
+  text-box: trim-both cap alphabetic;
+}
+
 .archive-subcontrol.has-sort-ico {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: 33px;
+}
+
+.archive-subcontrol.has-sort-ico > span {
+  text-box: trim-both cap alphabetic;
 }
 
 .archive-subcontrol.has-sort-ico svg {
@@ -298,5 +310,10 @@
 
   #archive-secondary-row .archive-subcontrol {
     padding: 5px 11px;
+  }
+
+  #archive-secondary-row .archive-subcontrol[data-archive-stats-sub],
+  .archive-subcontrol.has-sort-ico {
+    min-height: 29px;
   }
 }
