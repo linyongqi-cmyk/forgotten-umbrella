@@ -41,7 +41,8 @@ if (isDevReload) {
     [path.join(root, "book-studio"), null],
     [path.join(root, "styles"), null],
     [path.join(root, "styles", "editor"), null],
-    [path.join(root, "data"), new Set(["texts.json", "umbrellas.json"])],
+    // 不监听 data/（umbrellas.json、texts.json 等）：本地编辑器保存记录、上传图片或改文案后
+    // 会自动写盘并自行局部刷新界面；若把数据目录纳入热更新，保存时会强刷整页并踢出编辑模式。
   ]);
   const triggerReload = () => {
     clearTimeout(reloadTimer);
@@ -62,7 +63,7 @@ if (isDevReload) {
   for (const [dirPath, allowedFiles] of watchedByDir) {
     if (!fs.existsSync(dirPath)) continue;
     fs.watch(dirPath, (_, filename) => {
-      if (filename && allowedFiles && !allowedFiles.has(String(filename))) return;
+      if (allowedFiles && (!filename || !allowedFiles.has(String(filename)))) return;
       triggerReload();
     });
   }

@@ -1,3 +1,8 @@
+## 2026-12-30（Antigravity）修复编辑模式新增/保存图片后整页强制刷新的问题
+
+- 定位根因：通过 FlowDeck 以 `npm run dev`（开启热更新 `DEV_LIVE_RELOAD=1`）启动本地服务时，`server.js` 把 `data/umbrellas.json` 和 `data/texts.json` 也纳入了自动刷新监听；而在编辑模式下新增标点、上传/删除图片、编辑保存记录或保存文案时，后台重建这两个数据文件会立刻触发浏览器整页重载并踢出编辑模式（实际上编辑器前端保存后本就会自行无刷新更新界面）。
+- 从 `server.js` 热更新监听清单中移除 `data/` 目录（仅保留前端代码与样式文件的自动刷新），同时收紧根目录监听白名单校验防止空文件名误触刷新；在 `scripts/maintenance.test.mjs` 补齐防回归单测并重启本地服务。不涉及公开前台静态文件，版本号保持 `v885`。
+
 ## 2026-12-29（Antigravity）方案 A 第二批：重构公开前台样式表 styles/（v885）
 
 - 抽出 `styles/01-tokens.css`（193 行）集中收纳全站 `:root` 设计变量（色板、毛玻璃、详情排版、聚焦模糊、水平对齐标尺、动效曲线）、浅深色 `color-scheme` 与 10 项 `@property` 动画属性注册，并为 `index.html` 补齐 `<meta name="color-scheme" content="light dark" />` 防首屏闪白；正文中硬编码颜色由 330 处压缩至 138 处（减少 58%）。

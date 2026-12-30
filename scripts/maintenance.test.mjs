@@ -82,6 +82,27 @@ test("the js directory watcher accepts a filename and notifies reload clients", 
   assert.equal(await message, "data: reload\n\n");
 });
 
+test("dev live-reload ignores data/ writes and non-allowlisted root files", async () => {
+  const realRoot = fs.realpathSync(root);
+  const { handle, watchers } = loadServer();
+  assert.equal(watchers.has(path.join(realRoot, "data")), false);
+  const events = [];
+  const request = Object.assign(new EventEmitter(), { url: "/__dev_reload", headers: { host: "preview" }, socket: { remoteAddress: "127.0.0.1" } });
+  handle(request, { writeHead() {}, write(data) {
+    if (data.startsWith("data:")) events.push(data);
+  } });
+  const rootWatcher = watchers.get(realRoot);
+  assert.equal(typeof rootWatcher, "function");
+  rootWatcher("change", "CHANGELOG.md");
+  rootWatcher("change", "");
+  rootWatcher("change", null);
+  await new Promise((resolve) => setTimeout(resolve, 140));
+  assert.deepEqual(events, []);
+  rootWatcher("change", "app.js");
+  await new Promise((resolve) => setTimeout(resolve, 140));
+  assert.deepEqual(events, ["data: reload\n\n"]);
+});
+
 async function batchFixture(t) {
   const dir = fixture(t);
   fs.mkdirSync(path.join(dir, "scripts"));
